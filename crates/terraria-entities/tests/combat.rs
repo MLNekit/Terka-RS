@@ -365,6 +365,36 @@ fn spazmatism_charges_faster_than_retinazer() {
 }
 
 #[test]
+fn lunatic_cultist_enters_phase_two_at_half_life() {
+    let world = World::new(50, 50).unwrap();
+    let mut boss = Npc::lunatic_cultist(70, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(1601);
+    boss.update_toward(DT, &world, &registry(), Some((300.0, 300.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
+fn lunatic_cultist_blinks_after_dashing() {
+    let world = World::new(120, 120).unwrap();
+    let mut boss = Npc::lunatic_cultist(70, 200.0, 200.0);
+    let target = (800.0, 800.0);
+    let mut last = (boss.x(), boss.y());
+    let mut saw_blink = false;
+    for _ in 0..300 {
+        boss.update_toward(DT, &world, &registry(), Some(target));
+        let now = (boss.x(), boss.y());
+        let jump = ((now.0 - last.0).powi(2) + (now.1 - last.1).powi(2)).sqrt();
+        // A dash moves a few pixels per step; only a blink jumps far.
+        if jump > 50.0 {
+            saw_blink = true;
+        }
+        last = now;
+    }
+    assert!(saw_blink);
+}
+
+#[test]
 fn eater_of_worlds_burrows_through_blocks() {
     let mut world = World::new(60, 30).unwrap();
     for y in 0..30 {

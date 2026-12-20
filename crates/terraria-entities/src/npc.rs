@@ -78,6 +78,12 @@ enum Ai {
         timer: f32,
         charging: bool,
     },
+    LunaticCultist {
+        phase: u8,
+        timer: f32,
+        charging: bool,
+        blinks: u8,
+    },
     EaterOfWorlds {
         phase: u8,
     },
@@ -187,6 +193,8 @@ pub enum NpcType {
     Retinazer = 68,
     /// Spazmatism, the flame eye of The Twins.
     Spazmatism = 69,
+    /// Lunatic Cultist boss.
+    LunaticCultist = 70,
 }
 
 impl NpcType {
@@ -226,6 +234,7 @@ impl NpcType {
             67 => Self::SkeletronPrime,
             68 => Self::Retinazer,
             69 => Self::Spazmatism,
+            70 => Self::LunaticCultist,
             _ => return None,
         })
     }
@@ -261,6 +270,7 @@ impl NpcType {
             Self::SkeletronPrime => Npc::skeletron_prime(id, x, y),
             Self::Retinazer => Npc::retinazer(id, x, y),
             Self::Spazmatism => Npc::spazmatism(id, x, y),
+            Self::LunaticCultist => Npc::lunatic_cultist(id, x, y),
         }
     }
 
@@ -480,6 +490,25 @@ impl Npc {
         boss.loot = vec![
             ItemStack { item: 4, stack: 6 },
             ItemStack { item: 12, stack: 3 },
+        ];
+        boss
+    }
+
+    /// Creates a Lunatic Cultist boss prototype.
+    ///
+    /// It blinks to a new vantage point after every dash.
+    #[must_use]
+    pub fn lunatic_cultist(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 80.0, 100.0, 3200, 28);
+        boss.ai = Ai::LunaticCultist {
+            phase: 1,
+            timer: 1.5,
+            charging: false,
+            blinks: 0,
+        };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 5 },
+            ItemStack { item: 12, stack: 2 },
         ];
         boss
     }
@@ -714,7 +743,8 @@ impl Npc {
             | Ai::EmpressOfLight { phase, .. }
             | Ai::SkeletronPrime { phase, .. }
             | Ai::Retinazer { phase, .. }
-            | Ai::Spazmatism { phase, .. } => Some(phase),
+            | Ai::Spazmatism { phase, .. }
+            | Ai::LunaticCultist { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -740,7 +770,8 @@ impl Npc {
             | Ai::EmpressOfLight { phase: current, .. }
             | Ai::SkeletronPrime { phase: current, .. }
             | Ai::Retinazer { phase: current, .. }
-            | Ai::Spazmatism { phase: current, .. } => *current = phase,
+            | Ai::Spazmatism { phase: current, .. }
+            | Ai::LunaticCultist { phase: current, .. } => *current = phase,
             _ => {}
         }
     }
@@ -933,6 +964,9 @@ impl Npc {
             }
             Ai::Retinazer { .. } => self.update_retinazer(dt, world, registry, target),
             Ai::Spazmatism { .. } => self.update_spazmatism(dt, world, registry, target),
+            Ai::LunaticCultist { .. } => {
+                self.update_lunatic_cultist(dt, world, registry, target);
+            }
             Ai::EaterOfWorlds { .. } => self.update_eater(dt, world, target),
             Ai::BrainOfCthulhu { .. } => self.update_brain(dt, world, registry, target),
             Ai::Harpy { attack_timer } => {
@@ -1511,6 +1545,73 @@ impl Npc {
             phase,
             timer,
             charging,
+        };
+    }
+
+    fn update_lunatic_cultist(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::LunaticCultist {
+            mut phase,
+            mut timer,
+            mut charging,
+            mut blinks,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            if charging {
+                charging = false;
+                timer = if phase >= 2 { 0.8 } else { 1.2 };
+                // Blink to a fresh vantage point around the target.
+                blinks = blinks.wrapping_add(1);
+                let angle = f32::from(blinks) * 2.4;
+                let x = target_x + angle.cos() * 140.0;
+                let y = target_y - 120.0 + angle.sin() * 80.0;
+                let max_x = world.width() as f32 * TILE - self.width - 1.0;
+                let max_y = world.height() as f32 * TILE - self.height - 1.0;
+                self.x = x.clamp(1.0, max_x.max(1.0));
+                self.y = y.clamp(1.0, max_y.max(1.0));
+                self.vx = 0.0;
+                self.vy = 0.0;
+            } else {
+                charging = true;
+                timer = if phase >= 2 { 0.5 } else { 0.7 };
+            }
+        }
+        if charging {
+            let speed = BOSS_CHARGE_SPEED * if phase >= 2 { 1.4 } else { 1.0 };
+            let dx = target_x - center_x;
+            let dy = target_y - center_y;
+            let length = (dx * dx + dy * dy).sqrt().max(1.0);
+            self.vx = dx / length * speed;
+            self.vy = dy / length * speed;
+            self.move_x(self.vx * dt, world, registry);
+            self.move_y(self.vy * dt, world, registry);
+        } else {
+            // Drift slowly while winding up the next blink.
+            self.vx *= 0.8;
+            self.vy = -BOSS_HOVER_SPEED * 0.5;
+            self.move_x(self.vx * dt, world, registry);
+            self.move_y(self.vy * dt, world, registry);
+        }
+        self.ai = Ai::LunaticCultist {
+            phase,
+            timer,
+            charging,
+            blinks,
         };
     }
 

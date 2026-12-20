@@ -531,6 +531,20 @@ fn spazmatism_fires_a_five_flame_fan() {
 }
 
 #[test]
+fn lunatic_cultist_fires_a_bolt_spread() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::lunatic_cultist(70, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 2000));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 4);
+}
+
+#[test]
 fn queen_bee_fires_a_five_shot_fan() {
     let mut game = state();
     game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));

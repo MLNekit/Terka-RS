@@ -3654,3 +3654,31 @@
 
 - Следующий босс или набор предметов; координация Twins.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: Lunatic Cultist
+
+**Сделано**
+
+- `NpcType::LunaticCultist = 70` и конструктор `Npc::lunatic_cultist` (3200 HP, contact damage 28, лут).
+- `Ai::LunaticCultist { phase, timer, charging, blinks }`: рывок к цели, затем телепорт (blink) в новую точку вокруг цели с клампом по границам мира, затем зависание и следующий рывок; вторая фаза с половины здоровья ускоряет цикл.
+- Фаза входит в `boss_phase`/`set_boss_phase`, поэтому передаётся по сети существующим каналом.
+- Сервер: во второй фазе выпускает веер из 4 болтов (260 px/s, урон 20).
+- `NpcType::spawn`/`from_id` поддерживают новый тип.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat lunatic`: переход во вторую фазу на половине здоровья и наблюдаемый телепорт (скачок позиции > 50 px за шаг).
+- `cargo test -p terraria-server --test game lunatic`: ровно 4 hazard-снаряда.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет клонов/Ancient Visions и других механик оригинала; спрайты/звуки не подключены.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов.
+- Точный framing после эталонных кадров.
