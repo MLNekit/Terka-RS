@@ -6,6 +6,8 @@ use terraria_core::time::day_fraction;
 const DAY: [f32; 3] = [0.42, 0.50, 0.72];
 /// Night sky in display space.
 const NIGHT: [f32; 3] = [0.02, 0.03, 0.09];
+/// Share of the cycle over which day fades into night.
+const TWILIGHT: f32 = 0.05;
 
 /// Converts a display-space color to linear framebuffer values.
 fn linear(color: [f32; 3]) -> [f32; 3] {
@@ -18,8 +20,6 @@ fn linear(color: [f32; 3]) -> [f32; 3] {
 /// twilight fade at both boundaries.
 fn display_color(time: f32) -> [f32; 3] {
     let fraction = day_fraction(time);
-    /// Share of the cycle over which day fades into night.
-    const TWILIGHT: f32 = 0.05;
     let brightness = if fraction < 0.5 {
         (fraction / TWILIGHT).clamp(0.0, 1.0)
     } else {
