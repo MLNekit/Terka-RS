@@ -395,6 +395,35 @@ fn lunatic_cultist_blinks_after_dashing() {
 }
 
 #[test]
+fn deerclops_enters_phase_two_at_half_life() {
+    let mut world = World::new(30, 20).unwrap();
+    floor(&mut world, 10);
+    let mut boss = Npc::deerclops(71, 100.0, 10.0 * TILE - 90.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(2501);
+    boss.update_toward(DT, &world, &registry(), Some((300.0, 100.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
+fn deerclops_walks_toward_the_target_and_leaps() {
+    let mut world = World::new(80, 20).unwrap();
+    floor(&mut world, 10);
+    let ground_y = 10.0 * TILE - 90.0;
+    let mut boss = Npc::deerclops(71, 200.0, ground_y);
+    let start = boss.x();
+    let mut saw_leap = false;
+    for _ in 0..180 {
+        boss.update_toward(DT, &world, &registry(), Some((800.0, ground_y)));
+        if boss.vy() < -100.0 {
+            saw_leap = true;
+        }
+    }
+    assert!(boss.x() > start + 50.0, "walked {}", boss.x() - start);
+    assert!(saw_leap);
+}
+
+#[test]
 fn eater_of_worlds_burrows_through_blocks() {
     let mut world = World::new(60, 30).unwrap();
     for y in 0..30 {

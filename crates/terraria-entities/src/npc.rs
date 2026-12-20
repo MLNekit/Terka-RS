@@ -84,6 +84,10 @@ enum Ai {
         charging: bool,
         blinks: u8,
     },
+    Deerclops {
+        phase: u8,
+        timer: f32,
+    },
     EaterOfWorlds {
         phase: u8,
     },
@@ -195,6 +199,8 @@ pub enum NpcType {
     Spazmatism = 69,
     /// Lunatic Cultist boss.
     LunaticCultist = 70,
+    /// Deerclops boss.
+    Deerclops = 71,
 }
 
 impl NpcType {
@@ -235,6 +241,7 @@ impl NpcType {
             68 => Self::Retinazer,
             69 => Self::Spazmatism,
             70 => Self::LunaticCultist,
+            71 => Self::Deerclops,
             _ => return None,
         })
     }
@@ -271,6 +278,7 @@ impl NpcType {
             Self::Retinazer => Npc::retinazer(id, x, y),
             Self::Spazmatism => Npc::spazmatism(id, x, y),
             Self::LunaticCultist => Npc::lunatic_cultist(id, x, y),
+            Self::Deerclops => Npc::deerclops(id, x, y),
         }
     }
 
@@ -513,6 +521,23 @@ impl Npc {
         boss
     }
 
+    /// Creates a Deerclops boss prototype.
+    ///
+    /// It is a grounded boss: it walks at the target and leaps to stomp.
+    #[must_use]
+    pub fn deerclops(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 100.0, 90.0, 5000, 30);
+        boss.ai = Ai::Deerclops {
+            phase: 1,
+            timer: 1.0,
+        };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 7 },
+            ItemStack { item: 12, stack: 3 },
+        ];
+        boss
+    }
+
     /// Creates an Eater of Worlds head prototype.
     #[must_use]
     pub fn eater_of_worlds(id: u16, x: f32, y: f32) -> Self {
@@ -744,7 +769,8 @@ impl Npc {
             | Ai::SkeletronPrime { phase, .. }
             | Ai::Retinazer { phase, .. }
             | Ai::Spazmatism { phase, .. }
-            | Ai::LunaticCultist { phase, .. } => Some(phase),
+            | Ai::LunaticCultist { phase, .. }
+            | Ai::Deerclops { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -771,7 +797,8 @@ impl Npc {
             | Ai::SkeletronPrime { phase: current, .. }
             | Ai::Retinazer { phase: current, .. }
             | Ai::Spazmatism { phase: current, .. }
-            | Ai::LunaticCultist { phase: current, .. } => *current = phase,
+            | Ai::LunaticCultist { phase: current, .. }
+            | Ai::Deerclops { phase: current, .. } => *current = phase,
             _ => {}
         }
     }
@@ -967,6 +994,7 @@ impl Npc {
             Ai::LunaticCultist { .. } => {
                 self.update_lunatic_cultist(dt, world, registry, target);
             }
+            Ai::Deerclops { .. } => self.update_deerclops(dt, world, registry, target),
             Ai::EaterOfWorlds { .. } => self.update_eater(dt, world, target),
             Ai::BrainOfCthulhu { .. } => self.update_brain(dt, world, registry, target),
             Ai::Harpy { attack_timer } => {
@@ -1613,6 +1641,49 @@ impl Npc {
             charging,
             blinks,
         };
+    }
+
+    fn update_deerclops(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::Deerclops {
+            mut phase,
+            mut timer,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, self.y));
+        if target_x > center_x + 4.0 {
+            self.direction = 1.0;
+        } else if target_x < center_x - 4.0 {
+            self.direction = -1.0;
+        }
+        timer -= dt;
+        self.vx = self.direction * WALK_SPEED * 1.3;
+        if self.move_x(self.vx * dt, world, registry) {
+            self.direction = -self.direction;
+        }
+        if self.on_ground && timer <= 0.0 {
+            // Stomp leap; the server turns the landing into a shockwave.
+            self.vy = -ZOMBIE_JUMP_SPEED * 1.1;
+            self.on_ground = false;
+            timer = if phase >= 2 { 1.8 } else { 2.8 };
+        } else if self.on_ground && target_y < self.y - 8.0 {
+            // Hop toward a target above the boss.
+            self.vy = -ZOMBIE_JUMP_SPEED;
+            self.on_ground = false;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Deerclops { phase, timer };
     }
 
     fn update_eater(&mut self, dt: f32, world: &World, target: Option<(f32, f32)>) {

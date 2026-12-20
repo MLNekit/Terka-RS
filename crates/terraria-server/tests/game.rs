@@ -545,6 +545,20 @@ fn lunatic_cultist_fires_a_bolt_spread() {
 }
 
 #[test]
+fn deerclops_fires_an_ice_ring() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::deerclops(71, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 3000));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 6);
+}
+
+#[test]
 fn queen_bee_fires_a_five_shot_fan() {
     let mut game = state();
     game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));

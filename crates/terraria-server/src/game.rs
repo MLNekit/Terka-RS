@@ -1087,6 +1087,19 @@ impl GameState {
                                 }
                             }
                         }
+                        71 => {
+                            // Deerclops stomp: a ring of ice shards.
+                            for index in 0..6u8 {
+                                let angle = f32::from(index) * std::f32::consts::TAU / 6.0;
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    angle.cos() * 190.0,
+                                    angle.sin() * 190.0,
+                                    22,
+                                );
+                            }
+                        }
                         _ => {
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let dx = target_x - x;

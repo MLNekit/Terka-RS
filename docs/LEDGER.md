@@ -3682,3 +3682,31 @@
 
 - Следующий босс или набор предметов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: Deerclops
+
+**Сделано**
+
+- `NpcType::Deerclops = 71` и конструктор `Npc::deerclops` (5000 HP, contact damage 30, лут).
+- `Ai::Deerclops { phase, timer }` — наземный босс: ходит к цели с гравитацией и столкновениями, периодически прыгает-топает, прыгает и к цели выше себя; вторая фаза с половины здоровья сокращает интервал топота.
+- Фаза входит в `boss_phase`/`set_boss_phase`, поэтому передаётся по сети существующим каналом.
+- Сервер: во второй фазе топот даёт кольцо из 6 ледяных осколков (190 px/s, урон 22).
+- `NpcType::spawn`/`from_id` поддерживают новый тип.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat deerclops`: переход во вторую фазу на половине здоровья; босс проходит вперёд > 50 px и совершает прыжок (vy < -100).
+- `cargo test -p terraria-server --test game deerclops`: ровно 6 hazard-снарядов.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет теневых рук, льда и других механик оригинала; спрайты/звуки не подключены.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов.
+- Точный framing после эталонных кадров.
