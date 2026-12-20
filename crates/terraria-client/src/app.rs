@@ -89,6 +89,8 @@ pub struct ClientOptions {
     pub save_edits: Option<PathBuf>,
     /// Fixed simulation ticks to run before a screenshot.
     pub ticks: Option<u64>,
+    /// Hide the HUD, overlays, icons and text (for parity captures).
+    pub no_hud: bool,
 }
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
@@ -682,6 +684,7 @@ struct App {
     source: Option<PathBuf>,
     save_edits: Option<PathBuf>,
     ticks: Option<u64>,
+    no_hud: bool,
 }
 
 impl App {
@@ -699,6 +702,7 @@ impl App {
             host,
             save_edits,
             ticks,
+            no_hud,
         } = options;
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.spawn_x, loaded.spawn_y);
@@ -781,6 +785,7 @@ impl App {
             source: loaded.source,
             save_edits,
             ticks,
+            no_hud,
         })
     }
 
@@ -2534,10 +2539,16 @@ impl ApplicationHandler for App {
             if let Some(ticks) = self.ticks.take() {
                 self.advance_ticks(ticks);
             }
-            let overlays = self.overlays();
-            let ui = self.hud();
-            let icons = self.hud_icons();
-            let text = self.hud_text();
+            let (overlays, ui, icons, text) = if self.no_hud {
+                (Vec::new(), Vec::new(), Vec::new(), Vec::new())
+            } else {
+                (
+                    self.overlays(),
+                    self.hud(),
+                    self.hud_icons(),
+                    self.hud_text(),
+                )
+            };
             let carried_light = self.carried_light();
             let Some(renderer) = &mut self.renderer else {
                 event_loop.exit();

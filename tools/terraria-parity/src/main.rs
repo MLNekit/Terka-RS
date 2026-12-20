@@ -6,7 +6,9 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use terraria_parity::{RgbaImage, Tolerance, compare_images, compare_worlds, diff_image};
+use terraria_parity::{
+    RgbaImage, Tolerance, band_diffs, compare_images, compare_worlds, diff_image,
+};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -36,6 +38,9 @@ enum Command {
         /// Allowed per-channel delta (default 0).
         #[arg(long, default_value_t = 0)]
         max_channel_delta: u8,
+        /// Report differences per horizontal band (0 = off).
+        #[arg(long, default_value_t = 0)]
+        bands: u32,
     },
     /// Compares the tiles of two .wld saves.
     World {
@@ -69,10 +74,23 @@ fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             diff,
             max_different_pixels,
             max_channel_delta,
+            bands,
         } => {
             let expected = RgbaImage::from_png(&reference)?;
             let rendered = RgbaImage::from_png(&actual)?;
             let difference = compare_images(&expected, &rendered)?;
+            if bands > 0 {
+                for band in band_diffs(&expected, &rendered, bands)? {
+                    println!(
+                        "  rows {}..{}: {}/{} pixels differ ({:.2}%)",
+                        band.y,
+                        band.y + band.height,
+                        band.different_pixels,
+                        band.total_pixels,
+                        band.fraction() * 100.0
+                    );
+                }
+            }
             if let Some(path) = diff {
                 diff_image(&expected, &rendered)?.to_png(&path)?;
                 println!("diff heatmap: {}", path.display());

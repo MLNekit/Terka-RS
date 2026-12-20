@@ -212,6 +212,62 @@ impl ImageDiff {
     }
 }
 
+/// Statistics for one horizontal band of an image comparison.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BandDiff {
+    /// First row.
+    pub y: u32,
+    /// Number of rows.
+    pub height: u32,
+    /// Differing pixels in the band.
+    pub different_pixels: u64,
+    /// Total pixels in the band.
+    pub total_pixels: u64,
+}
+
+impl BandDiff {
+    /// Share of differing pixels in `0..=1`.
+    #[must_use]
+    pub fn fraction(&self) -> f64 {
+        if self.total_pixels == 0 {
+            0.0
+        } else {
+            self.different_pixels as f64 / self.total_pixels as f64
+        }
+    }
+}
+
+/// Splits an image comparison into `bands` horizontal bands.
+pub fn band_diffs(
+    expected: &RgbaImage,
+    actual: &RgbaImage,
+    bands: u32,
+) -> Result<Vec<BandDiff>, ParityError> {
+    let diff = compare_images(expected, actual)?;
+    let bands = bands.max(1);
+    let mut out = Vec::new();
+    for band in 0..bands {
+        let y0 = band * diff.height / bands;
+        let y1 = (band + 1) * diff.height / bands;
+        let mut different_pixels = 0u64;
+        for y in y0..y1 {
+            for x in 0..diff.width {
+                if expected.pixel(x, y) != actual.pixel(x, y) {
+                    different_pixels += 1;
+                }
+            }
+        }
+        let total_pixels = u64::from(y1 - y0) * u64::from(diff.width);
+        out.push(BandDiff {
+            y: y0,
+            height: y1 - y0,
+            different_pixels,
+            total_pixels,
+        });
+    }
+    Ok(out)
+}
+
 /// Accepted difference limits.
 ///
 /// The default is strict: only identical pixels pass.
@@ -465,6 +521,20 @@ mod tests {
             max_different_pixels: 1,
             max_channel_delta: 10,
         }));
+    }
+
+    #[test]
+    fn bands_localize_differences() {
+        let expected = RgbaImage::new(4, 8, [0, 0, 0, 255]);
+        let mut actual = expected.clone();
+        actual.set_pixel(2, 6, [255, 255, 255, 255]);
+        let bands = band_diffs(&expected, &actual, 2).unwrap();
+        assert_eq!(bands.len(), 2);
+        assert_eq!(bands[0].different_pixels, 0);
+        assert_eq!(bands[1].different_pixels, 1);
+        assert_eq!(bands[1].y, 4);
+        assert_eq!(bands[1].height, 4);
+        assert!((bands[1].fraction() - 1.0 / 16.0).abs() < f64::EPSILON);
     }
 
     #[test]

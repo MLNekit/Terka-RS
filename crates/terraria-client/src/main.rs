@@ -30,6 +30,9 @@ struct Cli {
     /// Run this many fixed simulation ticks before the screenshot.
     #[arg(long)]
     ticks: Option<u64>,
+    /// Hide the HUD, overlays, icons and text (for parity captures).
+    #[arg(long)]
+    no_hud: bool,
     /// Initial camera zoom (1.0 = one world pixel per screen pixel).
     #[arg(long)]
     zoom: Option<f32>,
@@ -99,6 +102,7 @@ fn main() -> ExitCode {
             host: cli.host,
             save_edits: cli.save_edits,
             ticks: cli.ticks,
+            no_hud: cli.no_hud,
         },
     ) {
         eprintln!("client error: {err}");
