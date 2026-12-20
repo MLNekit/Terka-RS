@@ -331,6 +331,23 @@ pub fn inventory_sync(slot: u8, inventory: &Inventory) -> InventorySync {
     }
 }
 
+/// Replaces a local inventory with an authoritative server copy.
+///
+/// Returns `false` when the message has no usable slots.
+pub fn apply_inventory_sync(inventory: &mut Inventory, sync: &InventorySync) -> bool {
+    let slots = sync
+        .items
+        .iter()
+        .map(|item| {
+            (!item.is_empty()).then_some(ItemStack {
+                item: item.item,
+                stack: item.stack,
+            })
+        })
+        .collect();
+    inventory.replace(slots, usize::from(sync.selected))
+}
+
 /// Copies one received tile section into the local world.
 ///
 /// Returns the number of tiles written. Tiles outside the local world are
@@ -742,6 +759,23 @@ mod tests {
         assert_eq!(sync.items.len(), 3);
         let parsed = InventorySync::parse(&sync.to_frame().unwrap()).unwrap();
         assert_eq!(parsed, sync);
+    }
+
+    #[test]
+    fn server_inventory_replaces_the_local_copy() {
+        let mut inventory = Inventory::try_new(2).unwrap();
+        let sync = InventorySync {
+            slot: 0,
+            selected: 1,
+            items: vec![
+                InventoryItem { item: 2, stack: 5 },
+                InventoryItem { item: 7, stack: 10 },
+            ],
+        };
+        assert!(apply_inventory_sync(&mut inventory, &sync));
+        assert_eq!(inventory.slots()[0], Some(ItemStack { item: 2, stack: 5 }));
+        assert_eq!(inventory.slots()[1], Some(ItemStack { item: 7, stack: 10 }));
+        assert_eq!(inventory.selected_index(), 1);
     }
 
     #[test]

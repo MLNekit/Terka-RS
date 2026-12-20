@@ -399,15 +399,16 @@ impl SessionServer {
     }
 
     /// Sends one frame to one connected client.
-    pub fn send_to(&mut self, slot: u8, frame: Frame) -> Result<(), ServerError> {
+    ///
+    /// Returns `false` when the slot has no live writer.
+    pub fn send_to(&mut self, slot: u8, frame: Frame) -> Result<bool, ServerError> {
         let hub = self
             .broadcasts
             .lock()
             .map_err(|_| ServerError::SessionLock)?;
-        if let Some(sender) = hub.get(&slot) {
-            let _ = sender.send(frame);
-        }
-        Ok(())
+        Ok(hub
+            .get(&slot)
+            .is_some_and(|sender| sender.send(frame).is_ok()))
     }
 
     /// Sends one frame to every connected client.

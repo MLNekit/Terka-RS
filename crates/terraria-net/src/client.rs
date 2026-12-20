@@ -13,7 +13,7 @@ use thiserror::Error;
 use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::HandshakeError;
-use crate::inventory_sync::{InventorySync, InventorySyncError};
+use crate::inventory_sync::{INVENTORY_SYNC, InventorySync, InventorySyncError};
 use crate::item_sync::{ITEM_DROP, ItemPickup, ItemSync, ItemSyncError};
 use crate::npc_sync::{NPC_UPDATE, NpcSync, NpcSyncError};
 use crate::player_hp::{PLAYER_HP, PlayerHp, PlayerHpError};
@@ -91,6 +91,8 @@ pub enum ServerMessage {
     TileEdit(TileEdit),
     /// A projectile spawned by another client.
     Projectile(ProjectileSpawn),
+    /// Authoritative inventory of one player.
+    Inventory(InventorySync),
     /// Authoritative NPC state.
     Npc(NpcSync),
     /// Authoritative item drop.
@@ -115,6 +117,7 @@ impl ServerMessage {
             CHEST_SYNC => Self::Chest(ChestSync::parse(&frame)?),
             TILE_EDIT => Self::TileEdit(TileEdit::parse(&frame)?),
             PROJECTILE_SPAWN => Self::Projectile(ProjectileSpawn::parse(&frame)?),
+            INVENTORY_SYNC => Self::Inventory(InventorySync::parse(&frame)?),
             NPC_UPDATE => Self::Npc(NpcSync::parse(&frame)?),
             ITEM_DROP => Self::Item(ItemSync::parse(&frame)?),
             PLAYER_HP => Self::PlayerHp(PlayerHp::parse(&frame)?),
@@ -321,8 +324,11 @@ impl NetSender {
         Ok(())
     }
 
-    /// Closes the connection in both directions.
+    /// Closes the write half.
+    ///
+    /// The server closes the connection in response to the EOF, and the
+    /// background reader drains the remaining frames until it does.
     pub fn shutdown(self) -> io::Result<()> {
-        self.stream.shutdown(Shutdown::Both)
+        self.stream.shutdown(Shutdown::Write)
     }
 }

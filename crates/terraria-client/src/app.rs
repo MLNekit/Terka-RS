@@ -25,6 +25,7 @@ use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_entities::weapon::WeaponUse;
 use terraria_net::client::ServerMessage;
+use terraria_net::inventory_sync::InventorySync;
 use terraria_net::item_sync::ItemPickup;
 use terraria_net::player_sync::{PlayerSync, sequence};
 use terraria_net::projectile_sync::ProjectileSpawn;
@@ -538,6 +539,19 @@ impl App {
         self.inventory_sync_timer = INVENTORY_SYNC_INTERVAL;
     }
 
+    /// Replaces the local inventory with the server's copy for our slot.
+    fn apply_server_inventory(&mut self, sync: &InventorySync) {
+        let Some(slot) = self.multiplayer.as_ref().map(Multiplayer::slot) else {
+            return;
+        };
+        if sync.slot != slot {
+            return;
+        }
+        if multiplayer::apply_inventory_sync(&mut self.inventory, sync) {
+            self.last_sent_inventory = Some(self.inventory.slots().to_vec());
+        }
+    }
+
     /// Routes a player snapshot: reconcile our own slot, smooth others.
     fn apply_player_sync(&mut self, sync: &PlayerSync) {
         if self
@@ -614,6 +628,7 @@ impl App {
                     ));
                 }
                 ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
+                ServerMessage::Inventory(sync) => self.apply_server_inventory(&sync),
                 ServerMessage::Player(sync) => self.apply_player_sync(&sync),
                 ServerMessage::Other(_) => {}
             }

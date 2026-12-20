@@ -1,16 +1,18 @@
 //! Networked server loop that owns a [`GameState`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use terraria_core::Tile;
+use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemStack;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REQUEST, ChestSlot, ChestSync};
+use terraria_net::inventory_sync::{InventoryItem, InventorySync};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
@@ -29,6 +31,8 @@ pub struct GameServer {
     game: GameState,
     last_health: BTreeMap<u8, (i32, i32)>,
     last_sequence: BTreeMap<u8, u32>,
+    synced_inventory: BTreeSet<u8>,
+    inventory_known: BTreeSet<u8>,
 }
 
 impl GameServer {
@@ -45,6 +49,8 @@ impl GameServer {
             game,
             last_health: BTreeMap::new(),
             last_sequence: BTreeMap::new(),
+            synced_inventory: BTreeSet::new(),
+            inventory_known: BTreeSet::new(),
         })
     }
 
@@ -156,11 +162,14 @@ impl GameServer {
                     })
                 })
                 .collect();
-            inventory.replace(slots, usize::from(sync.selected));
+            if inventory.replace(slots, usize::from(sync.selected)) {
+                self.inventory_known.insert(slot);
+            }
         }
         self.game.tick(dt);
         let count = self.publish_entities()?;
         self.publish_players()?;
+        self.publish_inventories()?;
         self.publish_health()?;
         Ok(count)
     }
@@ -225,7 +234,7 @@ impl GameServer {
                     slots: chest_slots(chest),
                 };
                 if let Ok(frame) = reply.to_frame() {
-                    self.net.send_to(slot, frame)?;
+                    let _ = self.net.send_to(slot, frame)?;
                 }
             }
             CHEST_CONTENTS => {
@@ -237,6 +246,41 @@ impl GameServer {
                 }
             }
             _ => {}
+        }
+        Ok(())
+    }
+
+    /// Sends the stored inventory once per connected session.
+    ///
+    /// A reconnecting client gets the copy kept from its earlier session so it
+    /// can reconcile before sending new changes.
+    fn publish_inventories(&mut self) -> Result<(), ServerError> {
+        let slots: Vec<u8> = {
+            let sessions = self
+                .net
+                .sessions()
+                .lock()
+                .map_err(|_| ServerError::SessionLock)?;
+            sessions
+                .players()
+                .into_iter()
+                .map(|(slot, _)| slot)
+                .collect()
+        };
+        self.synced_inventory.retain(|slot| slots.contains(slot));
+        for slot in slots {
+            if !self.inventory_known.contains(&slot) || self.synced_inventory.contains(&slot) {
+                continue;
+            }
+            let Some(inventory) = self.game.inventory(slot) else {
+                continue;
+            };
+            let sync = inventory_message(slot, inventory);
+            if let Ok(frame) = sync.to_frame()
+                && self.net.send_to(slot, frame)?
+            {
+                self.synced_inventory.insert(slot);
+            }
         }
         Ok(())
     }
@@ -307,5 +351,23 @@ fn tile_from(edit: TileEdit) -> Tile {
         liquid: edit.liquid,
         liquid_kind: edit.liquid_kind,
         ..Tile::default()
+    }
+}
+
+fn inventory_message(slot: u8, inventory: &Inventory) -> InventorySync {
+    InventorySync {
+        slot,
+        selected: u8::try_from(inventory.selected_index()).unwrap_or(0),
+        items: inventory
+            .slots()
+            .iter()
+            .map(|slot| match slot {
+                Some(stack) => InventoryItem {
+                    item: stack.item,
+                    stack: stack.stack,
+                },
+                None => InventoryItem::EMPTY,
+            })
+            .collect(),
     }
 }
