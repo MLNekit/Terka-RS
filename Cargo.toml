@@ -17,6 +17,7 @@ terraria-world = { path = "crates/terraria-world" }
 bytemuck = { version = "1", features = ["derive"] }
 clap = { version = "4", features = ["derive"] }
 flate2 = "1"
+getrandom = "0.4"
 lzxd = "0.2"
 png = "0.17"
 pollster = "1"

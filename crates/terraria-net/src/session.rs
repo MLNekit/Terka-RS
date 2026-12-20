@@ -143,7 +143,6 @@ pub struct SessionRegistry {
     slots: Vec<SlotState>,
     players: Vec<Option<PlayerState>>,
     tokens: Vec<Option<u64>>,
-    next_token: u64,
     grace_seconds: f64,
 }
 
@@ -156,7 +155,6 @@ impl SessionRegistry {
             slots: vec![SlotState::Free; count],
             players: vec![None; count],
             tokens: vec![None; count],
-            next_token: 0,
             grace_seconds: grace_seconds.max(0.0),
         }
     }
@@ -185,7 +183,8 @@ impl SessionRegistry {
             }
             self.slots[index] = SlotState::Connected;
             self.players[index] = None;
-            let token = self.issue_token();
+            // Fail closed if the OS CSPRNG is unavailable: no slot is issued.
+            let token = getrandom::u64().ok()?;
             self.tokens[index] = Some(token);
             return Some(Connected {
                 slot: index as u8,
@@ -219,14 +218,6 @@ impl SessionRegistry {
     #[must_use]
     pub fn token(&self, slot: u8) -> Option<u64> {
         self.tokens.get(usize::from(slot)).copied().flatten()
-    }
-
-    fn issue_token(&mut self) -> u64 {
-        self.next_token = self.next_token.wrapping_add(1);
-        if self.next_token == 0 {
-            self.next_token = 1;
-        }
-        self.next_token
     }
 
     /// Marks a connected slot as disconnected.
@@ -338,7 +329,7 @@ mod tests {
         let second = registry.connect(16.0).unwrap();
         assert_eq!(second.slot, first.slot);
         assert!(!second.reconnected);
-        assert_ne!(second.token, first.token);
+        assert_eq!(registry.token(second.slot), Some(second.token));
         assert!(registry.player(second.slot).is_none());
     }
 

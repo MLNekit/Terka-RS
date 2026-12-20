@@ -80,6 +80,65 @@ fn npc_and_item_sync_are_broadcast() {
 }
 
 #[test]
+fn late_client_receives_the_entity_snapshot() {
+    let mut server = server();
+    let address = server.local_addr().unwrap();
+
+    let mut client_a = TcpStream::connect(address).unwrap();
+    client_a
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let handle_a = server.spawn_one(0.0).unwrap().unwrap();
+    let _response_a = client_session(&mut client_a, None);
+
+    let mut client_b = TcpStream::connect(address).unwrap();
+    client_b
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let handle_b = server.spawn_one(0.0).unwrap().unwrap();
+    let _response_b = client_session(&mut client_b, None);
+
+    let npc = NpcSync::new(1, 2, 30.0, 40.0).with_life(100);
+    write_frame(&mut client_a, &npc.to_frame()).unwrap();
+    let received = read_frame(&mut client_b).unwrap().unwrap();
+    assert_eq!(NpcSync::parse(&received).unwrap(), npc);
+
+    let item = ItemSync {
+        item_id: 1,
+        x: 5.0,
+        y: 6.0,
+        vx: 0.0,
+        vy: 0.0,
+        stack: 1,
+        prefix: 0,
+        no_delay: 0,
+        net_id: 2,
+    };
+    write_frame(&mut client_a, &item.to_frame()).unwrap();
+    let received = read_frame(&mut client_b).unwrap().unwrap();
+    assert_eq!(ItemSync::parse(&received).unwrap(), item);
+
+    drop(client_b);
+    handle_b.join().unwrap().unwrap();
+
+    let mut client_c = TcpStream::connect(address).unwrap();
+    client_c
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let handle_c = server.spawn_one(0.0).unwrap().unwrap();
+    let _response_c = client_session(&mut client_c, None);
+    let first = read_frame(&mut client_c).unwrap().unwrap();
+    assert_eq!(NpcSync::parse(&first).unwrap(), npc);
+    let second = read_frame(&mut client_c).unwrap().unwrap();
+    assert_eq!(ItemSync::parse(&second).unwrap(), item);
+
+    drop(client_c);
+    drop(client_a);
+    handle_c.join().unwrap().unwrap();
+    handle_a.join().unwrap().unwrap();
+}
+
+#[test]
 fn two_clients_reconnect_and_sync_over_tcp() {
     let mut server = server();
     let address = server.local_addr().unwrap();

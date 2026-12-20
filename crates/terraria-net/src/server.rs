@@ -1,6 +1,6 @@
 //! Minimal server loop primitives with connection and packet rate limits.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::mpsc::{self, Sender};
@@ -151,10 +151,36 @@ impl Server {
 }
 
 /// Accept loop that assigns identity-token sessions to clients.
+#[derive(Debug, Default)]
+struct ServerEntities {
+    npcs: BTreeMap<i16, NpcSync>,
+    items: BTreeMap<i16, ItemSync>,
+}
+
+impl ServerEntities {
+    fn apply_npc(&mut self, npc: NpcSync) {
+        self.npcs.insert(npc.npc_id, npc);
+    }
+
+    fn apply_item(&mut self, item: ItemSync) {
+        self.items.insert(item.item_id, item);
+    }
+
+    fn snapshot(&self) -> Vec<Frame> {
+        self.npcs
+            .values()
+            .map(NpcSync::to_frame)
+            .chain(self.items.values().map(ItemSync::to_frame))
+            .collect()
+    }
+}
+
+/// Accept loop that assigns identity-token sessions to clients.
 pub struct SessionServer {
     server: Server,
     sessions: Arc<Mutex<SessionRegistry>>,
     broadcasts: Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
+    entities: Arc<Mutex<ServerEntities>>,
     release: i32,
 }
 
@@ -170,6 +196,7 @@ impl SessionServer {
             server: Server::bind(address, config)?,
             sessions: Arc::new(Mutex::new(sessions)),
             broadcasts: Arc::new(Mutex::new(HashMap::new())),
+            entities: Arc::new(Mutex::new(ServerEntities::default())),
             release,
         })
     }
@@ -198,9 +225,18 @@ impl SessionServer {
         };
         let sessions = Arc::clone(&self.sessions);
         let broadcasts = Arc::clone(&self.broadcasts);
+        let entities = Arc::clone(&self.entities);
         let release = self.release;
         Ok(Some(std::thread::spawn(move || {
-            serve_session(stream, packets, release, &sessions, &broadcasts, now)
+            serve_session(
+                stream,
+                packets,
+                release,
+                &sessions,
+                &broadcasts,
+                &entities,
+                now,
+            )
         })))
     }
 }
@@ -211,6 +247,7 @@ fn serve_session(
     release: i32,
     sessions: &Arc<Mutex<SessionRegistry>>,
     broadcasts: &Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
+    entities: &Arc<Mutex<ServerEntities>>,
     now: f64,
 ) -> Result<SessionResponse, ServerError> {
     Server::serve_handshake(&mut stream, &mut packets, 0, release)?;
@@ -230,10 +267,14 @@ fn serve_session(
         reconnected: connected.reconnected,
     };
 
+    let snapshot = {
+        let entities = entities.lock().map_err(|_| ServerError::SessionLock)?;
+        entities.snapshot()
+    };
     let (sender, receiver) = mpsc::channel();
     {
         let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
-        hub.insert(connected.slot, sender);
+        hub.insert(connected.slot, sender.clone());
     }
     if let Err(err) = write_frame(&mut stream, &response.to_frame()) {
         let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
@@ -260,8 +301,12 @@ fn serve_session(
             }
         }
     });
+    for frame in snapshot {
+        let _ = sender.send(frame);
+    }
+    drop(sender);
 
-    let loop_result = session_loop(&mut stream, sessions, broadcasts, connected.slot);
+    let loop_result = session_loop(&mut stream, sessions, broadcasts, entities, connected.slot);
     {
         let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
         hub.remove(&connected.slot);
@@ -278,6 +323,7 @@ fn session_loop(
     stream: &mut TcpStream,
     sessions: &Arc<Mutex<SessionRegistry>>,
     broadcasts: &Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
+    entities: &Arc<Mutex<ServerEntities>>,
     slot: u8,
 ) -> Result<(), ServerError> {
     while let Some(frame) = read_frame(stream)? {
@@ -297,11 +343,19 @@ fn session_loop(
                 );
             }
             NPC_UPDATE => {
-                NpcSync::parse(&frame)?;
+                let npc = NpcSync::parse(&frame)?;
+                {
+                    let mut entities = entities.lock().map_err(|_| ServerError::SessionLock)?;
+                    entities.apply_npc(npc);
+                }
                 broadcast(broadcasts, slot, &frame)?;
             }
             ITEM_DROP => {
-                ItemSync::parse(&frame)?;
+                let item = ItemSync::parse(&frame)?;
+                {
+                    let mut entities = entities.lock().map_err(|_| ServerError::SessionLock)?;
+                    entities.apply_item(item);
+                }
                 broadcast(broadcasts, slot, &frame)?;
             }
             _ => {}
