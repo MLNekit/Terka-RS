@@ -34,8 +34,11 @@ struct Cli {
     #[arg(long, default_value_t = 1.0)]
     music_volume: f32,
     /// Connect to a Terraria-RS server (host:port) and mirror its state.
-    #[arg(long)]
+    #[arg(long, conflicts_with = "host")]
     connect: Option<String>,
+    /// Host an embedded authoritative server and connect to it.
+    #[arg(long, conflicts_with = "connect")]
+    host: bool,
 }
 
 fn main() -> ExitCode {
@@ -81,11 +84,14 @@ fn main() -> ExitCode {
     if let Err(err) = app::run(
         loaded,
         install,
-        cli.frames,
-        cli.screenshot,
-        cli.zoom,
-        cli.music_volume,
-        cli.connect,
+        app::ClientOptions {
+            max_frames: cli.frames,
+            screenshot: cli.screenshot,
+            zoom: cli.zoom,
+            music_volume: cli.music_volume,
+            connect: cli.connect,
+            host: cli.host,
+        },
     ) {
         eprintln!("client error: {err}");
         return ExitCode::FAILURE;

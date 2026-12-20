@@ -21,6 +21,7 @@ terraria-core.workspace = true
 terraria-entities.workspace = true
 terraria-net.workspace = true
 terraria-saves.workspace = true
+terraria-server.workspace = true
 terraria-world.workspace = true
 bytemuck.workspace = true
 clap.workspace = true
@@ -29,9 +30,6 @@ pollster.workspace = true
 thiserror.workspace = true
 wgpu.workspace = true
 winit.workspace = true
-
-[dev-dependencies]
-terraria-server.workspace = true
 
 [lints]
 workspace = true

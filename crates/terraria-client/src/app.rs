@@ -43,6 +43,7 @@ use winit::window::{Window, WindowId};
 use crate::camera::{Camera, TILE_SIZE};
 use crate::chest;
 use crate::crafting;
+use crate::host::EmbeddedServer;
 use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
 use crate::multiplayer::{
@@ -61,27 +62,32 @@ const RESPAWN_DELAY: f32 = 3.0;
 /// Minimum seconds between inventory syncs.
 const INVENTORY_SYNC_INTERVAL: f32 = 0.1;
 
+/// Startup options for the client.
+#[derive(Debug, Clone, Default)]
+pub struct ClientOptions {
+    /// Exit after this many rendered frames.
+    pub max_frames: Option<u64>,
+    /// Offscreen screenshot path.
+    pub screenshot: Option<PathBuf>,
+    /// Initial camera zoom.
+    pub zoom: Option<f32>,
+    /// Music volume input (0..1).
+    pub music_volume: f32,
+    /// Server to connect to.
+    pub connect: Option<String>,
+    /// Host an embedded server and connect to it.
+    pub host: bool,
+}
+
 /// Runs the client until the window closes or `max_frames` frames were drawn.
 pub fn run(
     loaded: LoadedWorld,
     install: TerrariaInstall,
-    max_frames: Option<u64>,
-    screenshot: Option<PathBuf>,
-    zoom: Option<f32>,
-    music_volume: f32,
-    connect: Option<String>,
+    options: ClientOptions,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = App::try_new(
-        loaded,
-        install,
-        max_frames,
-        screenshot,
-        zoom,
-        music_volume,
-        connect,
-    )?;
+    let mut app = App::try_new(loaded, install, options)?;
     event_loop.run_app(&mut app)?;
     Ok(())
 }
@@ -247,6 +253,7 @@ struct App {
     recipes: CraftingRegistry,
     open_crafting: bool,
     multiplayer: Option<Multiplayer>,
+    embedded: Option<EmbeddedServer>,
     remote_players: HashMap<u8, Interpolated>,
     inventory_sync_timer: f32,
     last_sent_inventory: Option<Vec<Option<ItemStack>>>,
@@ -267,12 +274,16 @@ impl App {
     fn try_new(
         mut loaded: LoadedWorld,
         install: TerrariaInstall,
-        max_frames: Option<u64>,
-        screenshot: Option<PathBuf>,
-        zoom: Option<f32>,
-        music_volume: f32,
-        connect: Option<String>,
+        options: ClientOptions,
     ) -> Result<Self, Box<dyn std::error::Error>> {
+        let ClientOptions {
+            max_frames,
+            screenshot,
+            zoom,
+            music_volume,
+            connect,
+            host,
+        } = options;
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.spawn_x, loaded.spawn_y);
         if let Some(zoom) = zoom {
@@ -287,6 +298,7 @@ impl App {
             Npc::demon_eye(3, spawn_x + 12.0 * TILE_SIZE, spawn_y - 8.0 * TILE_SIZE),
             Npc::eye_of_cthulhu(4, spawn_x + 20.0 * TILE_SIZE, spawn_y - 10.0 * TILE_SIZE),
         ];
+        let (connect, embedded) = Self::start_host(&loaded, connect, host)?;
         let multiplayer = match connect {
             Some(address) => {
                 let connection = Multiplayer::connect(&address, multiplayer::RELEASE)?;
@@ -341,6 +353,7 @@ impl App {
             recipes: default_recipes(),
             open_crafting: false,
             multiplayer,
+            embedded,
             remote_players: HashMap::new(),
             inventory_sync_timer: 0.0,
             last_sent_inventory: None,
@@ -356,6 +369,41 @@ impl App {
             screenshot,
             music_volume: music_volume.clamp(0.0, 1.0),
         })
+    }
+
+    /// Starts the embedded server when requested and resolves the address.
+    fn start_host(
+        loaded: &LoadedWorld,
+        connect: Option<String>,
+        host: bool,
+    ) -> Result<(Option<String>, Option<EmbeddedServer>), Box<dyn std::error::Error>> {
+        if !host {
+            return Ok((connect, None));
+        }
+        let info = WorldInfo::new(
+            0,
+            0,
+            0,
+            i16::try_from(loaded.world.width()).unwrap_or(i16::MAX),
+            i16::try_from(loaded.world.height()).unwrap_or(i16::MAX),
+            (
+                i16::try_from(loaded.spawn_x).unwrap_or(0),
+                i16::try_from(loaded.spawn_y).unwrap_or(0),
+            ),
+            0,
+            0,
+            0,
+            loaded.name.clone(),
+            0,
+        );
+        let embedded = EmbeddedServer::start(
+            &loaded.world,
+            &loaded.tile_registry,
+            &loaded.frame_important,
+            &info,
+        )?;
+        let address = embedded.address().to_string();
+        Ok((Some(address), Some(embedded)))
     }
 
     fn init_audio(&mut self) {
@@ -1131,6 +1179,15 @@ impl App {
                     color: [1.0, 1.0, 1.0, 1.0],
                 });
             }
+        }
+        if let Some(host) = &self.embedded {
+            text.push(TextOverlay {
+                text: format!("Hosting {}", host.address()),
+                x: 12.0,
+                y: 88.0,
+                scale: 0.6,
+                color: [0.4, 0.9, 0.5, 1.0],
+            });
         }
         if self.player.is_dead() {
             text.push(TextOverlay {
