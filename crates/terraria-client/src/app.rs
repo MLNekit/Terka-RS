@@ -68,15 +68,7 @@ impl App {
         let spawn_x = loaded.info.spawn_x() as f32 * TILE_SIZE;
         let spawn_y = loaded.info.spawn_y() as f32 * TILE_SIZE;
         let player = Player::new(spawn_x - PLAYER_WIDTH / 2.0, spawn_y - PLAYER_HEIGHT);
-        let npcs = vec![Npc::new(
-            1,
-            spawn_x + 8.0 * TILE_SIZE,
-            spawn_y - 40.0,
-            18.0,
-            18.0,
-            50,
-            10,
-        )];
+        let npcs = vec![Npc::slime(2, spawn_x + 8.0 * TILE_SIZE, spawn_y - 40.0)];
         Self {
             world: loaded.world,
             install,
@@ -118,8 +110,14 @@ impl App {
         while self.accumulator >= FIXED_DT {
             self.player
                 .update(FIXED_DT, input, &self.world, &self.tile_registry);
+            let player_center = self.player.center();
             for npc in &mut self.npcs {
-                npc.update(FIXED_DT, &self.world, &self.tile_registry);
+                npc.update_toward(
+                    FIXED_DT,
+                    &self.world,
+                    &self.tile_registry,
+                    Some(player_center),
+                );
                 npc.damage_player(&mut self.player);
             }
             for projectile in &mut self.projectiles {

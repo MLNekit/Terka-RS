@@ -17,6 +17,15 @@ const GRAVITY: f32 = 1500.0;
 const MAX_FALL: f32 = 900.0;
 const WALK_SPEED: f32 = 60.0;
 const MAX_SUBSTEP: f32 = 8.0;
+const SLIME_HOP_SPEED: f32 = 90.0;
+const SLIME_JUMP_SPEED: f32 = 300.0;
+const SLIME_HOP_INTERVAL: f32 = 1.2;
+
+#[derive(Debug, Clone, Copy)]
+enum Ai {
+    Walker,
+    Slime { jump_timer: f32 },
+}
 
 /// A hostile NPC with a hitbox, life and contact damage.
 #[derive(Debug, Clone)]
@@ -34,6 +43,7 @@ pub struct Npc {
     direction: f32,
     active: bool,
     on_ground: bool,
+    ai: Ai,
 }
 
 impl Npc {
@@ -62,7 +72,16 @@ impl Npc {
             direction: 1.0,
             active: true,
             on_ground: false,
+            ai: Ai::Walker,
         }
+    }
+
+    /// Creates a hopping slime that chases a target.
+    #[must_use]
+    pub fn slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 24.0, 18.0, 30, 8);
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
     }
 
     /// NPC type id.
@@ -158,21 +177,83 @@ impl Npc {
         player.take_damage(self.contact_damage)
     }
 
-    /// Advances the walker.
+    /// Advances the NPC without a target.
     pub fn update(&mut self, dt: f32, world: &World, registry: &TileRegistry) {
+        self.update_toward(dt, world, registry, None);
+    }
+
+    /// Advances the NPC, optionally chasing a target in world pixels.
+    pub fn update_toward(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
         if !self.active {
             return;
         }
         let dt = dt.clamp(0.0, 0.25);
+        match self.ai {
+            Ai::Walker => self.update_walker(dt, world, registry),
+            Ai::Slime { jump_timer } => {
+                self.update_slime(dt, world, registry, target, jump_timer);
+            }
+        }
+    }
 
+    fn update_walker(&mut self, dt: f32, world: &World, registry: &TileRegistry) {
         self.vx = self.direction * WALK_SPEED;
-        let dx = self.vx * dt;
+        if self.move_x(self.vx * dt, world, registry) {
+            self.direction = -self.direction;
+        }
+        self.apply_gravity(dt, world, registry);
+    }
+
+    fn update_slime(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut jump_timer: f32,
+    ) {
+        jump_timer = (jump_timer - dt).max(0.0);
+        if self.on_ground {
+            if jump_timer <= 0.0 {
+                if let Some((target_x, _)) = target {
+                    if target_x > self.x {
+                        self.direction = 1.0;
+                    } else if target_x < self.x {
+                        self.direction = -1.0;
+                    }
+                }
+                self.vy = -SLIME_JUMP_SPEED;
+                self.vx = self.direction * SLIME_HOP_SPEED;
+                self.on_ground = false;
+                jump_timer = SLIME_HOP_INTERVAL;
+            } else {
+                self.vx *= 0.85;
+            }
+        }
+        if self.move_x(self.vx * dt, world, registry) {
+            self.vx = -self.vx * 0.5;
+            self.direction = -self.direction;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Slime { jump_timer };
+    }
+
+    fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {
         self.x += dx;
         if rect_collision(self.x, self.y, self.width, self.height, world, registry).blocked() {
             self.x -= dx;
-            self.direction = -self.direction;
+            return true;
         }
+        false
+    }
 
+    fn apply_gravity(&mut self, dt: f32, world: &World, registry: &TileRegistry) {
         self.vy = (self.vy + GRAVITY * dt).min(MAX_FALL);
         let dy = self.vy * dt;
         let steps = (dy.abs() / MAX_SUBSTEP).ceil().max(1.0) as usize;

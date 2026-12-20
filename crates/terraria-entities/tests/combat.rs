@@ -106,6 +106,39 @@ fn projectile_expires_after_its_lifetime() {
 }
 
 #[test]
+fn slime_hops_toward_the_player() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let mut slime = Npc::slime(2, 5.0 * TILE, 5.0 * TILE - 18.0);
+    let start = slime.x();
+    for _ in 0..240 {
+        slime.update_toward(DT, &world, &registry(), Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(slime.x() > start + TILE);
+}
+
+#[test]
+fn slime_does_not_cross_a_wall() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    for y in 0..world.height() {
+        world.set_tile(
+            7,
+            y,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut slime = Npc::slime(2, 5.0 * TILE, 5.0 * TILE - 18.0);
+    for _ in 0..240 {
+        slime.update_toward(DT, &world, &registry(), Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(slime.x() + slime.width() <= 7.0 * TILE + 0.01);
+}
+
+#[test]
 fn npc_dies_at_zero_life() {
     let mut npc = Npc::new(1, 0.0, 0.0, 18.0, 18.0, 20, 5);
     assert!(npc.take_damage(20));
