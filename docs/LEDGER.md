@@ -3738,3 +3738,35 @@
 
 - Следующий босс или набор предметов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: расходуемые предметы (зелья лечения)
+
+**Сделано**
+
+- `terraria_entities::item`: `Consumable::Potion { heal, buff, seconds }` с `apply(&mut Player)` и общая таблица `consumable_effect(item)` (16 Lesser Healing Potion: +50 HP и Regeneration 5 с; 17 Healing Potion: +100 HP и Regeneration 8 с). Таблицу используют и клиент, и сервер.
+- `Player::heal` уже существовал; покрыт тестом на кламп.
+- Новое расширение протокола `Consumable Use (242)`: `u16 item`, ноль отвергается; кодек с тестами и лимитом очереди на сервере.
+- Клиент: предметы 16/17 в реестре, рецепты (gel + gold / gel + demonite), использование по ЛКМ до выстрела: эффект применяется локально, предмет списывается и запрос уходит серверу.
+- Сервер: `apply_consumables` до применения инвентарных синков проверяет наличие предмета в авторитетном инвентаре слота, списывает один и применяет эффект к серверному игроку; HP и баффы публикуются существующими каналами.
+- `session_loop` разгружен helper'ом `enqueue` для ограниченных клиентских очередей.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --lib item`: эффект зелья лечит и накладывает Regeneration; неизвестные id без эффекта.
+- `cargo test -p terraria-entities --test player healing`: лечение клампится к максимуму.
+- `cargo test -p terraria-net --lib consumable`: round-trip, отказ нулевого item, чужая id, обрезанный payload.
+- `cargo test -p terraria-server --test consumable`: по TCP клиент просит зелье, серверный игрок вылечен (40 → 90), опубликованы Player HP и Buff Sync, в инвентаре остался один экземпляр.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет potion sickness, анимации/звука использования и эффектов зелий кроме Regeneration.
+- Иконки зелий не заданы (item id без текстуры).
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше эффектов и предметов; следующий босс.
+- Точный framing после эталонных кадров.

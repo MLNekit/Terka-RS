@@ -1,5 +1,8 @@
 //! Item definitions and registry.
 
+use crate::buffs::BuffKind;
+use crate::player::Player;
+
 /// Combat values of a usable weapon.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WeaponStats {
@@ -24,6 +27,57 @@ pub struct ItemDefinition {
     pub icon: Option<u16>,
     /// Weapon values, or `None` for non-weapons.
     pub weapon: Option<WeaponStats>,
+}
+
+/// One-use item effect.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Consumable {
+    /// Restores life and grants a buff.
+    Potion {
+        /// Life restored.
+        heal: i32,
+        /// Buff granted.
+        buff: BuffKind,
+        /// Buff duration in seconds.
+        seconds: f32,
+    },
+}
+
+impl Consumable {
+    /// Applies the effect to a player.
+    pub fn apply(self, player: &mut Player) {
+        match self {
+            Self::Potion {
+                heal,
+                buff,
+                seconds,
+            } => {
+                player.heal(heal);
+                player.buffs_mut().apply(buff, seconds);
+            }
+        }
+    }
+}
+
+/// Effect of a built-in consumable item, by item id.
+///
+/// The client and the server share this table, so the server can validate a
+/// use request without trusting effect data from the client.
+#[must_use]
+pub fn consumable_effect(item: u16) -> Option<Consumable> {
+    match item {
+        16 => Some(Consumable::Potion {
+            heal: 50,
+            buff: BuffKind::Regeneration,
+            seconds: 5.0,
+        }),
+        17 => Some(Consumable::Potion {
+            heal: 100,
+            buff: BuffKind::Regeneration,
+            seconds: 8.0,
+        }),
+        _ => None,
+    }
 }
 
 /// A stack of one item type.
@@ -58,5 +112,25 @@ impl ItemRegistry {
     #[must_use]
     pub fn max_stack(&self, id: u16) -> Option<u16> {
         self.definition(id).map(|item| item.max_stack)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_healing_potion_heals_and_buffs() {
+        let mut player = Player::new(0.0, 0.0);
+        assert!(player.take_damage(60));
+        consumable_effect(16).unwrap().apply(&mut player);
+        assert_eq!(player.life(), 90);
+        assert!(player.buffs().is_active(BuffKind::Regeneration));
+    }
+
+    #[test]
+    fn unknown_items_have_no_effect() {
+        assert_eq!(consumable_effect(0), None);
+        assert_eq!(consumable_effect(15), None);
     }
 }

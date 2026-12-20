@@ -8,7 +8,7 @@ use std::thread::JoinHandle;
 use terraria_core::Tile;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
-use terraria_entities::item::ItemStack;
+use terraria_entities::item::{ItemStack, consumable_effect};
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
@@ -216,6 +216,7 @@ impl GameServer {
                 }
             }
         }
+        self.apply_consumables();
         for (slot, sync) in self.net.take_pending_inventories() {
             let Some(inventory) = self.game.inventory_mut(slot) else {
                 continue;
@@ -364,6 +365,32 @@ impl GameServer {
     }
 
     /// Spawns bosses requested by clients, clamped to the world.
+    /// Applies consumable uses to the authoritative players.
+    ///
+    /// The item must be in the slot's authoritative inventory; the effect
+    /// comes from the shared table, so a client cannot choose it.
+    fn apply_consumables(&mut self) {
+        for (slot, request) in self.net.take_pending_consumables() {
+            let Some(effect) = consumable_effect(request.item) else {
+                continue;
+            };
+            let Some(inventory) = self.game.inventory_mut(slot) else {
+                continue;
+            };
+            let Some(index) = inventory.slots().iter().position(|entry| {
+                matches!(entry, Some(stack) if stack.item == request.item && stack.stack > 0)
+            }) else {
+                continue;
+            };
+            if inventory.take_one(index).is_none() {
+                continue;
+            }
+            if let Some(player) = self.game.player_mut(slot) {
+                effect.apply(player);
+            }
+        }
+    }
+
     fn apply_summons(&mut self) {
         for (_slot, summon) in self.net.take_pending_summons() {
             let Some(kind) = NpcType::from_summon_item(summon.item) else {

@@ -20,7 +20,9 @@ use terraria_entities::collision::TileRegistry;
 use terraria_entities::crafting::{CraftingRegistry, Recipe};
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
-use terraria_entities::item::{ItemDefinition, ItemRegistry, ItemStack, WeaponStats};
+use terraria_entities::item::{
+    ItemDefinition, ItemRegistry, ItemStack, WeaponStats, consumable_effect,
+};
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
 use terraria_entities::projectile::Projectile;
@@ -212,6 +214,20 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 16,
+            name: "Lesser Healing Potion",
+            max_stack: 30,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 17,
+            name: "Healing Potion",
+            max_stack: 30,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -240,6 +256,18 @@ fn default_recipes() -> CraftingRegistry {
         Recipe {
             output: stack(15, 1),
             ingredients: vec![stack(3, 10), stack(12, 1)],
+            station: None,
+        },
+        // Lesser Healing Potion from gel and gold.
+        Recipe {
+            output: stack(16, 1),
+            ingredients: vec![stack(3, 2), stack(12, 1)],
+            station: None,
+        },
+        // Healing Potion from gel and demonite.
+        Recipe {
+            output: stack(17, 1),
+            ingredients: vec![stack(3, 2), stack(4, 2)],
             station: None,
         },
     ])
@@ -576,7 +604,7 @@ impl App {
             self.weapon_use.update(FIXED_DT);
             self.mine_timer = (self.mine_timer - FIXED_DT).max(0.0);
             self.place_timer = (self.place_timer - FIXED_DT).max(0.0);
-            if self.mouse_left && !self.try_summon() {
+            if self.mouse_left && !self.try_summon() && !self.try_consume() {
                 self.shoot();
                 self.try_mine();
             }
@@ -802,6 +830,30 @@ impl App {
         }
         self.inventory.take_one(self.inventory.selected_index());
         self.place_timer = 1.0;
+        true
+    }
+
+    /// Uses the selected consumable. Returns whether the click was used.
+    fn try_consume(&mut self) -> bool {
+        let Some(stack) = self.inventory.selected() else {
+            return false;
+        };
+        let Some(effect) = consumable_effect(stack.item) else {
+            return false;
+        };
+        if self.place_timer > 0.0 {
+            return true;
+        }
+        effect.apply(&mut self.player);
+        self.inventory.take_one(self.inventory.selected_index());
+        self.place_timer = 1.0;
+        if let Some(multiplayer) = self.multiplayer.as_mut() {
+            let request = terraria_net::consumable_use::ConsumableUse { item: stack.item };
+            if multiplayer.send_consumable(&request).is_err() {
+                eprintln!("multiplayer: server connection lost");
+                self.multiplayer = None;
+            }
+        }
         true
     }
 

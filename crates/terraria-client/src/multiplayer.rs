@@ -208,6 +208,14 @@ impl Multiplayer {
         self.sender.send_summon(summon)
     }
 
+    /// Requests use of one consumable item.
+    pub fn send_consumable(
+        &mut self,
+        request: &terraria_net::consumable_use::ConsumableUse,
+    ) -> Result<(), ClientError> {
+        self.sender.send_consumable(request)
+    }
+
     /// Sends the local inventory with the next sequence number.
     ///
     /// Returns the sequence the server will echo.

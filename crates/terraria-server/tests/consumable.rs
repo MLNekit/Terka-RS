@@ -1,0 +1,99 @@
+//! TCP: a consumable use heals the server player and publishes HP/buffs.
+
+use std::thread;
+use std::time::{Duration, Instant};
+
+use terraria_core::Tile;
+use terraria_entities::buffs::BuffKind;
+use terraria_entities::collision::TileRegistry;
+use terraria_entities::item::ItemStack;
+use terraria_entities::player::Player;
+use terraria_net::client::{NetClient, ServerMessage};
+use terraria_net::consumable_use::ConsumableUse;
+use terraria_net::server::ServerConfig;
+use terraria_net::session::SessionRegistry;
+use terraria_server::{GameServer, GameState};
+use terraria_world::world::World;
+
+const RELEASE: i32 = 329;
+const DT: f32 = 1.0 / 60.0;
+
+fn server() -> GameServer {
+    let mut world = World::new(30, 15).unwrap();
+    for x in 0..30 {
+        world.set_tile(
+            x,
+            5,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    let mut player = Player::new(100.0, 5.0 * 16.0 - 42.0);
+    player.take_damage(60);
+    game.add_player(0, player);
+    game.inventory_mut(0)
+        .unwrap()
+        .replace(vec![Some(ItemStack { item: 16, stack: 2 })], 0);
+    GameServer::bind(
+        "127.0.0.1:0",
+        ServerConfig {
+            connection_rate: 100.0,
+            connection_burst: 100.0,
+            packet_rate: 100.0,
+            packet_burst: 100.0,
+        },
+        SessionRegistry::new(4, 5.0),
+        RELEASE,
+        game,
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_consumable_use_heals_the_server_player() {
+    let mut server = server();
+    // Baseline HP (40) and the empty buff list before the potion.
+    server.tick(0.0).unwrap();
+    let address = server.local_addr().unwrap().to_string();
+    let client = thread::spawn(move || NetClient::connect(&address, RELEASE).unwrap());
+    let handle = server.spawn_one(0.0).unwrap().unwrap();
+    let client = client.join().unwrap();
+    let (mut sender, receiver) = client.into_split().unwrap();
+
+    sender.send_consumable(&ConsumableUse { item: 16 }).unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let mut healed = false;
+    let mut buffed = false;
+    while !healed || !buffed {
+        server.tick(DT).unwrap();
+        loop {
+            match receiver.recv_timeout(Duration::from_millis(20)) {
+                Ok(ServerMessage::PlayerHp(hp)) if hp.hp == 90 => healed = true,
+                Ok(ServerMessage::Buffs(sync)) => {
+                    buffed = sync
+                        .buffs
+                        .iter()
+                        .any(|buff| buff.kind == BuffKind::Regeneration.id());
+                }
+                Ok(_) => {}
+                Err(_) => break,
+            }
+        }
+        assert!(Instant::now() < deadline, "potion effect was not published");
+    }
+    assert_eq!(server.game().player(0).unwrap().life(), 90);
+    assert_eq!(
+        server.game().inventory(0).unwrap().count(16),
+        1,
+        "one potion consumed"
+    );
+
+    while receiver.recv_timeout(Duration::from_millis(100)).is_ok() {}
+    sender.shutdown().unwrap();
+    handle.join().unwrap().unwrap();
+}

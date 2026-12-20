@@ -12,6 +12,7 @@ use thiserror::Error;
 use crate::boss_summon::{BOSS_SUMMON, BossSummon, BossSummonError};
 use crate::buff_sync::BuffSync;
 use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
+use crate::consumable_use::{CONSUMABLE_USE, ConsumableUse, ConsumableUseError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::{HandshakeError, ServerHandshake};
 use crate::inventory_sync::{INVENTORY_SYNC, InventorySync, InventorySyncError};
@@ -38,6 +39,8 @@ const MAX_PENDING_TILE_EDITS: usize = 4096;
 const MAX_PENDING_INVENTORIES: usize = 256;
 /// Upper bound on queued boss summons from clients.
 const MAX_PENDING_SUMMONS: usize = 64;
+/// Upper bound on queued consumable uses from clients.
+const MAX_PENDING_CONSUMABLES: usize = 256;
 
 /// Limits for one server instance.
 #[derive(Debug, Clone, Copy)]
@@ -135,6 +138,9 @@ pub enum ServerError {
     /// Boss summon was invalid.
     #[error(transparent)]
     BossSummon(#[from] BossSummonError),
+    /// Consumable use was invalid.
+    #[error(transparent)]
+    ConsumableUse(#[from] ConsumableUseError),
     /// The shared session registry was poisoned.
     #[error("session registry lock poisoned")]
     SessionLock,
@@ -309,6 +315,7 @@ pub struct SessionServer {
     pending_tile_edits: Arc<Mutex<Vec<(u8, TileEdit)>>>,
     pending_inventories: Arc<Mutex<Vec<(u8, InventorySync)>>>,
     pending_summons: Arc<Mutex<Vec<(u8, BossSummon)>>>,
+    pending_consumables: Arc<Mutex<Vec<(u8, ConsumableUse)>>>,
     simulation: SimulationConfig,
     release: i32,
 }
@@ -333,6 +340,7 @@ impl SessionServer {
             pending_tile_edits: Arc::new(Mutex::new(Vec::new())),
             pending_inventories: Arc::new(Mutex::new(Vec::new())),
             pending_summons: Arc::new(Mutex::new(Vec::new())),
+            pending_consumables: Arc::new(Mutex::new(Vec::new())),
             simulation: SimulationConfig::default(),
             release,
         })
@@ -407,6 +415,14 @@ impl SessionServer {
             .unwrap_or_default()
     }
 
+    /// Drains consumable use requests queued by connected clients, tagged with slot.
+    pub fn take_pending_consumables(&mut self) -> Vec<(u8, ConsumableUse)> {
+        self.pending_consumables
+            .lock()
+            .map(|mut queue| std::mem::take(&mut *queue))
+            .unwrap_or_default()
+    }
+
     /// Sends one frame to every connected client except `slot`.
     pub fn broadcast_frame_except(&mut self, slot: u8, frame: &Frame) -> Result<(), ServerError> {
         let hub = self
@@ -460,6 +476,7 @@ impl SessionServer {
         let pending_tile_edits = Arc::clone(&self.pending_tile_edits);
         let pending_inventories = Arc::clone(&self.pending_inventories);
         let pending_summons = Arc::clone(&self.pending_summons);
+        let pending_consumables = Arc::clone(&self.pending_consumables);
         let release = self.release;
         Ok(Some(std::thread::spawn(move || {
             serve_session(
@@ -477,6 +494,7 @@ impl SessionServer {
                     pending_tile_edits: &pending_tile_edits,
                     pending_inventories: &pending_inventories,
                     pending_summons: &pending_summons,
+                    pending_consumables: &pending_consumables,
                     now,
                 },
             )
@@ -562,6 +580,7 @@ struct SessionContext<'a> {
     pending_tile_edits: &'a Arc<Mutex<Vec<(u8, TileEdit)>>>,
     pending_inventories: &'a Arc<Mutex<Vec<(u8, InventorySync)>>>,
     pending_summons: &'a Arc<Mutex<Vec<(u8, BossSummon)>>>,
+    pending_consumables: &'a Arc<Mutex<Vec<(u8, ConsumableUse)>>>,
     now: f64,
 }
 
@@ -582,6 +601,7 @@ fn serve_session(
         pending_tile_edits,
         pending_inventories,
         pending_summons,
+        pending_consumables,
         now,
     } = context;
     Server::serve_handshake(&mut stream, &mut packets, 0, release)?;
@@ -655,6 +675,7 @@ fn serve_session(
             tile_edits: pending_tile_edits,
             inventories: pending_inventories,
             summons: pending_summons,
+            consumables: pending_consumables,
         },
         connected.slot,
     );
@@ -679,6 +700,7 @@ struct ClientQueues<'a> {
     tile_edits: &'a Arc<Mutex<Vec<(u8, TileEdit)>>>,
     inventories: &'a Arc<Mutex<Vec<(u8, InventorySync)>>>,
     summons: &'a Arc<Mutex<Vec<(u8, BossSummon)>>>,
+    consumables: &'a Arc<Mutex<Vec<(u8, ConsumableUse)>>>,
 }
 
 fn session_loop(
@@ -731,13 +753,7 @@ fn session_loop(
             }
             PROJECTILE_SPAWN => {
                 let spawn = ProjectileSpawn::parse(&frame)?;
-                let mut queue = queues
-                    .projectiles
-                    .lock()
-                    .map_err(|_| ServerError::SessionLock)?;
-                if queue.len() < MAX_PENDING_PROJECTILES {
-                    queue.push((slot, spawn));
-                }
+                enqueue(queues.projectiles, MAX_PENDING_PROJECTILES, slot, spawn)?;
             }
             ITEM_PICKUP => {
                 let pickup = ItemPickup::parse(&frame)?;
@@ -751,44 +767,41 @@ fn session_loop(
             }
             CHEST_SYNC => {
                 let sync = ChestSync::parse(&frame)?;
-                let mut queue = queues.chests.lock().map_err(|_| ServerError::SessionLock)?;
-                if queue.len() < MAX_PENDING_CHESTS {
-                    queue.push((slot, sync));
-                }
+                enqueue(queues.chests, MAX_PENDING_CHESTS, slot, sync)?;
             }
             TILE_EDIT => {
                 let edit = TileEdit::parse(&frame)?;
-                let mut queue = queues
-                    .tile_edits
-                    .lock()
-                    .map_err(|_| ServerError::SessionLock)?;
-                if queue.len() < MAX_PENDING_TILE_EDITS {
-                    queue.push((slot, edit));
-                }
+                enqueue(queues.tile_edits, MAX_PENDING_TILE_EDITS, slot, edit)?;
             }
             INVENTORY_SYNC => {
                 let sync = InventorySync::parse(&frame)?;
-                let mut queue = queues
-                    .inventories
-                    .lock()
-                    .map_err(|_| ServerError::SessionLock)?;
-                if queue.len() < MAX_PENDING_INVENTORIES {
-                    queue.push((slot, sync));
-                }
+                enqueue(queues.inventories, MAX_PENDING_INVENTORIES, slot, sync)?;
             }
             BOSS_SUMMON => {
                 let summon = BossSummon::parse(&frame)?;
-                let mut queue = queues
-                    .summons
-                    .lock()
-                    .map_err(|_| ServerError::SessionLock)?;
-                if queue.len() < MAX_PENDING_SUMMONS {
-                    queue.push((slot, summon));
-                }
+                enqueue(queues.summons, MAX_PENDING_SUMMONS, slot, summon)?;
+            }
+            CONSUMABLE_USE => {
+                let request = ConsumableUse::parse(&frame)?;
+                enqueue(queues.consumables, MAX_PENDING_CONSUMABLES, slot, request)?;
             }
             _ => {}
         }
     }
+}
+
+/// Pushes a client request onto a bounded queue.
+fn enqueue<T>(
+    queue: &Arc<Mutex<Vec<(u8, T)>>>,
+    limit: usize,
+    slot: u8,
+    value: T,
+) -> Result<(), ServerError> {
+    let mut queue = queue.lock().map_err(|_| ServerError::SessionLock)?;
+    if queue.len() < limit {
+        queue.push((slot, value));
+    }
+    Ok(())
 }
 
 /// Whether an I/O error just means the peer went away.

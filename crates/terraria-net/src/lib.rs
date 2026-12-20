@@ -7,6 +7,7 @@ pub mod boss_summon;
 pub mod buff_sync;
 pub mod chest_sync;
 pub mod client;
+pub mod consumable_use;
 pub mod frame;
 pub mod handshake;
 pub mod inventory_sync;
