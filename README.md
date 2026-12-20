@@ -25,6 +25,7 @@
 | `terraria-core`: общие типы тайлов | готово |
 | `terraria-world`: chunk-хранилище 64×64, освещение | в работе |
 | `terraria-net`: framing, handshake, TCP | в работе |
+| `terraria-server`: авторитетный tick мира/сущностей | в работе |
 | `terraria-entities`: физика, NPC, снаряды, урон, инвентарь, подбор | в работе |
 | `terraria-audio`: XNB-звуки, миксер, cpal | в работе |
 | `terraria-client`: окно, камера, рендер мира, HUD | в работе |
@@ -74,6 +75,7 @@ crates/terraria-world/        игровая модель мира: chunked tile
 crates/terraria-entities/     игрок: AABB-физика, коллизии
 crates/terraria-audio/        звук: XNB decode, миксер, cpal
 crates/terraria-net/          протокол: framing, пакеты, handshake
+crates/terraria-server/       авторитетная серверная симуляция мира
 crates/terraria-client/       клиент: winit + wgpu, камера, рендер тайлов
 tools/terraria-tools/         CLI: verify, scan, check, decompress, texture, sound…
 ```
