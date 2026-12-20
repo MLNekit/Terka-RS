@@ -379,6 +379,20 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 39,
+            name: "Lever",
+            max_stack: 99,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 40,
+            name: "1 Second Timer",
+            max_stack: 99,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -536,6 +550,17 @@ fn default_recipes() -> CraftingRegistry {
             output: stack(38, 1),
             ingredients: vec![stack(10, 5), stack(7, 3)],
             station: None,
+        },
+        // Mechanisms.
+        Recipe {
+            output: stack(39, 1),
+            ingredients: vec![stack(10, 3), stack(7, 3)],
+            station: None,
+        },
+        Recipe {
+            output: stack(40, 1),
+            ingredients: vec![stack(12, 5), stack(10, 5)],
+            station: Some(18),
         },
     ])
 }

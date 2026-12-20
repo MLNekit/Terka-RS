@@ -3,11 +3,12 @@
 use std::thread;
 use std::time::{Duration, Instant};
 
-use terraria_core::Tile;
+use terraria_core::{LiquidKind, Tile};
 use terraria_entities::collision::TileRegistry;
 use terraria_net::client::NetClient;
 use terraria_net::server::ServerConfig;
 use terraria_net::session::SessionRegistry;
+use terraria_net::tile_edit::TileEdit;
 use terraria_net::wire_toggle::WireToggle;
 use terraria_server::{GameServer, GameState};
 use terraria_world::world::World;
@@ -86,6 +87,42 @@ fn a_wire_toggle_fires_the_trap() {
     while server.game().hazards().is_empty() {
         server.tick(DT).unwrap();
         assert!(Instant::now() < deadline, "trap did not fire");
+    }
+    sender.shutdown().unwrap();
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn a_placed_timer_starts_pulsing() {
+    let mut server = server();
+    let address = server.local_addr().unwrap().to_string();
+    let client = thread::spawn(move || NetClient::connect(&address, RELEASE).unwrap());
+    let handle = server.spawn_one(0.0).unwrap().unwrap();
+    let client = client.join().unwrap();
+    let (mut sender, _receiver) = client.into_split().unwrap();
+
+    // Replace the lever with a wired 1 second timer.
+    let edit = TileEdit {
+        x: 3,
+        y: 4,
+        active: true,
+        block: 144,
+        wall: 0,
+        liquid: 0,
+        liquid_kind: LiquidKind::None,
+        wire: 1,
+    };
+    sender.send_tile_edit(&edit).unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while server.game().world().tile(3, 4).unwrap().block != 144 {
+        server.tick(DT).unwrap();
+        assert!(Instant::now() < deadline, "timer was not placed");
+    }
+    // The trap at the end of the wire fires within one timer period.
+    while server.game().hazards().is_empty() {
+        server.tick(DT).unwrap();
+        assert!(Instant::now() < deadline, "placed timer did not pulse");
     }
     sender.shutdown().unwrap();
     handle.join().unwrap().unwrap();

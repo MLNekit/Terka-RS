@@ -29,6 +29,8 @@ pub fn block_drop(block: u16) -> Option<u16> {
         9 => 12,    // gold ore
         53 => 8,    // sand
         18 => 14,   // work bench
+        132 => 39,  // lever
+        144 => 40,  // 1 second timer
         _ => return None,
     })
 }
@@ -44,16 +46,18 @@ pub fn pickaxe_power(item: u16) -> Option<u16> {
 #[must_use]
 pub fn item_places(item: u16) -> Option<u16> {
     Some(match item {
-        2 => 4,   // torch
-        5 => 0,   // dirt
-        6 => 1,   // stone
-        7 => 5,   // wood
-        8 => 53,  // sand
-        9 => 6,   // copper ore
-        10 => 7,  // iron ore
-        11 => 8,  // silver ore
-        12 => 9,  // gold ore
-        14 => 18, // work bench
+        2 => 4,    // torch
+        5 => 0,    // dirt
+        6 => 1,    // stone
+        7 => 5,    // wood
+        8 => 53,   // sand
+        9 => 6,    // copper ore
+        10 => 7,   // iron ore
+        11 => 8,   // silver ore
+        12 => 9,   // gold ore
+        14 => 18,  // work bench
+        39 => 132, // lever
+        40 => 144, // 1 second timer
         _ => return None,
     })
 }
@@ -137,6 +141,11 @@ mod tests {
         // Grass drops dirt, which places dirt again.
         assert_eq!(block_drop(2), Some(5));
         assert_eq!(item_places(5), Some(0));
+        // Mechanism items round-trip through their tiles.
+        assert_eq!(item_places(39), Some(132));
+        assert_eq!(block_drop(132), Some(39));
+        assert_eq!(item_places(40), Some(144));
+        assert_eq!(block_drop(144), Some(40));
     }
 
     #[test]

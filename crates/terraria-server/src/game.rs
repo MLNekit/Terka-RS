@@ -767,6 +767,27 @@ impl GameState {
         }
     }
 
+    /// Updates the timer index after a tile edit at `(x, y)`.
+    ///
+    /// A placed timer starts pulsing immediately; a removed one stops.
+    pub fn on_tile_edited(&mut self, x: usize, y: usize) {
+        let period = self.world.tile(x, y).and_then(|tile| {
+            if tile.is_active() {
+                terraria_world::wiring::timer_period(tile.block)
+            } else {
+                None
+            }
+        });
+        self.wire_timers.retain(|timer| timer.position != (x, y));
+        if let Some(period) = period {
+            self.wire_timers.push(WireTimer {
+                position: (x, y),
+                remaining: period,
+                period,
+            });
+        }
+    }
+
     /// Flips a lever and fires its wire component.
     ///
     /// Returns whether a lever was at the tile.

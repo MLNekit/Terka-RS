@@ -235,6 +235,7 @@ impl GameServer {
         if !self.game.world_mut().set_tile(x, y, tile_from(edit)) {
             return Ok(());
         }
+        self.game.on_tile_edited(x, y);
         self.net.broadcast_frame_except(slot, &edit.to_frame())?;
         if edit.active {
             return Ok(());
