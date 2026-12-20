@@ -153,6 +153,31 @@ impl Player {
         true
     }
 
+    /// Whether the player has no life left.
+    #[must_use]
+    pub fn is_dead(&self) -> bool {
+        self.life <= 0
+    }
+
+    /// Restores life, clamped to the maximum. Non-positive amounts do nothing.
+    pub fn heal(&mut self, amount: i32) {
+        if amount > 0 {
+            self.life = (self.life + amount).min(self.max_life);
+        }
+    }
+
+    /// Revives at `(x, y)` with full life and brief spawn immunity.
+    pub fn respawn(&mut self, x: f32, y: f32) {
+        self.x = x;
+        self.y = y;
+        self.vx = 0.0;
+        self.vy = 0.0;
+        self.on_ground = false;
+        self.jump_latch = false;
+        self.life = self.max_life;
+        self.invulnerability = 1.0;
+    }
+
     /// Center in world pixels.
     #[must_use]
     pub fn center(&self) -> (f32, f32) {

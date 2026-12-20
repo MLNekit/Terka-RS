@@ -42,6 +42,8 @@ const FIXED_DT: f32 = 1.0 / 60.0;
 const MINE_INTERVAL: f32 = 0.25;
 /// Seconds between block placements.
 const PLACE_INTERVAL: f32 = 0.15;
+/// Seconds between death and respawn.
+const RESPAWN_DELAY: f32 = 3.0;
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
 pub fn run(
@@ -164,6 +166,8 @@ struct App {
     install: TerrariaInstall,
     camera: Camera,
     player: Player,
+    spawn_point: (f32, f32),
+    respawn_timer: f32,
     tile_registry: TileRegistry,
     lighting: terraria_world::lighting::Lighting,
     npcs: Vec<Npc>,
@@ -207,7 +211,8 @@ impl App {
         }
         let spawn_x = loaded.spawn_x as f32 * TILE_SIZE;
         let spawn_y = loaded.spawn_y as f32 * TILE_SIZE;
-        let player = Player::new(spawn_x - PLAYER_WIDTH / 2.0, spawn_y - PLAYER_HEIGHT);
+        let spawn_point = (spawn_x - PLAYER_WIDTH / 2.0, spawn_y - PLAYER_HEIGHT);
+        let player = Player::new(spawn_point.0, spawn_point.1);
         let npcs = vec![
             Npc::slime(2, spawn_x + 8.0 * TILE_SIZE, spawn_y - 40.0),
             Npc::demon_eye(3, spawn_x + 12.0 * TILE_SIZE, spawn_y - 8.0 * TILE_SIZE),
@@ -236,6 +241,8 @@ impl App {
             install,
             camera,
             player,
+            spawn_point,
+            respawn_timer: 0.0,
             tile_registry: loaded.tile_registry,
             lighting: loaded.lighting,
             npcs,
@@ -319,8 +326,17 @@ impl App {
         self.accumulator += dt;
         let input = self.input();
         while self.accumulator >= FIXED_DT {
-            self.player
-                .update(FIXED_DT, input, &self.world, &self.tile_registry);
+            if self.player.is_dead() {
+                self.respawn_timer += FIXED_DT;
+                if self.respawn_timer >= RESPAWN_DELAY {
+                    self.player.respawn(self.spawn_point.0, self.spawn_point.1);
+                    self.respawn_timer = 0.0;
+                }
+            } else {
+                self.player
+                    .update(FIXED_DT, input, &self.world, &self.tile_registry);
+            }
+            let player_alive = !self.player.is_dead();
             let player_center = self.player.center();
             for npc in &mut self.npcs {
                 npc.update_toward(
@@ -329,7 +345,9 @@ impl App {
                     &self.tile_registry,
                     Some(player_center),
                 );
-                npc.damage_player(&mut self.player);
+                if player_alive {
+                    npc.damage_player(&mut self.player);
+                }
             }
             for projectile in &mut self.projectiles {
                 projectile.update(FIXED_DT, &self.world, &self.tile_registry);
@@ -564,6 +582,18 @@ impl App {
                 color: [1.0, 1.0, 1.0, 1.0],
             },
         ];
+        if self.player.is_dead() {
+            text.push(TextOverlay {
+                text: format!(
+                    "You were slain... respawn in {:.1}",
+                    (RESPAWN_DELAY - self.respawn_timer).max(0.0)
+                ),
+                x: 12.0,
+                y: 68.0,
+                scale: 0.6,
+                color: [1.0, 0.35, 0.3, 1.0],
+            });
+        }
         if let Some(stack) = self.inventory.selected()
             && let Some(definition) = self.item_registry.definition(stack.item)
         {

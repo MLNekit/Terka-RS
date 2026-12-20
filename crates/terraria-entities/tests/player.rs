@@ -199,6 +199,31 @@ fn life_never_goes_below_zero() {
     let mut player = Player::new(0.0, 0.0);
     assert!(player.take_damage(1000));
     assert_eq!(player.life(), 0);
+    assert!(player.is_dead());
+}
+
+#[test]
+fn healing_is_clamped_to_max_life() {
+    let mut player = Player::new(0.0, 0.0);
+    assert!(player.take_damage(30));
+    player.heal(10);
+    assert_eq!(player.life(), 80);
+    player.heal(1000);
+    assert_eq!(player.life(), player.max_life());
+    player.heal(-5);
+    assert_eq!(player.life(), player.max_life());
+}
+
+#[test]
+fn respawn_restores_life_position_and_immunity() {
+    let mut player = Player::new(0.0, 0.0);
+    assert!(player.take_damage(1000));
+    assert!(player.is_dead());
+    player.respawn(100.0, 200.0);
+    assert!(!player.is_dead());
+    assert_eq!(player.life(), player.max_life());
+    assert_eq!((player.x(), player.y()), (100.0, 200.0));
+    assert!(player.is_invulnerable());
 }
 
 #[test]
