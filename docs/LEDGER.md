@@ -4175,3 +4175,32 @@
 
 - Следующий босс или набор предметов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: Pirate Invasion
+
+**Сделано**
+
+- `InvasionKind::Pirate` (4 волны) и `start_pirate_invasion()`.
+- Новые враги: `NpcType::PirateDeckhand = 86`, `NpcType::PirateCorsair = 87` (наземные преследователи с лутом).
+- Босс `NpcType::FlyingDutchman = 88` (`Npc::flying_dutchman`, 3000 HP, `Ai::FlyingDutchman` — горизонтальные проходы вдоль цели с покачиванием, вторая фаза ускоряется); появляется с 3-й волны.
+- Серверная атака Flying Dutchman: борт из 4 тяжёлых ядер (240 px/s, урон 26).
+- `Event Status (241)` получил `kind = 6` (Pirate Invasion); HUD показывает «Pirate Invasion wave N: kills/required».
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib event_status`: round-trip Pirate Invasion и валидации.
+- `cargo test -p terraria-server --test game pirate`: волны продвигаются убийствами, на 3-й волне появляется Flying Dutchman.
+- `cargo test -p terraria-server --test server_tcp pirate`: статус Pirate Invasion (wave 1) уходит клиенту по TCP.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет предмета-триггера пиратского события, уникальных дропов и звуков; спрайты не подключены.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Триггер пиратского события и следующий контент.
+- Точный framing после эталонных кадров.

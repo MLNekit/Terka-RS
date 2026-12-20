@@ -103,6 +103,11 @@ enum Ai {
         timer: f32,
         charging: bool,
     },
+    FlyingDutchman {
+        phase: u8,
+        timer: f32,
+        direction: f32,
+    },
     /// Arm attached to a multi-part boss; the server positions it.
     PrimeArm,
     EaterOfWorlds {
@@ -246,6 +251,12 @@ pub enum NpcType {
     IceQueen = 84,
     /// Frost Moon ground enemy.
     GingerbreadMan = 85,
+    /// Pirate Invasion ground enemy.
+    PirateDeckhand = 86,
+    /// Pirate Invasion ground enemy.
+    PirateCorsair = 87,
+    /// Pirate Invasion boss.
+    FlyingDutchman = 88,
 }
 
 impl NpcType {
@@ -301,6 +312,9 @@ impl NpcType {
             83 => Self::ZombieElf,
             84 => Self::IceQueen,
             85 => Self::GingerbreadMan,
+            86 => Self::PirateDeckhand,
+            87 => Self::PirateCorsair,
+            88 => Self::FlyingDutchman,
             _ => return None,
         })
     }
@@ -352,6 +366,9 @@ impl NpcType {
             Self::ZombieElf => Npc::zombie_elf(id, x, y),
             Self::IceQueen => Npc::ice_queen(id, x, y),
             Self::GingerbreadMan => Npc::gingerbread_man(id, x, y),
+            Self::PirateDeckhand => Npc::pirate_deckhand(id, x, y),
+            Self::PirateCorsair => Npc::pirate_corsair(id, x, y),
+            Self::FlyingDutchman => Npc::flying_dutchman(id, x, y),
         }
     }
 
@@ -553,6 +570,40 @@ impl Npc {
         boss.loot = vec![
             ItemStack { item: 12, stack: 5 },
             ItemStack { item: 3, stack: 5 },
+        ];
+        boss
+    }
+
+    /// Creates a pirate deckhand: a Pirate Invasion ground chaser.
+    #[must_use]
+    pub fn pirate_deckhand(id: u16, x: f32, y: f32) -> Self {
+        let mut pirate = Self::new(id, x, y, 20.0, 42.0, 180, 16);
+        pirate.ai = Ai::Zombie { jump_timer: 0.0 };
+        pirate.loot = vec![ItemStack { item: 12, stack: 1 }];
+        pirate
+    }
+
+    /// Creates a pirate corsair: the tougher invasion ground chaser.
+    #[must_use]
+    pub fn pirate_corsair(id: u16, x: f32, y: f32) -> Self {
+        let mut pirate = Self::new(id, x, y, 22.0, 44.0, 200, 18);
+        pirate.ai = Ai::Zombie { jump_timer: 0.0 };
+        pirate.loot = vec![ItemStack { item: 12, stack: 2 }];
+        pirate
+    }
+
+    /// Creates a Flying Dutchman boss prototype.
+    #[must_use]
+    pub fn flying_dutchman(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 140.0, 60.0, 3000, 30);
+        boss.ai = Ai::FlyingDutchman {
+            phase: 1,
+            timer: 2.0,
+            direction: 1.0,
+        };
+        boss.loot = vec![
+            ItemStack { item: 12, stack: 6 },
+            ItemStack { item: 3, stack: 6 },
         ];
         boss
     }
@@ -1004,7 +1055,8 @@ impl Npc {
             | Ai::Deerclops { phase, .. }
             | Ai::MartianSaucer { phase, .. }
             | Ai::Pumpking { phase, .. }
-            | Ai::IceQueen { phase, .. } => Some(phase),
+            | Ai::IceQueen { phase, .. }
+            | Ai::FlyingDutchman { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -1035,7 +1087,8 @@ impl Npc {
             | Ai::Deerclops { phase: current, .. }
             | Ai::MartianSaucer { phase: current, .. }
             | Ai::Pumpking { phase: current, .. }
-            | Ai::IceQueen { phase: current, .. } => *current = phase,
+            | Ai::IceQueen { phase: current, .. }
+            | Ai::FlyingDutchman { phase: current, .. } => *current = phase,
             _ => {}
         }
     }
@@ -1237,6 +1290,9 @@ impl Npc {
             }
             Ai::Pumpking { .. } => self.update_pumpking(dt, world, registry, target),
             Ai::IceQueen { .. } => self.update_ice_queen(dt, world, registry, target),
+            Ai::FlyingDutchman { .. } => {
+                self.update_flying_dutchman(dt, world, registry, target);
+            }
             Ai::EaterOfWorlds { .. } => self.update_eater(dt, world, target),
             Ai::BrainOfCthulhu { .. } => self.update_brain(dt, world, registry, target),
             Ai::Harpy { attack_timer } => {
@@ -2101,6 +2157,54 @@ impl Npc {
             phase,
             timer,
             charging,
+        };
+    }
+
+    fn update_flying_dutchman(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::FlyingDutchman {
+            mut phase,
+            mut timer,
+            mut direction,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            direction = -direction;
+            timer = if phase >= 2 { 2.0 } else { 3.2 };
+        }
+        let speed = if phase >= 2 {
+            BOSS_HOVER_SPEED * 1.5
+        } else {
+            BOSS_HOVER_SPEED
+        };
+        // Broadside pass: strafe past the target at a low altitude.
+        let goal_x = target_x + direction * 200.0;
+        let goal_y = target_y - 90.0 + (timer * 2.0).sin() * 20.0;
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::FlyingDutchman {
+            phase,
+            timer,
+            direction,
         };
     }
 

@@ -12,8 +12,8 @@ use terraria_entities::player::Player;
 use terraria_entities::projectile::Projectile;
 use terraria_net::buff_sync::{BUFF_SYNC, BuffSync};
 use terraria_net::event_status::{
-    EVENT_BLOOD_MOON, EVENT_FROST_MOON, EVENT_GOBLIN_INVASION, EVENT_PUMPKIN_MOON,
-    EVENT_SOLAR_ECLIPSE, EVENT_STATUS, EventStatus,
+    EVENT_BLOOD_MOON, EVENT_FROST_MOON, EVENT_GOBLIN_INVASION, EVENT_PIRATE_INVASION,
+    EVENT_PUMPKIN_MOON, EVENT_SOLAR_ECLIPSE, EVENT_STATUS, EventStatus,
 };
 use terraria_net::frame::{read_frame, write_frame};
 use terraria_net::item_sync::ItemSync;
@@ -326,6 +326,29 @@ fn frost_moon_status_is_published() {
         if frame.id == EVENT_STATUS {
             let status = EventStatus::parse(&frame).unwrap();
             assert_eq!(status.kind, EVENT_FROST_MOON);
+            assert_eq!((status.wave, status.kills), (1, 0));
+            found = true;
+            break;
+        }
+    }
+    assert!(found);
+    drop(client);
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn pirate_invasion_status_is_published() {
+    let mut server = server();
+    let (mut client, handle) = connect(&mut server);
+    server.tick(0.0).unwrap(); // baseline: no event
+    server.game_mut().start_pirate_invasion();
+    server.tick(0.0).unwrap();
+    let mut found = false;
+    for _ in 0..20 {
+        let frame = read_frame(&mut client).unwrap().unwrap();
+        if frame.id == EVENT_STATUS {
+            let status = EventStatus::parse(&frame).unwrap();
+            assert_eq!(status.kind, EVENT_PIRATE_INVASION);
             assert_eq!((status.wave, status.kills), (1, 0));
             found = true;
             break;

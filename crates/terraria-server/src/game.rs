@@ -52,6 +52,8 @@ const PUMPKIN_MOON_ENEMIES: [NpcType; 3] =
     [NpcType::Scarecrow, NpcType::Hellhound, NpcType::Poltergeist];
 /// Enemies spawned by a Frost Moon.
 const FROST_MOON_ENEMIES: [NpcType; 2] = [NpcType::ZombieElf, NpcType::GingerbreadMan];
+/// Enemies spawned by a Pirate Invasion.
+const PIRATE_ENEMIES: [NpcType; 2] = [NpcType::PirateDeckhand, NpcType::PirateCorsair];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
 /// Enemies that spawn underground.
@@ -116,6 +118,8 @@ pub enum InvasionKind {
     PumpkinMoon,
     /// Frost Moon.
     FrostMoon,
+    /// Pirate Invasion.
+    Pirate,
 }
 
 impl InvasionKind {
@@ -123,7 +127,7 @@ impl InvasionKind {
     fn waves(self) -> u8 {
         match self {
             Self::Goblin => 3,
-            Self::PumpkinMoon => 5,
+            Self::PumpkinMoon | Self::Pirate => 5,
             Self::FrostMoon => 6,
         }
     }
@@ -132,7 +136,7 @@ impl InvasionKind {
     fn first_required(self) -> u16 {
         match self {
             Self::Goblin => 4,
-            Self::PumpkinMoon => 5,
+            Self::PumpkinMoon | Self::Pirate => 5,
             Self::FrostMoon => 6,
         }
     }
@@ -141,7 +145,7 @@ impl InvasionKind {
     fn required_step(self) -> u16 {
         match self {
             Self::Goblin => 3,
-            Self::PumpkinMoon => 4,
+            Self::PumpkinMoon | Self::Pirate => 4,
             Self::FrostMoon => 5,
         }
     }
@@ -152,6 +156,7 @@ impl InvasionKind {
             Self::Goblin => &GOBLIN_ENEMIES,
             Self::PumpkinMoon => &PUMPKIN_MOON_ENEMIES,
             Self::FrostMoon => &FROST_MOON_ENEMIES,
+            Self::Pirate => &PIRATE_ENEMIES,
         }
     }
 
@@ -161,6 +166,7 @@ impl InvasionKind {
             Self::Goblin => None,
             Self::PumpkinMoon => Some(NpcType::Pumpking),
             Self::FrostMoon => Some(NpcType::IceQueen),
+            Self::Pirate => Some(NpcType::FlyingDutchman),
         }
     }
 
@@ -678,6 +684,11 @@ impl GameState {
     /// Starts a Frost Moon at wave one.
     pub fn start_frost_moon(&mut self) {
         self.start_wave_event(InvasionKind::FrostMoon);
+    }
+
+    /// Starts a Pirate Invasion at wave one.
+    pub fn start_pirate_invasion(&mut self) {
+        self.start_wave_event(InvasionKind::Pirate);
     }
 
     fn start_wave_event(&mut self, kind: InvasionKind) {
@@ -1526,6 +1537,22 @@ impl GameState {
                             // Saucer bombing run: three bombs fall below it.
                             for offset in [-60.0f32, 0.0, 60.0] {
                                 self.push_hazard(x + offset, y, offset * 0.6, 260.0, 24);
+                            }
+                        }
+                        88 => {
+                            // Flying Dutchman's cannon broadside.
+                            if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
+                                let base = (target_y - y).atan2(target_x - x);
+                                for spread in [-0.45f32, -0.15, 0.15, 0.45] {
+                                    let angle = base + spread;
+                                    self.push_hazard(
+                                        x,
+                                        y,
+                                        angle.cos() * 240.0,
+                                        angle.sin() * 240.0,
+                                        26,
+                                    );
+                                }
                             }
                         }
                         84 => {

@@ -1440,10 +1440,12 @@ impl App {
         let label = match event.kind {
             terraria_net::event_status::EVENT_GOBLIN_INVASION
             | terraria_net::event_status::EVENT_PUMPKIN_MOON
-            | terraria_net::event_status::EVENT_FROST_MOON => {
+            | terraria_net::event_status::EVENT_FROST_MOON
+            | terraria_net::event_status::EVENT_PIRATE_INVASION => {
                 let name = match event.kind {
                     terraria_net::event_status::EVENT_GOBLIN_INVASION => "Goblin Invasion",
                     terraria_net::event_status::EVENT_PUMPKIN_MOON => "Pumpkin Moon",
+                    terraria_net::event_status::EVENT_PIRATE_INVASION => "Pirate Invasion",
                     _ => "Frost Moon",
                 };
                 format!(

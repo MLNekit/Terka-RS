@@ -22,6 +22,8 @@ pub const EVENT_SOLAR_ECLIPSE: u8 = 3;
 pub const EVENT_PUMPKIN_MOON: u8 = 4;
 /// Frost Moon.
 pub const EVENT_FROST_MOON: u8 = 5;
+/// Pirate Invasion.
+pub const EVENT_PIRATE_INVASION: u8 = 6;
 /// Highest wave the protocol accepts.
 const MAX_WAVE: u8 = 20;
 
@@ -110,6 +112,17 @@ impl EventStatus {
         }
     }
 
+    /// Pirate Invasion status.
+    #[must_use]
+    pub fn pirate_invasion(wave: u8, required: u16, kills: u16) -> Self {
+        Self {
+            kind: EVENT_PIRATE_INVASION,
+            wave,
+            required,
+            kills,
+        }
+    }
+
     /// Parses the message, rejecting fields no known event allows.
     pub fn parse(frame: &Frame) -> Result<Self, EventStatusError> {
         if frame.id != EVENT_STATUS {
@@ -142,7 +155,10 @@ impl EventStatus {
             EVENT_NONE | EVENT_BLOOD_MOON | EVENT_SOLAR_ECLIPSE => {
                 self.wave == 0 && self.required == 0 && self.kills == 0
             }
-            EVENT_GOBLIN_INVASION | EVENT_PUMPKIN_MOON | EVENT_FROST_MOON => {
+            EVENT_GOBLIN_INVASION
+            | EVENT_PUMPKIN_MOON
+            | EVENT_FROST_MOON
+            | EVENT_PIRATE_INVASION => {
                 (1..=MAX_WAVE).contains(&self.wave) && self.kills <= self.required
             }
             _ => false,
@@ -168,6 +184,7 @@ mod tests {
             EventStatus::solar_eclipse(),
             EventStatus::pumpkin_moon(3, 12, 4),
             EventStatus::frost_moon(2, 9, 9),
+            EventStatus::pirate_invasion(4, 15, 1),
         ] {
             assert_eq!(EventStatus::parse(&status.to_frame()).unwrap(), status);
         }
