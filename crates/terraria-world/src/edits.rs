@@ -58,7 +58,6 @@ pub fn place(world: &mut World, x: usize, y: usize, block: u16) -> bool {
             block,
             wall: tile.wall,
             wall_paint: tile.wall_paint,
-            wall_extra: tile.wall_extra,
             ..Tile::default()
         },
     )

@@ -60,9 +60,8 @@ fn game() -> GameState {
         Tile {
             active: true,
             block: 1,
-            // Save model: low wall byte 200 with high byte 7.
-            wall: 456,
-            wall_extra: 7,
+            // Extended wall: low byte 200 with high byte 7.
+            wall: 0x07c8,
             // Red wire, slope 2, both block-echo/wall-illuminant coatings and
             // the "wall id is int16" bit.
             flags: (1 << 17) | (3 << 20) | (1 << 1) | (1 << 4) | (1 << 14),
@@ -168,10 +167,6 @@ fn a_connecting_client_receives_the_world() {
         "wire, slope and coating survive"
     );
     assert_eq!(transferred.wall, expected.wall, "wall id survives");
-    assert_eq!(
-        transferred.wall_extra, expected.wall_extra,
-        "wall high byte survives"
-    );
 }
 
 #[test]

@@ -132,8 +132,7 @@ impl TileGrid {
                 };
             }
             if b3 & 0x40 != 0 {
-                tile.wall_extra = r.u8()?;
-                tile.wall = tile.wall.wrapping_add(256);
+                tile.wall |= u16::from(r.u8()?) << 8;
             }
 
             let mut repeat = 1usize;
@@ -312,7 +311,7 @@ fn write_tile(w: &mut ByteWriter, tile: &Tile, run: usize, tile_frame_important:
         w.u8(tile.liquid);
     }
     if b3 & 0x40 != 0 {
-        w.u8(tile.wall_extra);
+        w.u8((tile.wall >> 8) as u8);
     }
     if extra > 0 {
         if extra <= 255 {
@@ -359,8 +358,7 @@ mod tests {
     fn extended_wall_byte_follows_liquid() {
         let grid = TileGrid::decode(&[0x0d, 0x01, 0x40, 200, 100, 7], 1, 1, &[]).unwrap();
         let tile = grid.tile(0, 0).unwrap();
-        assert_eq!(tile.wall, 456);
-        assert_eq!(tile.wall_extra, 7);
+        assert_eq!(tile.wall, 0x07c8);
         assert_eq!(tile.liquid, 100);
     }
 

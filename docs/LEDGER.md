@@ -4092,3 +4092,30 @@
 
 - Следующий босс или набор предметов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M6: честный 16-битный wall id
+
+**Сделано**
+
+- `Tile.wall` теперь всегда полный 16-битный wall id: парсер `.wld` больше не делает `wrapping_add(256)` и складывает low-байт со старшим (`low | high << 8`).
+- Поле `Tile.wall_extra` удалено из модели и всех потребителей (saves, world edits, Tile Section): старший байт живёт внутри `wall`, writer `.wld` пишет `(wall >> 8)` при `wall > 255`.
+- Tile Section маппит wall напрямую (`from_tile`/`as_tile`), без промежуточной модели сохранения; бит 22 («wall id int16») восстанавливается в packed flags при `wall > 255`.
+
+**Проверено**
+
+- `cargo test -p terraria-saves` с `TERRARIA_WORLD`: реальный мир декодируется и пишется байт-в-байт; edits round-trip проходят.
+- `cargo test -p terraria-net --lib tile_section`: 6 тестов, включая расширенную стену 0x07c8 в обе стороны.
+- `cargo test -p terraria-server --test world_sync`: TCP-передача сохраняет wall id 0x07c8, flags, провод, склон и coating.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Мир, где старший байт wall присутствует при нулевом значении, потерял бы этот байт при перезаписи; оригинальный writer такого не создаёт, реальный мир round-trip'ится.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов.
+- Точный framing после эталонных кадров.

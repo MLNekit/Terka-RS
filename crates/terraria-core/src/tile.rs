@@ -28,7 +28,7 @@ pub struct Tile {
     pub active: bool,
     /// Block (tile type) id.
     pub block: u16,
-    /// Wall id, zero when absent.
+    /// Full wall id, zero when absent.
     pub wall: u16,
     /// Horizontal frame coordinate for frame-important blocks.
     pub frame_x: i16,
@@ -42,8 +42,6 @@ pub struct Tile {
     pub block_paint: u8,
     /// Wall paint id, zero when unpainted.
     pub wall_paint: u8,
-    /// Extra byte stored with an extended wall id.
-    pub wall_extra: u8,
     /// Raw packed flag bytes (`flag2 << 16 | flag3 << 8 | flag4`).
     pub flags: u32,
 }

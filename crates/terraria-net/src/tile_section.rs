@@ -138,7 +138,7 @@ impl SectionTile {
         Self {
             active: tile.is_active(),
             block: tile.block,
-            wall: full_wall(tile.wall, tile.wall_extra),
+            wall: tile.wall,
             frame_x: tile.frame_x,
             frame_y: tile.frame_y,
             liquid: tile.liquid,
@@ -187,8 +187,7 @@ impl SectionTile {
         if self.inactive {
             flags |= ACTUATED_BIT;
         }
-        let (wall, wall_extra) = wall_fields(self.wall);
-        if wall > 255 {
+        if self.wall > 255 {
             flags |= WALL_HIGH_BIT;
         }
         if self.block_coating & COATING_ECHO != 0 {
@@ -206,14 +205,13 @@ impl SectionTile {
         Tile {
             active: self.is_active(),
             block: self.block,
-            wall,
+            wall: self.wall,
             frame_x: self.frame_x,
             frame_y: self.frame_y,
             liquid: self.liquid,
             liquid_kind: self.liquid_kind,
             block_paint: self.block_color,
             wall_paint: self.wall_color,
-            wall_extra,
             flags,
         }
     }
@@ -253,28 +251,6 @@ const WALL_ILLUMINANT_BIT: u32 = 1 << 4;
 pub const COATING_ECHO: u8 = 1;
 /// Coating bit: illuminant (fullbright) coating.
 pub const COATING_ILLUMINANT: u8 = 2;
-
-/// Full wall id from the save model's fields.
-///
-/// The world save stores the low byte in `wall` and, when the id exceeds
-/// 255, the high byte in `wall_extra`; `wall` then also carries a 256
-/// marker. Both fields are needed to rebuild the id.
-fn full_wall(wall: u16, wall_extra: u8) -> u16 {
-    if wall_extra != 0 {
-        (u16::from(wall_extra) << 8) | u16::from(wall as u8)
-    } else {
-        wall
-    }
-}
-
-/// Save-model `(wall, wall_extra)` for a full wall id.
-fn wall_fields(wall: u16) -> (u16, u8) {
-    if wall > 255 {
-        (u16::from(wall as u8) + 256, (wall >> 8) as u8)
-    } else {
-        (wall, 0)
-    }
-}
 
 fn coating_bits(flags: u32, echo: u32, illuminant: u32) -> u8 {
     let mut bits = 0;
@@ -936,12 +912,11 @@ mod state_tests {
 
     #[test]
     fn extended_walls_survive_the_wire_mapping() {
-        // Save model: low byte 200, high byte 7, marker in `wall`.
+        // Extended wall: low byte 200, high byte 7.
         let tile = Tile {
             active: true,
             block: 1,
-            wall: 456,
-            wall_extra: 7,
+            wall: 0x07c8,
             flags: 1 << 14,
             ..Tile::default()
         };
@@ -949,7 +924,6 @@ mod state_tests {
         assert_eq!(section.wall, 0x07c8);
         let back = section.as_tile();
         assert_eq!(back.wall, tile.wall);
-        assert_eq!(back.wall_extra, tile.wall_extra);
         assert_eq!(back.flags, tile.flags);
 
         let plain = Tile {
@@ -959,7 +933,7 @@ mod state_tests {
             ..Tile::default()
         };
         let back = SectionTile::from_tile(&plain).as_tile();
-        assert_eq!((back.wall, back.wall_extra), (5, 0));
+        assert_eq!(back.wall, 5);
     }
 
     #[test]
