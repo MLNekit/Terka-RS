@@ -788,6 +788,34 @@
 - NPC/item sync и криптостойкий reconnect-токен.
 - Steam P2P и проверка с живым сервером.
 
+## 2026-12-20 · M6: NPC и item sync codecs
+
+**Сделано**
+
+- `NPC Update (23)`: slot, позиция/скорость, target, flags, AI-float'ы,
+  net id, optional difficulty/strength/life, lossless remainder.
+- `Item Drop (21)`: slot, позиция/скорость, stack, prefix, no-delay, net id.
+- SessionServer handler уже принимает `Update Player`; NPC/item кодеки
+  готовы к broadcast-слою.
+
+**Проверено**
+
+- `cargo test -p terraria-net`: 65 тестов, включая NPC/item round-trip,
+  усечённые payload, неверный life width, wrong ids и TCP-передачу обоих
+  сообщений.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 192 теста, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Серверный broadcast NPC/item изменений ещё не реализован.
+- Формат не сверен с живым сервером 1.4.6.2.
+
+**Дальше**
+
+- Broadcast NPC/item sync между клиентами и криптостойкий reconnect-токен.
+- Steam P2P.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

@@ -89,6 +89,17 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
 selected item, позиция `f32` и опциональная скорость (при pulley bit 2).
 Остаток payload сохраняется lossless.
 
+### NPC Update (23)
+
+Разбираются: NPC slot, позиция/скорость, target, flags 1/2, AI-float'ы по
+установленным AI-битам, net id, опциональные multiplayer-difficulty поля,
+strength multiplier и life (1/2/4 байта). Хвост payload сохраняется lossless.
+
+### Item Drop (21)
+
+Разбираются: item slot, позиция/скорость, stack, prefix, no-delay flag и
+item net id. Поля проверяются на точное потребление payload.
+
 ### Сессии и reconnect
 
 `SessionRegistry` хранит до 255 слотов, состояние игрока (имя, позиция, жизнь)
@@ -140,7 +151,9 @@ grace-статус. Время передаётся параметром, поэ
 
 ## Не реализовано
 
-- NPC/item/world-data sync.
+- Полная синхронизация NPC/items между клиентами (кодеки есть, серверного
+  broadcast ещё нет).
+- World-data sync.
 - Полная совместимость с живым сервером 1.4.6.2 (session-сообщения 250/251 —
   наше расширение).
 - Steam P2P.
