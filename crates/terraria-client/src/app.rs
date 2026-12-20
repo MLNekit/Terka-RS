@@ -230,7 +230,8 @@ impl App {
             let mut picked_up = false;
             for drop in &mut self.drops {
                 drop.update(FIXED_DT, &self.world, &self.tile_registry);
-                picked_up |= drop.try_pickup(player_bounds, &mut self.inventory, &self.item_registry);
+                picked_up |=
+                    drop.try_pickup(player_bounds, &mut self.inventory, &self.item_registry);
             }
             if picked_up {
                 self.play("pickup");

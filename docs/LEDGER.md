@@ -989,6 +989,35 @@
 - ADPCM-декодер и XGS/XSB cue mapping.
 - Звуковые события для большего числа действий.
 
+## 2026-12-20 · M5: XWB и ADPCM-музыка
+
+**Сделано**
+
+- Ленивый XWB reader: header, bank data, entry metadata, чтение волны.
+- MS ADPCM decoder с grouped header и adaptation table.
+- Установлен фактический block size XACT: `(stored + 22) * channels`.
+- Трейлинг неполного ADPCM-блока отбрасывается.
+- Пример `play_music`: декодирование entry 0 и воспроизведение двух секунд.
+
+**Проверено**
+
+- `cargo test -p terraria-audio` с `TERRARIA_DIR`: 19 тестов.
+- Реальный `Wave Bank.xwb`: 104 entry, entry 0 ADPCM 44.1 kHz stereo,
+  первый блок декодируется в 256 PCM samples.
+- `cargo run -p terraria-audio --example play_music`: exit 0.
+- `cargo test --workspace`: 218 тестов, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- XGS/XSB cue mapping, loop-регионы и категории ещё не разобраны.
+- Нет спектрограммного сравнения с оригинальным плеером.
+
+**Дальше**
+
+- XGS/XSB cue mapping и loop-регионы.
+- Дальше контент, боссы и точный framing.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

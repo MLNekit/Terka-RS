@@ -2005,6 +2005,7 @@ name = "terraria-audio"
 version = "0.1.0"
 dependencies = [
  "cpal",
+ "tempfile",
  "terraria-assets",
  "thiserror 2.0.21",
 ]

@@ -3,9 +3,11 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod adpcm;
 pub mod engine;
 pub mod mixer;
 pub mod sound;
+pub mod xwb;
 
 pub use engine::AudioEngine;
 pub use mixer::Mixer;

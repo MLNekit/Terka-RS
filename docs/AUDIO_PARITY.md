@@ -22,11 +22,17 @@
   воспроизвёл звук и завершился без ошибок.
 - Клиент загружает `Coin_0`/`Coin_1` и проигрывает их на выстрел и подбор
   предмета (smoke: `audio: 2 sounds loaded`).
+- XWB reader (`terraria-audio::xwb`): ленивое чтение header/bankdata/entry
+  metadata, доступ к волнам по индексу.
+- MS ADPCM: grouped header, predictors/deltas/sample1/sample2, nibble stream,
+  adaptation table.
+- Реальная музыка: `Wave Bank.xwb`, entry 0 декодирован из ADPCM и
+  воспроизведён примером `play_music` (exit 0).
 
 ## Не реализовано
 
-- Музыка XACT: `TerrariaMusic.xgs`, `Sound Bank.xsb`, `Wave Bank.xwb`.
-  Блокер: волны в XWB — ADPCM; см. [reference/xwb-wave-bank.md](reference/xwb-wave-bank.md).
+- XGS/XSB cue mapping: музыка играется по индексу волны, но имя трека и
+  категории ещё не восстановлены.
 - Категории, вариации, loop-регионы, приоритеты и затухание XACT.
 - Пространственное позиционирование и 3D-панорама.
 - Точные громкости/питчи оригинальных звуковых событий.
@@ -35,7 +41,7 @@
 ## Проверка
 
 ```text
-cargo test -p terraria-audio  -> 12 тестов
+cargo test -p terraria-audio  -> 19 тестов
 ```
 
 Покрыто: нормализация PCM, float, ошибки формата/выравнивания, микширование,
@@ -43,5 +49,5 @@ cargo test -p terraria-audio  -> 12 тестов
 
 ## Ограничение
 
-XACT-музыка заблокирована отсутствием разбора wave bank. Следующий шаг —
-XWB/XSB парсер и воспроизведение музыки.
+XWB и ADPCM уже работают, музыка воспроизводится по индексу волны. Следующий
+шаг — XGS/XSB cue mapping, loop-регионы и категории XACT.
