@@ -47,6 +47,8 @@ const FOREST_DAY: [NpcType; 1] = [NpcType::Slime];
 const FOREST_NIGHT: [NpcType; 2] = [NpcType::Zombie, NpcType::DemonEye];
 /// Enemies in a desert during the day.
 const DESERT_DAY: [NpcType; 2] = [NpcType::Vulture, NpcType::Slime];
+/// Enemies during a blood moon, regardless of biome.
+const BLOOD_MOON: [NpcType; 3] = [NpcType::Zombie, NpcType::DemonEye, NpcType::DemonEye];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
 /// Enemies that spawn underground.
@@ -176,6 +178,8 @@ pub struct GameState {
     prime_arms: Vec<PrimeArms>,
     invasion: Option<Invasion>,
     invasion_spawn_timer: f32,
+    blood_moon: bool,
+    was_night: bool,
     creeper_owner: BTreeMap<u16, u16>,
     next_npc_id: u16,
     servant_timer: f32,
@@ -207,6 +211,8 @@ impl GameState {
             prime_arms: Vec::new(),
             invasion: None,
             invasion_spawn_timer: 0.0,
+            blood_moon: false,
+            was_night: false,
             creeper_owner: BTreeMap::new(),
             next_npc_id: 1,
             servant_timer: SERVANT_INTERVAL,
@@ -321,7 +327,11 @@ impl GameState {
         if self.spawn_timer > 0.0 {
             return;
         }
-        self.spawn_timer = SPAWN_INTERVAL;
+        self.spawn_timer = if self.blood_moon {
+            SPAWN_INTERVAL / 3.0
+        } else {
+            SPAWN_INTERVAL
+        };
         self.try_spawn_enemy();
     }
 
@@ -355,7 +365,11 @@ impl GameState {
 
     /// Picks an enemy for the current depth and time of day.
     fn enemy_type(&mut self) -> NpcType {
-        let table = enemy_table(self.biome(), self.is_night());
+        let table = if self.blood_moon {
+            &BLOOD_MOON
+        } else {
+            enemy_table(self.biome(), self.is_night())
+        };
         let roll = self.spawn_rng.next_u64() % u64::try_from(table.len()).unwrap_or(1);
         table[usize::try_from(roll).unwrap_or(0)]
     }
@@ -586,6 +600,28 @@ impl GameState {
     #[must_use]
     pub fn invasion(&self) -> Option<Invasion> {
         self.invasion
+    }
+
+    /// Forces a blood moon to start.
+    pub fn start_blood_moon(&mut self) {
+        self.blood_moon = true;
+    }
+
+    /// Whether a blood moon is running.
+    #[must_use]
+    pub fn blood_moon(&self) -> bool {
+        self.blood_moon
+    }
+
+    /// Starts a blood moon on some nights and ends it at dawn.
+    fn update_blood_moon(&mut self) {
+        let night = self.is_night();
+        if !night {
+            self.blood_moon = false;
+        } else if !self.was_night && self.spawn_rng.next_u64().is_multiple_of(4) {
+            self.blood_moon = true;
+        }
+        self.was_night = night;
     }
 
     /// Spawns invasion enemies while the event runs.
@@ -996,6 +1032,7 @@ impl GameState {
                 }
             }
         }
+        self.update_blood_moon();
         self.spawn_enemies(dt);
         self.update_invasion(dt);
         let targets: Vec<(f32, f32)> = self

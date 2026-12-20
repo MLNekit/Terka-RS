@@ -14,6 +14,8 @@ pub const EVENT_STATUS: u8 = 241;
 pub const EVENT_NONE: u8 = 0;
 /// Goblin invasion.
 pub const EVENT_GOBLIN_INVASION: u8 = 1;
+/// Blood moon.
+pub const EVENT_BLOOD_MOON: u8 = 2;
 /// Highest wave the protocol accepts.
 const MAX_WAVE: u8 = 20;
 
@@ -62,6 +64,15 @@ impl EventStatus {
         }
     }
 
+    /// Blood moon status.
+    #[must_use]
+    pub fn blood_moon() -> Self {
+        Self {
+            kind: EVENT_BLOOD_MOON,
+            ..Self::default()
+        }
+    }
+
     /// Parses the message, rejecting fields no known event allows.
     pub fn parse(frame: &Frame) -> Result<Self, EventStatusError> {
         if frame.id != EVENT_STATUS {
@@ -91,7 +102,9 @@ impl EventStatus {
 
     fn validate(self) -> Result<(), EventStatusError> {
         let valid = match self.kind {
-            EVENT_NONE => self.wave == 0 && self.required == 0 && self.kills == 0,
+            EVENT_NONE | EVENT_BLOOD_MOON => {
+                self.wave == 0 && self.required == 0 && self.kills == 0
+            }
             EVENT_GOBLIN_INVASION => {
                 (1..=MAX_WAVE).contains(&self.wave) && self.kills <= self.required
             }
@@ -111,7 +124,11 @@ mod tests {
 
     #[test]
     fn statuses_roundtrip() {
-        for status in [EventStatus::none(), EventStatus::invasion(2, 7, 3)] {
+        for status in [
+            EventStatus::none(),
+            EventStatus::invasion(2, 7, 3),
+            EventStatus::blood_moon(),
+        ] {
             assert_eq!(EventStatus::parse(&status.to_frame()).unwrap(), status);
         }
     }
@@ -134,6 +151,10 @@ mod tests {
                 ..EventStatus::invasion(1, 3, 4)
             },
             EventStatus::invasion(0, 3, 0),
+            EventStatus {
+                wave: 1,
+                ..EventStatus::blood_moon()
+            },
         ] {
             assert!(matches!(
                 EventStatus::parse(&status.to_frame()),

@@ -561,9 +561,17 @@ impl GameServer {
 
     /// Sends the invasion status when it starts, changes or ends.
     fn publish_event(&mut self) -> Result<(), ServerError> {
-        let current = self.game.invasion().map(|invasion| {
-            EventStatus::invasion(invasion.wave, invasion.required, invasion.kills)
-        });
+        let current = if let Some(invasion) = self.game.invasion() {
+            Some(EventStatus::invasion(
+                invasion.wave,
+                invasion.required,
+                invasion.kills,
+            ))
+        } else if self.game.blood_moon() {
+            Some(EventStatus::blood_moon())
+        } else {
+            None
+        };
         if self.last_event == current {
             return Ok(());
         }

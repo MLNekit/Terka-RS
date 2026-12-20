@@ -3877,3 +3877,31 @@
 
 - Blood Moon или следующий босс; офлайн-симуляция событий.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: Blood Moon
+
+**Сделано**
+
+- `GameState` хранит `blood_moon` и переход `was_night`: на смене дня и ночи с шансом 1/4 начинается Blood Moon, на рассвете событие заканчивается; `start_blood_moon()` позволяет форсировать его.
+- Во время события интервал естественного спавна втрое меньше, а таблица врагов фиксирована (`Zombie`, `DemonEye`, `DemonEye`) независимо от биома.
+- `Event Status (241)` получил `kind = 2` (Blood Moon) с нулевыми полями прогресса; сервер публикует его при старте/конце, статус входит в snapshot.
+- HUD клиента показывает «Blood Moon»; статус вторжения имеет приоритет, если активны оба события.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib event_status`: round-trip Blood Moon и отказ статуса с ненулевой волной.
+- `cargo test -p terraria-server --test game blood_moon`: событие живёт ночью и снимается на рассвете; за 9 с при событии спавнится больше врагов, чем без него.
+- `cargo test -p terraria-server --test server_tcp blood_moon`: статус Blood Moon уходит клиенту по TCP.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет уникальных врагов и наград Blood Moon, музыки и визуального красного неба; шанс триггера не тестируется напрямую (тестируется поведение события).
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Уникальные враги/награды событий и следующий контент.
+- Точный framing после эталонных кадров.

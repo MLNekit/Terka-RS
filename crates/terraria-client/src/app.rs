@@ -1335,6 +1335,26 @@ impl App {
         }
     }
 
+    /// Event label drawn under the NPC counter.
+    fn event_text(&self) -> Option<TextOverlay> {
+        let event = self.event?;
+        let label = match event.kind {
+            terraria_net::event_status::EVENT_GOBLIN_INVASION => format!(
+                "Goblin Invasion wave {}: {}/{}",
+                event.wave, event.kills, event.required
+            ),
+            terraria_net::event_status::EVENT_BLOOD_MOON => "Blood Moon".to_string(),
+            _ => return None,
+        };
+        Some(TextOverlay {
+            text: label,
+            x: 12.0,
+            y: 48.0,
+            scale: 0.6,
+            color: [1.0, 0.7, 0.5, 1.0],
+        })
+    }
+
     /// Buff labels drawn under the clock.
     fn buff_text(&self) -> Vec<TextOverlay> {
         self.player
@@ -1373,17 +1393,8 @@ impl App {
             },
         ];
         text.push(self.clock_label());
-        if let Some(event) = &self.event {
-            text.push(TextOverlay {
-                text: format!(
-                    "Goblin Invasion wave {}: {}/{}",
-                    event.wave, event.kills, event.required
-                ),
-                x: 12.0,
-                y: 48.0,
-                scale: 0.6,
-                color: [1.0, 0.7, 0.5, 1.0],
-            });
+        if let Some(event) = self.event_text() {
+            text.push(event);
         }
         text.extend(self.buff_text());
         if let Some((panel, _)) = self.chest_layout() {

@@ -574,6 +574,41 @@ fn martian_saucer_drops_three_bombs() {
 }
 
 #[test]
+fn blood_moon_ends_at_dawn() {
+    let mut game = state();
+    game.set_time(90.0); // night
+    game.start_blood_moon();
+    game.tick(DT);
+    assert!(game.blood_moon());
+    game.set_time(10.0); // day
+    game.tick(DT);
+    assert!(!game.blood_moon());
+}
+
+#[test]
+fn blood_moon_spawns_more_enemies() {
+    let mut calm = state();
+    calm.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    calm.set_time(90.0);
+    calm.set_spawning(true);
+    let mut haunted = state();
+    haunted.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    haunted.set_time(90.0);
+    haunted.set_spawning(true);
+    haunted.start_blood_moon();
+    for _ in 0..(9 * 60) {
+        calm.tick(DT);
+        haunted.tick(DT);
+    }
+    assert!(
+        haunted.npcs().len() > calm.npcs().len(),
+        "calm {} vs haunted {}",
+        calm.npcs().len(),
+        haunted.npcs().len()
+    );
+}
+
+#[test]
 fn invasion_spawns_goblins() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
