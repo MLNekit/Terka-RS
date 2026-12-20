@@ -66,7 +66,10 @@ fn surface_layers_are_grass_dirt_and_stone() {
     let generated = generate(config(99)).unwrap();
     let x = generated.world.width() / 2;
     let surface = (0..generated.world.height())
-        .find(|y| generated.world.tile(x, *y).unwrap().is_active())
+        .find(|y| {
+            let tile = generated.world.tile(x, *y).unwrap();
+            tile.is_active() && tile.block != 5
+        })
         .unwrap();
     let grass = generated.world.tile(x, surface).unwrap();
     assert!(grass.is_active());
@@ -105,7 +108,10 @@ fn desert_edges_use_sand() {
     let generated = generate(config(11)).unwrap();
     let surface_at = |x: usize| {
         (0..generated.world.height())
-            .find(|y| generated.world.tile(x, *y).unwrap().is_active())
+            .find(|y| {
+                let tile = generated.world.tile(x, *y).unwrap();
+                tile.is_active() && tile.block != 5
+            })
             .unwrap()
     };
     let edge = generated.world.tile(5, surface_at(5)).unwrap();
@@ -134,6 +140,22 @@ fn ruins_place_a_torch() {
     let generated = generate(config(31)).unwrap();
     let torches = count_tiles(&generated.world, |tile| tile.is_active() && tile.block == 4);
     assert!(torches > 0);
+}
+
+#[test]
+fn trees_grow_on_the_surface() {
+    let generated = generate(config(51)).unwrap();
+    let trees = count_tiles(&generated.world, |tile| tile.is_active() && tile.block == 5);
+    assert!(trees > 0);
+}
+
+#[test]
+fn water_pools_are_placed() {
+    let generated = generate(config(61)).unwrap();
+    let water = count_tiles(&generated.world, |tile| {
+        tile.liquid > 0 && tile.liquid_kind == terraria_core::LiquidKind::Water
+    });
+    assert!(water > 0);
 }
 
 #[test]

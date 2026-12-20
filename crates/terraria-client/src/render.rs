@@ -14,7 +14,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use terraria_assets::{Asset, AssetCache};
-use terraria_core::{Rect, Tile};
+use terraria_core::{LiquidKind, Rect, Tile};
 use terraria_world::lighting::Lighting;
 use terraria_world::world::World;
 use winit::window::Window;
@@ -119,6 +119,7 @@ struct TextQuad {
 enum TextureKey {
     Wall(u16),
     Block(u16),
+    Liquid,
 }
 
 impl TextureKey {
@@ -126,6 +127,7 @@ impl TextureKey {
         match self {
             Self::Wall(id) => format!("Images/Wall_{id}.xnb"),
             Self::Block(id) => format!("Images/Tiles_{id}.xnb"),
+            Self::Liquid => String::new(),
         }
     }
 
@@ -133,6 +135,7 @@ impl TextureKey {
         match self {
             Self::Wall(_) => [0.55, 0.55, 0.55, 1.0],
             Self::Block(_) => [1.0, 1.0, 1.0, 1.0],
+            Self::Liquid => [0.1, 0.3, 0.9, 0.55],
         }
     }
 
@@ -143,6 +146,7 @@ impl TextureKey {
                 [r * 0.35, g * 0.35, b * 0.35, 1.0]
             }
             Self::Block(id) => block_color(id),
+            Self::Liquid => [0.1, 0.3, 0.9, 0.55],
         }
     }
 }
@@ -1109,9 +1113,40 @@ fn build_grouped_vertices(
                     push_quad(groups.entry(key).or_default(), x, y, &lit, sx, sy);
                 }
             }
+            if tile.liquid > 0 {
+                let info = TextureInfo {
+                    width: 1,
+                    height: 1,
+                    tint: liquid_tint(tile.liquid_kind, tile.liquid),
+                };
+                push_quad(
+                    groups.entry(TextureKey::Liquid).or_default(),
+                    x,
+                    y,
+                    &info,
+                    0.0,
+                    0.0,
+                );
+            }
         }
     }
     groups
+}
+
+fn liquid_tint(kind: LiquidKind, amount: u8) -> [f32; 4] {
+    let base = match kind {
+        LiquidKind::Water => [0.1, 0.3, 0.9, 0.55],
+        LiquidKind::Lava => [0.95, 0.3, 0.05, 0.6],
+        LiquidKind::Honey => [0.9, 0.7, 0.1, 0.6],
+        LiquidKind::Shimmer => [0.8, 0.3, 0.9, 0.6],
+        LiquidKind::None => [0.2, 0.2, 0.2, 0.4],
+    };
+    [
+        base[0],
+        base[1],
+        base[2],
+        base[3] * f32::from(amount) / 255.0,
+    ]
 }
 
 fn lit_info(info: &TextureInfo, light: [f32; 4]) -> TextureInfo {
@@ -1495,6 +1530,37 @@ mod tests {
         let groups = build_grouped_vertices(&world, &camera, &infos, None);
         let keys: Vec<_> = groups.keys().copied().collect();
         assert_eq!(keys, [TextureKey::Wall(2), TextureKey::Block(3)]);
+    }
+
+    #[test]
+    fn liquids_are_emitted_after_blocks() {
+        let mut world = World::new(1, 1).unwrap();
+        world.set_tile(
+            0,
+            0,
+            Tile {
+                block: 3,
+                wall: 2,
+                liquid: 255,
+                liquid_kind: LiquidKind::Water,
+                ..Tile::default()
+            },
+        );
+        let camera = Camera::new(64, 64);
+        let mut infos = HashMap::new();
+        infos.insert(TextureKey::Block(3), info(288, 270));
+        infos.insert(TextureKey::Wall(2), info(468, 180));
+        let groups = build_grouped_vertices(&world, &camera, &infos, None);
+        let keys: Vec<_> = groups.keys().copied().collect();
+        assert_eq!(
+            keys,
+            [
+                TextureKey::Wall(2),
+                TextureKey::Block(3),
+                TextureKey::Liquid
+            ]
+        );
+        assert_eq!(groups[&TextureKey::Liquid].len(), 6);
     }
 
     #[test]

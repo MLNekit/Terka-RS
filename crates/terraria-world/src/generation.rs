@@ -7,7 +7,7 @@
 // Terrain is f32 noise mapped onto integer tiles.
 #![allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
 
-use terraria_core::{SplitMix64, Tile};
+use terraria_core::{LiquidKind, SplitMix64, Tile};
 
 use crate::world::{World, WorldError};
 
@@ -92,6 +92,8 @@ pub fn generate(config: WorldGenConfig) -> Result<GeneratedWorld, WorldError> {
         }
     }
 
+    place_trees(&mut world, &config, &surfaces);
+    place_water(&mut world, &config, &surfaces);
     place_ores(&mut world, &config, &surfaces);
     place_ruins(&mut world, &config, &surfaces);
 
@@ -118,6 +120,103 @@ fn next_range(rng: &mut SplitMix64, min: usize, max: usize) -> usize {
         return min;
     }
     min + (rng.next_u64() as usize) % (max - min)
+}
+
+fn place_trees(world: &mut World, config: &WorldGenConfig, surfaces: &[usize]) {
+    let mut rng = SplitMix64::new(config.seed ^ 0x7E33_5A11_0C0F_FEE1);
+    let mut x = 10;
+    while x < config.width.saturating_sub(10) {
+        x += next_range(&mut rng, 16, 40);
+        if x >= config.width - 10 {
+            break;
+        }
+        let surface = surfaces[x];
+        if surface < 10 || surface + 2 >= config.height {
+            continue;
+        }
+        if world
+            .tile(x, surface)
+            .is_none_or(|tile| !tile.is_active() || tile.block != 2)
+        {
+            continue;
+        }
+        let height = next_range(&mut rng, 4, 9);
+        let top = surface.saturating_sub(height);
+        let clear = (top..surface).all(|y| world.tile(x, y).is_none_or(|tile| !tile.is_active()));
+        if !clear {
+            continue;
+        }
+        for y in top..surface {
+            world.set_tile(
+                x,
+                y,
+                Tile {
+                    active: true,
+                    block: 5,
+                    ..Tile::default()
+                },
+            );
+        }
+        for dx in -2i32..=2 {
+            for dy in -1i32..=1 {
+                if dx == 0 && dy == 0 {
+                    continue;
+                }
+                let tx = x as i32 + dx;
+                let ty = top as i32 + dy;
+                if tx < 0 || ty < 0 || tx as usize >= config.width || ty as usize >= config.height {
+                    continue;
+                }
+                let (tx, ty) = (tx as usize, ty as usize);
+                if world.tile(tx, ty).is_some_and(|tile| !tile.is_active()) {
+                    world.set_tile(
+                        tx,
+                        ty,
+                        Tile {
+                            active: true,
+                            block: 5,
+                            ..Tile::default()
+                        },
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn place_water(world: &mut World, config: &WorldGenConfig, surfaces: &[usize]) {
+    let mut rng = SplitMix64::new(config.seed ^ 0x1A2B_3C4D_5E6F_7081);
+    let pools = (config.width / 48).max(4);
+    for _ in 0..pools {
+        let x = next_range(&mut rng, 2, config.width - 2);
+        let start = surfaces[x] + 10;
+        if start + 3 >= config.height {
+            continue;
+        }
+        for y in start..config.height - 3 {
+            let Some(tile) = world.tile(x, y).copied() else {
+                continue;
+            };
+            let floor = world.tile(x, y + 1).is_some_and(Tile::is_active);
+            if tile.is_active() || tile.liquid != 0 || !floor {
+                continue;
+            }
+            let mut filled = tile;
+            filled.liquid = 255;
+            filled.liquid_kind = LiquidKind::Water;
+            world.set_tile(x, y, filled);
+            if let Some(above) = world.tile(x, y - 1).copied()
+                && !above.is_active()
+                && above.liquid == 0
+            {
+                let mut filled = above;
+                filled.liquid = 255;
+                filled.liquid_kind = LiquidKind::Water;
+                world.set_tile(x, y - 1, filled);
+            }
+            break;
+        }
+    }
 }
 
 fn place_ores(world: &mut World, config: &WorldGenConfig, surfaces: &[usize]) {
