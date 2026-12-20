@@ -4149,3 +4149,29 @@
 
 - Триггер Frost Moon и следующий контент.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: триггер Frost Moon
+
+**Сделано**
+
+- `Consumable::NaughtyPresent` и эффект предмета 24 в общей таблице; сервер по запросу `Consumable Use` списывает подарок и запускает Frost Moon.
+- Предмет 24 «Naughty Present» в клиентском реестре и рецепт (wood 10 + gold ore 5 + iron ore 5).
+- Офлайн-клиент выпускает 3 Zombie Elf и Ice Queen как упрощённую замену волновому событию.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --lib item`: предметы событий не меняют жизнь/баффы игрока.
+- `cargo test -p terraria-server --test consumable`: по TCP подарок запускает `InvasionKind::FrostMoon` (wave 1) и списывается из авторитетного инвентаря; зелье, знамя и медальон работают как раньше.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Офлайн-подарок даёт только отряд врагов без волн и HUD; предметы без иконок и звуков.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов.
+- Точный framing после эталонных кадров.

@@ -270,6 +270,13 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 24,
+            name: "Naughty Present",
+            max_stack: 20,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -343,6 +350,12 @@ fn default_recipes() -> CraftingRegistry {
         Recipe {
             output: stack(23, 1),
             ingredients: vec![stack(7, 10), stack(12, 5), stack(3, 5)],
+            station: None,
+        },
+        // The Naughty Present starts the Frost Moon.
+        Recipe {
+            output: stack(24, 1),
+            ingredients: vec![stack(7, 10), stack(12, 5), stack(10, 5)],
             station: None,
         },
     ])
@@ -955,6 +968,18 @@ impl App {
             }
             self.npcs
                 .push(NpcType::Pumpking.spawn(player_x + 100.0, player_y - 120.0));
+        } else if effect == terraria_entities::item::Consumable::NaughtyPresent {
+            // Offline stand-in for the Frost Moon wave event.
+            let (player_x, player_y) = self.player.center();
+            for index in 0..3u8 {
+                let angle = f32::from(index) * std::f32::consts::TAU / 3.0;
+                self.npcs.push(NpcType::ZombieElf.spawn(
+                    player_x + angle.cos() * 70.0,
+                    player_y - 32.0 + angle.sin() * 70.0,
+                ));
+            }
+            self.npcs
+                .push(NpcType::IceQueen.spawn(player_x + 100.0, player_y - 120.0));
         }
         true
     }
