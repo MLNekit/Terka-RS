@@ -2653,3 +2653,37 @@
 
 - Хостинг сервера из загруженного мира с передачей bitset.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M6: хостинг из загруженного мира (bitset → GameState)
+
+**Сделано**
+
+- Интеграционный тест `terraria-client/tests/host_world.rs` поднимает
+  `GameServer` из загруженного мира: bitset из `LoadedWorld` передаётся в
+  `GameState::set_frame_important`, мир публикуется, клиент подключается и
+  восстанавливает тайлы.
+- Проверяется, что bitset реального мира помечает сундук (21) как
+  frame-important, а после передачи клиент получает frame-координаты
+  (36, 18) для сундука.
+- Передача идёт через `TILE_FRAMES` → reader клиента → Tile Section.
+
+**Проверено**
+
+- `cargo test -p terraria-client --test host_world` с `TERRARIA_WORLD`:
+  клиент получает World Info и секцию, сундук сохраняет frame (36, 18).
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Сам хостинг живёт в тесте: отдельного серверного бинарника/режима `--host`
+  пока нет, поэтому клиент не может запустить встроенный сервер из CLI.
+- Тест передаёт маленький мир с bitset от реального: полная передача
+  4200×1200 в тесте слишком медленная для обычного прогона.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Режим `--host` с встроенным сервером и полный цикл без внешнего процесса.
+- Точный framing после эталонных кадров.
