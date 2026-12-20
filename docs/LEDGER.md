@@ -120,3 +120,27 @@
 
 - API редактирования тайлов и остальные секции `.wld`.
 - `.plr` игрок и `.map`.
+
+## 2026-12-20 · M2: world header v329 разобран до конца
+
+**Сделано**
+
+- Прочитана вся последовательность полей world-header секции версии 329:
+  seed-флаги, время, spawning/layers, боссы, погода, фоны, события, NPC,
+  team spawns, world manifest.
+- В модели сохранены ключевые поля: game mode, moon, spawn, surface, rock
+  layer, dungeon, crimson, hard mode; остальные остаются в raw-секции.
+- Добавлены проверяемые границы коллекций и строк.
+
+**Проверено**
+
+- На реальном мире парсер заканчивается ровно на границе секции:
+  `unparsed header = 0`.
+- Значения: spawn (2095, 232), surface 331, rock 427, dungeon (3413, 190),
+  classic mode.
+- `cargo test --workspace` с `TERRARIA_WORLD`: все тесты зелёные.
+
+**Дальше**
+
+- Секции chests/signs/NPCs/entities/town/bestiary/powers/footer.
+- `.plr` и `.map`.

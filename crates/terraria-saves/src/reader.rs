@@ -70,6 +70,18 @@ impl<'a> ByteReader<'a> {
         Ok(u64::from_le_bytes(self.array()?))
     }
 
+    pub(crate) fn f32(&mut self) -> Result<f32, SaveError> {
+        Ok(f32::from_le_bytes(self.array()?))
+    }
+
+    pub(crate) fn f64(&mut self) -> Result<f64, SaveError> {
+        Ok(f64::from_le_bytes(self.array()?))
+    }
+
+    pub(crate) fn bool(&mut self) -> Result<bool, SaveError> {
+        Ok(self.u8()? != 0)
+    }
+
     /// Reads a .NET `7BitEncodedInt`.
     pub(crate) fn seven_bit_int(&mut self) -> Result<usize, SaveError> {
         let start = self.pos;

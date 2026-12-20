@@ -60,6 +60,9 @@ pub enum SaveError {
     /// The tile grid implied by the world dimensions is too large.
     #[error("world of {0} tiles exceeds the safety limit")]
     TooManyTiles(usize),
+    /// A collection count is negative or cannot fit in the remaining bytes.
+    #[error("invalid collection count {0}")]
+    InvalidCollectionCount(i32),
     /// A run-length encoded tile count is negative.
     #[error("negative tile run length {0}")]
     InvalidTileRun(i16),

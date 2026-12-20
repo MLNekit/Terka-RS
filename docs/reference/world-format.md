@@ -25,12 +25,18 @@ so a read/write round trip is byte-identical.
 
 ## World header (section 0)
 
-Leading fields, in order: world name (`String`), seed text (`String`),
+The version-329 field sequence is consumed completely by the parser. The
+leading fields are: world name (`String`), seed text (`String`),
 world-generator version (`u64`), GUID (16 bytes), world id (`i32`), left,
 right, top and bottom (`i32`), maximum tiles Y (`i32`), maximum tiles X
-(`i32`). The rest of the section is not modelled yet and is preserved.
+(`i32`). The remaining fields include game mode, seed flags, timestamps,
+spawn and layer positions, boss flags, weather, background styles, event
+state, NPC unlocks, team spawns and the world manifest string. Fields the game
+does not model yet are still consumed and remain in the raw section.
 
-For the test world: name `RustTest`, 4200×1200 tiles.
+For the test world: name `RustTest`, 4200×1200 tiles, spawn (2095, 232),
+surface 331, rock layer 427, dungeon (3413, 190), classic mode. The parser ends
+exactly at the section boundary (zero unparsed bytes).
 
 ## Tile section (section 1)
 
@@ -63,9 +69,9 @@ because the run-splitting heuristics are not identical.
 
 ## Status
 
-- Implemented: header, section table, world name/seed/dimensions, tile grid,
-  byte-identical round trip of unchanged sections, tile re-encoding
-  (`WorldFile::set_tiles`).
+- Implemented: header, section table, complete world-header field consumption
+  (key fields modelled), tile grid, byte-identical round trip of unchanged
+  sections, tile re-encoding (`WorldFile::set_tiles`).
 - Verified: a rewritten world loads in the original 1.4.6.2 server.
 - Not yet: arbitrary tile editing API, chests, signs, NPCs, tile entities,
   pressure plates, town manager, bestiary, journey powers, footer, `.plr`

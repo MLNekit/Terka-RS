@@ -31,7 +31,10 @@ fn world_header_section() -> Vec<u8> {
     for value in [42i32, 0, 4200, 0, 1200, 1200, 4200] {
         section.extend_from_slice(&value.to_le_bytes());
     }
-    section.extend_from_slice(&[1, 2, 3, 4]); // unparsed remainder
+    // All remaining version-329 fields with zero/empty values: one game-mode
+    // int, fixed scalars, booleans, eight empty collections and an empty
+    // manifest string.
+    section.extend_from_slice(&[0u8; 391]);
     section
 }
 
@@ -65,6 +68,7 @@ fn parses_the_world_header_prefix() {
     assert_eq!(world.info().id(), 42);
     assert_eq!(world.info().max_tiles_x(), 4200);
     assert_eq!(world.info().max_tiles_y(), 1200);
+    assert_eq!(world.info().unparsed_header_bytes(), 0);
     assert_eq!(world.sections().len(), 2);
 }
 
@@ -73,6 +77,34 @@ fn roundtrips_unchanged_sections() {
     let bytes = world_file();
     let world = WorldFile::parse(&bytes).unwrap();
     assert_eq!(world.to_bytes().unwrap(), bytes);
+}
+
+#[test]
+fn parses_a_real_world_header_when_available() {
+    let Some(path) = std::env::var_os("TERRARIA_WORLD") else {
+        eprintln!("skipping parses_a_real_world_header_when_available: TERRARIA_WORLD not set");
+        return;
+    };
+    let bytes = std::fs::read(PathBuf::from(path)).unwrap();
+    let world = WorldFile::parse(&bytes).unwrap();
+    let info = world.info();
+    assert_eq!(info.game_mode(), 0);
+    assert!((0..info.max_tiles_x()).contains(&info.spawn_x()));
+    assert!((0..info.max_tiles_y()).contains(&info.spawn_y()));
+    assert!(info.world_surface() > 0.0);
+    assert!(info.rock_layer() > info.world_surface());
+    assert!((0..info.max_tiles_x()).contains(&info.dungeon_x()));
+    assert!((0..info.max_tiles_y()).contains(&info.dungeon_y()));
+    eprintln!(
+        "spawn=({}, {}) surface={} rock={} dungeon=({}, {}) unparsed header={}",
+        info.spawn_x(),
+        info.spawn_y(),
+        info.world_surface(),
+        info.rock_layer(),
+        info.dungeon_x(),
+        info.dungeon_y(),
+        info.unparsed_header_bytes()
+    );
 }
 
 #[test]

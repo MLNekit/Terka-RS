@@ -97,6 +97,17 @@ pub struct WorldInfo {
     bottom: i32,
     max_tiles_y: i32,
     max_tiles_x: i32,
+    game_mode: i32,
+    moon_type: u8,
+    spawn_x: i32,
+    spawn_y: i32,
+    world_surface: f64,
+    rock_layer: f64,
+    dungeon_x: i32,
+    dungeon_y: i32,
+    crimson: bool,
+    hard_mode: bool,
+    unparsed_header_bytes: usize,
 }
 
 impl WorldInfo {
@@ -164,6 +175,72 @@ impl WorldInfo {
     #[must_use]
     pub fn max_tiles_y(&self) -> i32 {
         self.max_tiles_y
+    }
+
+    /// Difficulty: 0 classic, 1 expert, 2 master, 3 journey.
+    #[must_use]
+    pub fn game_mode(&self) -> i32 {
+        self.game_mode
+    }
+
+    /// Moon style byte.
+    #[must_use]
+    pub fn moon_type(&self) -> u8 {
+        self.moon_type
+    }
+
+    /// Spawn tile X.
+    #[must_use]
+    pub fn spawn_x(&self) -> i32 {
+        self.spawn_x
+    }
+
+    /// Spawn tile Y.
+    #[must_use]
+    pub fn spawn_y(&self) -> i32 {
+        self.spawn_y
+    }
+
+    /// Surface height used by lighting and spawning.
+    #[must_use]
+    pub fn world_surface(&self) -> f64 {
+        self.world_surface
+    }
+
+    /// Start of the rock layer.
+    #[must_use]
+    pub fn rock_layer(&self) -> f64 {
+        self.rock_layer
+    }
+
+    /// Dungeon X position.
+    #[must_use]
+    pub fn dungeon_x(&self) -> i32 {
+        self.dungeon_x
+    }
+
+    /// Dungeon Y position.
+    #[must_use]
+    pub fn dungeon_y(&self) -> i32 {
+        self.dungeon_y
+    }
+
+    /// Whether this is a Crimson world (otherwise Corruption).
+    #[must_use]
+    pub fn crimson(&self) -> bool {
+        self.crimson
+    }
+
+    /// Whether hardmode has been started.
+    #[must_use]
+    pub fn hard_mode(&self) -> bool {
+        self.hard_mode
+    }
+
+    /// Bytes of the header section not modelled yet (kept verbatim on save).
+    #[must_use]
+    pub fn unparsed_header_bytes(&self) -> usize {
+        self.unparsed_header_bytes
     }
 }
 
@@ -356,6 +433,9 @@ impl WorldFile {
     }
 }
 
+// The function follows the serialized field order in one place, which is
+// easier to audit against the format than a chain of helper calls.
+#[allow(clippy::too_many_lines)]
 fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
     let mut r = ByteReader::new(section);
     let name = r.string()?;
@@ -377,6 +457,121 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
             height: max_tiles_y,
         });
     }
+    // Field order for save version 329, established from the generated world
+    // and public format documentation. Fields not needed by the game model are
+    // consumed and left in the raw section for lossless writing.
+    let game_mode = r.i32()?;
+    skip_bools(&mut r, 9)?; // drunk, getGood, tenth, dontStarve, bees, remix, noTraps, zenith, skyblock
+    r.take(8)?; // creation time
+    r.take(8)?; // last played
+    let moon_type = r.u8()?;
+    for _ in 0..3 {
+        r.i32()?; // tree X
+    }
+    for _ in 0..4 {
+        r.i32()?; // tree style
+    }
+    for _ in 0..3 {
+        r.i32()?; // cave back X
+    }
+    for _ in 0..4 {
+        r.i32()?; // cave back style
+    }
+    for _ in 0..3 {
+        r.i32()?; // ice, jungle, hell back style
+    }
+    let spawn_x = r.i32()?;
+    let spawn_y = r.i32()?;
+    let world_surface = r.f64()?;
+    let rock_layer = r.f64()?;
+    r.f64()?; // temporary time
+    r.bool()?; // temporary day
+    r.i32()?; // temporary moon phase
+    r.bool()?; // temporary blood moon
+    r.bool()?; // temporary eclipse
+    let dungeon_x = r.i32()?;
+    let dungeon_y = r.i32()?;
+    let crimson = r.bool()?;
+    skip_bools(&mut r, 20)?; // downed bosses and saved NPCs through spawnMeteor
+    r.u8()?; // shadow orb count
+    r.i32()?; // altar count
+    let hard_mode = r.bool()?;
+    r.bool()?; // after party of doom
+    r.i32()?; // invasion delay
+    r.i32()?; // invasion size
+    r.i32()?; // invasion type
+    r.f64()?; // invasion X
+    r.f64()?; // slime rain time
+    r.u8()?; // sundial cooldown
+    r.bool()?; // raining
+    r.i32()?; // rain time
+    r.f32()?; // max rain
+    for _ in 0..3 {
+        r.i32()?; // ore tiers
+    }
+    for _ in 0..8 {
+        r.u8()?; // background styles 0..7
+    }
+    r.i32()?; // cloud background active
+    r.i16()?; // cloud count
+    r.f32()?; // wind speed
+    skip_string_list(&mut r)?; // angler players who finished today
+    r.bool()?; // saved angler
+    r.i32()?; // angler quest
+    r.bool()?; // saved stylist
+    r.bool()?; // saved tax collector
+    r.bool()?; // saved golfer
+    r.i32()?; // invasion size start
+    r.i32()?; // cultist delay
+    skip_i16_i32_list(&mut r)?; // kill count
+    skip_i16_u16_list(&mut r)?; // claimable banners
+    r.bool()?; // fast forward to dawn
+    skip_bools(&mut r, 18)?; // downed bosses, towers, lunar apocalypse
+    skip_bools(&mut r, 2)?; // party manual, party genuine
+    r.i32()?; // party cooldown
+    skip_i32_list(&mut r)?; // party NPCs
+    r.bool()?; // sandstorm happening
+    r.i32()?; // sandstorm time left
+    r.f32()?; // sandstorm severity
+    r.f32()?; // sandstorm intended severity
+    r.bool()?; // saved bartender
+    skip_bools(&mut r, 3)?; // DD2 invasions
+    for _ in 0..5 {
+        r.u8()?; // background styles 8..12
+    }
+    r.bool()?; // combat book used
+    r.i32()?; // lantern night cooldown
+    skip_bools(&mut r, 3)?; // lantern night genuine, manual, next
+    skip_i32_list(&mut r)?; // tree-top variations
+    r.bool()?; // force Halloween today
+    r.bool()?; // force Christmas today
+    for _ in 0..4 {
+        r.i32()?; // saved ore tiers
+    }
+    skip_bools(&mut r, 5)?; // bought cat/dog/bunny, Empress, Queen Slime
+    r.bool()?; // Deerclops
+    skip_bools(&mut r, 19)?; // NPC unlocks through fast-forward to dusk
+    r.u8()?; // moondial cooldown
+    skip_bools(&mut r, 2)?; // force Halloween/Christmas forever
+    r.bool()?; // vampire seed
+    r.bool()?; // infected seed
+    r.i32()?; // meteor shower count
+    r.i32()?; // coin rain
+    r.bool()?; // team-based spawns
+    let team_spawns = r.u8()?;
+    let team_spawn_bytes = usize::from(team_spawns)
+        .checked_mul(4)
+        .ok_or(SaveError::InvalidCollectionCount(i32::from(team_spawns)))?;
+    if team_spawn_bytes > r.remaining() {
+        return Err(SaveError::InvalidCollectionCount(i32::from(team_spawns)));
+    }
+    for _ in 0..team_spawns {
+        r.i16()?;
+        r.i16()?;
+    }
+    skip_bools(&mut r, 4)?; // dual dungeons, more/no lightning, no spiders
+    r.string()?; // world manifest data
+
     Ok(WorldInfo {
         name,
         seed,
@@ -389,5 +584,66 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
         bottom,
         max_tiles_y,
         max_tiles_x,
+        game_mode,
+        moon_type,
+        spawn_x,
+        spawn_y,
+        world_surface,
+        rock_layer,
+        dungeon_x,
+        dungeon_y,
+        crimson,
+        hard_mode,
+        unparsed_header_bytes: r.remaining(),
     })
+}
+
+fn skip_bools(r: &mut ByteReader<'_>, count: usize) -> Result<(), SaveError> {
+    for _ in 0..count {
+        r.bool()?;
+    }
+    Ok(())
+}
+
+fn checked_count(count: i32, min_bytes: usize, remaining: usize) -> Result<usize, SaveError> {
+    if count < 0 {
+        return Err(SaveError::InvalidCollectionCount(count));
+    }
+    let count = count as usize;
+    if count.saturating_mul(min_bytes) > remaining {
+        return Err(SaveError::InvalidCollectionCount(count as i32));
+    }
+    Ok(count)
+}
+
+fn skip_i32_list(r: &mut ByteReader<'_>) -> Result<(), SaveError> {
+    let count = checked_count(r.i32()?, 4, r.remaining())?;
+    for _ in 0..count {
+        r.i32()?;
+    }
+    Ok(())
+}
+
+fn skip_i16_i32_list(r: &mut ByteReader<'_>) -> Result<(), SaveError> {
+    let count = checked_count(i32::from(r.i16()?), 4, r.remaining())?;
+    for _ in 0..count {
+        r.i32()?;
+    }
+    Ok(())
+}
+
+fn skip_i16_u16_list(r: &mut ByteReader<'_>) -> Result<(), SaveError> {
+    let count = checked_count(i32::from(r.i16()?), 2, r.remaining())?;
+    for _ in 0..count {
+        r.u16()?;
+    }
+    Ok(())
+}
+
+fn skip_string_list(r: &mut ByteReader<'_>) -> Result<(), SaveError> {
+    let count = checked_count(r.i32()?, 1, r.remaining())?;
+    for _ in 0..count {
+        r.string()?;
+    }
+    Ok(())
 }
