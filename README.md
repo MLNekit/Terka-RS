@@ -21,7 +21,8 @@
 | `terraria-tools`: CLI проверки/сканирования/распаковки | готово |
 | Каталог ассетов, извлечение PNG/WAV | готово |
 | XACT-банки (музыка и звуковые банки) | в работе |
-| Остальные крейты (мир, сохранения, сеть, рендер) | запланированы |
+| `terraria-saves`: `.wld` v329 (header, секции, тайлы) | в работе |
+| Остальные крейты (мир, сеть, рендер) | запланированы |
 
 Актуальный чекпоинт и план: [docs/LEDGER.md](docs/LEDGER.md), [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -51,7 +52,8 @@ cargo run -p terraria-tools -- assets check --install $env:TERRARIA_DIR --all
 ```
 docs/                         цель, архитектура, план, юридические правила, ADR
 crates/terraria-assets/       конвейер ассетов: лицензия → XNB → Texture2D/…
-tools/terraria-tools/         CLI: verify, scan, check, decompress, texture
+crates/terraria-saves/        сохранения: .wld v329 (header, секции, тайлы)
+tools/terraria-tools/         CLI: verify, scan, check, decompress, texture, sound…
 ```
 
 ## Документация

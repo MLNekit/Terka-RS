@@ -68,3 +68,31 @@
 
 - XACT-банки.
 - M2: `.plr`/`.wld`/`.map`.
+
+## 2026-12-20 · M2: `.wld` v329 читается
+
+**Сделано**
+
+- Новый крейт `terraria-saves`: bounds-checked reader/writer, версионируемые ошибки.
+- File header `.wld`: версия 329, `relogic`, тип файла, revision, favorite,
+  таблица секций, bitset frame-important блоков.
+- Секция world header: имя, seed, generator version, GUID, id, границы,
+  `maxTilesX/Y`; остальные поля сохраняются как raw-байты.
+- Секция тайлов: column-major сетка, оба RLE-режима, frame-important данные,
+  палитра block/wall, жидкости, extended block/wall id.
+- Пересохранение неизменённого мира побайтово идентично исходнику.
+
+**Проверено**
+
+- Эталонный мир 1.4.6.2 (`RustTest`, seed 12345, 4200×1200) создан
+  `TerrariaServer.exe`; все пути направлены внутрь `.cache`, установка игры
+  не изменялась.
+- `cargo test -p terraria-saves` с `TERRARIA_WORLD`: 9 тестов, 0 падений.
+- Сетка тайлов: ровно 5 040 000 тайлов, 2 409 226 непустых; курсор заканчивается
+  ровно на границе секции.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Дальше**
+
+- Кодирование тайлов и запись изменённого мира.
+- Остальные секции `.wld`, затем `.plr` и `.map`.

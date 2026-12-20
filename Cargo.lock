@@ -390,6 +390,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "terraria-saves"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
 name = "terraria-tools"
 version = "0.1.0"
 dependencies = [
