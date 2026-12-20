@@ -18,6 +18,8 @@ use crate::player_hp::{PLAYER_HP, PlayerHp, PlayerHpError};
 use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
 use crate::session::{SessionMessageError, SessionRequest, SessionResponse};
 use crate::tcp::{TcpError, client_handshake};
+use crate::tile_section::{TILE_SECTION, TileSection, TileSectionError};
+use crate::world_info::{WORLD_INFO, WorldInfo, WorldInfoError};
 
 /// Client connection failures.
 #[derive(Debug, Error)]
@@ -49,6 +51,12 @@ pub enum ClientError {
     /// Player health was invalid.
     #[error(transparent)]
     PlayerHp(#[from] PlayerHpError),
+    /// World info was invalid.
+    #[error(transparent)]
+    WorldInfo(#[from] WorldInfoError),
+    /// A tile section was invalid.
+    #[error(transparent)]
+    TileSection(#[from] TileSectionError),
     /// The peer closed the connection.
     #[error("connection closed")]
     Closed,
@@ -57,6 +65,10 @@ pub enum ClientError {
 /// One message received from the server.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ServerMessage {
+    /// World metadata.
+    WorldInfo(WorldInfo),
+    /// A region of world tiles.
+    TileSection(TileSection),
     /// Authoritative NPC state.
     Npc(NpcSync),
     /// Authoritative item drop.
@@ -71,8 +83,13 @@ pub enum ServerMessage {
 
 impl ServerMessage {
     /// Decodes a frame into a message.
+    ///
+    /// Tile sections are parsed with an empty frame-important bitset, matching
+    /// servers that send frames without block framing data.
     pub fn parse(frame: Frame) -> Result<Self, ClientError> {
         Ok(match frame.id {
+            WORLD_INFO => Self::WorldInfo(WorldInfo::parse(&frame)?),
+            TILE_SECTION => Self::TileSection(TileSection::parse(&frame, &[])?),
             NPC_UPDATE => Self::Npc(NpcSync::parse(&frame)?),
             ITEM_DROP => Self::Item(ItemSync::parse(&frame)?),
             PLAYER_HP => Self::PlayerHp(PlayerHp::parse(&frame)?),

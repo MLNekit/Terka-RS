@@ -2069,6 +2069,7 @@ dependencies = [
  "terraria-entities",
  "terraria-net",
  "terraria-world",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

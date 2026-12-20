@@ -5,6 +5,7 @@
 
 pub mod game;
 pub mod server;
+pub mod world_sync;
 
 pub use game::GameState;
 pub use server::GameServer;

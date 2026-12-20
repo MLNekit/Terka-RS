@@ -70,6 +70,25 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
     обратно;
   - chests/signs и tile-entity tail пишутся из модели;
   - при `compressed` данные снова сжимаются zlib.
+- `TileSection::new` собирает секцию из модели тайлов, после чего `rebuild`
+  готовит payload к отправке.
+
+### Синхронизация мира
+
+Сервер кодирует свой мир в `WorldInfo` + `TileSection` кадры
+(`terraria-server::world_sync`):
+
+- секции 200×150 тайлов, row-major;
+- chest-записи передают позицию и имя; содержимое сундуков идёт отдельно;
+- `GameServer::publish_world` сохраняет кадры в `SessionServer`, и каждый
+  новый клиент получает их сразу после session response, до snapshot
+  сущностей;
+- клиент (`--connect`) применяет секции к локальному миру и один раз
+  пересчитывает освещение после серии секций;
+- провода/склоны/actuator/half-block из packed flags пока не маппятся в
+  протокол;
+- frame-important bitset не передаётся: frame-координаты блоков не
+  синхронизируются.
 
 ## Устойчивость и лимиты
 
@@ -177,7 +196,7 @@ TCP-тесты проверяют доставку от A к B, snapshot для 
 
 - Полная паритетная симуляция Terraria NPC/items (есть базовый серверный
   tick, но без мира, AI-контента и урона по серверным правилам).
-- World-data sync.
+- World-data sync реализована частично: World Info и Tile Sections отправляются и применяются, но без frame-important bits, содержимого сундуков и предсказания игрока.
 - Полная совместимость с живым сервером 1.4.6.2 (session-сообщения 250/251 —
   наше расширение).
 - Steam P2P.

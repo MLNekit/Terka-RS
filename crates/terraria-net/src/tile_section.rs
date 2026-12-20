@@ -50,6 +50,14 @@ pub enum TileSectionError {
     /// The section exceeds a safety limit.
     #[error("tile section of {0} exceeds the safety limit")]
     TooLarge(usize),
+    /// The tile list does not match width × height.
+    #[error("tile section has {found} tiles, expected {expected}")]
+    TileCount {
+        /// Expected total.
+        expected: usize,
+        /// Provided count.
+        found: usize,
+    },
     /// A run repeats past the end of the section.
     #[error("tile run at {decoded} of {total} repeats {run} times")]
     RunOverflow {
@@ -200,6 +208,52 @@ impl TileSection {
     /// Parses the tile-entity tail with the world format version.
     pub fn tile_entities(&self, version: i32) -> Result<Vec<TileEntity>, TileEntityError> {
         TileEntity::parse_all(&self.tile_entity_data, self.tile_entity_count, version)
+    }
+
+    /// Builds a section from tiles, ready to serialize with
+    /// [`TileSection::to_frame`].
+    ///
+    /// `frame_important` is the block bitset (LSB first) that decides which
+    /// blocks carry frame coordinates; it must match the parser's bitset.
+    pub fn new(
+        start_x: i32,
+        start_y: i32,
+        width: i16,
+        height: i16,
+        tiles: Vec<SectionTile>,
+        frame_important: &[u8],
+    ) -> Result<Self, TileSectionError> {
+        if width <= 0 || height <= 0 {
+            return Err(TileSectionError::InvalidDimensions { width, height });
+        }
+        let total = (width as usize)
+            .checked_mul(height as usize)
+            .ok_or(TileSectionError::TooLarge(usize::MAX))?;
+        if total > MAX_TILES {
+            return Err(TileSectionError::TooLarge(total));
+        }
+        if tiles.len() != total {
+            return Err(TileSectionError::TileCount {
+                expected: total,
+                found: tiles.len(),
+            });
+        }
+        let mut section = Self {
+            compressed: false,
+            start_x,
+            start_y,
+            width,
+            height,
+            tiles,
+            chests: Vec::new(),
+            signs: Vec::new(),
+            tile_entity_count: 0,
+            tile_entity_data: Vec::new(),
+            frame_important: frame_important.to_vec(),
+            stored_payload: Vec::new(),
+        };
+        section.rebuild()?;
+        Ok(section)
     }
 
     /// Parses message 10.
@@ -566,4 +620,61 @@ fn compress(data: &[u8]) -> Result<Vec<u8>, TileSectionError> {
     let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
     encoder.write_all(data)?;
     Ok(encoder.finish()?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_built_section_roundtrips_through_frames() {
+        // Bit 1 set: block 1 carries frame coordinates.
+        let frame_important = [0b0000_0010];
+        let tiles = vec![
+            SectionTile {
+                active: true,
+                block: 1,
+                frame_x: 36,
+                frame_y: 18,
+                ..SectionTile::default()
+            },
+            SectionTile::default(),
+            SectionTile {
+                wall: 3,
+                liquid: 120,
+                liquid_kind: LiquidKind::Water,
+                ..SectionTile::default()
+            },
+            SectionTile {
+                active: true,
+                block: 300,
+                block_color: 2,
+                ..SectionTile::default()
+            },
+        ];
+        let mut section = TileSection::new(4, 8, 2, 2, tiles.clone(), &frame_important).unwrap();
+        section.chests.push(SectionChest {
+            id: 0,
+            x: 4,
+            y: 8,
+            name: "Loot".into(),
+        });
+        section.rebuild().unwrap();
+        let frame = section.to_frame().unwrap();
+        let parsed = TileSection::parse(&frame, &frame_important).unwrap();
+        assert_eq!(parsed.tiles, tiles);
+        assert_eq!(parsed.chests, section.chests);
+    }
+
+    #[test]
+    fn a_built_section_rejects_a_wrong_tile_count() {
+        let err = TileSection::new(0, 0, 2, 2, vec![SectionTile::default()], &[]).unwrap_err();
+        assert!(matches!(
+            err,
+            TileSectionError::TileCount {
+                expected: 4,
+                found: 1
+            }
+        ));
+    }
 }

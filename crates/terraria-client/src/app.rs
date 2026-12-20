@@ -26,6 +26,7 @@ use terraria_entities::projectile::Projectile;
 use terraria_entities::weapon::WeaponUse;
 use terraria_net::client::ServerMessage;
 use terraria_net::player_sync::PlayerSync;
+use terraria_net::world_info::WorldInfo;
 use terraria_world::edits;
 use terraria_world::liquids::{self, TileRegion};
 use winit::application::ApplicationHandler;
@@ -40,7 +41,9 @@ use crate::chest;
 use crate::crafting;
 use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
-use crate::multiplayer::{self, Multiplayer, apply_item_sync, apply_npc_sync, apply_player_hp};
+use crate::multiplayer::{
+    self, Multiplayer, apply_item_sync, apply_npc_sync, apply_player_hp, apply_tile_section,
+};
 use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
 
 const FIXED_DT: f32 = 1.0 / 60.0;
@@ -209,6 +212,8 @@ fn default_recipes() -> CraftingRegistry {
     ])
 }
 
+// Independent input/UI flags, not states of one machine.
+#[allow(clippy::struct_excessive_bools)]
 struct App {
     world: terraria_world::world::World,
     install: TerrariaInstall,
@@ -235,6 +240,7 @@ struct App {
     recipes: CraftingRegistry,
     open_crafting: bool,
     multiplayer: Option<Multiplayer>,
+    world_sync_dirty: bool,
     last_update: Instant,
     accumulator: f32,
     window: Option<Arc<Window>>,
@@ -325,6 +331,7 @@ impl App {
             recipes: default_recipes(),
             open_crafting: false,
             multiplayer,
+            world_sync_dirty: false,
             last_update: Instant::now(),
             accumulator: 0.0,
             window: None,
@@ -500,14 +507,60 @@ impl App {
         };
         let slot = multiplayer.slot();
         let messages = multiplayer.poll();
+        let mut received_sections = false;
         for message in messages {
             match message {
+                ServerMessage::WorldInfo(info) => self.apply_world_info(&info),
+                ServerMessage::TileSection(section) => {
+                    apply_tile_section(&mut self.world, &section);
+                    self.world_sync_dirty = true;
+                    received_sections = true;
+                }
                 ServerMessage::Npc(sync) => apply_npc_sync(&mut self.npcs, &sync),
                 ServerMessage::Item(sync) => apply_item_sync(&mut self.drops, &sync),
                 ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
                 ServerMessage::Player(_) | ServerMessage::Other(_) => {}
             }
         }
+        // Sections arrive in bursts; relight once the burst is over.
+        if self.world_sync_dirty && !received_sections {
+            self.relight_world();
+            self.world_sync_dirty = false;
+        }
+    }
+
+    /// Checks server world metadata against the locally loaded world.
+    fn apply_world_info(&self, info: &WorldInfo) {
+        let (Ok(width), Ok(height)) = (
+            usize::try_from(info.max_tiles_x),
+            usize::try_from(info.max_tiles_y),
+        ) else {
+            return;
+        };
+        if width != self.world.width() || height != self.world.height() {
+            eprintln!(
+                "multiplayer: server world is {width}x{height}, local world is {}x{}; tile sync is clipped",
+                self.world.width(),
+                self.world.height()
+            );
+        } else {
+            println!("multiplayer: world '{}'", info.world_name);
+        }
+    }
+
+    /// Recomputes lighting after a batch of received tile sections.
+    fn relight_world(&mut self) {
+        let Self {
+            world,
+            lighting,
+            tile_registry,
+            ..
+        } = self;
+        *lighting = terraria_world::lighting::Lighting::compute(
+            world,
+            |tile| light_opaque(tile, tile_registry),
+            light_emission,
+        );
     }
 
     fn shoot(&mut self) {

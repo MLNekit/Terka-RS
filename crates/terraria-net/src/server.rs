@@ -256,6 +256,7 @@ pub struct SessionServer {
     sessions: Arc<Mutex<SessionRegistry>>,
     broadcasts: Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
     entities: Arc<Mutex<ServerEntities>>,
+    initial_frames: Arc<Vec<Frame>>,
     simulation: SimulationConfig,
     release: i32,
 }
@@ -273,6 +274,7 @@ impl SessionServer {
             sessions: Arc::new(Mutex::new(sessions)),
             broadcasts: Arc::new(Mutex::new(HashMap::new())),
             entities: Arc::new(Mutex::new(ServerEntities::default())),
+            initial_frames: Arc::new(Vec::new()),
             simulation: SimulationConfig::default(),
             release,
         })
@@ -289,6 +291,14 @@ impl SessionServer {
         &self.sessions
     }
 
+    /// Frames sent to every client right after its session is accepted.
+    ///
+    /// Used for the world snapshot (World Info and Tile Sections) so a client
+    /// starts from the server's world before entity updates.
+    pub fn set_initial_frames(&mut self, frames: Vec<Frame>) {
+        self.initial_frames = Arc::new(frames);
+    }
+
     /// Accepts one client and starts a handler thread.
     ///
     /// The handler performs the handshake, assigns or restores a session,
@@ -303,16 +313,20 @@ impl SessionServer {
         let sessions = Arc::clone(&self.sessions);
         let broadcasts = Arc::clone(&self.broadcasts);
         let entities = Arc::clone(&self.entities);
+        let initial_frames = Arc::clone(&self.initial_frames);
         let release = self.release;
         Ok(Some(std::thread::spawn(move || {
             serve_session(
                 stream,
                 packets,
-                release,
-                &sessions,
-                &broadcasts,
-                &entities,
-                now,
+                SessionContext {
+                    release,
+                    sessions: &sessions,
+                    broadcasts: &broadcasts,
+                    entities: &entities,
+                    initial_frames: &initial_frames,
+                    now,
+                },
             )
         })))
     }
@@ -364,15 +378,29 @@ impl SessionServer {
     }
 }
 
+#[derive(Clone, Copy)]
+struct SessionContext<'a> {
+    release: i32,
+    sessions: &'a Arc<Mutex<SessionRegistry>>,
+    broadcasts: &'a Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
+    entities: &'a Arc<Mutex<ServerEntities>>,
+    initial_frames: &'a Arc<Vec<Frame>>,
+    now: f64,
+}
+
 fn serve_session(
     mut stream: TcpStream,
     mut packets: TokenBucket,
-    release: i32,
-    sessions: &Arc<Mutex<SessionRegistry>>,
-    broadcasts: &Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
-    entities: &Arc<Mutex<ServerEntities>>,
-    now: f64,
+    context: SessionContext<'_>,
 ) -> Result<SessionResponse, ServerError> {
+    let SessionContext {
+        release,
+        sessions,
+        broadcasts,
+        entities,
+        initial_frames,
+        now,
+    } = context;
     Server::serve_handshake(&mut stream, &mut packets, 0, release)?;
     let request = read_frame(&mut stream)?.ok_or(ServerError::Closed)?;
     let request = SessionRequest::parse(&request)?;
@@ -424,6 +452,9 @@ fn serve_session(
             }
         }
     });
+    for frame in initial_frames.iter() {
+        let _ = sender.send(frame.clone());
+    }
     for frame in snapshot {
         let _ = sender.send(frame);
     }

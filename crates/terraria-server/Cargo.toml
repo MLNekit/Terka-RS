@@ -11,6 +11,7 @@ terraria-core.workspace = true
 terraria-entities.workspace = true
 terraria-net.workspace = true
 terraria-world.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true

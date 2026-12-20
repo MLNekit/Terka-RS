@@ -14,6 +14,9 @@ use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::PlayerSync;
+use terraria_net::tile_section::TileSection;
+use terraria_world::chest::Chest;
+use terraria_world::world::World;
 
 /// Upper bound on NPCs spawned from the network.
 const MAX_REMOTE_NPCS: usize = 200;
@@ -133,6 +136,43 @@ pub fn apply_player_hp(player: &mut Player, slot: u8, hp: &PlayerHp) {
     if hp.slot == slot {
         player.sync_health(i32::from(hp.hp), i32::from(hp.max_hp));
     }
+}
+
+/// Copies one received tile section into the local world.
+///
+/// Returns the number of tiles written. Tiles outside the local world are
+/// skipped, so a section from a larger world is clipped safely. Chest records
+/// create empty chests when none exists at that position.
+pub fn apply_tile_section(world: &mut World, section: &TileSection) -> usize {
+    let (Ok(width), Ok(start_x), Ok(start_y)) = (
+        usize::try_from(section.width),
+        usize::try_from(section.start_x),
+        usize::try_from(section.start_y),
+    ) else {
+        return 0;
+    };
+    if width == 0 {
+        return 0;
+    }
+    let mut written = 0;
+    for (index, tile) in section.tiles.iter().enumerate() {
+        if world.set_tile(
+            start_x + index % width,
+            start_y + index / width,
+            tile.as_tile(),
+        ) {
+            written += 1;
+        }
+    }
+    for chest in &section.chests {
+        let (Ok(x), Ok(y)) = (usize::try_from(chest.x), usize::try_from(chest.y)) else {
+            continue;
+        };
+        if world.chest(x, y).is_none() {
+            world.set_chest(x, y, Chest::new());
+        }
+    }
+    written
 }
 
 #[cfg(test)]
@@ -266,5 +306,111 @@ mod tests {
 
         client.shutdown();
         handle.join().unwrap().unwrap();
+    }
+
+    #[test]
+    fn session_receives_the_world_snapshot() {
+        use terraria_net::tile_section::{SectionTile, TileSection};
+        use terraria_net::world_info::WorldInfo;
+
+        let mut server = SessionServer::bind(
+            "127.0.0.1:0",
+            ServerConfig {
+                connection_rate: 100.0,
+                connection_burst: 100.0,
+                packet_rate: 100.0,
+                packet_burst: 100.0,
+            },
+            SessionRegistry::new(4, 5.0),
+            RELEASE,
+        )
+        .unwrap();
+        let info = WorldInfo::new(0, 0, 0, 8, 8, (4, 4), 3, 5, 0, "Test", 0);
+        let section = TileSection::new(
+            0,
+            0,
+            2,
+            1,
+            vec![
+                SectionTile {
+                    active: true,
+                    block: 5,
+                    ..SectionTile::default()
+                },
+                SectionTile::default(),
+            ],
+            &[],
+        )
+        .unwrap();
+        server.set_initial_frames(vec![info.to_frame().unwrap(), section.to_frame().unwrap()]);
+
+        let address = server.local_addr().unwrap().to_string();
+        let client = thread::spawn(move || Multiplayer::connect(&address, RELEASE).unwrap());
+        let handle = server.spawn_one(0.0).unwrap().unwrap();
+        let mut client = client.join().unwrap();
+
+        let mut world_info = None;
+        let mut world = World::new(8, 8).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while world_info.is_none() || world.tile(0, 0).unwrap().block != 5 {
+            for message in client.poll() {
+                match message {
+                    ServerMessage::WorldInfo(info) => world_info = Some(info),
+                    ServerMessage::TileSection(section) => {
+                        apply_tile_section(&mut world, &section);
+                    }
+                    _ => {}
+                }
+            }
+            assert!(Instant::now() < deadline, "no world snapshot received");
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(world_info.unwrap().world_name, "Test");
+        assert_eq!(world.tile(0, 0).unwrap().block, 5);
+
+        client.shutdown();
+        handle.join().unwrap().unwrap();
+    }
+
+    #[test]
+    fn tile_section_overwrites_the_local_world() {
+        use terraria_core::LiquidKind;
+        use terraria_net::tile_section::{SectionTile, TileSection};
+
+        let tiles = vec![
+            SectionTile {
+                active: true,
+                block: 5,
+                ..SectionTile::default()
+            },
+            SectionTile::default(),
+            SectionTile {
+                wall: 2,
+                liquid: 50,
+                liquid_kind: LiquidKind::Water,
+                ..SectionTile::default()
+            },
+            SectionTile {
+                active: true,
+                block: 300,
+                ..SectionTile::default()
+            },
+        ];
+        let section = TileSection::new(1, 1, 2, 2, tiles, &[]).unwrap();
+        let mut world = World::new(4, 4).unwrap();
+        assert_eq!(apply_tile_section(&mut world, &section), 4);
+        assert_eq!(world.tile(1, 1).unwrap().block, 5);
+        assert_eq!(world.tile(1, 2).unwrap().wall, 2);
+        assert_eq!(world.tile(1, 2).unwrap().liquid, 50);
+        assert_eq!(world.tile(2, 2).unwrap().block, 300);
+    }
+
+    #[test]
+    fn tile_section_is_clipped_to_the_local_world() {
+        use terraria_net::tile_section::{SectionTile, TileSection};
+
+        let section = TileSection::new(3, 3, 2, 2, vec![SectionTile::default(); 4], &[]).unwrap();
+        let mut world = World::new(4, 4).unwrap();
+        assert_eq!(apply_tile_section(&mut world, &section), 1);
     }
 }

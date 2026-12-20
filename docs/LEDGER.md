@@ -1926,3 +1926,49 @@
 
 - Синхронизация мира при подключении и предсказание движения.
 - Больше AI/боссов и точный framing после эталонных кадров.
+
+## 2026-12-20 · M6: синхронизация мира при подключении
+
+**Сделано**
+
+- `WorldInfo::new` и `TileSection::new` собирают сообщения из модели;
+  `TileSection::new` проверяет размеры и количество тайлов.
+- `terraria-server::world_sync`: мир кодируется в World Info + Tile Sections
+  200×150 (row-major), с chest-записями и `section_count`.
+- `SessionServer::set_initial_frames`: стартовые кадры уходят каждому новому
+  клиенту сразу после session response, до snapshot сущностей.
+- `GameServer::publish_world(&WorldInfo)` кодирует текущий мир и публикует
+  его для будущих подключений.
+- `NetClient` разбирает World Info и Tile Section в `ServerMessage`.
+- Клиент `--connect` применяет секции к локальному миру, сверяет размеры
+  с World Info и один раз пересчитывает освещение после серии секций;
+  chest-записи создают пустые сундуки.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib`: 17 тестов, включая round-trip
+  собранной секции через frame и отказ при неверном числе тайлов.
+- `cargo test -p terraria-server --test world_sync`: клиент подключается к
+  `GameServer`, получает World Info и 4 секции для мира 260×160 и
+  восстанавливает блоки, стены, жидкости и сундук.
+- `cargo test -p terraria-client --lib`: 44 теста, включая применение
+  секции, клиппинг за границей мира и TCP-сессию с world snapshot.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- frame-important bitset не передаётся: frame-координаты блоков не
+  синхронизируются; содержимое сундуков идёт отдельно и пока не передаётся.
+- Провода, склоны, half-block и actuator из packed flags не маппятся.
+- Предсказания движения нет: клиент остаётся авторитетным для собственной
+  физики, сервер получает позицию.
+- Клиентский мир должен совпадать по размерам с серверным, иначе секции
+  клиппятся.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Предсказание движения и реконсиляция с серверными PlayerSync.
+- Синхронизация содержимого сундуков и расходуемых предметов.

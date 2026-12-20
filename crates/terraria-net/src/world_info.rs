@@ -54,6 +54,39 @@ pub struct WorldInfo {
 }
 
 impl WorldInfo {
+    /// Creates world info with no extra trailing fields.
+    #[allow(clippy::too_many_arguments)]
+    #[must_use]
+    pub fn new(
+        time: i32,
+        day_and_moon: u8,
+        moon_phase: u8,
+        max_tiles_x: i16,
+        max_tiles_y: i16,
+        spawn: (i16, i16),
+        world_surface: i16,
+        rock_layer: i16,
+        world_id: i32,
+        world_name: impl Into<String>,
+        game_mode: u8,
+    ) -> Self {
+        Self {
+            time,
+            day_and_moon,
+            moon_phase,
+            max_tiles_x,
+            max_tiles_y,
+            spawn_x: spawn.0,
+            spawn_y: spawn.1,
+            world_surface,
+            rock_layer,
+            world_id,
+            world_name: world_name.into(),
+            game_mode,
+            remainder: Vec::new(),
+        }
+    }
+
     /// Fields after the modelled prefix, preserved for lossless writing.
     #[must_use]
     pub fn remainder(&self) -> &[u8] {

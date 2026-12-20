@@ -9,8 +9,10 @@ use terraria_entities::npc::Npc;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionResponse};
+use terraria_net::world_info::WorldInfo;
 
 use crate::game::GameState;
+use crate::world_sync::{self, WorldSyncError};
 
 /// Authoritative game plus its network session loop.
 pub struct GameServer {
@@ -38,6 +40,16 @@ impl GameServer {
     /// Listening address.
     pub fn local_addr(&self) -> std::io::Result<SocketAddr> {
         self.net.local_addr()
+    }
+
+    /// Encodes the current world and sends it to clients that connect later.
+    ///
+    /// Returns the number of frames (World Info plus Tile Sections).
+    pub fn publish_world(&mut self, info: &WorldInfo) -> Result<usize, WorldSyncError> {
+        let frames = world_sync::world_frames(self.game.world(), info)?;
+        let count = frames.len();
+        self.net.set_initial_frames(frames);
+        Ok(count)
     }
 
     /// Shared session registry.
