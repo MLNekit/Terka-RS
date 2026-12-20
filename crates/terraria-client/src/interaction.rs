@@ -28,6 +28,7 @@ pub fn block_drop(block: u16) -> Option<u16> {
         8 => 11,    // silver ore
         9 => 12,    // gold ore
         53 => 8,    // sand
+        18 => 14,   // work bench
         _ => return None,
     })
 }
@@ -43,15 +44,16 @@ pub fn pickaxe_power(item: u16) -> Option<u16> {
 #[must_use]
 pub fn item_places(item: u16) -> Option<u16> {
     Some(match item {
-        2 => 4,  // torch
-        5 => 0,  // dirt
-        6 => 1,  // stone
-        7 => 5,  // wood
-        8 => 53, // sand
-        9 => 6,  // copper ore
-        10 => 7, // iron ore
-        11 => 8, // silver ore
-        12 => 9, // gold ore
+        2 => 4,   // torch
+        5 => 0,   // dirt
+        6 => 1,   // stone
+        7 => 5,   // wood
+        8 => 53,  // sand
+        9 => 6,   // copper ore
+        10 => 7,  // iron ore
+        11 => 8,  // silver ore
+        12 => 9,  // gold ore
+        14 => 18, // work bench
         _ => return None,
     })
 }

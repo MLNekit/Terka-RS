@@ -99,4 +99,56 @@ impl Inventory {
         }
         Some(taken)
     }
+
+    /// Total number of `item` across all slots.
+    #[must_use]
+    pub fn count(&self, item: u16) -> u32 {
+        self.slots
+            .iter()
+            .flatten()
+            .filter(|stack| stack.item == item)
+            .map(|stack| u32::from(stack.stack))
+            .sum()
+    }
+
+    /// Removes up to `count` of `item`. Returns how many were removed.
+    pub fn remove(&mut self, item: u16, count: u16) -> u16 {
+        let mut left = count;
+        let mut removed = 0;
+        for slot in &mut self.slots {
+            if left == 0 {
+                break;
+            }
+            let Some(stack) = slot else {
+                continue;
+            };
+            if stack.item != item {
+                continue;
+            }
+            let taken = left.min(stack.stack);
+            stack.stack -= taken;
+            left -= taken;
+            removed += taken;
+            if stack.stack == 0 {
+                *slot = None;
+            }
+        }
+        removed
+    }
+
+    /// How many more of `item` could be stored, given each type's max stack.
+    #[must_use]
+    pub fn capacity_for(&self, item: u16, registry: &ItemRegistry) -> u32 {
+        let Some(max_stack) = registry.max_stack(item).filter(|max| *max > 0) else {
+            return 0;
+        };
+        self.slots
+            .iter()
+            .map(|slot| match slot {
+                Some(stack) if stack.item == item => u32::from(max_stack - stack.stack),
+                Some(_) => 0,
+                None => u32::from(max_stack),
+            })
+            .sum()
+    }
 }

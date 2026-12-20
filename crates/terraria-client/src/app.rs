@@ -16,6 +16,7 @@ use terraria_audio::xwb::WaveBank;
 use terraria_audio::{AudioEngine, Sound};
 use terraria_core::Rect;
 use terraria_entities::collision::TileRegistry;
+use terraria_entities::crafting::{CraftingRegistry, Recipe};
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::{Inventory, InventoryError};
 use terraria_entities::item::{ItemDefinition, ItemRegistry, ItemStack, WeaponStats};
@@ -34,6 +35,7 @@ use winit::window::{Window, WindowId};
 
 use crate::camera::{Camera, TILE_SIZE};
 use crate::chest;
+use crate::crafting;
 use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
 use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
@@ -62,6 +64,8 @@ pub fn run(
     Ok(())
 }
 
+// One static item table; splitting it would only scatter the data.
+#[allow(clippy::too_many_lines)]
 fn default_item_registry() -> ItemRegistry {
     ItemRegistry::from_definitions(vec![
         ItemDefinition {
@@ -159,6 +163,37 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 14,
+            name: "Work Bench",
+            max_stack: 99,
+            icon: Some(36),
+            weapon: None,
+        },
+    ])
+}
+
+fn default_recipes() -> CraftingRegistry {
+    let stack = |item, count| ItemStack { item, stack: count };
+    CraftingRegistry::new(vec![
+        // 3 torches from wood and gel, by hand.
+        Recipe {
+            output: stack(2, 3),
+            ingredients: vec![stack(7, 1), stack(3, 1)],
+            station: None,
+        },
+        // A work bench from wood.
+        Recipe {
+            output: stack(14, 1),
+            ingredients: vec![stack(7, 10)],
+            station: None,
+        },
+        // A bow needs a work bench (tile 18) nearby.
+        Recipe {
+            output: stack(1, 1),
+            ingredients: vec![stack(7, 10)],
+            station: Some(18),
+        },
     ])
 }
 
@@ -185,6 +220,8 @@ struct App {
     mine_timer: f32,
     place_timer: f32,
     open_chest: Option<(usize, usize)>,
+    recipes: CraftingRegistry,
+    open_crafting: bool,
     last_update: Instant,
     accumulator: f32,
     window: Option<Arc<Window>>,
@@ -262,6 +299,8 @@ impl App {
             mine_timer: 0.0,
             place_timer: 0.0,
             open_chest: None,
+            recipes: default_recipes(),
+            open_crafting: false,
             last_update: Instant::now(),
             accumulator: 0.0,
             window: None,
@@ -542,6 +581,7 @@ impl App {
         };
         if self.world.chest(x, y).is_some() {
             self.open_chest = Some((x, y));
+            self.open_crafting = false;
         }
     }
 
@@ -581,6 +621,80 @@ impl App {
             chest::take_slot(world, position, index, inventory, item_registry);
         }
         true
+    }
+
+    /// Station tile ids within reach of the player.
+    fn nearby_stations(&self) -> HashSet<u16> {
+        let (center_x, center_y) = self.player.center();
+        let tile = ((center_x / TILE_SIZE) as i32, (center_y / TILE_SIZE) as i32);
+        crafting::nearby_stations(&self.world, tile, crafting::STATION_RADIUS)
+    }
+
+    /// Recipes craftable with the current inventory and nearby stations.
+    fn available_recipes(&self) -> Vec<&Recipe> {
+        self.recipes
+            .available(&self.inventory, &self.nearby_stations())
+    }
+
+    /// Panel and row rectangles of the crafting UI.
+    fn crafting_layout(&self) -> (Rect, Vec<Rect>) {
+        let (viewport_width, viewport_height) = self.camera.viewport();
+        let (bar, _) = self.hotbar_layout();
+        let bottom_margin = viewport_height - bar.y + 4.0;
+        crafting::crafting_layout(
+            (viewport_width, viewport_height),
+            self.available_recipes().len(),
+            bottom_margin,
+        )
+    }
+
+    /// Handles a left click on the crafting panel. Returns whether it was consumed.
+    fn click_crafting_panel(&mut self) -> bool {
+        if !self.open_crafting {
+            return false;
+        }
+        let (panel, rows) = self.crafting_layout();
+        let cursor = Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0);
+        if !panel.intersects(&cursor) {
+            return false;
+        }
+        let Some(index) = rows.iter().position(|row| row.intersects(&cursor)) else {
+            return true;
+        };
+        let Some(recipe) = self
+            .available_recipes()
+            .get(index)
+            .map(|recipe| (*recipe).clone())
+        else {
+            return true;
+        };
+        let Self {
+            inventory,
+            item_registry,
+            ..
+        } = self;
+        terraria_entities::crafting::craft(&recipe, inventory, item_registry);
+        true
+    }
+
+    /// One-line description of a recipe for the crafting panel.
+    fn recipe_label(&self, recipe: &Recipe) -> String {
+        let name = |item: u16| {
+            self.item_registry
+                .definition(item)
+                .map_or("?", |definition| definition.name)
+        };
+        let ingredients: Vec<String> = recipe
+            .ingredients
+            .iter()
+            .map(|ingredient| format!("{} {}", name(ingredient.item), ingredient.stack))
+            .collect();
+        format!(
+            "{} x{}  <- {}",
+            name(recipe.output.item),
+            recipe.output.stack,
+            ingredients.join(", ")
+        )
     }
 
     /// Settles liquids and relights the columns affected by a tile edit.
@@ -665,6 +779,30 @@ impl App {
                 scale: 0.6,
                 color: [1.0, 0.95, 0.7, 1.0],
             });
+        }
+        if self.open_crafting {
+            let (panel, rows) = self.crafting_layout();
+            text.push(TextOverlay {
+                text: "Crafting (C)".to_string(),
+                x: panel.x + 8.0,
+                y: panel.y + 4.0,
+                scale: 0.6,
+                color: [1.0, 0.95, 0.7, 1.0],
+            });
+            let available = self.available_recipes();
+            for (index, row) in rows.iter().enumerate() {
+                let Some(recipe) = available.get(index) else {
+                    continue;
+                };
+                let label = self.recipe_label(recipe);
+                text.push(TextOverlay {
+                    text: label,
+                    x: row.x + 30.0,
+                    y: row.y + 4.0,
+                    scale: 0.5,
+                    color: [1.0, 1.0, 1.0, 1.0],
+                });
+            }
         }
         if self.player.is_dead() {
             text.push(TextOverlay {
@@ -772,6 +910,24 @@ impl App {
                 }
             }
         }
+        if self.open_crafting {
+            let (panel, rows) = self.crafting_layout();
+            hud.push(Overlay {
+                bounds: panel,
+                color: [0.05, 0.05, 0.08, 0.9],
+            });
+            for row in rows {
+                let hovered = Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0).intersects(&row);
+                hud.push(Overlay {
+                    bounds: row,
+                    color: if hovered {
+                        [0.26, 0.26, 0.34, 1.0]
+                    } else {
+                        [0.12, 0.12, 0.16, 1.0]
+                    },
+                });
+            }
+        }
         hud
     }
 
@@ -805,6 +961,29 @@ impl App {
                     icons.push(ItemIcon {
                         texture_id,
                         bounds: *slot,
+                    });
+                }
+            }
+        }
+        if self.open_crafting {
+            let (_, rows) = self.crafting_layout();
+            let available = self.available_recipes();
+            for (index, row) in rows.iter().enumerate() {
+                let Some(recipe) = available.get(index) else {
+                    continue;
+                };
+                let Some(definition) = self.item_registry.definition(recipe.output.item) else {
+                    continue;
+                };
+                if let Some(texture_id) = definition.icon {
+                    icons.push(ItemIcon {
+                        texture_id,
+                        bounds: Rect::new(
+                            row.x + 2.0,
+                            row.y + 2.0,
+                            row.height - 4.0,
+                            row.height - 4.0,
+                        ),
                     });
                 }
             }
@@ -994,10 +1173,17 @@ impl ApplicationHandler for App {
                     return;
                 };
                 if event.state == ElementState::Pressed && code == KeyCode::Escape {
-                    if self.open_chest.take().is_none() {
+                    if self.open_chest.take().is_none() && !std::mem::take(&mut self.open_crafting)
+                    {
                         event_loop.exit();
                     }
                     return;
+                }
+                if event.state == ElementState::Pressed && code == KeyCode::KeyC {
+                    self.open_crafting = !self.open_crafting;
+                    if self.open_crafting {
+                        self.open_chest = None;
+                    }
                 }
                 if event.state == ElementState::Pressed {
                     let slot = match code {
@@ -1025,7 +1211,7 @@ impl ApplicationHandler for App {
                 let pressed = state == ElementState::Pressed;
                 match button {
                     MouseButton::Left => {
-                        if pressed && self.click_chest_panel() {
+                        if pressed && (self.click_chest_panel() || self.click_crafting_panel()) {
                             self.mouse_left = false;
                         } else {
                             self.mouse_left = pressed;
