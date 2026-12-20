@@ -31,8 +31,9 @@ XNB-контейнер: заголовок 10 байт, при флаге `0x80`
 Текущее состояние: `.wld` версии 329 (1.4.6.2) читается (file header, секции,
 world header полностью, сетка тайлов), неизменённый мир пересохраняется
 побайтово, а перекодированная секция тайлов принимается оригинальным сервером.
-Разобраны также chests, signs и footer. Остальные секции и API редактирования
-ещё не реализованы; `.plr` и `.map` не начаты. Подробности: [reference/world-format.md](reference/world-format.md).
+Разобраны также chests, signs, footer, NPCs, pressure plates, town manager,
+bestiary и journey powers; tile entities пока сохраняются raw. API
+редактирования ещё не реализован; `.plr` и `.map` не начаты. Подробности: [reference/world-format.md](reference/world-format.md).
 
 Правила:
 

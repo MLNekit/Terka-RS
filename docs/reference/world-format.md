@@ -75,6 +75,19 @@ because the run-splitting heuristics are not identical.
   has 174 chests and the section is consumed exactly.
 - **Signs (3):** `i16` count; per sign `String text`, `i32 x`, `i32 y`. Empty in
   the test world.
+- **NPCs (4):** `i32` shimmered-id count and ids; then town NPCs until a
+  `false` flag: `i32 id`, `String name`, `f32 x`, `f32 y`, `bool homeless`,
+  `i32 homeX`, `i32 homeY`, `u8 variation flag` (+`i32 variation` when bit 0),
+  `bool homelessDespawn`; then pillars until `false`: `i32 id`, `f32 x`,
+  `f32 y`. The test world has 2 town NPCs.
+- **Tile entities (5):** not modelled yet; the section is preserved verbatim.
+- **Weighted pressure plates (6):** `i32` count, then `i32 x`, `i32 y` pairs.
+- **Town manager (7):** `i32` count, then `i32 NPC id`, `i32 x`, `i32 y`.
+- **Bestiary (8):** three counted lists: `(String NPC, i32 kills)`,
+  `String sightings`, `String chats`.
+- **Journey powers (9):** repeated `bool present`; when true `u16 type` and a
+  value by type: 0/9/10/13 `bool`, 8/12 `f32`. The test world has all six
+  powers at their default values.
 - **Footer (last):** `bool signoff1`, `String signoff2`, `i32 signoff3`.
   The test world has `(true, "RustTest", <number>)`.
 
@@ -84,6 +97,6 @@ because the run-splitting heuristics are not identical.
   (key fields modelled), tile grid, byte-identical round trip of unchanged
   sections, tile re-encoding (`WorldFile::set_tiles`).
 - Verified: a rewritten world loads in the original 1.4.6.2 server.
-- Implemented: chests, signs and footer parsing.
-- Not yet: arbitrary tile editing API, NPCs, tile entities, pressure plates,
-  town manager, bestiary, journey powers, `.plr` players.
+- Implemented: chests, signs, footer, NPCs, pressure plates, town manager,
+  bestiary and journey powers.
+- Not yet: tile entities, arbitrary tile editing API, `.plr` players, `.map`.

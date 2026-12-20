@@ -134,6 +134,40 @@ fn parses_chests_signs_and_footer_when_available() {
 }
 
 #[test]
+fn parses_remaining_world_sections_when_available() {
+    let Some(path) = std::env::var_os("TERRARIA_WORLD") else {
+        eprintln!(
+            "skipping parses_remaining_world_sections_when_available: TERRARIA_WORLD not set"
+        );
+        return;
+    };
+    let bytes = std::fs::read(PathBuf::from(path)).unwrap();
+    let world = WorldFile::parse(&bytes).unwrap();
+    let npcs = world.npcs().unwrap();
+    assert!(!npcs.town.is_empty());
+    assert!(npcs.pillars.is_empty());
+    let plates = world.pressure_plates().unwrap();
+    assert!(plates.is_empty());
+    let rooms = world.town_rooms().unwrap();
+    assert!(rooms.is_empty());
+    let bestiary = world.bestiary().unwrap();
+    assert_eq!(bestiary.kills, vec![]);
+    let powers = world.creative_powers().unwrap();
+    assert!(!powers.freeze_time);
+    assert_eq!(powers.modify_time_rate, 0.0);
+    eprintln!(
+        "npcs={} shimmered={} pillars={} plates={} rooms={} bestiary={} powers={:?}",
+        npcs.town.len(),
+        npcs.shimmered_ids.len(),
+        npcs.pillars.len(),
+        plates.len(),
+        rooms.len(),
+        bestiary.kills.len() + bestiary.sightings.len() + bestiary.chats.len(),
+        powers
+    );
+}
+
+#[test]
 fn writes_tiles_back_into_a_real_world_when_available() {
     let Some(path) = std::env::var_os("TERRARIA_WORLD") else {
         eprintln!(

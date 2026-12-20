@@ -71,6 +71,9 @@ pub enum SaveError {
         /// Bytes left.
         bytes: usize,
     },
+    /// A creative-power type has an unknown value encoding.
+    #[error("unsupported creative power type {0}")]
+    UnsupportedCreativePower(u16),
     /// A run-length encoded tile count is negative.
     #[error("negative tile run length {0}")]
     InvalidTileRun(i16),

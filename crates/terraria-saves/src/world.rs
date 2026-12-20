@@ -363,6 +363,105 @@ impl Footer {
     }
 }
 
+/// Town NPC entry stored in the world.
+#[derive(Debug, Clone)]
+pub struct TownNpc {
+    /// NPC type id.
+    pub id: i32,
+    /// Display name.
+    pub name: String,
+    /// X position in pixels.
+    pub x: f32,
+    /// Y position in pixels.
+    pub y: f32,
+    /// Whether the NPC has no house.
+    pub homeless: bool,
+    /// Home tile X.
+    pub home_x: i32,
+    /// Home tile Y.
+    pub home_y: i32,
+    /// Variant index, when the NPC has one.
+    pub variation: Option<i32>,
+    /// Whether a homeless NPC should despawn.
+    pub homeless_despawn: bool,
+    /// Whether the NPC is shimmered.
+    pub shimmered: bool,
+}
+
+/// Celestial pillar entry stored in the world.
+#[derive(Debug, Clone, Copy)]
+pub struct Pillar {
+    /// NPC type id.
+    pub id: i32,
+    /// X position in pixels.
+    pub x: f32,
+    /// Y position in pixels.
+    pub y: f32,
+}
+
+/// NPCs and pillars stored in the world.
+#[derive(Debug, Clone)]
+pub struct Npcs {
+    /// Ids marked as shimmered.
+    pub shimmered_ids: Vec<i32>,
+    /// Town NPCs.
+    pub town: Vec<TownNpc>,
+    /// Celestial pillars.
+    pub pillars: Vec<Pillar>,
+}
+
+/// Weighted pressure plate position.
+#[derive(Debug, Clone, Copy)]
+pub struct PressurePlate {
+    /// Tile X.
+    pub x: i32,
+    /// Tile Y.
+    pub y: i32,
+}
+
+/// A town room registered by the town manager.
+#[derive(Debug, Clone, Copy)]
+pub struct TownRoom {
+    /// NPC type id living there.
+    pub npc_id: i32,
+    /// Room X.
+    pub x: i32,
+    /// Room Y.
+    pub y: i32,
+}
+
+/// Bestiary progress.
+#[derive(Debug, Clone)]
+pub struct Bestiary {
+    /// Kill counts keyed by NPC name.
+    pub kills: Vec<(String, i32)>,
+    /// NPCs seen.
+    pub sightings: Vec<String>,
+    /// NPCs talked to.
+    pub chats: Vec<String>,
+}
+
+/// Journey-mode creative powers.
+///
+/// These are independent toggles from the save format, not states of one
+/// machine, so a bitset or state enum would obscure the data.
+#[allow(clippy::struct_excessive_bools)]
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CreativePowers {
+    /// Time is frozen.
+    pub freeze_time: bool,
+    /// Time-rate multiplier.
+    pub modify_time_rate: f32,
+    /// Rain is frozen.
+    pub freeze_rain: bool,
+    /// Wind is frozen.
+    pub freeze_wind: bool,
+    /// Difficulty slider value.
+    pub difficulty_slider: f32,
+    /// Biome spread is stopped.
+    pub stop_biome_spread: bool,
+}
+
 /// A parsed world file with every section preserved.
 #[derive(Debug, Clone)]
 pub struct WorldFile {
@@ -567,6 +666,36 @@ impl WorldFile {
     pub fn footer(&self) -> Result<Footer, SaveError> {
         let section = self.sections.last().ok_or(SaveError::MissingSection(10))?;
         parse_footer(section)
+    }
+
+    /// Parses the NPC and pillar section.
+    pub fn npcs(&self) -> Result<Npcs, SaveError> {
+        let section = self.sections.get(4).ok_or(SaveError::MissingSection(4))?;
+        parse_npcs(section)
+    }
+
+    /// Parses weighted-pressure-plate positions.
+    pub fn pressure_plates(&self) -> Result<Vec<PressurePlate>, SaveError> {
+        let section = self.sections.get(6).ok_or(SaveError::MissingSection(6))?;
+        parse_pressure_plates(section)
+    }
+
+    /// Parses town-manager rooms.
+    pub fn town_rooms(&self) -> Result<Vec<TownRoom>, SaveError> {
+        let section = self.sections.get(7).ok_or(SaveError::MissingSection(7))?;
+        parse_town_rooms(section)
+    }
+
+    /// Parses bestiary progress.
+    pub fn bestiary(&self) -> Result<Bestiary, SaveError> {
+        let section = self.sections.get(8).ok_or(SaveError::MissingSection(8))?;
+        parse_bestiary(section)
+    }
+
+    /// Parses journey-mode creative powers.
+    pub fn creative_powers(&self) -> Result<CreativePowers, SaveError> {
+        let section = self.sections.get(9).ok_or(SaveError::MissingSection(9))?;
+        parse_creative_powers(section)
     }
 }
 
@@ -847,4 +976,130 @@ fn parse_footer(section: &[u8]) -> Result<Footer, SaveError> {
     };
     ensure_section_end(&r, 10)?;
     Ok(footer)
+}
+
+fn parse_npcs(section: &[u8]) -> Result<Npcs, SaveError> {
+    let mut r = ByteReader::new(section);
+    let shimmered_count = checked_count(r.i32()?, 4, r.remaining())?;
+    let mut shimmered_ids = Vec::with_capacity(shimmered_count);
+    for _ in 0..shimmered_count {
+        shimmered_ids.push(r.i32()?);
+    }
+
+    let mut town = Vec::new();
+    while r.bool()? {
+        let id = r.i32()?;
+        let name = r.string()?;
+        let x = r.f32()?;
+        let y = r.f32()?;
+        let homeless = r.bool()?;
+        let home_x = r.i32()?;
+        let home_y = r.i32()?;
+        let variation_flag = r.u8()?;
+        let variation = if variation_flag & 1 != 0 {
+            Some(r.i32()?)
+        } else {
+            None
+        };
+        let homeless_despawn = r.bool()?;
+        town.push(TownNpc {
+            id,
+            name,
+            x,
+            y,
+            homeless,
+            home_x,
+            home_y,
+            variation,
+            homeless_despawn,
+            shimmered: shimmered_ids.contains(&id),
+        });
+    }
+
+    let mut pillars = Vec::new();
+    while r.bool()? {
+        pillars.push(Pillar {
+            id: r.i32()?,
+            x: r.f32()?,
+            y: r.f32()?,
+        });
+    }
+    ensure_section_end(&r, 4)?;
+    Ok(Npcs {
+        shimmered_ids,
+        town,
+        pillars,
+    })
+}
+
+fn parse_pressure_plates(section: &[u8]) -> Result<Vec<PressurePlate>, SaveError> {
+    let mut r = ByteReader::new(section);
+    let count = checked_count(r.i32()?, 8, r.remaining())?;
+    let mut plates = Vec::with_capacity(count);
+    for _ in 0..count {
+        plates.push(PressurePlate {
+            x: r.i32()?,
+            y: r.i32()?,
+        });
+    }
+    ensure_section_end(&r, 6)?;
+    Ok(plates)
+}
+
+fn parse_town_rooms(section: &[u8]) -> Result<Vec<TownRoom>, SaveError> {
+    let mut r = ByteReader::new(section);
+    let count = checked_count(r.i32()?, 12, r.remaining())?;
+    let mut rooms = Vec::with_capacity(count);
+    for _ in 0..count {
+        rooms.push(TownRoom {
+            npc_id: r.i32()?,
+            x: r.i32()?,
+            y: r.i32()?,
+        });
+    }
+    ensure_section_end(&r, 7)?;
+    Ok(rooms)
+}
+
+fn parse_bestiary(section: &[u8]) -> Result<Bestiary, SaveError> {
+    let mut r = ByteReader::new(section);
+    let kill_count = checked_count(r.i32()?, 5, r.remaining())?;
+    let mut kills = Vec::with_capacity(kill_count);
+    for _ in 0..kill_count {
+        kills.push((r.string()?, r.i32()?));
+    }
+    let sight_count = checked_count(r.i32()?, 1, r.remaining())?;
+    let mut sightings = Vec::with_capacity(sight_count);
+    for _ in 0..sight_count {
+        sightings.push(r.string()?);
+    }
+    let chat_count = checked_count(r.i32()?, 1, r.remaining())?;
+    let mut chats = Vec::with_capacity(chat_count);
+    for _ in 0..chat_count {
+        chats.push(r.string()?);
+    }
+    ensure_section_end(&r, 8)?;
+    Ok(Bestiary {
+        kills,
+        sightings,
+        chats,
+    })
+}
+
+fn parse_creative_powers(section: &[u8]) -> Result<CreativePowers, SaveError> {
+    let mut r = ByteReader::new(section);
+    let mut powers = CreativePowers::default();
+    while r.bool()? {
+        match r.u16()? {
+            0 => powers.freeze_time = r.bool()?,
+            8 => powers.modify_time_rate = r.f32()?,
+            9 => powers.freeze_rain = r.bool()?,
+            10 => powers.freeze_wind = r.bool()?,
+            12 => powers.difficulty_slider = r.f32()?,
+            13 => powers.stop_biome_spread = r.bool()?,
+            other => return Err(SaveError::UnsupportedCreativePower(other)),
+        }
+    }
+    ensure_section_end(&r, 9)?;
+    Ok(powers)
 }

@@ -162,3 +162,26 @@
 
 - NPCs/tile entities/town/bestiary/journey powers.
 - Затем игровая модель мира и клиент.
+
+## 2026-12-20 · M2: остальные секции мира
+
+**Сделано**
+
+- NPCs: shimmered ids, town NPCs (имя, позиция, дом, вариант, despawn),
+  celestial pillars. В тестовом мире 2 town NPC.
+- Weighted pressure plates, town manager, bestiary, journey creative powers.
+- Все разобранные секции проверяются на точное потребление байтов.
+- Tile entities пока сохраняются raw: формат сложный и относится к будущему
+  entity-слою.
+
+**Проверено**
+
+- Реальный мир 1.4.6.2: `npcs=2 shimmered=0 pillars=0 plates=0 rooms=0
+  bestiary=0 powers=default`.
+- `cargo test -p terraria-saves` с `TERRARIA_WORLD`: все тесты зелёные.
+
+**Дальше**
+
+- Игровая модель мира (`terraria-core`/`terraria-world`).
+- Первый клиент с рендером фрагмента мира.
+- `.plr`/`.map` после появления эталонных файлов или документированного формата.
