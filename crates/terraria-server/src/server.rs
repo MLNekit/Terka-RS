@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use terraria_core::Tile;
+use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemStack;
 use terraria_entities::npc::Npc;
@@ -29,6 +30,8 @@ use crate::world_sync::{self, WorldSyncError};
 
 /// Seconds between projectile snapshots.
 const PROJECTILE_SNAPSHOT_INTERVAL: f32 = 0.1;
+/// Tile size in world pixels.
+const TILE: f32 = 16.0;
 
 /// Authoritative game plus its network session loop.
 pub struct GameServer {
@@ -172,7 +175,9 @@ impl GameServer {
             };
             if self.game.world_mut().set_tile(x, y, tile_from(edit)) {
                 self.net.broadcast_frame_except(slot, &edit.to_frame())?;
-                if !edit.active && self.game.world_mut().remove_chest(x, y).is_some() {
+                if !edit.active
+                    && let Some(chest) = self.game.world_mut().remove_chest(x, y)
+                {
                     let removal = ChestSync {
                         x: edit.x,
                         y: edit.y,
@@ -181,6 +186,22 @@ impl GameServer {
                     };
                     if let Ok(frame) = removal.to_frame() {
                         self.net.broadcast_frame_except(slot, &frame)?;
+                    }
+                    // Spill the contents as networked drops so every client
+                    // can pick them up.
+                    let drop_x = u16::try_from(x).map_or(0.0, f32::from) * TILE + TILE / 2.0;
+                    let drop_y = u16::try_from(y).map_or(0.0, f32::from) * TILE + TILE / 2.0;
+                    let mut offset = 0.0;
+                    for item in chest.items().iter().flatten() {
+                        self.game.add_drop(ItemDrop::new(
+                            ItemStack {
+                                item: item.item,
+                                stack: item.stack,
+                            },
+                            drop_x + offset,
+                            drop_y,
+                        ));
+                        offset += 2.0;
                     }
                 }
             }

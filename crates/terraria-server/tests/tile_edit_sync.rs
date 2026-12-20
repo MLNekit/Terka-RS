@@ -89,11 +89,10 @@ fn a_tile_edit_is_applied_and_forwarded() {
     assert!(tile.is_active());
     assert_eq!(tile.block, 2);
 
-    // A chest record disappears with its tile.
-    server
-        .game_mut()
-        .world_mut()
-        .set_chest(6, 5, terraria_world::chest::Chest::new());
+    // A chest record disappears with its tile and spills its contents.
+    let mut chest = terraria_world::chest::Chest::new();
+    chest.add(terraria_world::chest::ChestItem::new(2, 5));
+    server.game_mut().world_mut().set_chest(6, 5, chest);
     sender_a
         .send_tile_edit(&TileEdit {
             x: 6,
@@ -116,6 +115,18 @@ fn a_tile_edit_is_applied_and_forwarded() {
         assert!(Instant::now() < deadline, "no chest removal");
     }
     assert!(server.game().world().chest(6, 5).is_none());
+
+    // Its contents are spilled as networked drops.
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        server.tick(DT).unwrap();
+        if let Ok(ServerMessage::Item(item)) = receiver_b.recv_timeout(Duration::from_millis(50)) {
+            assert_eq!(item.net_id, 2);
+            assert_eq!(item.stack, 5);
+            break;
+        }
+        assert!(Instant::now() < deadline, "no spilled item");
+    }
 
     sender_a.shutdown().unwrap();
     sender_b.shutdown().unwrap();
