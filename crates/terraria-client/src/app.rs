@@ -23,6 +23,8 @@ use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_entities::weapon::WeaponUse;
+use terraria_world::edits;
+use terraria_world::liquids::{self, TileRegion};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
@@ -31,10 +33,15 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowId};
 
 use crate::camera::{Camera, TILE_SIZE};
-use crate::loader::LoadedWorld;
+use crate::interaction::{self, MiningProgress};
+use crate::loader::{LoadedWorld, light_emission, light_opaque};
 use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
 
 const FIXED_DT: f32 = 1.0 / 60.0;
+/// Seconds between pickaxe hits.
+const MINE_INTERVAL: f32 = 0.25;
+/// Seconds between block placements.
+const PLACE_INTERVAL: f32 = 0.15;
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
 pub fn run(
@@ -52,6 +59,106 @@ pub fn run(
     Ok(())
 }
 
+fn default_item_registry() -> ItemRegistry {
+    ItemRegistry::from_definitions(vec![
+        ItemDefinition {
+            id: 1,
+            name: "Wooden Bow",
+            max_stack: 1,
+            icon: Some(39),
+            weapon: Some(WeaponStats {
+                damage: 25,
+                use_time: 0.2,
+                projectile_speed: 500.0,
+            }),
+        },
+        ItemDefinition {
+            id: 2,
+            name: "Torch",
+            max_stack: 99,
+            icon: Some(8),
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 3,
+            name: "Gel",
+            max_stack: 99,
+            icon: Some(23),
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 4,
+            name: "Demonite Ore",
+            max_stack: 99,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 5,
+            name: "Dirt Block",
+            max_stack: 999,
+            icon: Some(2),
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 6,
+            name: "Stone Block",
+            max_stack: 999,
+            icon: Some(3),
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 7,
+            name: "Wood",
+            max_stack: 999,
+            icon: Some(9),
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 8,
+            name: "Sand Block",
+            max_stack: 999,
+            icon: Some(42),
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 9,
+            name: "Copper Ore",
+            max_stack: 999,
+            icon: Some(12),
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 10,
+            name: "Iron Ore",
+            max_stack: 999,
+            icon: Some(13),
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 11,
+            name: "Silver Ore",
+            max_stack: 999,
+            icon: Some(14),
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 12,
+            name: "Gold Ore",
+            max_stack: 999,
+            icon: Some(15),
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 13,
+            name: "Copper Pickaxe",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+    ])
+}
+
 struct App {
     world: terraria_world::world::World,
     install: TerrariaInstall,
@@ -64,10 +171,14 @@ struct App {
     drops: Vec<ItemDrop>,
     keys: HashSet<KeyCode>,
     mouse_left: bool,
+    mouse_right: bool,
     cursor: (f32, f32),
     inventory: Inventory,
     item_registry: ItemRegistry,
     weapon_use: WeaponUse,
+    mining: MiningProgress,
+    mine_timer: f32,
+    place_timer: f32,
     last_update: Instant,
     accumulator: f32,
     window: Option<Arc<Window>>,
@@ -102,43 +213,12 @@ impl App {
             Npc::demon_eye(3, spawn_x + 12.0 * TILE_SIZE, spawn_y - 8.0 * TILE_SIZE),
             Npc::eye_of_cthulhu(4, spawn_x + 20.0 * TILE_SIZE, spawn_y - 10.0 * TILE_SIZE),
         ];
-        let item_registry = ItemRegistry::from_definitions(vec![
-            ItemDefinition {
-                id: 1,
-                name: "Wooden Bow",
-                max_stack: 1,
-                icon: Some(39),
-                weapon: Some(WeaponStats {
-                    damage: 25,
-                    use_time: 0.2,
-                    projectile_speed: 500.0,
-                }),
-            },
-            ItemDefinition {
-                id: 2,
-                name: "Torch",
-                max_stack: 99,
-                icon: Some(8),
-                weapon: None,
-            },
-            ItemDefinition {
-                id: 3,
-                name: "Gel",
-                max_stack: 99,
-                icon: Some(23),
-                weapon: None,
-            },
-            ItemDefinition {
-                id: 4,
-                name: "Demonite Ore",
-                max_stack: 99,
-                icon: None,
-                weapon: None,
-            },
-        ]);
+        let item_registry = default_item_registry();
         let mut inventory = Inventory::try_new(10)?;
         inventory.add(1, 1, &item_registry);
         inventory.add(2, 50, &item_registry);
+        inventory.add(13, 1, &item_registry);
+        inventory.add(5, 50, &item_registry);
         let drops = vec![
             ItemDrop::new(
                 ItemStack { item: 2, stack: 10 },
@@ -163,10 +243,14 @@ impl App {
             drops,
             keys: HashSet::new(),
             mouse_left: false,
+            mouse_right: false,
             cursor: (640.0, 360.0),
             inventory,
             item_registry,
             weapon_use: WeaponUse::new(),
+            mining: MiningProgress::default(),
+            mine_timer: 0.0,
+            place_timer: 0.0,
             last_update: Instant::now(),
             accumulator: 0.0,
             window: None,
@@ -279,8 +363,14 @@ impl App {
                 self.drops.push(ItemDrop::new(item, x, y));
             }
             self.weapon_use.update(FIXED_DT);
+            self.mine_timer = (self.mine_timer - FIXED_DT).max(0.0);
+            self.place_timer = (self.place_timer - FIXED_DT).max(0.0);
             if self.mouse_left {
                 self.shoot();
+                self.try_mine();
+            }
+            if self.mouse_right {
+                self.try_place();
             }
             self.npcs.retain(Npc::active);
             self.projectiles.retain(Projectile::active);
@@ -313,6 +403,117 @@ impl App {
             weapon.damage,
         ));
         self.play("shoot");
+    }
+
+    /// Tile under the mouse cursor, if it is inside the world.
+    fn cursor_tile(&self) -> Option<(usize, usize)> {
+        let (world_x, world_y) = self.camera.screen_to_world(self.cursor.0, self.cursor.1);
+        if world_x < 0.0 || world_y < 0.0 {
+            return None;
+        }
+        let x = (world_x / TILE_SIZE) as usize;
+        let y = (world_y / TILE_SIZE) as usize;
+        self.world.tile(x, y).map(|_| (x, y))
+    }
+
+    /// One pickaxe hit on the cursor tile when a pickaxe is selected.
+    fn try_mine(&mut self) {
+        if self.mine_timer > 0.0 {
+            return;
+        }
+        let Some(stack) = self.inventory.selected() else {
+            self.mining.reset();
+            return;
+        };
+        let Some(power) = interaction::pickaxe_power(stack.item) else {
+            self.mining.reset();
+            return;
+        };
+        let Some((x, y)) = self.cursor_tile() else {
+            self.mining.reset();
+            return;
+        };
+        let Some(tile) = self.world.tile(x, y).copied() else {
+            return;
+        };
+        if !tile.is_active() {
+            self.mining.reset();
+            return;
+        }
+        let Some(hit_points) = interaction::block_hit_points(tile.block) else {
+            return;
+        };
+        self.mine_timer = MINE_INTERVAL;
+        if !self.mining.hit(x, y, power, hit_points) {
+            return;
+        }
+        let Some(removed) = edits::mine(&mut self.world, x, y) else {
+            return;
+        };
+        if let Some(item) = interaction::block_drop(removed.block) {
+            self.drops.push(ItemDrop::new(
+                ItemStack { item, stack: 1 },
+                x as f32 * TILE_SIZE + TILE_SIZE / 2.0,
+                y as f32 * TILE_SIZE + TILE_SIZE / 2.0,
+            ));
+        }
+        self.after_edit(x, y);
+    }
+
+    /// Places the selected block at the cursor when the tile is free.
+    fn try_place(&mut self) {
+        if self.place_timer > 0.0 {
+            return;
+        }
+        let Some(stack) = self.inventory.selected() else {
+            return;
+        };
+        let Some(block) = interaction::item_places(stack.item) else {
+            return;
+        };
+        let Some((x, y)) = self.cursor_tile() else {
+            return;
+        };
+        let tile_bounds = Rect::new(
+            x as f32 * TILE_SIZE,
+            y as f32 * TILE_SIZE,
+            TILE_SIZE,
+            TILE_SIZE,
+        );
+        if self.player.bounds().intersects(&tile_bounds) {
+            return;
+        }
+        if edits::place(&mut self.world, x, y, block) {
+            self.inventory.take_one(self.inventory.selected_index());
+            self.place_timer = PLACE_INTERVAL;
+            self.after_edit(x, y);
+        }
+    }
+
+    /// Settles liquids and relights the columns affected by a tile edit.
+    fn after_edit(&mut self, x: usize, y: usize) {
+        let top = y.saturating_sub(16);
+        let bottom = (y + 128).min(self.world.height());
+        if bottom > top {
+            liquids::settle(
+                &mut self.world,
+                TileRegion::new(x.saturating_sub(16), top, 33, bottom - top),
+                64,
+            );
+        }
+        let Self {
+            world,
+            lighting,
+            tile_registry,
+            ..
+        } = self;
+        lighting.update_columns(
+            world,
+            x,
+            x + 1,
+            |tile| light_opaque(tile, tile_registry),
+            light_emission,
+        );
     }
 
     fn overlays(&self) -> Vec<Overlay> {
@@ -658,8 +859,11 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::MouseInput { state, button, .. } => {
-                if button == MouseButton::Left {
-                    self.mouse_left = state == ElementState::Pressed;
+                let pressed = state == ElementState::Pressed;
+                match button {
+                    MouseButton::Left => self.mouse_left = pressed,
+                    MouseButton::Right => self.mouse_right = pressed,
+                    _ => {}
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
@@ -668,6 +872,7 @@ impl ApplicationHandler for App {
             WindowEvent::Focused(false) => {
                 self.keys.clear();
                 self.mouse_left = false;
+                self.mouse_right = false;
             }
             WindowEvent::MouseWheel { delta, .. } => {
                 let factor = match delta {

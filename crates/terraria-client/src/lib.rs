@@ -5,5 +5,6 @@
 
 pub mod app;
 pub mod camera;
+pub mod interaction;
 pub mod loader;
 pub mod render;

@@ -4,7 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use terraria_core::LiquidKind;
+use terraria_core::{LiquidKind, Tile};
 use terraria_entities::collision::TileRegistry;
 use terraria_saves::SaveError;
 use terraria_saves::world::WorldFile;
@@ -96,17 +96,25 @@ pub fn generate_world(config: WorldGenConfig) -> Result<LoadedWorld, LoadError> 
 fn compute_lighting(world: &World, tile_registry: &TileRegistry) -> Lighting {
     Lighting::compute(
         world,
-        |tile| tile_registry.properties(tile.block).solid,
-        |tile| {
-            if tile.block == 4 && tile.is_active() {
-                Some([255, 180, 80])
-            } else if tile.liquid > 0 && tile.liquid_kind == LiquidKind::Lava {
-                Some([255, 80, 20])
-            } else {
-                None
-            }
-        },
+        |tile| light_opaque(tile, tile_registry),
+        light_emission,
     )
+}
+
+/// Whether a tile blocks light: only an active solid block does.
+pub(crate) fn light_opaque(tile: &Tile, tile_registry: &TileRegistry) -> bool {
+    tile.is_active() && tile_registry.properties(tile.block).solid
+}
+
+/// Light color emitted by a tile, if any.
+pub(crate) fn light_emission(tile: &Tile) -> Option<[u8; 3]> {
+    if tile.block == 4 && tile.is_active() {
+        Some([255, 180, 80])
+    } else if tile.liquid > 0 && tile.liquid_kind == LiquidKind::Lava {
+        Some([255, 80, 20])
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -126,7 +134,11 @@ mod tests {
         let spawn_x = loaded.spawn_x as usize;
         let spawn_y = loaded.spawn_y as usize;
         assert!(loaded.world.tile(spawn_x, spawn_y).is_some());
-        assert!(loaded.lighting.at(spawn_x, spawn_y).is_some());
+        let spawn_light = loaded.lighting.at(spawn_x, spawn_y).unwrap();
+        assert!(
+            spawn_light[0] > 100,
+            "spawn should be lit by the sky, got {spawn_light:?}"
+        );
     }
 
     #[test]

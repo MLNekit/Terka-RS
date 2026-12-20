@@ -28,6 +28,10 @@ pub struct Lighting {
     light: Vec<[u8; 3]>,
 }
 
+/// How far light can travel from its source with the smallest attenuation
+/// step (air): `255 / 12` rounded up.
+pub const MAX_LIGHT_RADIUS: usize = 22;
+
 impl Lighting {
     /// Computes lighting for `world`.
     ///
@@ -94,6 +98,112 @@ impl Lighting {
             width,
             height,
             light,
+        }
+    }
+
+    /// Updates lighting after tiles in columns `x0..x1` changed.
+    ///
+    /// A tile edit can change sky light for the whole column below it, so the
+    /// update recomputes full columns. The column range is expanded by
+    /// [`MAX_LIGHT_RADIUS`] on both sides: light further away cannot have been
+    /// influenced by the edit. The result matches a full [`Lighting::compute`].
+    pub fn update_columns<O, E>(
+        &mut self,
+        world: &World,
+        x0: usize,
+        x1: usize,
+        is_opaque: O,
+        emission: E,
+    ) where
+        O: Fn(&Tile) -> bool,
+        E: Fn(&Tile) -> Option<[u8; 3]>,
+    {
+        let width = self.width;
+        let height = self.height;
+        if width == 0 || height == 0 {
+            return;
+        }
+        let rx0 = x0.saturating_sub(MAX_LIGHT_RADIUS).min(width);
+        let rx1 = x1.saturating_add(MAX_LIGHT_RADIUS).min(width);
+        if rx0 >= rx1 {
+            return;
+        }
+        if rx0 == 0 && rx1 == width {
+            *self = Self::compute(world, is_opaque, emission);
+            return;
+        }
+
+        for y in 0..height {
+            for x in rx0..rx1 {
+                self.light[y * width + x] = [0; 3];
+            }
+        }
+        let mut queue = VecDeque::new();
+        // Sky light inside the columns: every cell above the first opaque tile.
+        for x in rx0..rx1 {
+            for y in 0..height {
+                let Some(tile) = world.tile(x, y) else {
+                    continue;
+                };
+                if is_opaque(tile) {
+                    break;
+                }
+                let index = y * width + x;
+                self.light[index] = DAYLIGHT;
+                queue.push_back(index);
+            }
+        }
+        // Emissive tiles inside the columns.
+        for y in 0..height {
+            for x in rx0..rx1 {
+                let Some(tile) = world.tile(x, y) else {
+                    continue;
+                };
+                if let Some(color) = emission(tile) {
+                    let index = y * width + x;
+                    if brighter(color, self.light[index]) {
+                        self.light[index] = max_color(self.light[index], color);
+                        queue.push_back(index);
+                    }
+                }
+            }
+        }
+        // Light entering the columns from unchanged cells beside them.
+        let mut seed = |x: usize, y: usize| {
+            let index = y * width + x;
+            if brighter(self.light[index], [0; 3]) {
+                queue.push_back(index);
+            }
+        };
+        for y in 0..height {
+            if rx0 > 0 {
+                seed(rx0 - 1, y);
+            }
+            if rx1 < width {
+                seed(rx1, y);
+            }
+        }
+
+        while let Some(index) = queue.pop_front() {
+            let x = index % width;
+            let y = index / width;
+            let current = self.light[index];
+            for (nx, ny) in neighbors(x, y, width, height) {
+                if nx < rx0 || nx >= rx1 {
+                    continue;
+                }
+                let attenuation = match world.tile(nx, ny) {
+                    Some(tile) if is_opaque(tile) => OPAQUE_ATTENUATION,
+                    Some(tile) if tile.wall != 0 => WALL_ATTENUATION,
+                    _ => AIR_ATTENUATION,
+                };
+                let next = current.map(|channel| channel.saturating_sub(attenuation));
+                let next_index = ny * width + nx;
+                if brighter(next, self.light[next_index]) {
+                    self.light[next_index] = max_color(self.light[next_index], next);
+                    queue.push_back(next_index);
+                }
+            }
         }
     }
 
