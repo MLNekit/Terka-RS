@@ -183,44 +183,14 @@ impl GameServer {
             self.apply_chest_sync(slot, &sync)?;
         }
         for (slot, edit) in self.net.take_pending_tile_edits() {
-            let (Ok(x), Ok(y)) = (usize::try_from(edit.x), usize::try_from(edit.y)) else {
-                continue;
-            };
-            if self.game.world_mut().set_tile(x, y, tile_from(edit)) {
-                self.net.broadcast_frame_except(slot, &edit.to_frame())?;
-                if !edit.active
-                    && let Some(chest) = self.game.world_mut().remove_chest(x, y)
-                {
-                    let removal = ChestSync {
-                        x: edit.x,
-                        y: edit.y,
-                        kind: CHEST_REMOVE,
-                        slots: Vec::new(),
-                    };
-                    if let Ok(frame) = removal.to_frame() {
-                        self.net.broadcast_frame_except(slot, &frame)?;
-                    }
-                    // Spill the contents as networked drops so every client
-                    // can pick them up.
-                    let drop_x = u16::try_from(x).map_or(0.0, f32::from) * TILE + TILE / 2.0;
-                    let drop_y = u16::try_from(y).map_or(0.0, f32::from) * TILE + TILE / 2.0;
-                    let mut offset = 0.0;
-                    for item in chest.items().iter().flatten() {
-                        self.game.add_drop(ItemDrop::new(
-                            ItemStack {
-                                item: item.item,
-                                stack: item.stack,
-                            },
-                            drop_x + offset,
-                            drop_y,
-                        ));
-                        offset += 2.0;
-                    }
-                }
-            }
+            self.apply_tile_edit(slot, edit)?;
         }
         self.apply_consumables();
         self.apply_equips();
+        for (_slot, toggle) in self.net.take_pending_wire_toggles() {
+            self.game
+                .toggle_wire(usize::from(toggle.x), usize::from(toggle.y));
+        }
         for (slot, sync) in self.net.take_pending_inventories() {
             let Some(inventory) = self.game.inventory_mut(slot) else {
                 continue;
@@ -255,6 +225,48 @@ impl GameServer {
         self.publish_buffs()?;
         self.publish_event()?;
         Ok(count)
+    }
+
+    /// Applies one client tile edit, forwards it, and handles a removed chest.
+    fn apply_tile_edit(&mut self, slot: u8, edit: TileEdit) -> Result<(), ServerError> {
+        let (Ok(x), Ok(y)) = (usize::try_from(edit.x), usize::try_from(edit.y)) else {
+            return Ok(());
+        };
+        if !self.game.world_mut().set_tile(x, y, tile_from(edit)) {
+            return Ok(());
+        }
+        self.net.broadcast_frame_except(slot, &edit.to_frame())?;
+        if edit.active {
+            return Ok(());
+        }
+        let Some(chest) = self.game.world_mut().remove_chest(x, y) else {
+            return Ok(());
+        };
+        let removal = ChestSync {
+            x: edit.x,
+            y: edit.y,
+            kind: CHEST_REMOVE,
+            slots: Vec::new(),
+        };
+        if let Ok(frame) = removal.to_frame() {
+            self.net.broadcast_frame_except(slot, &frame)?;
+        }
+        // Spill the contents as networked drops so every client can pick them up.
+        let drop_x = u16::try_from(x).map_or(0.0, f32::from) * TILE + TILE / 2.0;
+        let drop_y = u16::try_from(y).map_or(0.0, f32::from) * TILE + TILE / 2.0;
+        let mut offset = 0.0;
+        for item in chest.items().iter().flatten() {
+            self.game.add_drop(ItemDrop::new(
+                ItemStack {
+                    item: item.item,
+                    stack: item.stack,
+                },
+                drop_x + offset,
+                drop_y,
+            ));
+            offset += 2.0;
+        }
+        Ok(())
     }
 
     /// Copies connected session input into the simulation.

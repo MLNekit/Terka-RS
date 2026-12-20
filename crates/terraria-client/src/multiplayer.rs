@@ -224,6 +224,14 @@ impl Multiplayer {
         self.sender.send_equip(sync)
     }
 
+    /// Requests a wire toggle at a tile.
+    pub fn send_wire_toggle(
+        &mut self,
+        toggle: &terraria_net::wire_toggle::WireToggle,
+    ) -> Result<(), ClientError> {
+        self.sender.send_wire_toggle(toggle)
+    }
+
     /// Sends the local inventory with the next sequence number.
     ///
     /// Returns the sequence the server will echo.

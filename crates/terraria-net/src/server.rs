@@ -28,6 +28,7 @@ use crate::session::{
     PlayerState, SessionMessageError, SessionRegistry, SessionRequest, SessionResponse,
 };
 use crate::tile_edit::{TILE_EDIT, TileEdit, TileEditError};
+use crate::wire_toggle::{WIRE_TOGGLE, WireToggle, WireToggleError};
 
 /// Upper bound on queued projectile spawns from clients.
 const MAX_PENDING_PROJECTILES: usize = 1024;
@@ -45,6 +46,8 @@ const MAX_PENDING_SUMMONS: usize = 64;
 const MAX_PENDING_CONSUMABLES: usize = 256;
 /// Upper bound on queued equipment syncs from clients.
 const MAX_PENDING_EQUIPS: usize = 256;
+/// Upper bound on queued wire toggles from clients.
+const MAX_PENDING_WIRE_TOGGLES: usize = 1024;
 
 /// Limits for one server instance.
 #[derive(Debug, Clone, Copy)]
@@ -148,6 +151,9 @@ pub enum ServerError {
     /// Equipment sync was invalid.
     #[error(transparent)]
     EquipSync(#[from] EquipSyncError),
+    /// Wire toggle was invalid.
+    #[error(transparent)]
+    WireToggle(#[from] WireToggleError),
     /// The shared session registry was poisoned.
     #[error("session registry lock poisoned")]
     SessionLock,
@@ -330,6 +336,7 @@ pub struct SessionServer {
     pending_summons: Arc<Mutex<Vec<(u8, BossSummon)>>>,
     pending_consumables: Arc<Mutex<Vec<(u8, ConsumableUse)>>>,
     pending_equips: Arc<Mutex<Vec<(u8, EquipSync)>>>,
+    pending_wire_toggles: Arc<Mutex<Vec<(u8, WireToggle)>>>,
     simulation: SimulationConfig,
     release: i32,
 }
@@ -356,6 +363,7 @@ impl SessionServer {
             pending_summons: Arc::new(Mutex::new(Vec::new())),
             pending_consumables: Arc::new(Mutex::new(Vec::new())),
             pending_equips: Arc::new(Mutex::new(Vec::new())),
+            pending_wire_toggles: Arc::new(Mutex::new(Vec::new())),
             simulation: SimulationConfig::default(),
             release,
         })
@@ -446,6 +454,14 @@ impl SessionServer {
             .unwrap_or_default()
     }
 
+    /// Drains wire toggles queued by connected clients, tagged with slot.
+    pub fn take_pending_wire_toggles(&mut self) -> Vec<(u8, WireToggle)> {
+        self.pending_wire_toggles
+            .lock()
+            .map(|mut queue| std::mem::take(&mut *queue))
+            .unwrap_or_default()
+    }
+
     /// Sends one frame to every connected client except `slot`.
     pub fn broadcast_frame_except(&mut self, slot: u8, frame: &Frame) -> Result<(), ServerError> {
         let hub = self
@@ -501,6 +517,7 @@ impl SessionServer {
         let pending_summons = Arc::clone(&self.pending_summons);
         let pending_consumables = Arc::clone(&self.pending_consumables);
         let pending_equips = Arc::clone(&self.pending_equips);
+        let pending_wire_toggles = Arc::clone(&self.pending_wire_toggles);
         let release = self.release;
         Ok(Some(std::thread::spawn(move || {
             serve_session(
@@ -520,6 +537,7 @@ impl SessionServer {
                     pending_summons: &pending_summons,
                     pending_consumables: &pending_consumables,
                     pending_equips: &pending_equips,
+                    pending_wire_toggles: &pending_wire_toggles,
                     now,
                 },
             )
@@ -616,6 +634,7 @@ struct SessionContext<'a> {
     pending_summons: &'a Arc<Mutex<Vec<(u8, BossSummon)>>>,
     pending_consumables: &'a Arc<Mutex<Vec<(u8, ConsumableUse)>>>,
     pending_equips: &'a Arc<Mutex<Vec<(u8, EquipSync)>>>,
+    pending_wire_toggles: &'a Arc<Mutex<Vec<(u8, WireToggle)>>>,
     now: f64,
 }
 
@@ -638,24 +657,10 @@ fn serve_session(
         pending_summons,
         pending_consumables,
         pending_equips,
+        pending_wire_toggles,
         now,
     } = context;
-    Server::serve_handshake(&mut stream, &mut packets, 0, release)?;
-    let request = read_frame(&mut stream)?.ok_or(ServerError::Closed)?;
-    let request = SessionRequest::parse(&request)?;
-    let connected = {
-        let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
-        match request.token {
-            Some(token) => registry.reconnect(token, now),
-            None => registry.connect(now),
-        }
-        .ok_or(ServerError::SessionUnavailable)?
-    };
-    let response = SessionResponse {
-        slot: connected.slot,
-        token: connected.token,
-        reconnected: connected.reconnected,
-    };
+    let (slot, response) = accept_session(&mut stream, &mut packets, sessions, release, now)?;
 
     let snapshot = {
         let entities = entities.lock().map_err(|_| ServerError::SessionLock)?;
@@ -664,22 +669,22 @@ fn serve_session(
     let (sender, receiver) = mpsc::channel();
     {
         let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
-        hub.insert(connected.slot, sender.clone());
+        hub.insert(slot, sender.clone());
     }
     if let Err(err) = write_frame(&mut stream, &response.to_frame()) {
         let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
-        hub.remove(&connected.slot);
+        hub.remove(&slot);
         let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
-        registry.disconnect(connected.slot, now);
+        registry.disconnect(slot, now);
         return Err(err.into());
     }
     let write_stream = match stream.try_clone() {
         Ok(stream) => stream,
         Err(err) => {
             let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
-            hub.remove(&connected.slot);
+            hub.remove(&slot);
             let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
-            registry.disconnect(connected.slot, now);
+            registry.disconnect(slot, now);
             return Err(err.into());
         }
     };
@@ -713,19 +718,49 @@ fn serve_session(
             summons: pending_summons,
             consumables: pending_consumables,
             equips: pending_equips,
+            wire_toggles: pending_wire_toggles,
         },
-        connected.slot,
+        slot,
     );
     {
         let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
-        hub.remove(&connected.slot);
+        hub.remove(&slot);
     }
     let _ = writer.join();
     let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
-    registry.disconnect(connected.slot, now);
+    registry.disconnect(slot, now);
     drop(registry);
     loop_result?;
     Ok(response)
+}
+
+/// Handshakes one connection and assigns or restores its session.
+fn accept_session(
+    stream: &mut TcpStream,
+    packets: &mut TokenBucket,
+    sessions: &Arc<Mutex<SessionRegistry>>,
+    release: i32,
+    now: f64,
+) -> Result<(u8, SessionResponse), ServerError> {
+    Server::serve_handshake(stream, packets, 0, release)?;
+    let request = read_frame(stream)?.ok_or(ServerError::Closed)?;
+    let request = SessionRequest::parse(&request)?;
+    let connected = {
+        let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
+        match request.token {
+            Some(token) => registry.reconnect(token, now),
+            None => registry.connect(now),
+        }
+        .ok_or(ServerError::SessionUnavailable)?
+    };
+    Ok((
+        connected.slot,
+        SessionResponse {
+            slot: connected.slot,
+            token: connected.token,
+            reconnected: connected.reconnected,
+        },
+    ))
 }
 
 /// Queues filled by session threads and drained by the owning server.
@@ -739,6 +774,7 @@ struct ClientQueues<'a> {
     summons: &'a Arc<Mutex<Vec<(u8, BossSummon)>>>,
     consumables: &'a Arc<Mutex<Vec<(u8, ConsumableUse)>>>,
     equips: &'a Arc<Mutex<Vec<(u8, EquipSync)>>>,
+    wire_toggles: &'a Arc<Mutex<Vec<(u8, WireToggle)>>>,
 }
 
 fn session_loop(
@@ -826,6 +862,10 @@ fn session_loop(
             EQUIP_SYNC => {
                 let sync = EquipSync::parse(&frame)?;
                 enqueue(queues.equips, MAX_PENDING_EQUIPS, slot, sync)?;
+            }
+            WIRE_TOGGLE => {
+                let toggle = WireToggle::parse(&frame)?;
+                enqueue(queues.wire_toggles, MAX_PENDING_WIRE_TOGGLES, slot, toggle)?;
             }
             _ => {}
         }

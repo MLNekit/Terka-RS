@@ -10,6 +10,8 @@ use crate::world::World;
 pub const PRESSURE_PLATE: u16 = 135;
 /// Tile id of the dart trap.
 pub const DART_TRAP: u16 = 137;
+/// Tile id of the lever.
+pub const LEVER: u16 = 132;
 
 /// Documented wire bits in the packed flag word: red (bit 9), blue (10),
 /// green (11) and yellow (21).

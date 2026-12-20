@@ -879,7 +879,7 @@ impl App {
                 self.shoot();
                 self.try_mine();
             }
-            if self.mouse_right && !self.try_wire() {
+            if self.mouse_right && !self.try_wire() && !self.try_lever() {
                 self.try_open_chest();
                 self.try_place();
             }
@@ -1387,6 +1387,34 @@ impl App {
         self.world.set_tile(x, y, edited);
         self.place_timer = PLACE_INTERVAL;
         self.send_tile_edit(x, y);
+        true
+    }
+
+    /// Flips a lever under the cursor. Returns whether it handled the click.
+    fn try_lever(&mut self) -> bool {
+        let Some((x, y)) = self.cursor_tile() else {
+            return false;
+        };
+        let Some(tile) = self.world.tile(x, y) else {
+            return false;
+        };
+        if !tile.is_active() || tile.block != terraria_world::wiring::LEVER {
+            return false;
+        }
+        if self.place_timer > 0.0 {
+            return true;
+        }
+        let (Ok(x), Ok(y)) = (u16::try_from(x), u16::try_from(y)) else {
+            return true;
+        };
+        if let Some(multiplayer) = self.multiplayer.as_mut() {
+            let toggle = terraria_net::wire_toggle::WireToggle { x, y };
+            if multiplayer.send_wire_toggle(&toggle).is_err() {
+                eprintln!("multiplayer: server connection lost");
+                self.multiplayer = None;
+            }
+        }
+        self.place_timer = PLACE_INTERVAL;
         true
     }
 

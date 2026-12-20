@@ -873,6 +873,41 @@ fn a_wired_timer_fires_the_trap_every_second() {
 }
 
 #[test]
+fn a_lever_fires_a_wired_trap() {
+    let mut game = state();
+    let wire = Tile {
+        flags: 1 << 17,
+        ..Tile::default()
+    };
+    game.world_mut().set_tile(
+        3,
+        4,
+        Tile {
+            active: true,
+            block: 132,
+            flags: 1 << 17,
+            ..Tile::default()
+        },
+    );
+    for x in 4..8 {
+        game.world_mut().set_tile(x, 4, wire);
+    }
+    game.world_mut().set_tile(
+        8,
+        4,
+        Tile {
+            active: true,
+            block: 137,
+            flags: 1 << 17,
+            ..Tile::default()
+        },
+    );
+    assert!(game.toggle_wire(3, 4));
+    assert_eq!(game.hazards().len(), 1);
+    assert!(!game.toggle_wire(9, 9), "no lever there");
+}
+
+#[test]
 fn an_unwired_plate_does_nothing() {
     let mut game = state();
     game.world_mut().set_tile(

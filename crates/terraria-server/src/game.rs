@@ -767,6 +767,25 @@ impl GameState {
         }
     }
 
+    /// Flips a lever and fires its wire component.
+    ///
+    /// Returns whether a lever was at the tile.
+    pub fn toggle_wire(&mut self, x: usize, y: usize) -> bool {
+        let Some(tile) = self.world.tile(x, y) else {
+            return false;
+        };
+        if !tile.is_active() || tile.block != terraria_world::wiring::LEVER {
+            return false;
+        }
+        let target = self
+            .players
+            .values()
+            .next()
+            .map(|entry| entry.player.center());
+        self.fire_wire_component((x, y), target);
+        true
+    }
+
     /// Starts a goblin invasion at wave one.
     pub fn start_invasion(&mut self) {
         self.start_wave_event(InvasionKind::Goblin);

@@ -32,6 +32,7 @@ use crate::tile_edit::{TILE_EDIT, TileEdit, TileEditError};
 use crate::tile_frames::{TILE_FRAMES, TileFrames, TileFramesError};
 use crate::tile_section::{TILE_SECTION, TileSection, TileSectionError};
 use crate::time_sync::{TIME_SYNC, TimeSync, TimeSyncError};
+use crate::wire_toggle::WireToggle;
 use crate::world_info::{WORLD_INFO, WorldInfo, WorldInfoError};
 
 /// Client connection failures.
@@ -300,6 +301,12 @@ impl NetClient {
         Ok(())
     }
 
+    /// Requests a wire toggle at a tile.
+    pub fn send_wire_toggle(&mut self, toggle: &WireToggle) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &toggle.to_frame())?;
+        Ok(())
+    }
+
     /// Splits into a writer and a background reader channel.
     ///
     /// The reader thread ends when the server closes the connection or the
@@ -428,6 +435,12 @@ impl NetSender {
     /// Sends the currently equipped armor.
     pub fn send_equip(&mut self, sync: &EquipSync) -> Result<(), ClientError> {
         write_frame(&mut self.stream, &sync.to_frame())?;
+        Ok(())
+    }
+
+    /// Requests a wire toggle at a tile.
+    pub fn send_wire_toggle(&mut self, toggle: &WireToggle) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &toggle.to_frame())?;
         Ok(())
     }
 
