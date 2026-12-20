@@ -1105,6 +1105,35 @@
 - XGS variables/RPC и сложные cues.
 - Контент, боссы, framing, .plr/.map.
 
+## 2026-12-20 · M5: XGS variables/RPC и XSB variations
+
+**Сделано**
+
+- XGS variables: accessibility, initial/min/max, имена через name-index.
+- XGS RPC: variable, parameter, точки (x/y/type).
+- XSB complex cues: variation-таблицы типов 0/1/3/4, вложенные simple
+  sounds, несколько wave-target'ов на cue.
+- `CueMap::cues` возвращает все цели, `wave_for` — первую.
+
+**Проверено**
+
+- `cargo test -p terraria-audio` с `TERRARIA_DIR`: 35 тестов, включая
+  synthetic XGS variables/RPC, real XGS (8 variables, 1 RPC), variation waves,
+  variation→sound, complex cue→sound, unsupported variation и большой count.
+- `cargo test --workspace`: 234 теста, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- XGS DSP presets/params и runtime-применение RPC не реализованы.
+- Complex sounds с clip-графами не разрешаются в волны.
+- Громкость не сверена с оригиналом.
+
+**Дальше**
+
+- DSP и runtime RPC.
+- Контент, боссы, framing, .plr/.map.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

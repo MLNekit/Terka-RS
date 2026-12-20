@@ -19,33 +19,35 @@ fn synthetic_xgs() -> Vec<u8> {
     put_u16(&mut data, 6, 42);
     data[18] = 3; // platform
     put_u16(&mut data, 19, 2); // categories
-    put_u32(&mut data, 33, 0x40); // categories
-    put_u32(&mut data, 37, 0x60); // variables
+    put_u16(&mut data, 21, 1); // variables
+    put_u16(&mut data, 27, 1); // RPCs
+    put_u32(&mut data, 33, 0x50); // categories
+    put_u32(&mut data, 37, 0x70); // variables
     put_u32(&mut data, 41, 0); // blob1
     put_u32(&mut data, 45, 0x80); // category name index
     put_u32(&mut data, 49, 0); // blob2
-    put_u32(&mut data, 53, 0); // variable name index
+    put_u32(&mut data, 53, 0xa0); // variable name index
     put_u32(&mut data, 57, 0x90); // category names
-    put_u32(&mut data, 61, 0); // variable names
-    put_u32(&mut data, 65, u32::MAX); // RPC
+    put_u32(&mut data, 61, 0xb0); // variable names
+    put_u32(&mut data, 65, 0xc0); // RPC
     put_u32(&mut data, 69, u32::MAX); // DSP presets
     put_u32(&mut data, 73, u32::MAX); // DSP params
 
-    data[0x40] = 10;
-    put_u16(&mut data, 0x41, 100);
-    put_u16(&mut data, 0x43, 200);
-    data[0x45] = 0x08; // behavior 1
-    put_u16(&mut data, 0x46, u16::MAX);
-    data[0x48] = 0xb4;
-    data[0x49] = 1;
+    data[0x50] = 10;
+    put_u16(&mut data, 0x51, 100);
+    put_u16(&mut data, 0x53, 200);
+    data[0x55] = 0x08; // behavior 1
+    put_u16(&mut data, 0x56, u16::MAX);
+    data[0x58] = 0xb4;
+    data[0x59] = 1;
 
-    data[0x4a] = 5;
-    put_u16(&mut data, 0x4b, 0);
-    put_u16(&mut data, 0x4d, 0);
-    data[0x4f] = 0;
-    put_u16(&mut data, 0x50, 0);
-    data[0x52] = 0xb4;
-    data[0x53] = 2;
+    data[0x5a] = 5;
+    put_u16(&mut data, 0x5b, 0);
+    put_u16(&mut data, 0x5d, 0);
+    data[0x5f] = 0;
+    put_u16(&mut data, 0x60, 0);
+    data[0x62] = 0xb4;
+    data[0x63] = 2;
 
     put_u32(&mut data, 0x80, 0x90);
     put_u16(&mut data, 0x84, u16::MAX);
@@ -53,6 +55,20 @@ fn synthetic_xgs() -> Vec<u8> {
     put_u16(&mut data, 0x8a, u16::MAX);
     data[0x90..0x97].copy_from_slice(b"Global\0");
     data[0x98..0x9e].copy_from_slice(b"Music\0");
+
+    data[0x70] = 1; // accessibility
+    put_u32(&mut data, 0x71, 1.0f32.to_bits());
+    put_u32(&mut data, 0x75, 0.0f32.to_bits());
+    put_u32(&mut data, 0x79, 2.0f32.to_bits());
+    put_u32(&mut data, 0xa0, 0xb0);
+    put_u16(&mut data, 0xa4, u16::MAX);
+    data[0xb0..0xb7].copy_from_slice(b"Volume\0");
+    put_u16(&mut data, 0xc0, 0); // variable
+    data[0xc2] = 1; // point count
+    put_u16(&mut data, 0xc3, 4); // parameter
+    put_u32(&mut data, 0xc5, 0.0f32.to_bits());
+    put_u32(&mut data, 0xc9, 1.0f32.to_bits());
+    data[0xcd] = 0; // point type
     data
 }
 
@@ -71,6 +87,16 @@ fn synthetic_categories_parse() {
     assert_eq!(music.parent, Some(0));
     assert_eq!(music.volume, volume_from_byte(0xb4));
     assert!(music.volume > 0.9);
+    assert_eq!(settings.variables.len(), 1);
+    let volume = settings.variable("Volume").unwrap();
+    assert_eq!(volume.initial, 1.0);
+    assert_eq!(volume.min, 0.0);
+    assert_eq!(volume.max, 2.0);
+    assert_eq!(settings.rpcs.len(), 1);
+    assert_eq!(settings.rpcs[0].variable, 0);
+    assert_eq!(settings.rpcs[0].parameter, 4);
+    assert_eq!(settings.rpcs[0].points.len(), 1);
+    assert_eq!(settings.rpcs[0].points[0].y, 1.0);
 }
 
 #[test]
@@ -111,4 +137,8 @@ fn real_music_settings_have_three_categories() {
     assert_eq!(settings.categories[1].parent, Some(0));
     assert_eq!(settings.categories[2].parent, Some(0));
     assert!(settings.volume("Music").unwrap() > 0.9);
+    assert_eq!(settings.variables.len(), 8);
+    assert!(settings.variable("Volume").is_some());
+    assert_eq!(settings.rpcs.len(), 1);
+    assert_ne!(settings.rpcs[0].points, Vec::new());
 }

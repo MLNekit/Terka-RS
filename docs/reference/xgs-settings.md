@@ -70,7 +70,16 @@ gain = 10 ^ (db / 2000)
 - Клиент применяет `Music` volume к музыкальному голосу.
 - Unit-тесты: synthetic XGS, bad magic/version/offset; real XGS (3 категории).
 
+## Variables и RPC
+
+- Variable entry (13 байт): accessibility `u8`, initial/min/max `f32`.
+- Имена переменных: name-index table по 6 байт (u32 offset + u16 unknown).
+- RPC entry: variable `u16`, point count `u8`, parameter `u16`, затем точки
+  `(x f32, y f32, type u8)`.
+- В TerrariaMusic.xgs: 8 переменных и 1 RPC.
+
 ## Осталось
 
-- Variables, RPC presets и DSP-параметры XGS.
+- DSP presets/parameters XGS.
+- Runtime-применение RPC-кривых.
 - Сверка громкости с оригинальным проигрывателем.

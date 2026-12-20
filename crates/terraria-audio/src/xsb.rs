@@ -12,6 +12,7 @@ use thiserror::Error;
 const HEADER_MIN: usize = 0x4a;
 const MAX_CUES: u16 = 10_000;
 const MAX_NAME: usize = 256;
+const MAX_VARIATIONS: u16 = 10_000;
 
 /// XSB parsing failures.
 #[derive(Debug, Error)]
@@ -31,6 +32,9 @@ pub enum XsbError {
     /// A cue name is not UTF-8.
     #[error("cue name at {0} is not UTF-8")]
     InvalidName(usize),
+    /// A variation entry uses an unknown layout.
+    #[error("unsupported variation type {0}")]
+    UnsupportedVariation(u8),
 }
 
 /// One cue target.
@@ -45,7 +49,7 @@ pub struct Cue {
 /// Cue names mapped to wave indices.
 #[derive(Debug, Clone, Default)]
 pub struct CueMap {
-    cues: HashMap<String, Cue>,
+    cues: HashMap<String, Vec<Cue>>,
 }
 
 impl CueMap {
@@ -74,7 +78,7 @@ impl CueMap {
         let simple_offset = u32_at(data, 0x22)? as usize;
         let name_offsets = u32_at(data, 0x42)? as usize;
 
-        let mut cues = HashMap::new();
+        let mut cues: HashMap<String, Vec<Cue>> = HashMap::new();
         for index in 0..usize::from(simple_count) {
             let cue_offset = simple_offset
                 .checked_add(index * 5)
@@ -99,13 +103,31 @@ impl CueMap {
                 .get(stream_offset + 2)
                 .ok_or(XsbError::Malformed("sound wavebank"))?
                 as i8;
-            cues.insert(
-                name,
-                Cue {
-                    wave_index: wave_index as usize,
-                    wavebank_index,
-                },
-            );
+            cues.entry(name).or_default().push(Cue {
+                wave_index: wave_index as usize,
+                wavebank_index,
+            });
+        }
+
+        let complex_offset = u32_at(data, 0x26)? as usize;
+        for index in 0..usize::from(complex_count) {
+            let offset = complex_offset
+                .checked_add(index * 0x0f)
+                .ok_or(XsbError::Malformed("complex cue offset"))?;
+            let flags = u8_at(data, offset)?;
+            let target = u32_at(data, offset + 1)? as usize;
+            let name_index = usize::from(simple_count) + index;
+            let name_offset = u32_at(data, name_offsets + name_index * 6)? as usize;
+            let name = read_name(data, name_offset)?;
+            let mut targets = Vec::new();
+            if flags & 4 != 0 {
+                resolve_sound(data, target, &mut targets)?;
+            } else {
+                resolve_variation(data, target, &mut targets)?;
+            }
+            if !targets.is_empty() {
+                cues.entry(name).or_default().extend(targets);
+            }
         }
         Ok(Self { cues })
     }
@@ -122,10 +144,16 @@ impl CueMap {
         self.cues.is_empty()
     }
 
-    /// Cue by name.
+    /// First target of a cue.
     #[must_use]
     pub fn cue(&self, name: &str) -> Option<Cue> {
-        self.cues.get(name).copied()
+        self.cues.get(name)?.first().copied()
+    }
+
+    /// All targets of a cue.
+    #[must_use]
+    pub fn cues(&self, name: &str) -> Option<&[Cue]> {
+        self.cues.get(name).map(Vec::as_slice)
     }
 
     /// Wave index by cue name.
@@ -133,6 +161,91 @@ impl CueMap {
     pub fn wave_for(&self, name: &str) -> Option<usize> {
         self.cue(name).map(|cue| cue.wave_index)
     }
+}
+
+fn resolve_sound(data: &[u8], offset: usize, out: &mut Vec<Cue>) -> Result<(), XsbError> {
+    let flags = u8_at(data, offset)?;
+    let cursor = offset
+        .checked_add(9)
+        .ok_or(XsbError::Malformed("sound offset"))?;
+    if flags & 1 != 0 {
+        // Complex sounds are clip graphs; leave them for a later slice.
+        return Ok(());
+    }
+    let wave_index = i16_at(data, cursor)?;
+    let wavebank_index = u8_at(data, cursor + 2)? as i8;
+    if wave_index >= 0 {
+        out.push(Cue {
+            wave_index: wave_index as usize,
+            wavebank_index,
+        });
+    }
+    Ok(())
+}
+
+fn resolve_variation(data: &[u8], offset: usize, out: &mut Vec<Cue>) -> Result<(), XsbError> {
+    let header = u32_at(data, offset)?;
+    let count = header & 0xffff;
+    let flags = ((header >> 19) & 0x7) as u8;
+    if count > u32::from(MAX_VARIATIONS) {
+        return Err(XsbError::Malformed("variation count"));
+    }
+    let mut cursor = offset
+        .checked_add(8)
+        .ok_or(XsbError::Malformed("variation offset"))?;
+    for _ in 0..count {
+        match flags {
+            0 => {
+                let wave_index = i16_at(data, cursor)?;
+                let wavebank_index = u8_at(data, cursor + 2)? as i8;
+                if wave_index >= 0 {
+                    out.push(Cue {
+                        wave_index: wave_index as usize,
+                        wavebank_index,
+                    });
+                }
+                cursor += 5;
+            }
+            1 => {
+                let sound_offset = i32_at(data, cursor)?;
+                if sound_offset >= 0 {
+                    resolve_sound(data, sound_offset as usize, out)?;
+                }
+                cursor += 6;
+            }
+            3 => {
+                let sound_offset = i32_at(data, cursor)?;
+                if sound_offset >= 0 {
+                    resolve_sound(data, sound_offset as usize, out)?;
+                }
+                cursor += 16;
+            }
+            4 => {
+                let wave_index = i16_at(data, cursor)?;
+                let wavebank_index = u8_at(data, cursor + 2)? as i8;
+                if wave_index >= 0 {
+                    out.push(Cue {
+                        wave_index: wave_index as usize,
+                        wavebank_index,
+                    });
+                }
+                cursor += 3;
+            }
+            other => return Err(XsbError::UnsupportedVariation(other)),
+        }
+    }
+    Ok(())
+}
+
+fn u8_at(data: &[u8], offset: usize) -> Result<u8, XsbError> {
+    data.get(offset).copied().ok_or(XsbError::Malformed("u8"))
+}
+
+fn i32_at(data: &[u8], offset: usize) -> Result<i32, XsbError> {
+    let bytes = data
+        .get(offset..offset + 4)
+        .ok_or(XsbError::Malformed("i32"))?;
+    Ok(i32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
 }
 
 fn read_name(data: &[u8], offset: usize) -> Result<String, XsbError> {
