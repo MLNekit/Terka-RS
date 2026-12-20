@@ -7,9 +7,10 @@
 // Physics coordinates are f32; tile indices are bounded by the world size.
 #![allow(clippy::cast_precision_loss)]
 
+use terraria_core::Rect;
 use terraria_world::world::World;
 
-use crate::collision::{CollisionKind, TileRegistry, collision_kind, slope_overlaps_rect};
+use crate::collision::{CollisionKind, TileRegistry, collision_kind, rect_collision};
 
 /// Player hitbox width in pixels.
 pub const PLAYER_WIDTH: f32 = 20.0;
@@ -52,6 +53,9 @@ pub struct Player {
     height: f32,
     on_ground: bool,
     jump_latch: bool,
+    life: i32,
+    max_life: i32,
+    invulnerability: f32,
 }
 
 impl Player {
@@ -67,6 +71,9 @@ impl Player {
             height: PLAYER_HEIGHT,
             on_ground: false,
             jump_latch: false,
+            life: 100,
+            max_life: 100,
+            invulnerability: 0.0,
         }
     }
 
@@ -112,6 +119,40 @@ impl Player {
         self.on_ground
     }
 
+    /// Hitbox in world pixels.
+    #[must_use]
+    pub fn bounds(&self) -> Rect {
+        Rect::new(self.x, self.y, self.width, self.height)
+    }
+
+    /// Current life.
+    #[must_use]
+    pub fn life(&self) -> i32 {
+        self.life
+    }
+
+    /// Maximum life.
+    #[must_use]
+    pub fn max_life(&self) -> i32 {
+        self.max_life
+    }
+
+    /// Whether damage is currently ignored.
+    #[must_use]
+    pub fn is_invulnerable(&self) -> bool {
+        self.invulnerability > 0.0
+    }
+
+    /// Applies damage unless invulnerable. Returns whether it landed.
+    pub fn take_damage(&mut self, amount: i32) -> bool {
+        if amount <= 0 || self.invulnerability > 0.0 {
+            return false;
+        }
+        self.life = (self.life - amount).max(0);
+        self.invulnerability = 0.5;
+        true
+    }
+
     /// Center in world pixels.
     #[must_use]
     pub fn center(&self) -> (f32, f32) {
@@ -130,6 +171,7 @@ impl Player {
         if dt == 0.0 {
             return;
         }
+        self.invulnerability = (self.invulnerability - dt).max(0.0);
 
         let direction = i8::from(input.right) - i8::from(input.left);
         if direction != 0 {
@@ -187,10 +229,28 @@ impl Player {
     fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) {
         let old = self.x;
         self.x += dx;
-        if Self::collides_rect(self.x, self.y, self.width, self.height, world, registry) {
+        let collision = rect_collision(self.x, self.y, self.width, self.height, world, registry);
+        if collision.blocked() {
             self.x = old;
+            if collision.slope && !collision.solid && self.try_step_up(dx, world, registry) {
+                return;
+            }
             self.vx = 0.0;
         }
+    }
+
+    /// Lifts the player just enough to walk onto a slope, never through a wall.
+    fn try_step_up(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {
+        let max_lift = TILE as usize;
+        for lift in 1..=max_lift {
+            let y = self.y - lift as f32;
+            if !Self::collides_rect(self.x + dx, y, self.width, self.height, world, registry) {
+                self.x += dx;
+                self.y = y;
+                return true;
+            }
+        }
+        false
     }
 
     fn move_y(&mut self, dy: f32, world: &World, registry: &TileRegistry, allow_platform: bool) {
@@ -259,44 +319,7 @@ impl Player {
         world: &World,
         registry: &TileRegistry,
     ) -> bool {
-        let min_x = (x / TILE).floor() as i32;
-        let max_x = ((x + width - EPSILON) / TILE).floor() as i32;
-        let min_y = (y / TILE).floor() as i32;
-        let max_y = ((y + height - EPSILON) / TILE).floor() as i32;
-        for ty in min_y..=max_y {
-            for tx in min_x..=max_x {
-                let (kind, tile_x, tile_y) = match (usize::try_from(tx), usize::try_from(ty)) {
-                    (Ok(ux), Ok(uy)) => (
-                        world
-                            .tile(ux, uy)
-                            .map_or(CollisionKind::Solid, |tile| collision_kind(tile, registry)),
-                        ux,
-                        uy,
-                    ),
-                    _ => (CollisionKind::Solid, 0, 0),
-                };
-                match kind {
-                    CollisionKind::None | CollisionKind::Platform => {}
-                    CollisionKind::Solid => {
-                        let tile_x = tx as f32 * TILE;
-                        let tile_y = ty as f32 * TILE;
-                        if x < tile_x + TILE
-                            && x + width > tile_x
-                            && y < tile_y + TILE
-                            && y + height > tile_y
-                        {
-                            return true;
-                        }
-                    }
-                    CollisionKind::Slope(slope) => {
-                        if slope_overlaps_rect(slope, tile_x, tile_y, x, y, width, height) {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
-        false
+        rect_collision(x, y, width, height, world, registry).blocked()
     }
 }
 

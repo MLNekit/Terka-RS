@@ -1,0 +1,119 @@
+//! Projectiles and their hit detection.
+
+// Physics coordinates are f32; tile indices are bounded by the world.
+#![allow(clippy::cast_precision_loss)]
+
+use terraria_core::Rect;
+use terraria_world::world::World;
+
+use crate::collision::{TileRegistry, rect_collision};
+use crate::npc::Npc;
+
+const PROJECTILE_SIZE: f32 = 8.0;
+const DEFAULT_LIFE: f32 = 3.0;
+const MAX_SUBSTEP: f32 = 8.0;
+
+/// A moving projectile that damages NPCs and stops on solid tiles.
+#[derive(Debug, Clone)]
+pub struct Projectile {
+    x: f32,
+    y: f32,
+    vx: f32,
+    vy: f32,
+    width: f32,
+    height: f32,
+    damage: i32,
+    life: f32,
+    active: bool,
+}
+
+impl Projectile {
+    /// Creates an 8×8 projectile with a three-second lifetime.
+    #[must_use]
+    pub fn new(x: f32, y: f32, vx: f32, vy: f32, damage: i32) -> Self {
+        Self {
+            x,
+            y,
+            vx,
+            vy,
+            width: PROJECTILE_SIZE,
+            height: PROJECTILE_SIZE,
+            damage: damage.max(0),
+            life: DEFAULT_LIFE,
+            active: true,
+        }
+    }
+
+    /// Left edge.
+    #[must_use]
+    pub fn x(&self) -> f32 {
+        self.x
+    }
+
+    /// Top edge.
+    #[must_use]
+    pub fn y(&self) -> f32 {
+        self.y
+    }
+
+    /// Damage on hit.
+    #[must_use]
+    pub fn damage(&self) -> i32 {
+        self.damage
+    }
+
+    /// Remaining lifetime in seconds.
+    #[must_use]
+    pub fn life(&self) -> f32 {
+        self.life
+    }
+
+    /// Whether the projectile can still hit or move.
+    #[must_use]
+    pub fn active(&self) -> bool {
+        self.active
+    }
+
+    /// Hitbox in world pixels.
+    #[must_use]
+    pub fn bounds(&self) -> Rect {
+        Rect::new(self.x, self.y, self.width, self.height)
+    }
+
+    /// Moves the projectile, expiring it on timeout or solid terrain.
+    pub fn update(&mut self, dt: f32, world: &World, registry: &TileRegistry) {
+        if !self.active {
+            return;
+        }
+        let dt = dt.clamp(0.0, 0.25);
+        self.life -= dt;
+        if self.life <= 0.0 {
+            self.active = false;
+            return;
+        }
+        let dx = self.vx * dt;
+        let dy = self.vy * dt;
+        let distance = dx.abs().max(dy.abs());
+        let steps = (distance / MAX_SUBSTEP).ceil().max(1.0) as usize;
+        let step_x = dx / steps as f32;
+        let step_y = dy / steps as f32;
+        for _ in 0..steps {
+            self.x += step_x;
+            self.y += step_y;
+            if rect_collision(self.x, self.y, self.width, self.height, world, registry).blocked() {
+                self.active = false;
+                return;
+            }
+        }
+    }
+
+    /// Damages `npc` if the hitboxes overlap. Returns whether it hit.
+    pub fn hit_npc(&mut self, npc: &mut Npc) -> bool {
+        if !self.active || !npc.active() || !self.bounds().intersects(&npc.bounds()) {
+            return false;
+        }
+        npc.take_damage(self.damage);
+        self.active = false;
+        true
+    }
+}

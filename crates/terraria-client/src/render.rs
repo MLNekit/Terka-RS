@@ -14,8 +14,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use terraria_assets::{Asset, AssetCache};
-use terraria_core::Tile;
-use terraria_entities::player::Player;
+use terraria_core::{Rect, Tile};
 use terraria_world::world::World;
 use winit::window::Window;
 
@@ -47,6 +46,15 @@ impl Vertex {
         step_mode: wgpu::VertexStepMode::Vertex,
         attributes: &Self::ATTRIBUTES,
     };
+}
+
+/// A flat-colored rectangle drawn over the world (player, NPCs, projectiles).
+#[derive(Debug, Clone, Copy)]
+pub struct Overlay {
+    /// Rectangle in world pixels.
+    pub bounds: Rect,
+    /// RGBA tint.
+    pub color: [f32; 4],
 }
 
 /// Texture selected for a tile layer.
@@ -338,7 +346,7 @@ impl Renderer {
         &mut self,
         world: &World,
         camera: &Camera,
-        player: Option<&Player>,
+        overlays: &[Overlay],
     ) -> Result<(), RenderError> {
         self.ensure_visible_textures(world, camera);
         let frame = match self.surface.get_current_texture() {
@@ -375,29 +383,33 @@ impl Renderer {
             let end = vertices.len() as u32;
             draws.push((key, start..end));
         }
-        let player_range = player.map(|player| {
+        let overlay_range = if overlays.is_empty() {
+            None
+        } else {
             let start = vertices.len() as u32;
-            let info = TextureInfo {
-                width: 1,
-                height: 1,
-                tint: [0.95, 0.85, 0.2, 1.0],
-            };
-            push_rect(
-                &mut vertices,
-                player.x(),
-                player.y(),
-                player.x() + player.width(),
-                player.y() + player.height(),
-                &info,
-                0.0,
-                0.0,
-            );
-            start..vertices.len() as u32
-        });
+            for overlay in overlays {
+                let info = TextureInfo {
+                    width: 1,
+                    height: 1,
+                    tint: overlay.color,
+                };
+                push_rect(
+                    &mut vertices,
+                    overlay.bounds.x,
+                    overlay.bounds.y,
+                    overlay.bounds.right(),
+                    overlay.bounds.bottom(),
+                    &info,
+                    0.0,
+                    0.0,
+                );
+            }
+            Some(start..vertices.len() as u32)
+        };
         if vertices.len() > MAX_VERTICES {
             return Err(RenderError::TooManyVertices(vertices.len()));
         }
-        self.last_draw_calls = draws.len() + usize::from(player_range.is_some());
+        self.last_draw_calls = draws.len() + usize::from(overlay_range.is_some());
         if !vertices.is_empty() {
             self.queue
                 .write_buffer(&self.vertex_buffer, 0, bytemuck::cast_slice(&vertices));
@@ -448,7 +460,7 @@ impl Renderer {
                 pass.set_bind_group(1, bind_group, &[]);
                 pass.draw(range, 0..1);
             }
-            if let Some(range) = player_range {
+            if let Some(range) = overlay_range {
                 pass.set_bind_group(1, &self.fallback.bind_group, &[]);
                 pass.draw(range, 0..1);
             }

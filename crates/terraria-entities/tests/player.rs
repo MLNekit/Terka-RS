@@ -179,6 +179,29 @@ fn high_speed_does_not_tunnel_through_floor() {
 }
 
 #[test]
+fn damage_respects_invulnerability_frames() {
+    let world = empty_world(50, 50);
+    let mut player = Player::new(0.0, 0.0);
+    assert!(player.take_damage(10));
+    assert_eq!(player.life(), 90);
+    assert!(player.is_invulnerable());
+    assert!(!player.take_damage(10));
+    for _ in 0..2 {
+        player.update(0.25, Input::default(), &world, &registry());
+    }
+    assert!(!player.is_invulnerable());
+    assert!(player.take_damage(10));
+    assert_eq!(player.life(), 80);
+}
+
+#[test]
+fn life_never_goes_below_zero() {
+    let mut player = Player::new(0.0, 0.0);
+    assert!(player.take_damage(1000));
+    assert_eq!(player.life(), 0);
+}
+
+#[test]
 fn lands_on_a_platform_from_above() {
     let mut world = empty_world(10, 10);
     for x in 0..world.width() {
@@ -212,7 +235,7 @@ fn lands_on_a_platform_from_above() {
 }
 
 #[test]
-fn slopes_block_the_solid_half() {
+fn walks_up_a_slope() {
     let mut world = empty_world(10, 10);
     floor(&mut world, 6);
     world.set_tile(
@@ -234,5 +257,5 @@ fn slopes_block_the_solid_half() {
         },
         300,
     );
-    assert!(player.x() + player.width() <= 5.0 * TILE + 0.01);
+    assert!(player.x() > 5.0 * TILE + TILE);
 }

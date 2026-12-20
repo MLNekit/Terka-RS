@@ -6,6 +6,8 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod math;
 pub mod tile;
 
+pub use math::Rect;
 pub use tile::{LiquidKind, Tile};

@@ -1,24 +1,32 @@
 //! winit application loop.
 
+// Window and world coordinates are f32; integer sources are bounded.
+#![allow(clippy::cast_precision_loss)]
+
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Instant;
 
 use terraria_assets::{AssetCache, AssetCatalog, TerrariaInstall};
 use terraria_entities::collision::TileRegistry;
+use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
+use terraria_entities::projectile::Projectile;
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
-use winit::event::{ElementState, MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowId};
 
 use crate::camera::{Camera, TILE_SIZE};
 use crate::loader::LoadedWorld;
-use crate::render::Renderer;
+use crate::render::{Overlay, Renderer};
 
 const FIXED_DT: f32 = 1.0 / 60.0;
+const PROJECTILE_SPEED: f32 = 500.0;
+const PROJECTILE_DAMAGE: i32 = 25;
+const SHOOT_COOLDOWN: f32 = 0.2;
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
 pub fn run(
@@ -39,36 +47,52 @@ struct App {
     camera: Camera,
     player: Player,
     tile_registry: TileRegistry,
+    npcs: Vec<Npc>,
+    projectiles: Vec<Projectile>,
+    keys: HashSet<KeyCode>,
+    mouse_left: bool,
+    cursor: (f32, f32),
+    shoot_cooldown: f32,
     last_update: Instant,
     accumulator: f32,
     window: Option<Arc<Window>>,
     renderer: Option<Renderer>,
-    keys: HashSet<KeyCode>,
     max_frames: Option<u64>,
     frames: u64,
 }
 
 impl App {
-    // Spawn coordinates are bounded by the world dimensions.
-    #[allow(clippy::cast_precision_loss)]
     fn new(loaded: LoadedWorld, install: TerrariaInstall, max_frames: Option<u64>) -> Self {
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.info.spawn_x(), loaded.info.spawn_y());
-        let player = Player::new(
-            loaded.info.spawn_x() as f32 * TILE_SIZE - PLAYER_WIDTH / 2.0,
-            loaded.info.spawn_y() as f32 * TILE_SIZE - PLAYER_HEIGHT,
-        );
+        let spawn_x = loaded.info.spawn_x() as f32 * TILE_SIZE;
+        let spawn_y = loaded.info.spawn_y() as f32 * TILE_SIZE;
+        let player = Player::new(spawn_x - PLAYER_WIDTH / 2.0, spawn_y - PLAYER_HEIGHT);
+        let npcs = vec![Npc::new(
+            1,
+            spawn_x + 8.0 * TILE_SIZE,
+            spawn_y - 40.0,
+            18.0,
+            18.0,
+            50,
+            10,
+        )];
         Self {
             world: loaded.world,
             install,
             camera,
             player,
             tile_registry: loaded.tile_registry,
+            npcs,
+            projectiles: Vec::new(),
+            keys: HashSet::new(),
+            mouse_left: false,
+            cursor: (640.0, 360.0),
+            shoot_cooldown: 0.0,
             last_update: Instant::now(),
             accumulator: 0.0,
             window: None,
             renderer: None,
-            keys: HashSet::new(),
             max_frames,
             frames: 0,
         }
@@ -85,7 +109,7 @@ impl App {
         }
     }
 
-    fn update_player(&mut self) {
+    fn update_game(&mut self) {
         let now = Instant::now();
         let dt = (now - self.last_update).as_secs_f32().min(0.25);
         self.last_update = now;
@@ -94,10 +118,63 @@ impl App {
         while self.accumulator >= FIXED_DT {
             self.player
                 .update(FIXED_DT, input, &self.world, &self.tile_registry);
+            for npc in &mut self.npcs {
+                npc.update(FIXED_DT, &self.world, &self.tile_registry);
+                npc.damage_player(&mut self.player);
+            }
+            for projectile in &mut self.projectiles {
+                projectile.update(FIXED_DT, &self.world, &self.tile_registry);
+                for npc in &mut self.npcs {
+                    projectile.hit_npc(npc);
+                }
+            }
+            self.shoot_cooldown = (self.shoot_cooldown - FIXED_DT).max(0.0);
+            if self.mouse_left && self.shoot_cooldown <= 0.0 {
+                self.shoot();
+            }
+            self.npcs.retain(Npc::active);
+            self.projectiles.retain(Projectile::active);
             self.accumulator -= FIXED_DT;
         }
         let (center_x, center_y) = self.player.center();
         self.camera.center_world(center_x, center_y);
+    }
+
+    fn shoot(&mut self) {
+        self.shoot_cooldown = SHOOT_COOLDOWN;
+        let (player_x, player_y) = self.player.center();
+        let (target_x, target_y) = self.camera.screen_to_world(self.cursor.0, self.cursor.1);
+        let dx = target_x - player_x;
+        let dy = target_y - player_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.projectiles.push(Projectile::new(
+            player_x - 4.0,
+            player_y - 4.0,
+            dx / length * PROJECTILE_SPEED,
+            dy / length * PROJECTILE_SPEED,
+            PROJECTILE_DAMAGE,
+        ));
+    }
+
+    fn overlays(&self) -> Vec<Overlay> {
+        let mut overlays = Vec::with_capacity(2 + self.npcs.len() + self.projectiles.len());
+        overlays.push(Overlay {
+            bounds: self.player.bounds(),
+            color: [0.95, 0.85, 0.2, 1.0],
+        });
+        for npc in &self.npcs {
+            overlays.push(Overlay {
+                bounds: npc.bounds(),
+                color: [0.9, 0.2, 0.3, 1.0],
+            });
+        }
+        for projectile in &self.projectiles {
+            overlays.push(Overlay {
+                bounds: projectile.bounds(),
+                color: [1.0, 0.95, 0.4, 1.0],
+            });
+        }
+        overlays
     }
 }
 
@@ -160,10 +237,11 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::RedrawRequested => {
+                let overlays = self.overlays();
                 let Some(renderer) = &mut self.renderer else {
                     return;
                 };
-                if let Err(err) = renderer.render(&self.world, &self.camera, Some(&self.player)) {
+                if let Err(err) = renderer.render(&self.world, &self.camera, &overlays) {
                     eprintln!("render error: {err}");
                     event_loop.exit();
                     return;
@@ -195,7 +273,18 @@ impl ApplicationHandler for App {
                     self.keys.remove(&code);
                 }
             }
-            WindowEvent::Focused(false) => self.keys.clear(),
+            WindowEvent::MouseInput { state, button, .. } => {
+                if button == MouseButton::Left {
+                    self.mouse_left = state == ElementState::Pressed;
+                }
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                self.cursor = (position.x as f32, position.y as f32);
+            }
+            WindowEvent::Focused(false) => {
+                self.keys.clear();
+                self.mouse_left = false;
+            }
             WindowEvent::MouseWheel { delta, .. } => {
                 let factor = match delta {
                     MouseScrollDelta::LineDelta(_, y) => 1.1f32.powf(y),
@@ -208,7 +297,7 @@ impl ApplicationHandler for App {
     }
 
     fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
-        self.update_player();
+        self.update_game();
         if let Some(window) = &self.window {
             window.request_redraw();
         }

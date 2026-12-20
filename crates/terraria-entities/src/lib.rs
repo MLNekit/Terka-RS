@@ -4,4 +4,6 @@
 #![warn(missing_docs)]
 
 pub mod collision;
+pub mod npc;
 pub mod player;
+pub mod projectile;

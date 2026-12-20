@@ -10,8 +10,10 @@
 use std::collections::HashMap;
 
 use terraria_core::Tile;
+use terraria_world::world::World;
 
 const TILE: f32 = 16.0;
+const EPSILON: f32 = 0.001;
 
 /// Base collision properties of a block type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,7 +95,11 @@ impl TileRegistry {
         for block in [3, 4, 5] {
             registry.set(block, TileProperties::NON_SOLID);
         }
-        registry.set(19, TileProperties::PLATFORM); // wood platform
+        // Platform ids from the public tModLoader TileID.Sets documentation:
+        // 19, 427, 435, 436, 437, 438, 439.
+        for block in [19, 427, 435, 436, 437, 438, 439] {
+            registry.set(block, TileProperties::PLATFORM);
+        }
         registry
     }
 }
@@ -170,6 +176,72 @@ pub fn collision_kind(tile: &Tile, registry: &TileRegistry) -> CollisionKind {
         return CollisionKind::Platform;
     }
     CollisionKind::None
+}
+
+/// Collision summary for one axis-aligned rectangle.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct RectCollision {
+    /// A full-square tile overlaps.
+    pub solid: bool,
+    /// A sloped tile overlaps.
+    pub slope: bool,
+}
+
+impl RectCollision {
+    /// Whether any tile blocks movement.
+    pub(crate) fn blocked(self) -> bool {
+        self.solid || self.slope
+    }
+}
+
+/// Queries solid and sloped tiles overlapping an AABB.
+pub(crate) fn rect_collision(
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+    world: &World,
+    registry: &TileRegistry,
+) -> RectCollision {
+    let mut collision = RectCollision::default();
+    let min_x = (x / TILE).floor() as i32;
+    let max_x = ((x + width - EPSILON) / TILE).floor() as i32;
+    let min_y = (y / TILE).floor() as i32;
+    let max_y = ((y + height - EPSILON) / TILE).floor() as i32;
+    for ty in min_y..=max_y {
+        for tx in min_x..=max_x {
+            let (kind, tile_x, tile_y) = match (usize::try_from(tx), usize::try_from(ty)) {
+                (Ok(ux), Ok(uy)) => (
+                    world
+                        .tile(ux, uy)
+                        .map_or(CollisionKind::Solid, |tile| collision_kind(tile, registry)),
+                    ux,
+                    uy,
+                ),
+                _ => (CollisionKind::Solid, 0, 0),
+            };
+            match kind {
+                CollisionKind::None | CollisionKind::Platform => {}
+                CollisionKind::Solid => {
+                    let tile_x = tx as f32 * TILE;
+                    let tile_y = ty as f32 * TILE;
+                    if x < tile_x + TILE
+                        && x + width > tile_x
+                        && y < tile_y + TILE
+                        && y + height > tile_y
+                    {
+                        collision.solid = true;
+                    }
+                }
+                CollisionKind::Slope(slope) => {
+                    if slope_overlaps_rect(slope, tile_x, tile_y, x, y, width, height) {
+                        collision.slope = true;
+                    }
+                }
+            }
+        }
+    }
+    collision
 }
 
 /// Whether an axis-aligned rectangle overlaps a sloped tile's solid triangle.
@@ -291,6 +363,14 @@ mod tests {
         registry.set(19, TileProperties::PLATFORM);
         assert_eq!(registry.properties(19), TileProperties::PLATFORM);
         assert_eq!(registry.properties(1), TileProperties::SOLID);
+    }
+
+    #[test]
+    fn heuristic_marks_the_public_platform_ids() {
+        let registry = TileRegistry::heuristic_from_frame_important(&[]);
+        for block in [19, 427, 435, 436, 437, 438, 439] {
+            assert_eq!(registry.properties(block), TileProperties::PLATFORM);
+        }
     }
 
     #[test]

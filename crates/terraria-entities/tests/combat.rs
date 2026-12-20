@@ -1,0 +1,114 @@
+//! NPC, projectile and damage tests.
+
+use terraria_core::Tile;
+use terraria_entities::collision::TileRegistry;
+use terraria_entities::npc::Npc;
+use terraria_entities::player::Player;
+use terraria_entities::projectile::Projectile;
+use terraria_world::world::World;
+
+const DT: f32 = 1.0 / 60.0;
+const TILE: f32 = 16.0;
+
+fn registry() -> TileRegistry {
+    TileRegistry::new(true)
+}
+
+fn floor(world: &mut World, y: usize) {
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            y,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+}
+
+#[test]
+fn npc_falls_and_lands() {
+    let mut world = World::new(10, 10).unwrap();
+    floor(&mut world, 5);
+    let mut npc = Npc::new(1, TILE * 2.0, 0.0, 18.0, 18.0, 50, 10);
+    for _ in 0..180 {
+        npc.update(DT, &world, &registry());
+    }
+    assert!(npc.on_ground());
+    assert!(npc.y() + npc.height() <= 5.0 * TILE + 0.01);
+}
+
+#[test]
+fn npc_stops_at_a_wall() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    for y in 0..world.height() {
+        world.set_tile(
+            6,
+            y,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut npc = Npc::new(1, TILE * 4.0, 4.0 * TILE, 18.0, 18.0, 50, 10);
+    for _ in 0..300 {
+        npc.update(DT, &world, &registry());
+    }
+    assert!(npc.x() + npc.width() <= 6.0 * TILE + 0.01);
+}
+
+#[test]
+fn contact_damage_respects_i_frames() {
+    let mut player = Player::new(100.0, 100.0);
+    let npc = Npc::new(1, 100.0, 100.0, 18.0, 18.0, 50, 12);
+    assert!(npc.damage_player(&mut player));
+    assert_eq!(player.life(), 88);
+    assert!(!npc.damage_player(&mut player));
+    assert_eq!(player.life(), 88);
+}
+
+#[test]
+fn projectile_damages_and_consumes_itself() {
+    let mut npc = Npc::new(1, 100.0, 100.0, 18.0, 18.0, 50, 10);
+    let mut projectile = Projectile::new(100.0, 100.0, 0.0, 0.0, 30);
+    assert!(projectile.hit_npc(&mut npc));
+    assert_eq!(npc.life(), 20);
+    assert!(!projectile.active());
+}
+
+#[test]
+fn projectile_stops_on_a_wall() {
+    let mut world = World::new(10, 10).unwrap();
+    world.set_tile(
+        1,
+        0,
+        Tile {
+            block: 1,
+            ..Tile::default()
+        },
+    );
+    let mut projectile = Projectile::new(0.0, 0.0, 500.0, 0.0, 10);
+    projectile.update(0.1, &world, &registry());
+    assert!(!projectile.active());
+}
+
+#[test]
+fn projectile_expires_after_its_lifetime() {
+    let world = World::new(100, 100).unwrap();
+    let mut projectile = Projectile::new(50.0, 50.0, 0.0, 0.0, 10);
+    for _ in 0..13 {
+        projectile.update(0.25, &world, &registry());
+    }
+    assert!(!projectile.active());
+}
+
+#[test]
+fn npc_dies_at_zero_life() {
+    let mut npc = Npc::new(1, 0.0, 0.0, 18.0, 18.0, 20, 5);
+    assert!(npc.take_damage(20));
+    assert!(!npc.active());
+    assert_eq!(npc.life(), 0);
+}
