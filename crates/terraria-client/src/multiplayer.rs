@@ -11,6 +11,7 @@ use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemStack;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
+use terraria_entities::projectile::Projectile;
 use terraria_net::chest_sync::ChestSync;
 use terraria_net::client::{ClientError, NetClient, NetSender, ServerMessage};
 use terraria_net::inventory_sync::{InventoryItem, InventorySync};
@@ -308,6 +309,27 @@ pub fn apply_player_hp(player: &mut Player, slot: u8, hp: &PlayerHp) {
     if hp.slot == slot {
         player.sync_health(i32::from(hp.hp), i32::from(hp.max_hp));
     }
+}
+
+/// Applies one projectile snapshot.
+///
+/// Updates the remote projectile with the same id or spawns it. Returns
+/// whether a new projectile was created.
+pub fn apply_projectile_sync(projectiles: &mut Vec<Projectile>, spawn: &ProjectileSpawn) -> bool {
+    if let Some(existing) = projectiles
+        .iter_mut()
+        .find(|projectile| projectile.net_id() == Some(spawn.id))
+    {
+        existing.set_position(spawn.x, spawn.y);
+        existing.set_velocity(spawn.vx, spawn.vy);
+        return false;
+    }
+    projectiles.push(
+        Projectile::new(spawn.x, spawn.y, spawn.vx, spawn.vy, spawn.damage)
+            .with_net_id(spawn.id)
+            .with_owner(spawn.owner),
+    );
+    true
 }
 
 /// Applies one tile edit from another client.
@@ -822,6 +844,30 @@ mod tests {
         assert!(!inventory_is_current(&sync, 5));
         sync.sequence = 6;
         assert!(inventory_is_current(&sync, 5));
+    }
+
+    #[test]
+    fn projectile_snapshots_update_in_place() {
+        let mut projectiles = Vec::new();
+        let spawn = ProjectileSpawn {
+            id: 7,
+            owner: 1,
+            x: 10.0,
+            y: 20.0,
+            vx: 100.0,
+            vy: 0.0,
+            damage: 25,
+        };
+        assert!(apply_projectile_sync(&mut projectiles, &spawn));
+        assert_eq!(projectiles.len(), 1);
+        assert!(!apply_projectile_sync(
+            &mut projectiles,
+            &ProjectileSpawn { x: 40.0, ..spawn }
+        ));
+        assert_eq!(projectiles.len(), 1);
+        assert_eq!(projectiles[0].x(), 40.0);
+        assert_eq!(projectiles[0].net_id(), Some(7));
+        assert_eq!(projectiles[0].owner(), Some(1));
     }
 
     #[test]

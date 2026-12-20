@@ -62,6 +62,7 @@ fn a_client_shot_kills_an_npc_and_publishes_loot() {
 
     sender
         .send_projectile(&ProjectileSpawn {
+            id: 0,
             owner: 0,
             x: 100.0,
             y: 5.0 * TILE - 10.0,

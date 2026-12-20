@@ -47,7 +47,7 @@ use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
 use crate::multiplayer::{
     self, Interpolated, Multiplayer, apply_item_sync, apply_npc_sync, apply_player_hp,
-    apply_tile_edit, apply_tile_section,
+    apply_projectile_sync, apply_tile_edit, apply_tile_section,
 };
 use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
 
@@ -624,13 +624,7 @@ impl App {
                     self.world_sync_dirty = true;
                 }
                 ServerMessage::Projectile(spawn) => {
-                    self.projectiles.push(Projectile::new(
-                        spawn.x,
-                        spawn.y,
-                        spawn.vx,
-                        spawn.vy,
-                        spawn.damage,
-                    ));
+                    apply_projectile_sync(&mut self.projectiles, &spawn);
                 }
                 ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
                 ServerMessage::Inventory(sync) => self.apply_server_inventory(&sync),
@@ -705,6 +699,7 @@ impl App {
         ));
         if let Some(multiplayer) = self.multiplayer.as_mut() {
             let spawn = ProjectileSpawn {
+                id: 0,
                 owner: multiplayer.slot(),
                 x: player_x - 4.0,
                 y: player_y - 4.0,

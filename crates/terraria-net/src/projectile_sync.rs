@@ -29,6 +29,8 @@ pub enum ProjectileSyncError {
 /// A projectile spawned by a player.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ProjectileSpawn {
+    /// Server projectile id; clients send 0 until the server assigns one.
+    pub id: i16,
     /// Owner player slot.
     pub owner: u8,
     /// Position X.
@@ -51,6 +53,7 @@ impl ProjectileSpawn {
         }
         let mut reader = PacketReader::new(&frame.payload);
         let spawn = Self {
+            id: reader.i16()?,
             owner: reader.u8()?,
             x: reader.f32()?,
             y: reader.f32()?,
@@ -72,6 +75,7 @@ impl ProjectileSpawn {
     /// Serializes the message.
     pub fn to_frame(&self) -> Frame {
         let mut writer = PacketWriter::new();
+        writer.i16(self.id);
         writer.u8(self.owner);
         writer.f32(self.x);
         writer.f32(self.y);
@@ -89,6 +93,7 @@ mod tests {
     #[test]
     fn spawn_roundtrips() {
         let spawn = ProjectileSpawn {
+            id: 0,
             owner: 3,
             x: 10.5,
             y: -4.0,
@@ -103,6 +108,7 @@ mod tests {
     #[test]
     fn wrong_id_is_rejected() {
         let mut frame = ProjectileSpawn {
+            id: 0,
             owner: 0,
             x: 0.0,
             y: 0.0,
@@ -121,6 +127,7 @@ mod tests {
     #[test]
     fn invalid_values_are_rejected() {
         let mut spawn = ProjectileSpawn {
+            id: 0,
             owner: 0,
             x: 0.0,
             y: 0.0,

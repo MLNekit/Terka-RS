@@ -63,6 +63,7 @@ fn a_projectile_is_forwarded_to_other_clients() {
     let (sender_b, receiver_b) = client_b.into_split().unwrap();
 
     let spawn = ProjectileSpawn {
+        id: 0,
         owner: 0,
         x: 10.0,
         y: 20.0,
@@ -83,6 +84,7 @@ fn a_projectile_is_forwarded_to_other_clients() {
         assert!(Instant::now() < deadline, "no projectile forwarded");
     };
     assert_eq!(received.owner, 0);
+    assert!(received.id > 0, "server assigns a projectile id");
     assert_eq!(
         (
             received.x,
@@ -94,6 +96,20 @@ fn a_projectile_is_forwarded_to_other_clients() {
         (10.0, 20.0, 100.0, -50.0, 25)
     );
     assert_eq!(server.game().projectiles().len(), 1);
+
+    // Periodic snapshots keep the same id and carry the simulated position.
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let snapshot = loop {
+        server.tick(DT).unwrap();
+        if let Ok(ServerMessage::Projectile(snapshot)) =
+            receiver_b.recv_timeout(Duration::from_millis(50))
+        {
+            break snapshot;
+        }
+        assert!(Instant::now() < deadline, "no projectile snapshot");
+    };
+    assert_eq!(snapshot.id, received.id);
+    assert!(snapshot.x > received.x, "{} <= {}", snapshot.x, received.x);
 
     sender_a.shutdown().unwrap();
     sender_b.shutdown().unwrap();

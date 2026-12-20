@@ -25,6 +25,8 @@ pub struct Projectile {
     damage: i32,
     life: f32,
     active: bool,
+    net_id: Option<i16>,
+    owner: Option<u8>,
 }
 
 impl Projectile {
@@ -41,6 +43,8 @@ impl Projectile {
             damage: damage.max(0),
             life: DEFAULT_LIFE,
             active: true,
+            net_id: None,
+            owner: None,
         }
     }
 
@@ -54,6 +58,56 @@ impl Projectile {
     #[must_use]
     pub fn y(&self) -> f32 {
         self.y
+    }
+
+    /// Horizontal velocity.
+    #[must_use]
+    pub fn vx(&self) -> f32 {
+        self.vx
+    }
+
+    /// Vertical velocity.
+    #[must_use]
+    pub fn vy(&self) -> f32 {
+        self.vy
+    }
+
+    /// Server network id, when assigned.
+    #[must_use]
+    pub fn net_id(&self) -> Option<i16> {
+        self.net_id
+    }
+
+    /// Owning player slot, when known.
+    #[must_use]
+    pub fn owner(&self) -> Option<u8> {
+        self.owner
+    }
+
+    /// Tags the projectile with a server network id.
+    #[must_use]
+    pub fn with_net_id(mut self, net_id: i16) -> Self {
+        self.net_id = Some(net_id);
+        self
+    }
+
+    /// Tags the projectile with its owning player slot.
+    #[must_use]
+    pub fn with_owner(mut self, owner: u8) -> Self {
+        self.owner = Some(owner);
+        self
+    }
+
+    /// Overrides position (network snapshots).
+    pub fn set_position(&mut self, x: f32, y: f32) {
+        self.x = x;
+        self.y = y;
+    }
+
+    /// Overrides velocity (network snapshots).
+    pub fn set_velocity(&mut self, vx: f32, vy: f32) {
+        self.vx = vx;
+        self.vy = vy;
     }
 
     /// Damage on hit.

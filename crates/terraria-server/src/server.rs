@@ -16,6 +16,7 @@ use terraria_net::inventory_sync::{InventoryItem, InventorySync};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
+use terraria_net::projectile_sync::ProjectileSpawn;
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionResponse};
 use terraria_net::tile_edit::TileEdit;
@@ -24,6 +25,9 @@ use terraria_world::chest::{Chest, ChestItem};
 
 use crate::game::GameState;
 use crate::world_sync::{self, WorldSyncError};
+
+/// Seconds between projectile snapshots.
+const PROJECTILE_SNAPSHOT_INTERVAL: f32 = 0.1;
 
 /// Authoritative game plus its network session loop.
 pub struct GameServer {
@@ -34,6 +38,8 @@ pub struct GameServer {
     synced_inventory: BTreeSet<u8>,
     inventory_known: BTreeSet<u8>,
     inventory_sequence: BTreeMap<u8, u32>,
+    next_projectile_id: i16,
+    projectile_snapshot_timer: f32,
 }
 
 impl GameServer {
@@ -53,6 +59,8 @@ impl GameServer {
             synced_inventory: BTreeSet::new(),
             inventory_known: BTreeSet::new(),
             inventory_sequence: BTreeMap::new(),
+            next_projectile_id: 1,
+            projectile_snapshot_timer: 0.0,
         })
     }
 
@@ -127,13 +135,12 @@ impl GameServer {
         self.apply_sessions()?;
         for (slot, mut spawn) in self.net.take_pending_projectiles() {
             spawn.owner = slot;
-            self.game.add_projectile(Projectile::new(
-                spawn.x,
-                spawn.y,
-                spawn.vx,
-                spawn.vy,
-                spawn.damage,
-            ));
+            spawn.id = self.allocate_projectile_id();
+            self.game.add_projectile(
+                Projectile::new(spawn.x, spawn.y, spawn.vx, spawn.vy, spawn.damage)
+                    .with_net_id(spawn.id)
+                    .with_owner(slot),
+            );
             self.net.broadcast_frame_except(slot, &spawn.to_frame())?;
         }
         for net_id in self.net.take_pending_pickups() {
@@ -182,6 +189,11 @@ impl GameServer {
             }
         }
         self.game.tick(dt);
+        self.projectile_snapshot_timer -= dt;
+        if self.projectile_snapshot_timer <= 0.0 {
+            self.projectile_snapshot_timer = PROJECTILE_SNAPSHOT_INTERVAL;
+            self.publish_projectiles()?;
+        }
         let count = self.publish_entities()?;
         self.publish_players()?;
         self.publish_inventories()?;
@@ -297,6 +309,38 @@ impl GameServer {
             {
                 self.synced_inventory.insert(slot);
             }
+        }
+        Ok(())
+    }
+
+    fn allocate_projectile_id(&mut self) -> i16 {
+        let id = self.next_projectile_id;
+        self.next_projectile_id = if id == i16::MAX { 1 } else { id + 1 };
+        id
+    }
+
+    /// Sends periodic projectile snapshots to every client except the owner.
+    fn publish_projectiles(&mut self) -> Result<(), ServerError> {
+        let snapshots: Vec<ProjectileSpawn> = self
+            .game
+            .projectiles()
+            .iter()
+            .filter(|projectile| projectile.active())
+            .filter_map(|projectile| {
+                Some(ProjectileSpawn {
+                    id: projectile.net_id()?,
+                    owner: projectile.owner().unwrap_or(0),
+                    x: projectile.x(),
+                    y: projectile.y(),
+                    vx: projectile.vx(),
+                    vy: projectile.vy(),
+                    damage: projectile.damage(),
+                })
+            })
+            .collect();
+        for spawn in snapshots {
+            self.net
+                .broadcast_frame_except(spawn.owner, &spawn.to_frame())?;
         }
         Ok(())
     }
