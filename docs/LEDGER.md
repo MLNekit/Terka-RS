@@ -757,6 +757,37 @@
 
 - Identity-token reconnect, многоклиентный цикл и NPC/item sync.
 
+## 2026-12-20 · M6: identity-token reconnect и session loop
+
+**Сделано**
+
+- `SessionRegistry`: identity-token на слот, резервирование слота в grace,
+  reconnect только по совпадающему токену, очистка после grace.
+- Session-сообщения 250/251 (`SessionRequest`/`SessionResponse`) как
+  документированное расширение протокола.
+- `SessionServer`: accept-loop, handler-поток на клиента, handshake, session
+  exchange, чтение `Update Player` до EOF и обновление состояния игрока.
+- TCP-интеграция: два клиента получают разные слоты; клиент A шлёт sync,
+  отключается; клиент C с токеном A восстанавливает слот и состояние.
+
+**Проверено**
+
+- `cargo test -p terraria-net`: 58 тестов, включая token mismatch,
+  reservation, session message round-trip и multi-client TCP sync/reconnect.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 185 тестов, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Session-сообщения 250/251 не совместимы с ванильным Terraria-сервером.
+- NPC/item/world-data sync ещё нет.
+- Reconnect-токен не является криптографическим секретом (монотонный счётчик).
+
+**Дальше**
+
+- NPC/item sync и криптостойкий reconnect-токен.
+- Steam P2P и проверка с живым сервером.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

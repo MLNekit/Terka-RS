@@ -38,9 +38,7 @@ fn packet_bucket_is_wired_into_the_handshake() {
     stream
         .set_read_timeout(Some(Duration::from_millis(100)))
         .unwrap();
-    let error = server
-        .serve_handshake(&mut stream, &mut packets, 0, 329)
-        .unwrap_err();
+    let error = Server::serve_handshake(&mut stream, &mut packets, 0, 329).unwrap_err();
     assert!(matches!(error, ServerError::RateLimited));
 }
 
@@ -57,9 +55,7 @@ fn handshake_through_server_succeeds() {
             .unwrap();
         client_handshake(&mut client, 329)
     });
-    let slot = server
-        .serve_handshake(&mut stream, &mut packets, 0, 329)
-        .unwrap();
+    let slot = Server::serve_handshake(&mut stream, &mut packets, 0, 329).unwrap();
     assert_eq!(slot, 0);
     assert_eq!(handle.join().unwrap().unwrap(), 0);
 }

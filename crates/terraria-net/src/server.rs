@@ -2,12 +2,18 @@
 
 use std::io;
 use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
 
 use thiserror::Error;
 
 use crate::frame::{FrameError, read_frame, write_frame};
 use crate::handshake::{HandshakeError, ServerHandshake};
+use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
 use crate::rate_limit::{RateLimitError, TokenBucket};
+use crate::session::{
+    PlayerState, SessionMessageError, SessionRegistry, SessionRequest, SessionResponse,
+};
 
 /// Limits for one server instance.
 #[derive(Debug, Clone, Copy)]
@@ -54,6 +60,18 @@ pub enum ServerError {
     /// The peer closed the connection.
     #[error("connection closed")]
     Closed,
+    /// Session messages were invalid.
+    #[error(transparent)]
+    SessionMessage(#[from] SessionMessageError),
+    /// Player sync was invalid.
+    #[error(transparent)]
+    PlayerSync(#[from] PlayerSyncError),
+    /// The shared session registry was poisoned.
+    #[error("session registry lock poisoned")]
+    SessionLock,
+    /// No slot was free and no token matched.
+    #[error("no session slot available")]
+    SessionUnavailable,
 }
 
 /// Listening socket with a connection bucket and per-connection packet buckets.
@@ -103,7 +121,6 @@ impl Server {
     ///
     /// Each read and write consumes one packet token.
     pub fn serve_handshake(
-        &mut self,
         stream: &mut TcpStream,
         packets: &mut TokenBucket,
         slot: u8,
@@ -121,4 +138,118 @@ impl Server {
         write_frame(stream, &response)?;
         Ok(slot)
     }
+}
+
+/// Accept loop that assigns identity-token sessions to clients.
+pub struct SessionServer {
+    server: Server,
+    sessions: Arc<Mutex<SessionRegistry>>,
+    release: i32,
+}
+
+impl SessionServer {
+    /// Binds `address` and shares `sessions` across connection handlers.
+    pub fn bind(
+        address: &str,
+        config: ServerConfig,
+        sessions: SessionRegistry,
+        release: i32,
+    ) -> Result<Self, ServerError> {
+        Ok(Self {
+            server: Server::bind(address, config)?,
+            sessions: Arc::new(Mutex::new(sessions)),
+            release,
+        })
+    }
+
+    /// Listening address.
+    pub fn local_addr(&self) -> io::Result<SocketAddr> {
+        self.server.local_addr()
+    }
+
+    /// Shared session registry.
+    #[must_use]
+    pub fn sessions(&self) -> &Arc<Mutex<SessionRegistry>> {
+        &self.sessions
+    }
+
+    /// Accepts one client and starts a handler thread.
+    ///
+    /// The handler performs the handshake, assigns or restores a session,
+    /// then keeps consuming player-sync frames until the client disconnects.
+    pub fn spawn_one(
+        &mut self,
+        now: f64,
+    ) -> Result<Option<JoinHandle<Result<SessionResponse, ServerError>>>, ServerError> {
+        let Some((stream, packets)) = self.server.accept()? else {
+            return Ok(None);
+        };
+        let sessions = Arc::clone(&self.sessions);
+        let release = self.release;
+        Ok(Some(std::thread::spawn(move || {
+            serve_session(stream, packets, release, &sessions, now)
+        })))
+    }
+}
+
+fn serve_session(
+    mut stream: TcpStream,
+    mut packets: TokenBucket,
+    release: i32,
+    sessions: &Arc<Mutex<SessionRegistry>>,
+    now: f64,
+) -> Result<SessionResponse, ServerError> {
+    Server::serve_handshake(&mut stream, &mut packets, 0, release)?;
+    let request = read_frame(&mut stream)?.ok_or(ServerError::Closed)?;
+    let request = SessionRequest::parse(&request)?;
+    let connected = {
+        let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
+        match request.token {
+            Some(token) => registry.reconnect(token, now),
+            None => registry.connect(now),
+        }
+        .ok_or(ServerError::SessionUnavailable)?
+    };
+    let response = SessionResponse {
+        slot: connected.slot,
+        token: connected.token,
+        reconnected: connected.reconnected,
+    };
+    if let Err(err) = write_frame(&mut stream, &response.to_frame()) {
+        let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
+        registry.disconnect(connected.slot, now);
+        return Err(err.into());
+    }
+
+    let loop_result = session_loop(&mut stream, sessions, connected.slot);
+    let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
+    registry.disconnect(connected.slot, now);
+    drop(registry);
+    loop_result?;
+    Ok(response)
+}
+
+fn session_loop(
+    stream: &mut TcpStream,
+    sessions: &Arc<Mutex<SessionRegistry>>,
+    slot: u8,
+) -> Result<(), ServerError> {
+    while let Some(frame) = read_frame(stream)? {
+        if frame.id != UPDATE_PLAYER {
+            continue;
+        }
+        let sync = PlayerSync::parse(&frame)?;
+        let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
+        let life = registry.player(slot).map_or(100, |player| player.life);
+        registry.set_player(
+            slot,
+            PlayerState {
+                name: format!("Player{slot}"),
+                x: sync.x,
+                y: sync.y,
+                life,
+            },
+        );
+    }
+    Ok(())
 }
