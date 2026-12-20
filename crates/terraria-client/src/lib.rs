@@ -4,6 +4,7 @@
 #![warn(missing_docs)]
 
 pub mod app;
+pub mod boss_bar;
 pub mod camera;
 pub mod chest;
 pub mod crafting;

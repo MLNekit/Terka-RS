@@ -4316,3 +4316,30 @@
 
 - Drag-and-drop в панели, иконки и следующий контент.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: полосы здоровья боссов
+
+**Сделано**
+
+- Новый клиентский модуль `boss_bar`: `BossBar { label, life, max_life, bounds }`, `fraction`/`fill` с клампом и `boss_bars(npcs, viewport, max)` для живых NPC с фазой босса, стопкой по центру сверху.
+- `NpcType::name()` — отображаемые имена всех типов.
+- HUD рисует до 3 полос (фон + красная заливка) и подписи `Имя HP/MAX`; полосы видны и в одиночной игре, и в мультиплеере.
+- Клиент теперь применяет жизнь из `Npc Sync` (`apply_npc_state` вызывает `sync_health`), поэтому полосы отражают реальное здоровье, а не максимум.
+
+**Проверено**
+
+- `cargo test -p terraria-client --lib boss_bar`: только боссы с фазой получают полосу, полосы центрируются и идут вниз, fraction/fill клампятся, лимит количества работает.
+- `cargo test -p terraria-client --lib npc_snapshot_applies_life`: жизнь из снапшота применяется к существующему NPC.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Полосы текстовые, без иконок и стилей оригинала; показываются первые 3 босса в порядке списка NPC.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс/событие или больше UI-деталей.
+- Точный framing после эталонных кадров.

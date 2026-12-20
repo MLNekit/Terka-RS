@@ -295,6 +295,10 @@ pub fn apply_npc_sync(npcs: &mut Vec<Npc>, sync: &NpcSync) {
 fn apply_npc_state(npc: &mut Npc, sync: &NpcSync) {
     npc.set_position(sync.x, sync.y);
     npc.set_velocity(sync.vx, sync.vy);
+    if let Some(life) = sync.life {
+        let max_life = npc.max_life();
+        npc.sync_health(life, max_life);
+    }
     if let Some(phase) = sync.ai.first() {
         npc.set_boss_phase(phase.clamp(1.0, 2.0) as u8);
     }
@@ -538,6 +542,15 @@ mod tests {
         apply_npc_sync(&mut npcs, &npc_sync(30.0));
         assert_eq!(npcs.len(), 1);
         assert_eq!(npcs[0].x(), 30.0);
+    }
+
+    #[test]
+    fn npc_snapshot_applies_life() {
+        let mut npcs = Vec::new();
+        apply_npc_sync(&mut npcs, &NpcSync::new(0, 4, 0.0, 0.0).with_life(120));
+        assert_eq!(npcs[0].life(), 120);
+        apply_npc_sync(&mut npcs, &NpcSync::new(0, 4, 0.0, 0.0).with_life(20));
+        assert_eq!(npcs[0].life(), 20);
     }
 
     #[test]

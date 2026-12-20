@@ -266,6 +266,58 @@ impl NpcType {
         self as u16
     }
 
+    /// Display name of the type.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Slime => "Slime",
+            Self::DemonEye => "Demon Eye",
+            Self::EyeOfCthulhu => "Eye of Cthulhu",
+            Self::KingSlime => "King Slime",
+            Self::QueenBee => "Queen Bee",
+            Self::CaveBat => "Cave Bat",
+            Self::Skeletron => "Skeletron",
+            Self::EaterOfWorlds => "Eater of Worlds",
+            Self::EaterOfWorldsSegment => "Eater Segment",
+            Self::BrainOfCthulhu => "Brain of Cthulhu",
+            Self::Creeper => "Creeper",
+            Self::Harpy => "Harpy",
+            Self::Zombie => "Zombie",
+            Self::Vulture => "Vulture",
+            Self::Hornet => "Hornet",
+            Self::WallOfFlesh => "Wall of Flesh",
+            Self::DukeFishron => "Duke Fishron",
+            Self::QueenSlime => "Queen Slime",
+            Self::TheDestroyer => "The Destroyer",
+            Self::Plantera => "Plantera",
+            Self::Golem => "Golem",
+            Self::MoonLord => "Moon Lord",
+            Self::EmpressOfLight => "Empress of Light",
+            Self::SkeletronPrime => "Skeletron Prime",
+            Self::Retinazer => "Retinazer",
+            Self::Spazmatism => "Spazmatism",
+            Self::LunaticCultist => "Lunatic Cultist",
+            Self::Deerclops => "Deerclops",
+            Self::MartianSaucer => "Martian Saucer",
+            Self::Pumpking => "Pumpking",
+            Self::PrimeArm => "Prime Arm",
+            Self::Goblin => "Goblin",
+            Self::BloodZombie => "Blood Zombie",
+            Self::Drippler => "Drippler",
+            Self::Mothron => "Mothron",
+            Self::Vampire => "Vampire",
+            Self::Scarecrow => "Scarecrow",
+            Self::Hellhound => "Hellhound",
+            Self::Poltergeist => "Poltergeist",
+            Self::ZombieElf => "Zombie Elf",
+            Self::IceQueen => "Ice Queen",
+            Self::GingerbreadMan => "Gingerbread Man",
+            Self::PirateDeckhand => "Pirate Deckhand",
+            Self::PirateCorsair => "Pirate Corsair",
+            Self::FlyingDutchman => "Flying Dutchman",
+        }
+    }
+
     /// Type for a raw id, if known.
     #[must_use]
     pub fn from_id(id: u16) -> Option<Self> {

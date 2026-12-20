@@ -44,6 +44,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowId};
 
+use crate::boss_bar;
 use crate::camera::{Camera, TILE_SIZE};
 use crate::chest;
 use crate::crafting;
@@ -1707,6 +1708,41 @@ impl App {
         })
     }
 
+    /// Boss health bar labels.
+    fn boss_text(&self) -> Vec<TextOverlay> {
+        let (viewport_width, viewport_height) = self.camera.viewport();
+        boss_bar::boss_bars(&self.npcs, (viewport_width, viewport_height), 3)
+            .into_iter()
+            .map(|bar| TextOverlay {
+                text: format!("{} {}/{}", bar.label, bar.life, bar.max_life),
+                x: bar.bounds.x + 4.0,
+                y: bar.bounds.y,
+                scale: 0.5,
+                color: [1.0, 1.0, 1.0, 1.0],
+            })
+            .collect()
+    }
+
+    /// Boss health bar backgrounds and fills.
+    fn boss_overlays(&self) -> Vec<Overlay> {
+        let (viewport_width, viewport_height) = self.camera.viewport();
+        boss_bar::boss_bars(&self.npcs, (viewport_width, viewport_height), 3)
+            .into_iter()
+            .flat_map(|bar| {
+                [
+                    Overlay {
+                        bounds: bar.bounds,
+                        color: [0.05, 0.02, 0.02, 0.9],
+                    },
+                    Overlay {
+                        bounds: bar.fill(),
+                        color: [0.7, 0.1, 0.1, 1.0],
+                    },
+                ]
+            })
+            .collect()
+    }
+
     /// Equipment panel labels.
     fn equipment_text(&self) -> Vec<TextOverlay> {
         if !self.open_equipment {
@@ -1794,6 +1830,7 @@ impl App {
         }
         text.extend(self.buff_text());
         text.extend(self.equipment_text());
+        text.extend(self.boss_text());
         if let Some((panel, _)) = self.chest_layout() {
             text.push(TextOverlay {
                 text: "Chest".to_string(),
@@ -1950,6 +1987,7 @@ impl App {
             let (panel, rows) = self.equipment_layout();
             hud.extend(self.panel_overlays(panel, rows));
         }
+        hud.extend(self.boss_overlays());
         hud
     }
 
