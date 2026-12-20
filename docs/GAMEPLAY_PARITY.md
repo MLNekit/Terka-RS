@@ -29,7 +29,7 @@
 | Летающий NPC (demon eye) | прототип | наведение на цель без гравитации |
 | Boss AI (Eye of Cthulhu) | прототип | hover над игроком, рывки, phase 2 ниже 50% жизни, призыв demon eye servant'ов |
 | Boss AI (King Slime) | прототип | прыжки к игроку, телепорт при большой дистанции, phase 2, призыв slime'ов |
-| Boss hazard projectile | прототип | серверный снаряд к ближайшему игроку, урон 15 |
+| Boss hazard projectile | прототип | Eye: 3-shot spread (урон 15); King Slime: 8-way radial (урон 12) |
 | Player HP sync | реализовано | `Player HP (16)` при изменении здоровья |
 | Loot-таблица NPC | реализовано | `ItemStack`, выпадение через `ItemDrop` при смерти |
 | Контактный урон NPC | реализовано | учитывает i-frames игрока |

@@ -151,6 +151,19 @@ impl GameState {
         self.drops.push(drop);
     }
 
+    fn push_hazard(&mut self, x: f32, y: f32, vx: f32, vy: f32, damage: i32) {
+        self.hazards.push(Hazard {
+            x,
+            y,
+            vx,
+            vy,
+            width: 12.0,
+            height: 12.0,
+            damage,
+            life: 4.0,
+        });
+    }
+
     /// Connected player count.
     #[must_use]
     pub fn player_count(&self) -> usize {
@@ -265,20 +278,50 @@ impl GameState {
                         _ => Npc::demon_eye(3, x, y),
                     });
                 }
-                if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
-                    let dx = target_x - x;
-                    let dy = target_y - y;
-                    let length = (dx * dx + dy * dy).sqrt().max(1.0);
-                    self.hazards.push(Hazard {
-                        x,
-                        y,
-                        vx: dx / length * 240.0,
-                        vy: dy / length * 240.0,
-                        width: 12.0,
-                        height: 12.0,
-                        damage: 15,
-                        life: 4.0,
-                    });
+                if !targets.is_empty() {
+                    match id {
+                        4 => {
+                            if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
+                                let base = (target_y - y).atan2(target_x - x);
+                                for spread in [-0.25f32, 0.0, 0.25] {
+                                    let angle = base + spread;
+                                    self.push_hazard(
+                                        x,
+                                        y,
+                                        angle.cos() * 240.0,
+                                        angle.sin() * 240.0,
+                                        15,
+                                    );
+                                }
+                            }
+                        }
+                        5 => {
+                            for index in 0..8u8 {
+                                let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    angle.cos() * 180.0,
+                                    angle.sin() * 180.0,
+                                    12,
+                                );
+                            }
+                        }
+                        _ => {
+                            if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
+                                let dx = target_x - x;
+                                let dy = target_y - y;
+                                let length = (dx * dx + dy * dy).sqrt().max(1.0);
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    dx / length * 240.0,
+                                    dy / length * 240.0,
+                                    15,
+                                );
+                            }
+                        }
+                    }
                 }
                 self.servant_timer = SERVANT_INTERVAL;
             }

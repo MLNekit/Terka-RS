@@ -177,6 +177,49 @@ fn player_hp_is_published_after_damage() {
 }
 
 #[test]
+fn boss_hazard_publishes_player_hp() {
+    let mut server = server();
+    server
+        .game_mut()
+        .add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    let (mut client, handle) = connect(&mut server);
+    server.tick(0.0).unwrap(); // baseline HP
+
+    server
+        .game_mut()
+        .add_npc(Npc::eye_of_cthulhu(4, 100.0, 100.0));
+    server
+        .game_mut()
+        .add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 150));
+    server.game_mut().tick(1.0 / 60.0);
+    server.game_mut().tick(1.0 / 60.0);
+    for _ in 0..181 {
+        server.game_mut().tick(1.0 / 60.0);
+    }
+    let hazard = *server.game().hazards().first().unwrap();
+    server
+        .game_mut()
+        .player_mut(0)
+        .unwrap()
+        .set_position(hazard.x, hazard.y);
+    server.tick(1.0 / 60.0).unwrap();
+
+    let mut found = false;
+    for _ in 0..20 {
+        let frame = read_frame(&mut client).unwrap().unwrap();
+        if frame.id == 16 {
+            let hp = PlayerHp::parse(&frame).unwrap();
+            assert!(hp.hp < hp.max_hp);
+            found = true;
+            break;
+        }
+    }
+    assert!(found);
+    drop(client);
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
 fn two_clients_receive_a_server_side_spawn() {
     let mut server = server();
     let (mut first, first_handle) = connect(&mut server);
