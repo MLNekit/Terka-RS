@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use terraria_parity::{
-    RgbaImage, Tolerance, band_diffs, compare_images, compare_worlds, diff_image,
+    RgbaImage, Tolerance, band_diffs, best_alignment, compare_images, compare_worlds, diff_image,
 };
 
 #[derive(Debug, Parser)]
@@ -41,6 +41,22 @@ enum Command {
         /// Report differences per horizontal band (0 = off).
         #[arg(long, default_value_t = 0)]
         bands: u32,
+    },
+    /// Finds the shift of the actual frame that best matches the reference.
+    Align {
+        /// Reference capture from the original game.
+        reference: PathBuf,
+        /// Our rendered frame.
+        actual: PathBuf,
+        /// Region to compare as `x,y,width,height` (default: whole image).
+        #[arg(long, default_value = "0,0,0,0")]
+        region: String,
+        /// Maximum horizontal shift.
+        #[arg(long, default_value_t = 64)]
+        max_shift_x: i32,
+        /// Maximum vertical shift.
+        #[arg(long, default_value_t = 64)]
+        max_shift_y: i32,
     },
     /// Compares the tiles of two .wld saves.
     World {
@@ -103,6 +119,35 @@ fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             let passes = difference.passes(tolerance);
             println!("{}", if passes { "PASS" } else { "FAIL" });
             Ok(passes)
+        }
+        Command::Align {
+            reference,
+            actual,
+            region,
+            max_shift_x,
+            max_shift_y,
+        } => {
+            let expected = RgbaImage::from_png(&reference)?;
+            let rendered = RgbaImage::from_png(&actual)?;
+            let values: Vec<u32> = region
+                .split(',')
+                .map(|part| part.trim().parse::<u32>())
+                .collect::<Result<_, _>>()
+                .map_err(|_| "region must be x,y,width,height")?;
+            let [x, y, width, height] =
+                <[u32; 4]>::try_from(values).map_err(|_| "region must be x,y,width,height")?;
+            let region = if width == 0 || height == 0 {
+                (0, 0, expected.width(), expected.height())
+            } else {
+                (x, y, width, height)
+            };
+            let alignment =
+                best_alignment(&expected, &rendered, region, (max_shift_x, max_shift_y))?;
+            println!(
+                "best shift: dx={} dy={} (mean channel delta {:.3})",
+                alignment.dx, alignment.dy, alignment.mean_delta
+            );
+            Ok(true)
         }
         Command::World {
             reference,

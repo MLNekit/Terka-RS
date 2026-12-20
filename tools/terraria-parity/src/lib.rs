@@ -268,6 +268,99 @@ pub fn band_diffs(
     Ok(out)
 }
 
+/// Best translation of one image relative to another.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Alignment {
+    /// Horizontal offset added to reference coordinates when sampling.
+    pub dx: i32,
+    /// Vertical offset added to reference coordinates when sampling.
+    pub dy: i32,
+    /// Mean absolute channel difference at that shift (`0..=255`).
+    pub mean_delta: f64,
+}
+
+/// Searches the integer shift of `actual` that best matches `expected` inside
+/// `region` (x, y, width, height).
+///
+/// A coarse pass every 4 pixels is refined to single pixels. The shift is
+/// applied to the actual image: `expected(x, y) ~ actual(x + dx, y + dy)`.
+pub fn best_alignment(
+    expected: &RgbaImage,
+    actual: &RgbaImage,
+    region: (u32, u32, u32, u32),
+    max_shift: (i32, i32),
+) -> Result<Alignment, ParityError> {
+    if (expected.width, expected.height) != (actual.width, actual.height) {
+        return Err(ParityError::ImageSize(
+            (expected.width, expected.height),
+            (actual.width, actual.height),
+        ));
+    }
+    let (region_x, region_y, region_width, region_height) = region;
+    let region_x = region_x.min(expected.width);
+    let region_y = region_y.min(expected.height);
+    let region_width = region_width.min(expected.width - region_x);
+    let region_height = region_height.min(expected.height - region_y);
+    if region_width == 0 || region_height == 0 {
+        return Ok(Alignment {
+            dx: 0,
+            dy: 0,
+            mean_delta: f64::MAX,
+        });
+    }
+    let score = |dx: i32, dy: i32| -> f64 {
+        let mut sum = 0u64;
+        let mut count = 0u64;
+        for y in (region_y..region_y + region_height).step_by(4) {
+            for x in (region_x..region_x + region_width).step_by(4) {
+                let sample_x = i64::from(x) + i64::from(dx);
+                let sample_y = i64::from(y) + i64::from(dy);
+                if sample_x < 0
+                    || sample_y < 0
+                    || sample_x >= i64::from(actual.width)
+                    || sample_y >= i64::from(actual.height)
+                {
+                    continue;
+                }
+                let reference = expected.pixel(x, y);
+                let moved = actual.pixel(sample_x as u32, sample_y as u32);
+                for channel in 0..4 {
+                    sum += u64::from(reference[channel].abs_diff(moved[channel]));
+                    count += 1;
+                }
+            }
+        }
+        if count == 0 {
+            f64::MAX
+        } else {
+            sum as f64 / count as f64
+        }
+    };
+    let mut best = (0, 0, f64::MAX);
+    for dx in (-max_shift.0..=max_shift.0).step_by(4) {
+        for dy in (-max_shift.1..=max_shift.1).step_by(4) {
+            let value = score(dx, dy);
+            if value < best.2 {
+                best = (dx, dy, value);
+            }
+        }
+    }
+    let (coarse_x, coarse_y) = (best.0, best.1);
+    for dx in (coarse_x - 3)..=(coarse_x + 3) {
+        for dy in (coarse_y - 3)..=(coarse_y + 3) {
+            let value = score(dx, dy);
+            if value < best.2 {
+                best = (dx, dy, value);
+            }
+        }
+    }
+    Ok(Alignment {
+        dx: best.0,
+        dy: best.1,
+        mean_delta: best.2,
+    })
+}
+
 /// Accepted difference limits.
 ///
 /// The default is strict: only identical pixels pass.
@@ -535,6 +628,26 @@ mod tests {
         assert_eq!(bands[1].y, 4);
         assert_eq!(bands[1].height, 4);
         assert!((bands[1].fraction() - 1.0 / 16.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn alignment_recovers_a_shift() {
+        let mut expected = RgbaImage::new(64, 64, [0, 0, 0, 255]);
+        for y in 20..30 {
+            for x in 20..30 {
+                expected.set_pixel(x, y, [255, 255, 255, 255]);
+            }
+        }
+        let mut actual = RgbaImage::new(64, 64, [0, 0, 0, 255]);
+        for y in 22..32 {
+            for x in 26..36 {
+                actual.set_pixel(x, y, [255, 255, 255, 255]);
+            }
+        }
+        // The actual square sits at +6/+2, so sampling it there aligns.
+        let alignment = best_alignment(&expected, &actual, (0, 0, 64, 64), (12, 12)).unwrap();
+        assert_eq!((alignment.dx, alignment.dy), (6, 2));
+        assert!(alignment.mean_delta < 2.0);
     }
 
     #[test]
