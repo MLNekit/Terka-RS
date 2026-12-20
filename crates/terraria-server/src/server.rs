@@ -220,6 +220,7 @@ impl GameServer {
             }
         }
         self.apply_consumables();
+        self.apply_equips();
         for (slot, sync) in self.net.take_pending_inventories() {
             let Some(inventory) = self.game.inventory_mut(slot) else {
                 continue;
@@ -399,6 +400,32 @@ impl GameServer {
                 Consumable::PumpkinMoonMedallion => self.game.start_pumpkin_moon(),
                 Consumable::NaughtyPresent => self.game.start_frost_moon(),
                 Consumable::PirateMap => self.game.start_pirate_invasion(),
+            }
+        }
+    }
+
+    /// Applies equipped armor reported by clients to the authoritative players.
+    ///
+    /// Item ids are validated against the shared armor table; a piece that
+    /// does not fit its slot is ignored.
+    fn apply_equips(&mut self) {
+        for (slot, sync) in self.net.take_pending_equips() {
+            let Some(player) = self.game.player_mut(slot) else {
+                continue;
+            };
+            for armor_slot in [
+                terraria_entities::armor::ArmorSlot::Head,
+                terraria_entities::armor::ArmorSlot::Chest,
+                terraria_entities::armor::ArmorSlot::Legs,
+            ] {
+                let item = sync.item(armor_slot.index());
+                if item == 0 {
+                    player.equip(armor_slot, None);
+                } else if terraria_entities::armor::armor_stats(item)
+                    .is_some_and(|stats| stats.slot == armor_slot)
+                {
+                    player.equip(armor_slot, Some(ItemStack { item, stack: 1 }));
+                }
             }
         }
     }

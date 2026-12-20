@@ -13,6 +13,7 @@ use crate::boss_summon::{BOSS_SUMMON, BossSummon, BossSummonError};
 use crate::buff_sync::BuffSync;
 use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::consumable_use::{CONSUMABLE_USE, ConsumableUse, ConsumableUseError};
+use crate::equip_sync::{EQUIP_SYNC, EquipSync, EquipSyncError};
 use crate::event_status::{EVENT_NONE, EventStatus};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::{HandshakeError, ServerHandshake};
@@ -42,6 +43,8 @@ const MAX_PENDING_INVENTORIES: usize = 256;
 const MAX_PENDING_SUMMONS: usize = 64;
 /// Upper bound on queued consumable uses from clients.
 const MAX_PENDING_CONSUMABLES: usize = 256;
+/// Upper bound on queued equipment syncs from clients.
+const MAX_PENDING_EQUIPS: usize = 256;
 
 /// Limits for one server instance.
 #[derive(Debug, Clone, Copy)]
@@ -142,6 +145,9 @@ pub enum ServerError {
     /// Consumable use was invalid.
     #[error(transparent)]
     ConsumableUse(#[from] ConsumableUseError),
+    /// Equipment sync was invalid.
+    #[error(transparent)]
+    EquipSync(#[from] EquipSyncError),
     /// The shared session registry was poisoned.
     #[error("session registry lock poisoned")]
     SessionLock,
@@ -323,6 +329,7 @@ pub struct SessionServer {
     pending_inventories: Arc<Mutex<Vec<(u8, InventorySync)>>>,
     pending_summons: Arc<Mutex<Vec<(u8, BossSummon)>>>,
     pending_consumables: Arc<Mutex<Vec<(u8, ConsumableUse)>>>,
+    pending_equips: Arc<Mutex<Vec<(u8, EquipSync)>>>,
     simulation: SimulationConfig,
     release: i32,
 }
@@ -348,6 +355,7 @@ impl SessionServer {
             pending_inventories: Arc::new(Mutex::new(Vec::new())),
             pending_summons: Arc::new(Mutex::new(Vec::new())),
             pending_consumables: Arc::new(Mutex::new(Vec::new())),
+            pending_equips: Arc::new(Mutex::new(Vec::new())),
             simulation: SimulationConfig::default(),
             release,
         })
@@ -430,6 +438,14 @@ impl SessionServer {
             .unwrap_or_default()
     }
 
+    /// Drains equipment syncs queued by connected clients, tagged with slot.
+    pub fn take_pending_equips(&mut self) -> Vec<(u8, EquipSync)> {
+        self.pending_equips
+            .lock()
+            .map(|mut queue| std::mem::take(&mut *queue))
+            .unwrap_or_default()
+    }
+
     /// Sends one frame to every connected client except `slot`.
     pub fn broadcast_frame_except(&mut self, slot: u8, frame: &Frame) -> Result<(), ServerError> {
         let hub = self
@@ -484,6 +500,7 @@ impl SessionServer {
         let pending_inventories = Arc::clone(&self.pending_inventories);
         let pending_summons = Arc::clone(&self.pending_summons);
         let pending_consumables = Arc::clone(&self.pending_consumables);
+        let pending_equips = Arc::clone(&self.pending_equips);
         let release = self.release;
         Ok(Some(std::thread::spawn(move || {
             serve_session(
@@ -502,6 +519,7 @@ impl SessionServer {
                     pending_inventories: &pending_inventories,
                     pending_summons: &pending_summons,
                     pending_consumables: &pending_consumables,
+                    pending_equips: &pending_equips,
                     now,
                 },
             )
@@ -597,6 +615,7 @@ struct SessionContext<'a> {
     pending_inventories: &'a Arc<Mutex<Vec<(u8, InventorySync)>>>,
     pending_summons: &'a Arc<Mutex<Vec<(u8, BossSummon)>>>,
     pending_consumables: &'a Arc<Mutex<Vec<(u8, ConsumableUse)>>>,
+    pending_equips: &'a Arc<Mutex<Vec<(u8, EquipSync)>>>,
     now: f64,
 }
 
@@ -618,6 +637,7 @@ fn serve_session(
         pending_inventories,
         pending_summons,
         pending_consumables,
+        pending_equips,
         now,
     } = context;
     Server::serve_handshake(&mut stream, &mut packets, 0, release)?;
@@ -692,6 +712,7 @@ fn serve_session(
             inventories: pending_inventories,
             summons: pending_summons,
             consumables: pending_consumables,
+            equips: pending_equips,
         },
         connected.slot,
     );
@@ -717,6 +738,7 @@ struct ClientQueues<'a> {
     inventories: &'a Arc<Mutex<Vec<(u8, InventorySync)>>>,
     summons: &'a Arc<Mutex<Vec<(u8, BossSummon)>>>,
     consumables: &'a Arc<Mutex<Vec<(u8, ConsumableUse)>>>,
+    equips: &'a Arc<Mutex<Vec<(u8, EquipSync)>>>,
 }
 
 fn session_loop(
@@ -800,6 +822,10 @@ fn session_loop(
             CONSUMABLE_USE => {
                 let request = ConsumableUse::parse(&frame)?;
                 enqueue(queues.consumables, MAX_PENDING_CONSUMABLES, slot, request)?;
+            }
+            EQUIP_SYNC => {
+                let sync = EquipSync::parse(&frame)?;
+                enqueue(queues.equips, MAX_PENDING_EQUIPS, slot, sync)?;
             }
             _ => {}
         }

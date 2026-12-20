@@ -1,7 +1,9 @@
 //! Player physics against a small tile world.
 
 use terraria_core::Tile;
+use terraria_entities::armor::ArmorSlot;
 use terraria_entities::collision::{TileProperties, TileRegistry};
+use terraria_entities::item::ItemStack;
 use terraria_entities::player::{CONTROL_JUMP, Input, Player};
 use terraria_world::world::World;
 
@@ -333,4 +335,43 @@ fn respawn_clears_buffs() {
         .apply(terraria_entities::buffs::BuffKind::OnFire, 5.0);
     player.respawn(0.0, 0.0);
     assert_eq!(player.buffs().entries().len(), 0);
+}
+
+#[test]
+fn armor_reduces_incoming_damage() {
+    let mut player = Player::new(0.0, 0.0);
+    for (slot, item) in [
+        (ArmorSlot::Head, 26),
+        (ArmorSlot::Chest, 27),
+        (ArmorSlot::Legs, 28),
+    ] {
+        player.equip(slot, Some(ItemStack { item, stack: 1 }));
+    }
+    assert_eq!(player.defense(), 7);
+    assert!(player.take_damage(30));
+    // Defense 7 halves to 3 points of reduction.
+    assert_eq!(player.life(), 73);
+}
+
+#[test]
+fn equipping_returns_the_previous_piece() {
+    let mut player = Player::new(0.0, 0.0);
+    assert_eq!(
+        player.equip(ArmorSlot::Head, Some(ItemStack { item: 26, stack: 1 })),
+        None
+    );
+    let previous = player.equip(ArmorSlot::Head, None).unwrap();
+    assert_eq!(previous.item, 26);
+    assert_eq!(player.defense(), 0);
+}
+
+#[test]
+fn armor_in_the_wrong_slot_is_ignored() {
+    let mut player = Player::new(0.0, 0.0);
+    assert_eq!(
+        player.equip(ArmorSlot::Head, Some(ItemStack { item: 28, stack: 1 })),
+        None
+    );
+    assert_eq!(player.defense(), 0);
+    assert_eq!(player.armor()[0], None);
 }

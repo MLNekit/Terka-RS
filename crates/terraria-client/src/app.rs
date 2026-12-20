@@ -284,6 +284,27 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 26,
+            name: "Iron Helmet",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 27,
+            name: "Iron Chainmail",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 28,
+            name: "Iron Greaves",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -370,6 +391,22 @@ fn default_recipes() -> CraftingRegistry {
             output: stack(25, 1),
             ingredients: vec![stack(7, 10), stack(12, 5), stack(3, 5)],
             station: None,
+        },
+        // Iron armor is forged at a work bench.
+        Recipe {
+            output: stack(26, 1),
+            ingredients: vec![stack(10, 15)],
+            station: Some(18),
+        },
+        Recipe {
+            output: stack(27, 1),
+            ingredients: vec![stack(10, 25)],
+            station: Some(18),
+        },
+        Recipe {
+            output: stack(28, 1),
+            ingredients: vec![stack(10, 20)],
+            station: Some(18),
         },
     ])
 }
@@ -707,7 +744,7 @@ impl App {
             self.weapon_use.update(FIXED_DT);
             self.mine_timer = (self.mine_timer - FIXED_DT).max(0.0);
             self.place_timer = (self.place_timer - FIXED_DT).max(0.0);
-            if self.mouse_left && !self.try_summon() && !self.try_consume() {
+            if self.mouse_left && !self.try_summon() && !self.try_consume() && !self.try_equip() {
                 self.shoot();
                 self.try_mine();
             }
@@ -1005,6 +1042,57 @@ impl App {
             }
             self.npcs
                 .push(NpcType::FlyingDutchman.spawn(player_x + 120.0, player_y - 120.0));
+        }
+        true
+    }
+
+    /// Equips the selected armor piece. Returns whether the click was used.
+    fn try_equip(&mut self) -> bool {
+        let Some(stack) = self.inventory.selected() else {
+            return false;
+        };
+        let Some(stats) = terraria_entities::armor::armor_stats(stack.item) else {
+            return false;
+        };
+        if self.place_timer > 0.0 {
+            return true;
+        }
+        self.inventory.take_one(self.inventory.selected_index());
+        let equipped = self.player.equip(
+            stats.slot,
+            Some(ItemStack {
+                item: stack.item,
+                stack: 1,
+            }),
+        );
+        if let Some(previous) = equipped {
+            let leftover = self
+                .inventory
+                .add(previous.item, previous.stack, &self.item_registry);
+            if leftover > 0 {
+                let (x, y) = self.player.center();
+                self.drops.push(ItemDrop::new(
+                    ItemStack {
+                        item: previous.item,
+                        stack: leftover,
+                    },
+                    x,
+                    y,
+                ));
+            }
+        }
+        self.place_timer = 0.3;
+        if let Some(multiplayer) = self.multiplayer.as_mut() {
+            let armor = self.player.armor();
+            let sync = terraria_net::equip_sync::EquipSync {
+                head: armor[0].map_or(0, |item| item.item),
+                chest: armor[1].map_or(0, |item| item.item),
+                legs: armor[2].map_or(0, |item| item.item),
+            };
+            if multiplayer.send_equip(&sync).is_err() {
+                eprintln!("multiplayer: server connection lost");
+                self.multiplayer = None;
+            }
         }
         true
     }
@@ -1514,7 +1602,12 @@ impl App {
     fn hud_text(&self) -> Vec<TextOverlay> {
         let mut text = vec![
             TextOverlay {
-                text: format!("HP {}/{}", self.player.life(), self.player.max_life()),
+                text: format!(
+                    "HP {}/{}  DEF {}",
+                    self.player.life(),
+                    self.player.max_life(),
+                    self.player.defense()
+                ),
                 x: 12.0,
                 y: 8.0,
                 scale: 0.6,

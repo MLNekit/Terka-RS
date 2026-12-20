@@ -14,6 +14,7 @@ use crate::boss_summon::BossSummon;
 use crate::buff_sync::{BUFF_SYNC, BuffSync, BuffSyncError};
 use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::consumable_use::ConsumableUse;
+use crate::equip_sync::EquipSync;
 use crate::event_status::{EVENT_STATUS, EventStatus, EventStatusError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::HandshakeError;
@@ -293,6 +294,12 @@ impl NetClient {
         Ok(())
     }
 
+    /// Sends the currently equipped armor.
+    pub fn send_equip(&mut self, sync: &EquipSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &sync.to_frame())?;
+        Ok(())
+    }
+
     /// Splits into a writer and a background reader channel.
     ///
     /// The reader thread ends when the server closes the connection or the
@@ -415,6 +422,12 @@ impl NetSender {
     /// Requests use of one consumable item.
     pub fn send_consumable(&mut self, request: &ConsumableUse) -> Result<(), ClientError> {
         write_frame(&mut self.stream, &request.to_frame())?;
+        Ok(())
+    }
+
+    /// Sends the currently equipped armor.
+    pub fn send_equip(&mut self, sync: &EquipSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &sync.to_frame())?;
         Ok(())
     }
 

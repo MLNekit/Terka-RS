@@ -8,6 +8,7 @@ pub mod buff_sync;
 pub mod chest_sync;
 pub mod client;
 pub mod consumable_use;
+pub mod equip_sync;
 pub mod event_status;
 pub mod frame;
 pub mod handshake;

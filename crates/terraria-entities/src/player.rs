@@ -10,8 +10,10 @@
 use terraria_core::Rect;
 use terraria_world::world::World;
 
+use crate::armor::{ArmorSlot, armor_stats, set_defense};
 use crate::buffs::Buffs;
 use crate::collision::{CollisionKind, TileRegistry, collision_kind, rect_collision};
+use crate::item::ItemStack;
 
 /// Player hitbox width in pixels.
 pub const PLAYER_WIDTH: f32 = 20.0;
@@ -101,6 +103,8 @@ pub struct Player {
     max_life: i32,
     invulnerability: f32,
     buffs: Buffs,
+    armor: [Option<ItemStack>; 3],
+    defense: i32,
 }
 
 impl Player {
@@ -120,6 +124,8 @@ impl Player {
             max_life: 100,
             invulnerability: 0.0,
             buffs: Buffs::default(),
+            armor: [None; 3],
+            defense: 0,
         }
     }
 
@@ -212,13 +218,45 @@ impl Player {
     }
 
     /// Applies damage unless invulnerable. Returns whether it landed.
+    ///
+    /// Armor halves its defense value, and at least one point always gets
+    /// through.
     pub fn take_damage(&mut self, amount: i32) -> bool {
         if amount <= 0 || self.invulnerability > 0.0 {
             return false;
         }
-        self.life = (self.life - amount).max(0);
+        let reduced = (amount - self.defense / 2).max(1);
+        self.life = (self.life - reduced).max(0);
         self.invulnerability = 0.5;
         true
+    }
+
+    /// Equipped armor by slot (`Head`, `Chest`, `Legs`).
+    #[must_use]
+    pub fn armor(&self) -> &[Option<ItemStack>; 3] {
+        &self.armor
+    }
+
+    /// Total defense from equipped armor.
+    #[must_use]
+    pub fn defense(&self) -> i32 {
+        self.defense
+    }
+
+    /// Equips or clears one armor slot and returns the replaced piece.
+    ///
+    /// An item that does not fit the slot is ignored (nothing changes and
+    /// `None` is returned).
+    pub fn equip(&mut self, slot: ArmorSlot, item: Option<ItemStack>) -> Option<ItemStack> {
+        if let Some(stack) = item
+            && !armor_stats(stack.item).is_some_and(|stats| stats.slot == slot)
+        {
+            return None;
+        }
+        let previous = self.armor[slot.index()].take();
+        self.armor[slot.index()] = item;
+        self.defense = set_defense(&self.armor);
+        previous
     }
 
     /// Whether the player has no life left.

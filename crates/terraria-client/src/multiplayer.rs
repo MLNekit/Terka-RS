@@ -216,6 +216,14 @@ impl Multiplayer {
         self.sender.send_consumable(request)
     }
 
+    /// Sends the currently equipped armor.
+    pub fn send_equip(
+        &mut self,
+        sync: &terraria_net::equip_sync::EquipSync,
+    ) -> Result<(), ClientError> {
+        self.sender.send_equip(sync)
+    }
+
     /// Sends the local inventory with the next sequence number.
     ///
     /// Returns the sequence the server will echo.

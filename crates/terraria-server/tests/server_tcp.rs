@@ -2,7 +2,7 @@
 
 use std::net::TcpStream;
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use terraria_core::Tile;
 use terraria_entities::buffs::BuffKind;
@@ -11,6 +11,7 @@ use terraria_entities::npc::Npc;
 use terraria_entities::player::Player;
 use terraria_entities::projectile::Projectile;
 use terraria_net::buff_sync::{BUFF_SYNC, BuffSync};
+use terraria_net::equip_sync::EquipSync;
 use terraria_net::event_status::{
     EVENT_BLOOD_MOON, EVENT_FROST_MOON, EVENT_GOBLIN_INVASION, EVENT_PIRATE_INVASION,
     EVENT_PUMPKIN_MOON, EVENT_SOLAR_ECLIPSE, EVENT_STATUS, EventStatus,
@@ -27,6 +28,7 @@ use terraria_server::{GameServer, GameState};
 use terraria_world::world::World;
 
 const TILE: f32 = 16.0;
+const DT: f32 = 1.0 / 60.0;
 
 type ClientHandle = JoinHandle<Result<SessionResponse, ServerError>>;
 
@@ -355,6 +357,41 @@ fn pirate_invasion_status_is_published() {
         }
     }
     assert!(found);
+    drop(client);
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn equipped_armor_is_applied_by_the_server() {
+    let mut server = server();
+    server
+        .game_mut()
+        .add_player(0, Player::new(100.0, 5.0 * TILE - 42.0));
+    let (mut client, handle) = connect(&mut server);
+    let sync = EquipSync {
+        head: 26,
+        chest: 27,
+        legs: 28,
+    };
+    write_frame(&mut client, &sync.to_frame()).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while server.game().player(0).unwrap().defense() != 7 {
+        server.tick(DT).unwrap();
+        assert!(Instant::now() < deadline, "armor was not applied");
+    }
+    // A piece in the wrong slot is ignored.
+    let invalid = EquipSync {
+        head: 28,
+        chest: 0,
+        legs: 0,
+    };
+    write_frame(&mut client, &invalid.to_frame()).unwrap();
+    for _ in 0..10 {
+        server.tick(DT).unwrap();
+    }
+    let player = server.game().player(0).unwrap();
+    assert_eq!(player.armor()[0].map(|item| item.item), Some(26));
+    assert_eq!(player.armor()[1], None);
     drop(client);
     handle.join().unwrap().unwrap();
 }
