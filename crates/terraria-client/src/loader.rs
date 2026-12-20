@@ -46,6 +46,11 @@ pub struct LoadedWorld {
     pub tile_registry: TileRegistry,
     /// Computed tile lighting.
     pub lighting: Lighting,
+    /// Frame-important bitset from the save, empty for generated worlds.
+    ///
+    /// A server host passes this to `GameState::set_frame_important` so world
+    /// sync keeps block frames.
+    pub frame_important: Vec<u8>,
 }
 
 /// Reads a `.wld` file and copies its tiles into a [`World`].
@@ -56,8 +61,8 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
     })?;
     let file = WorldFile::parse(&bytes)?;
     let info = file.info();
-    let tile_registry =
-        TileRegistry::heuristic_from_frame_important(file.format_header().tile_frame_important());
+    let frame_important = file.format_header().tile_frame_important().to_vec();
+    let tile_registry = TileRegistry::heuristic_from_frame_important(&frame_important);
     let grid = file.tiles()?;
     let mut world = World::new(grid.width(), grid.height())?;
     for y in 0..grid.height() {
@@ -75,6 +80,7 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
         spawn_y: info.spawn_y(),
         tile_registry,
         lighting,
+        frame_important,
     })
 }
 
@@ -90,6 +96,7 @@ pub fn generate_world(config: WorldGenConfig) -> Result<LoadedWorld, LoadError> 
         spawn_y: generated.spawn_y,
         tile_registry,
         lighting,
+        frame_important: Vec::new(),
     })
 }
 
@@ -134,6 +141,10 @@ mod tests {
         let spawn_x = loaded.spawn_x as usize;
         let spawn_y = loaded.spawn_y as usize;
         assert!(loaded.world.tile(spawn_x, spawn_y).is_some());
+        assert!(
+            !loaded.frame_important.is_empty(),
+            "a real world keeps its frame-important bitset"
+        );
         let spawn_light = loaded.lighting.at(spawn_x, spawn_y).unwrap();
         assert!(
             spawn_light[0] > 100,
@@ -160,6 +171,7 @@ mod tests {
         assert_eq!(loaded.world.width(), 128);
         assert_eq!(loaded.world.height(), 96);
         assert_eq!(loaded.name, "Generated 5");
+        assert_eq!(loaded.frame_important.len(), 0);
         assert!(loaded.spawn_x > 0 && loaded.spawn_x < 128);
         assert!(loaded.spawn_y > 0 && loaded.spawn_y < 96);
         assert!(

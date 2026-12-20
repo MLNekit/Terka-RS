@@ -354,3 +354,31 @@ fn brain_of_cthulhu_charges_faster_than_it_hovers() {
     }
     assert!(max_speed > 200.0);
 }
+
+#[test]
+fn harpy_closes_in_on_a_distant_target() {
+    let world = World::new(60, 30).unwrap();
+    let mut harpy = Npc::harpy(40, 100.0, 100.0);
+    let distance = |harpy: &Npc| {
+        let dx = 900.0 - (harpy.x() + harpy.width() / 2.0);
+        let dy = 100.0 - (harpy.y() + harpy.height() / 2.0);
+        (dx * dx + dy * dy).sqrt()
+    };
+    let before = distance(&harpy);
+    for _ in 0..240 {
+        harpy.update_toward(DT, &world, &registry(), Some((900.0, 100.0)));
+    }
+    assert!(distance(&harpy) < before - 100.0);
+}
+
+#[test]
+fn harpy_attack_cools_down() {
+    let world = World::new(20, 20).unwrap();
+    let mut harpy = Npc::harpy(40, 100.0, 100.0);
+    assert!(!harpy.take_ranged_attack());
+    for _ in 0..(60 * 2) {
+        harpy.update_toward(DT, &world, &registry(), Some((200.0, 200.0)));
+    }
+    assert!(harpy.take_ranged_attack());
+    assert!(!harpy.take_ranged_attack());
+}

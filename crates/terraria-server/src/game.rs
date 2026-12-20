@@ -503,6 +503,25 @@ impl GameState {
                 npc.damage_player(&mut player.player);
             }
         }
+        let harpy_shots: Vec<(f32, f32)> = self
+            .npcs
+            .iter_mut()
+            .filter_map(|npc| {
+                if npc.take_ranged_attack() {
+                    Some((npc.x(), npc.y()))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        for (x, y) in harpy_shots {
+            if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
+                let dx = target_x - x;
+                let dy = target_y - y;
+                let length = (dx * dx + dy * dy).sqrt().max(1.0);
+                self.push_hazard(x, y, dx / length * 220.0, dy / length * 220.0, 12);
+            }
+        }
         let boss = self
             .npcs
             .iter()

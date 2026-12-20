@@ -72,6 +72,9 @@ enum Ai {
         timer: f32,
         charging: bool,
     },
+    Harpy {
+        attack_timer: f32,
+    },
 }
 
 /// A hostile NPC with a hitbox, life and contact damage.
@@ -273,6 +276,29 @@ impl Npc {
         creeper
     }
 
+    /// Creates a harpy: a flyer that keeps its distance and shoots feathers.
+    #[must_use]
+    pub fn harpy(id: u16, x: f32, y: f32) -> Self {
+        let mut harpy = Self::new(id, x, y, 24.0, 30.0, 60, 10);
+        harpy.ai = Ai::Harpy { attack_timer: 1.5 };
+        harpy.loot = vec![ItemStack { item: 3, stack: 1 }];
+        harpy
+    }
+
+    /// Consumes a ranged attack when the harpy's cooldown has elapsed.
+    ///
+    /// Other NPC kinds always return `false`.
+    pub fn take_ranged_attack(&mut self) -> bool {
+        let Ai::Harpy { attack_timer } = &mut self.ai else {
+            return false;
+        };
+        if *attack_timer > 0.0 {
+            return false;
+        }
+        *attack_timer = 2.0;
+        true
+    }
+
     /// Boss phase, when this NPC is a phase-driven boss.
     #[must_use]
     pub fn boss_phase(&self) -> Option<u8> {
@@ -453,6 +479,9 @@ impl Npc {
             Ai::Skeletron { .. } => self.update_skeletron(dt, world, registry, target),
             Ai::EaterOfWorlds { .. } => self.update_eater(dt, world, target),
             Ai::BrainOfCthulhu { .. } => self.update_brain(dt, world, registry, target),
+            Ai::Harpy { attack_timer } => {
+                self.update_harpy(dt, world, registry, target, attack_timer);
+            }
             Ai::WormSegment => {}
         }
     }
@@ -911,6 +940,37 @@ impl Npc {
             timer,
             charging,
         };
+    }
+
+    fn update_harpy(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        let dx = target_x - center_x;
+        let dy = target_y - center_y;
+        let distance = (dx * dx + dy * dy).sqrt().max(1.0);
+        // Approach when far, back off when close, hover in between.
+        let direction = if distance > 140.0 {
+            1.0
+        } else if distance < 90.0 {
+            -1.0
+        } else {
+            0.0
+        };
+        let speed = FLY_SPEED * 0.9 * direction;
+        self.vx = dx / distance * speed;
+        self.vy = dy / distance * speed + (center_x * 0.02).sin() * 20.0;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Harpy { attack_timer };
     }
 
     fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {

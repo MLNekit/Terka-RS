@@ -274,6 +274,7 @@ fn npc_for_type(net_id: i16, identity: u16) -> Npc {
         9 => Npc::zombie(identity, 0.0, 0.0),
         30 => Npc::brain_of_cthulhu(identity, 0.0, 0.0),
         31 => Npc::creeper(identity, 0.0, 0.0),
+        40 => Npc::harpy(identity, 0.0, 0.0),
         _ => Npc::new(identity, 0.0, 0.0, 20.0, 20.0, 30, 8),
     }
 }

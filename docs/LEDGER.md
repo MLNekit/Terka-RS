@@ -2616,3 +2616,40 @@
 
 - Трансляция удаления снарядов и больше боссов/контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M5/M6: Harpy с дальним боем и bitset в загрузчике
+
+**Сделано**
+
+- `LoadedWorld` сохраняет frame-important bitset из `.wld` (пустой для
+  сгенерированных миров); хост может передать его в
+  `GameState::set_frame_important`.
+- `Npc::harpy`: летающий враг, который сближается на дальней дистанции,
+  отходит вблизи и держится на средней; таймер атаки обновляется в AI.
+- `Npc::take_ranged_attack`: consume атаки с кулдауном 2 с (только Harpy).
+- Сервер: Harpy (id 40) стреляет пером в ближайшего игрока; клиент маппит
+  net id 40 в Harpy.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat`: 29 тестов, включая
+  сближение Harpy и кулдаун атаки.
+- `cargo test -p terraria-server --test game`: 32 теста, включая стрельбу
+  пером.
+- `cargo test -p terraria-client --lib loader` с `TERRARIA_WORLD`: реальный мир
+  сохраняет непустой bitset, сгенерированный — пустой.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- У Harpy нет собственного projectile-снаряда: перо идёт серверным hazard.
+- Bitset из загрузчика пока никто не передаёт в `GameState` автоматически:
+  это делает хост при создании сервера.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Хостинг сервера из загруженного мира с передачей bitset.
+- Точный framing после эталонных кадров.
