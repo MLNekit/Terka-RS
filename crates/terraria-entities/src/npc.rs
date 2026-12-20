@@ -93,6 +93,11 @@ enum Ai {
         timer: f32,
         direction: f32,
     },
+    Pumpking {
+        phase: u8,
+        timer: f32,
+        charging: bool,
+    },
     /// Arm attached to a multi-part boss; the server positions it.
     PrimeArm,
     EaterOfWorlds {
@@ -222,6 +227,8 @@ pub enum NpcType {
     Mothron = 77,
     /// Solar Eclipse flying enemy.
     Vampire = 78,
+    /// Pumpking boss.
+    Pumpking = 79,
 }
 
 impl NpcType {
@@ -270,6 +277,7 @@ impl NpcType {
             76 => Self::Drippler,
             77 => Self::Mothron,
             78 => Self::Vampire,
+            79 => Self::Pumpking,
             _ => return None,
         })
     }
@@ -314,6 +322,7 @@ impl NpcType {
             Self::Drippler => Npc::drippler(id, x, y),
             Self::Mothron => Npc::mothron(id, x, y),
             Self::Vampire => Npc::vampire(id, x, y),
+            Self::Pumpking => Npc::pumpking(id, x, y),
         }
     }
 
@@ -440,6 +449,22 @@ impl Npc {
         drippler.ai = Ai::Flying;
         drippler.loot = vec![ItemStack { item: 3, stack: 1 }];
         drippler
+    }
+
+    /// Creates a Pumpking boss prototype.
+    #[must_use]
+    pub fn pumpking(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 90.0, 90.0, 2200, 30);
+        boss.ai = Ai::Pumpking {
+            phase: 1,
+            timer: 1.8,
+            charging: false,
+        };
+        boss.loot = vec![
+            ItemStack { item: 12, stack: 4 },
+            ItemStack { item: 3, stack: 6 },
+        ];
+        boss
     }
 
     /// Creates a mothron: the tough solar-eclipse flyer.
@@ -887,7 +912,8 @@ impl Npc {
             | Ai::Spazmatism { phase, .. }
             | Ai::LunaticCultist { phase, .. }
             | Ai::Deerclops { phase, .. }
-            | Ai::MartianSaucer { phase, .. } => Some(phase),
+            | Ai::MartianSaucer { phase, .. }
+            | Ai::Pumpking { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -916,7 +942,8 @@ impl Npc {
             | Ai::Spazmatism { phase: current, .. }
             | Ai::LunaticCultist { phase: current, .. }
             | Ai::Deerclops { phase: current, .. }
-            | Ai::MartianSaucer { phase: current, .. } => *current = phase,
+            | Ai::MartianSaucer { phase: current, .. }
+            | Ai::Pumpking { phase: current, .. } => *current = phase,
             _ => {}
         }
     }
@@ -1116,6 +1143,7 @@ impl Npc {
             Ai::MartianSaucer { .. } => {
                 self.update_martian_saucer(dt, world, registry, target);
             }
+            Ai::Pumpking { .. } => self.update_pumpking(dt, world, registry, target),
             Ai::EaterOfWorlds { .. } => self.update_eater(dt, world, target),
             Ai::BrainOfCthulhu { .. } => self.update_brain(dt, world, registry, target),
             Ai::Harpy { attack_timer } => {
@@ -1852,6 +1880,70 @@ impl Npc {
             phase,
             timer,
             direction,
+        };
+    }
+
+    fn update_pumpking(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::Pumpking {
+            mut phase,
+            mut timer,
+            mut charging,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            if charging {
+                charging = false;
+                timer = if phase >= 2 { 0.9 } else { 1.5 };
+            } else {
+                charging = true;
+                timer = if phase >= 2 { 0.7 } else { 1.0 };
+            }
+        }
+        let (goal_x, goal_y, speed) = if charging {
+            (
+                target_x,
+                target_y,
+                if phase >= 2 {
+                    BOSS_CHARGE_SPEED * 1.3
+                } else {
+                    BOSS_CHARGE_SPEED
+                },
+            )
+        } else {
+            // Sweep a wide arc while winding up.
+            let angle = timer * 2.2;
+            (
+                target_x + angle.cos() * 180.0,
+                target_y - BOSS_HOVER_HEIGHT + angle.sin() * 100.0,
+                BOSS_HOVER_SPEED * 1.2,
+            )
+        };
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Pumpking {
+            phase,
+            timer,
+            charging,
         };
     }
 

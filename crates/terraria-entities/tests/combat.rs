@@ -453,6 +453,16 @@ fn martian_saucer_strafes_side_to_side() {
 }
 
 #[test]
+fn pumpking_enters_phase_two_at_half_life() {
+    let world = World::new(60, 60).unwrap();
+    let mut boss = Npc::pumpking(79, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(1101);
+    boss.update_toward(DT, &world, &registry(), Some((400.0, 400.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
 fn blood_moon_enemies_chase_and_carry_loot() {
     let world = World::new(40, 20).unwrap();
     let mut zombie = Npc::blood_zombie(NpcType::BloodZombie.id(), 100.0, 100.0);

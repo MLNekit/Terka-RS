@@ -661,6 +661,33 @@ fn solar_eclipse_spawns_its_own_enemies() {
 }
 
 #[test]
+fn pumpking_spirals_between_volleys() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::pumpking(79, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 1500));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 10);
+    let first = game.hazards()[0];
+    let first_angle = first.vy.atan2(first.vx);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    // The newest ten hazards are the second volley.
+    let hazards = game.hazards();
+    let second = hazards[hazards.len() - 10];
+    let second_angle = second.vy.atan2(second.vx);
+    assert!(
+        (second_angle - first_angle).abs() > 0.1,
+        "{first_angle} vs {second_angle}"
+    );
+}
+
+#[test]
 fn invasion_spawns_goblins() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));

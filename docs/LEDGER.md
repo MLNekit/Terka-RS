@@ -3985,3 +3985,30 @@
 
 - Следующий босс или набор предметов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: Pumpking
+
+**Сделано**
+
+- `NpcType::Pumpking = 79` и конструктор `Npc::pumpking` (2200 HP, contact damage 30, лут).
+- `Ai::Pumpking { phase, timer, charging }`: широкое круговое зависание с рывками; вторая фаза с половины здоровья ускоряет и сокращает цикл.
+- Серверная атака: спиральный залп из 10 «клинков», угол которого смещается на 0.4 рад между залпами (`boss_volley`).
+- Фаза передаётся по сети существующим каналом.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat pumpking`: переход во вторую фазу на половине здоровья.
+- `cargo test -p terraria-server --test game pumpking`: первый залп даёт 10 hazard-снарядов, второй смещён по углу (спираль).
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет события Pumpkin Moon, отдельных лиц/фаз оружия и звуков; спрайты не подключены.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или событие; уникальные механики Pumpking.
+- Точный framing после эталонных кадров.

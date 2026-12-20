@@ -189,6 +189,7 @@ pub struct GameState {
     creeper_owner: BTreeMap<u16, u16>,
     next_npc_id: u16,
     servant_timer: f32,
+    boss_volley: u8,
     spawning: bool,
     spawn_timer: f32,
     spawn_rng: SplitMix64,
@@ -224,6 +225,7 @@ impl GameState {
             creeper_owner: BTreeMap::new(),
             next_npc_id: 1,
             servant_timer: SERVANT_INTERVAL,
+            boss_volley: 0,
             spawning: false,
             spawn_timer: SPAWN_INTERVAL,
             spawn_rng: SplitMix64::new(0x5EED_5EED_5EED_5EED),
@@ -1427,6 +1429,22 @@ impl GameState {
                                 self.push_hazard(x + offset, y, offset * 0.6, 260.0, 24);
                             }
                         }
+                        79 => {
+                            // Pumpking's scythes spiral: each volley is turned
+                            // by a fixed step from the previous one.
+                            let offset = f32::from(self.boss_volley) * 0.4;
+                            for index in 0..10u8 {
+                                let angle =
+                                    offset + f32::from(index) * std::f32::consts::TAU / 10.0;
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    angle.cos() * 180.0,
+                                    angle.sin() * 180.0,
+                                    18,
+                                );
+                            }
+                        }
                         _ => {
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let dx = target_x - x;
@@ -1443,6 +1461,7 @@ impl GameState {
                         }
                     }
                 }
+                self.boss_volley = self.boss_volley.wrapping_add(1);
                 self.servant_timer = SERVANT_INTERVAL;
             }
         } else {
