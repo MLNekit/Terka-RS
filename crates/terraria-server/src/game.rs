@@ -1039,6 +1039,38 @@ impl GameState {
                                 );
                             }
                         }
+                        68 => {
+                            // Retinazer's paired lasers.
+                            if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
+                                let base = (target_y - y).atan2(target_x - x);
+                                for spread in [-0.12f32, 0.12] {
+                                    let angle = base + spread;
+                                    self.push_hazard(
+                                        x,
+                                        y,
+                                        angle.cos() * 320.0,
+                                        angle.sin() * 320.0,
+                                        22,
+                                    );
+                                }
+                            }
+                        }
+                        69 => {
+                            // Spazmatism's cursed flame fan.
+                            if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
+                                let base = (target_y - y).atan2(target_x - x);
+                                for spread in [-0.5f32, -0.25, 0.0, 0.25, 0.5] {
+                                    let angle = base + spread;
+                                    self.push_hazard(
+                                        x,
+                                        y,
+                                        angle.cos() * 200.0,
+                                        angle.sin() * 200.0,
+                                        16,
+                                    );
+                                }
+                            }
+                        }
                         _ => {
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let dx = target_x - x;

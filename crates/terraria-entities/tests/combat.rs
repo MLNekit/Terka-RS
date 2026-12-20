@@ -335,6 +335,36 @@ fn skeletron_prime_spins_around_the_target_in_phase_two() {
 }
 
 #[test]
+fn the_twins_enter_phase_two_at_half_life() {
+    let world = World::new(50, 50).unwrap();
+    let mut retinazer = Npc::retinazer(68, 100.0, 100.0);
+    let mut spazmatism = Npc::spazmatism(69, 100.0, 100.0);
+    retinazer.take_damage(4001);
+    spazmatism.take_damage(4501);
+    retinazer.update_toward(DT, &world, &registry(), Some((300.0, 300.0)));
+    spazmatism.update_toward(DT, &world, &registry(), Some((300.0, 300.0)));
+    assert_eq!(retinazer.boss_phase(), Some(2));
+    assert_eq!(spazmatism.boss_phase(), Some(2));
+}
+
+#[test]
+fn spazmatism_charges_faster_than_retinazer() {
+    let world = World::new(160, 160).unwrap();
+    let mut retinazer = Npc::retinazer(68, 100.0, 300.0);
+    let mut spazmatism = Npc::spazmatism(69, 100.0, 300.0);
+    let mut retinazer_max = 0.0f32;
+    let mut spazmatism_max = 0.0f32;
+    for _ in 0..300 {
+        retinazer.update_toward(DT, &world, &registry(), Some((800.0, 800.0)));
+        spazmatism.update_toward(DT, &world, &registry(), Some((800.0, 800.0)));
+        retinazer_max = retinazer_max.max((retinazer.vx().powi(2) + retinazer.vy().powi(2)).sqrt());
+        spazmatism_max =
+            spazmatism_max.max((spazmatism.vx().powi(2) + spazmatism.vy().powi(2)).sqrt());
+    }
+    assert!(spazmatism_max > retinazer_max);
+}
+
+#[test]
 fn eater_of_worlds_burrows_through_blocks() {
     let mut world = World::new(60, 30).unwrap();
     for y in 0..30 {

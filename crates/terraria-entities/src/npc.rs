@@ -68,6 +68,16 @@ enum Ai {
         timer: f32,
         spinning: bool,
     },
+    Retinazer {
+        phase: u8,
+        timer: f32,
+        charging: bool,
+    },
+    Spazmatism {
+        phase: u8,
+        timer: f32,
+        charging: bool,
+    },
     EaterOfWorlds {
         phase: u8,
     },
@@ -173,6 +183,10 @@ pub enum NpcType {
     EmpressOfLight = 66,
     /// Skeletron Prime boss.
     SkeletronPrime = 67,
+    /// Retinazer, the laser eye of The Twins.
+    Retinazer = 68,
+    /// Spazmatism, the flame eye of The Twins.
+    Spazmatism = 69,
 }
 
 impl NpcType {
@@ -210,6 +224,8 @@ impl NpcType {
             65 => Self::MoonLord,
             66 => Self::EmpressOfLight,
             67 => Self::SkeletronPrime,
+            68 => Self::Retinazer,
+            69 => Self::Spazmatism,
             _ => return None,
         })
     }
@@ -243,6 +259,8 @@ impl NpcType {
             Self::MoonLord => Npc::moon_lord(id, x, y),
             Self::EmpressOfLight => Npc::empress_of_light(id, x, y),
             Self::SkeletronPrime => Npc::skeletron_prime(id, x, y),
+            Self::Retinazer => Npc::retinazer(id, x, y),
+            Self::Spazmatism => Npc::spazmatism(id, x, y),
         }
     }
 
@@ -426,6 +444,42 @@ impl Npc {
         boss.loot = vec![
             ItemStack { item: 4, stack: 8 },
             ItemStack { item: 12, stack: 4 },
+        ];
+        boss
+    }
+
+    /// Creates Retinazer, the laser eye of The Twins.
+    ///
+    /// It keeps its distance and charges in short bursts.
+    #[must_use]
+    pub fn retinazer(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 80.0, 80.0, 8000, 30);
+        boss.ai = Ai::Retinazer {
+            phase: 1,
+            timer: 1.8,
+            charging: false,
+        };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 6 },
+            ItemStack { item: 12, stack: 3 },
+        ];
+        boss
+    }
+
+    /// Creates Spazmatism, the flame eye of The Twins.
+    ///
+    /// It charges more often and hits harder than Retinazer.
+    #[must_use]
+    pub fn spazmatism(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 90.0, 90.0, 9000, 32);
+        boss.ai = Ai::Spazmatism {
+            phase: 1,
+            timer: 1.4,
+            charging: false,
+        };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 6 },
+            ItemStack { item: 12, stack: 3 },
         ];
         boss
     }
@@ -658,7 +712,9 @@ impl Npc {
             | Ai::Golem { phase, .. }
             | Ai::MoonLord { phase, .. }
             | Ai::EmpressOfLight { phase, .. }
-            | Ai::SkeletronPrime { phase, .. } => Some(phase),
+            | Ai::SkeletronPrime { phase, .. }
+            | Ai::Retinazer { phase, .. }
+            | Ai::Spazmatism { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -682,7 +738,9 @@ impl Npc {
             | Ai::Golem { phase: current, .. }
             | Ai::MoonLord { phase: current, .. }
             | Ai::EmpressOfLight { phase: current, .. }
-            | Ai::SkeletronPrime { phase: current, .. } => *current = phase,
+            | Ai::SkeletronPrime { phase: current, .. }
+            | Ai::Retinazer { phase: current, .. }
+            | Ai::Spazmatism { phase: current, .. } => *current = phase,
             _ => {}
         }
     }
@@ -873,6 +931,8 @@ impl Npc {
             Ai::SkeletronPrime { .. } => {
                 self.update_skeletron_prime(dt, world, registry, target);
             }
+            Ai::Retinazer { .. } => self.update_retinazer(dt, world, registry, target),
+            Ai::Spazmatism { .. } => self.update_spazmatism(dt, world, registry, target),
             Ai::EaterOfWorlds { .. } => self.update_eater(dt, world, target),
             Ai::BrainOfCthulhu { .. } => self.update_brain(dt, world, registry, target),
             Ai::Harpy { attack_timer } => {
@@ -1329,6 +1389,128 @@ impl Npc {
             phase,
             timer,
             spinning,
+        };
+    }
+
+    fn update_retinazer(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::Retinazer {
+            mut phase,
+            mut timer,
+            mut charging,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            charging = !charging;
+            timer = if charging {
+                0.5
+            } else if phase >= 2 {
+                0.8
+            } else {
+                1.3
+            };
+        }
+        let speed = if charging {
+            BOSS_CHARGE_SPEED * if phase >= 2 { 1.5 } else { 1.15 }
+        } else {
+            BOSS_HOVER_SPEED
+        };
+        let (goal_x, goal_y) = if charging {
+            (target_x, target_y)
+        } else {
+            // Keep range while lining up the next laser volley.
+            let angle = timer * 1.2;
+            (
+                target_x + angle.cos() * 220.0,
+                target_y - BOSS_HOVER_HEIGHT - 60.0 + angle.sin() * 40.0,
+            )
+        };
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Retinazer {
+            phase,
+            timer,
+            charging,
+        };
+    }
+
+    fn update_spazmatism(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::Spazmatism {
+            mut phase,
+            mut timer,
+            mut charging,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            charging = !charging;
+            timer = if charging {
+                if phase >= 2 { 0.45 } else { 0.6 }
+            } else if phase >= 2 {
+                0.5
+            } else {
+                0.8
+            };
+        }
+        let speed = if charging {
+            BOSS_CHARGE_SPEED * if phase >= 2 { 1.7 } else { 1.3 }
+        } else {
+            BOSS_HOVER_SPEED * 1.2
+        };
+        let (goal_x, goal_y) = if charging {
+            (target_x, target_y)
+        } else {
+            // Circles closer than Retinazer, preparing the flame breath.
+            let angle = timer * 1.8;
+            (
+                target_x + angle.cos() * 100.0,
+                target_y - 60.0 + angle.sin() * 60.0,
+            )
+        };
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Spazmatism {
+            phase,
+            timer,
+            charging,
         };
     }
 

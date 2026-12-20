@@ -3624,3 +3624,33 @@
 
 - Следующий босс или набор предметов; руки/слуги Prime.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: The Twins (Retinazer и Spazmatism)
+
+**Сделано**
+
+- `NpcType::Retinazer = 68` и `NpcType::Spazmatism = 69` с конструкторами `Npc::retinazer`/`Npc::spazmatism` (8000/9000 HP, разный contact damage и лут).
+- `Ai::Retinazer` держит дистанцию (орбита ~220 px) и делает короткие рывки; `Ai::Spazmatism` кружит ближе (~100 px) и бьёт чаще и быстрее. Оба переходят во вторую фазу на половине здоровья, ускоряясь.
+- Обе фазы входят в `boss_phase`/`set_boss_phase`, поэтому передаются по сети существующим каналом.
+- Сервер: во второй фазе Retinazer стреляет парными лазерами (320 px/s, урон 22), Spazmatism — веером из 5 снарядов пламени (200 px/s, урон 16).
+- `NpcType::spawn`/`from_id` поддерживают оба типа.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat twins`: обе сущности переходят во вторую фазу на половине здоровья.
+- `cargo test -p terraria-entities --test combat spazmatism`: максимальная скорость Spazmatism выше, чем у Retinazer.
+- `cargo test -p terraria-server --test game retinazer`: ровно 2 hazard-снаряда.
+- `cargo test -p terraria-server --test game spazmatism`: ровно 5 hazard-снарядов.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Пара не координируется: каждый глаз независим, общего боя «The Twins» и предмета призыва (Mechanical Eye) нет.
+- Спрайты/звуки не подключены; точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов; координация Twins.
+- Точный framing после эталонных кадров.
