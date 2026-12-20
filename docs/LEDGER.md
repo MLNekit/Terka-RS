@@ -3595,3 +3595,32 @@
 
 - Больше контента (предметы, боссы, биомы).
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: Skeletron Prime
+
+**Сделано**
+
+- `NpcType::SkeletronPrime = 67`, конструктор `Npc::skeletron_prime` (5500 HP, contact damage 35, лут).
+- `Ai::SkeletronPrime { phase, timer, spinning }`: первая фаза — зависание над целью и рывок; вторая (с половины здоровья) чередует рывок и быстрое вращение по орбите вокруг цели (скорость 275 px/s против 375 у рывка).
+- Фаза входит в `boss_phase`/`set_boss_phase`, поэтому передаётся по сети существующим каналом.
+- Сервер: во второй фазе Skeletron Prime выпускает радиальный залп из 8 лазеров (210 px/s, урон 20).
+- `NpcType::spawn`/`from_id` поддерживают новый тип.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat skeletron_prime`: переход во вторую фазу на половине здоровья и наблюдаемое вращение по орбите.
+- `cargo test -p terraria-server --test game skeletron_prime`: радиальный залп даёт ровно 8 hazard-снарядов.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Руки Skeletron Prime не моделируются: босс — одна сущность.
+- Нет предмета призыва (Mechanical Skull) и естественного спавна.
+- Спрайт/звуки босса не подключены; точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов; руки/слуги Prime.
+- Точный framing после эталонных кадров.

@@ -63,6 +63,11 @@ enum Ai {
         timer: f32,
         charging: bool,
     },
+    SkeletronPrime {
+        phase: u8,
+        timer: f32,
+        spinning: bool,
+    },
     EaterOfWorlds {
         phase: u8,
     },
@@ -166,6 +171,8 @@ pub enum NpcType {
     MoonLord = 65,
     /// Empress of Light boss.
     EmpressOfLight = 66,
+    /// Skeletron Prime boss.
+    SkeletronPrime = 67,
 }
 
 impl NpcType {
@@ -202,6 +209,7 @@ impl NpcType {
             64 => Self::Golem,
             65 => Self::MoonLord,
             66 => Self::EmpressOfLight,
+            67 => Self::SkeletronPrime,
             _ => return None,
         })
     }
@@ -234,6 +242,7 @@ impl NpcType {
             Self::Golem => Npc::golem(id, x, y),
             Self::MoonLord => Npc::moon_lord(id, x, y),
             Self::EmpressOfLight => Npc::empress_of_light(id, x, y),
+            Self::SkeletronPrime => Npc::skeletron_prime(id, x, y),
         }
     }
 
@@ -398,6 +407,25 @@ impl Npc {
         boss.loot = vec![
             ItemStack { item: 4, stack: 5 },
             ItemStack { item: 12, stack: 3 },
+        ];
+        boss
+    }
+
+    /// Creates a Skeletron Prime boss prototype.
+    ///
+    /// In its second phase it alternates between charging and spinning
+    /// around the target instead of only charging faster.
+    #[must_use]
+    pub fn skeletron_prime(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 110.0, 120.0, 5500, 35);
+        boss.ai = Ai::SkeletronPrime {
+            phase: 1,
+            timer: 2.0,
+            spinning: false,
+        };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 8 },
+            ItemStack { item: 12, stack: 4 },
         ];
         boss
     }
@@ -629,7 +657,8 @@ impl Npc {
             | Ai::Plantera { phase, .. }
             | Ai::Golem { phase, .. }
             | Ai::MoonLord { phase, .. }
-            | Ai::EmpressOfLight { phase, .. } => Some(phase),
+            | Ai::EmpressOfLight { phase, .. }
+            | Ai::SkeletronPrime { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -652,7 +681,8 @@ impl Npc {
             | Ai::Plantera { phase: current, .. }
             | Ai::Golem { phase: current, .. }
             | Ai::MoonLord { phase: current, .. }
-            | Ai::EmpressOfLight { phase: current, .. } => *current = phase,
+            | Ai::EmpressOfLight { phase: current, .. }
+            | Ai::SkeletronPrime { phase: current, .. } => *current = phase,
             _ => {}
         }
     }
@@ -840,6 +870,9 @@ impl Npc {
             Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
             Ai::QueenBee { .. } => self.update_queen_bee(dt, world, registry, target),
             Ai::Skeletron { .. } => self.update_skeletron(dt, world, registry, target),
+            Ai::SkeletronPrime { .. } => {
+                self.update_skeletron_prime(dt, world, registry, target);
+            }
             Ai::EaterOfWorlds { .. } => self.update_eater(dt, world, target),
             Ai::BrainOfCthulhu { .. } => self.update_brain(dt, world, registry, target),
             Ai::Harpy { attack_timer } => {
@@ -1223,6 +1256,79 @@ impl Npc {
             phase,
             timer,
             charging,
+        };
+    }
+
+    fn update_skeletron_prime(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::SkeletronPrime {
+            mut phase,
+            mut timer,
+            mut spinning,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            if phase >= 2 {
+                spinning = !spinning;
+                timer = if spinning { 1.2 } else { 0.8 };
+            } else {
+                spinning = false;
+                timer = 1.4;
+            }
+        }
+        let windup = if phase >= 2 { 0.4 } else { 0.7 };
+        let (goal_x, goal_y, speed) = if spinning {
+            // Phase two: orbit the target at high speed.
+            let angle = timer * 6.0;
+            (
+                target_x + angle.cos() * 90.0,
+                target_y - 60.0 + angle.sin() * 90.0,
+                BOSS_CHARGE_SPEED * 1.1,
+            )
+        } else if timer > windup {
+            // Wind up above the target.
+            let angle = timer * 1.5;
+            (
+                target_x + angle.cos() * 60.0,
+                target_y - BOSS_HOVER_HEIGHT + angle.sin() * 30.0,
+                BOSS_HOVER_SPEED,
+            )
+        } else {
+            (
+                target_x,
+                target_y,
+                if phase >= 2 {
+                    BOSS_CHARGE_SPEED * 1.5
+                } else {
+                    BOSS_CHARGE_SPEED
+                },
+            )
+        };
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::SkeletronPrime {
+            phase,
+            timer,
+            spinning,
         };
     }
 

@@ -489,6 +489,20 @@ fn king_slime_fires_a_radial_burst() {
 }
 
 #[test]
+fn skeletron_prime_fires_a_radial_burst() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::skeletron_prime(67, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 3000));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 8);
+}
+
+#[test]
 fn queen_bee_fires_a_five_shot_fan() {
     let mut game = state();
     game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));

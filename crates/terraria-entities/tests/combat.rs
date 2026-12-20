@@ -304,6 +304,37 @@ fn skeletron_charges_faster_than_it_hovers() {
 }
 
 #[test]
+fn skeletron_prime_enters_phase_two_at_half_life() {
+    let world = World::new(50, 50).unwrap();
+    let mut boss = Npc::skeletron_prime(67, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(2751);
+    boss.update_toward(DT, &world, &registry(), Some((300.0, 300.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
+fn skeletron_prime_spins_around_the_target_in_phase_two() {
+    let world = World::new(160, 160).unwrap();
+    let mut boss = Npc::skeletron_prime(67, 400.0, 400.0);
+    boss.take_damage(5000);
+    let target = (800.0, 800.0);
+    let mut saw_spin = false;
+    for _ in 0..600 {
+        boss.update_toward(DT, &world, &registry(), Some(target));
+        let center_x = boss.x() + boss.width() / 2.0;
+        let center_y = boss.y() + boss.height() / 2.0;
+        let distance = ((center_x - target.0).powi(2) + (center_y - target.1).powi(2)).sqrt();
+        let speed = (boss.vx() * boss.vx() + boss.vy() * boss.vy()).sqrt();
+        // Spin speed (275) is below the charge speed (375) and above hover.
+        if (250.0..350.0).contains(&speed) && distance > 40.0 {
+            saw_spin = true;
+        }
+    }
+    assert!(saw_spin);
+}
+
+#[test]
 fn eater_of_worlds_burrows_through_blocks() {
     let mut world = World::new(60, 30).unwrap();
     for y in 0..30 {

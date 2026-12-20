@@ -1025,6 +1025,20 @@ impl GameState {
                                 );
                             }
                         }
+                        67 => {
+                            // Prime's spinning phase sprays lasers in every
+                            // direction.
+                            for index in 0..8u8 {
+                                let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    angle.cos() * 210.0,
+                                    angle.sin() * 210.0,
+                                    20,
+                                );
+                            }
+                        }
                         _ => {
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let dx = target_x - x;
