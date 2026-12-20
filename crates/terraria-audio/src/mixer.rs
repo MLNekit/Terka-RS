@@ -12,6 +12,7 @@ struct Voice {
     sound: Arc<Sound>,
     position: f64,
     volume: f32,
+    loop_region: Option<(usize, usize)>,
 }
 
 /// Mixes overlapping sounds into an interleaved output buffer.
@@ -41,13 +42,30 @@ impl Mixer {
 
     /// Starts playing `sound`.
     pub fn play(&mut self, sound: Arc<Sound>, volume: f32) {
+        self.play_looping(sound, volume, 0, 0);
+    }
+
+    /// Starts playing `sound`, looping `[start, end)` frames when valid.
+    pub fn play_looping(
+        &mut self,
+        sound: Arc<Sound>,
+        volume: f32,
+        loop_start: usize,
+        loop_end: usize,
+    ) {
         if sound.frame_count() == 0 {
             return;
         }
+        let loop_region = if loop_start < loop_end && loop_end <= sound.frame_count() {
+            Some((loop_start, loop_end))
+        } else {
+            None
+        };
         self.voices.push(Voice {
             sound,
             position: 0.0,
             volume: volume.max(0.0),
+            loop_region,
         });
     }
 
@@ -81,11 +99,18 @@ impl Mixer {
                         (current_sample + (next_sample - current_sample) * fraction) * voice.volume;
                 }
                 position += step;
+                if let Some((start, end)) = voice.loop_region
+                    && position >= end as f64
+                {
+                    let length = (end - start) as f64;
+                    position = start as f64 + (position - end as f64) % length;
+                }
             }
             voice.position = position;
         }
-        self.voices
-            .retain(|voice| (voice.position as usize) < voice.sound.frame_count());
+        self.voices.retain(|voice| {
+            voice.loop_region.is_some() || (voice.position as usize) < voice.sound.frame_count()
+        });
     }
 }
 
@@ -133,6 +158,15 @@ mod tests {
         let mut output = [0.0; 3];
         mixer.mix(&mut output);
         assert_eq!(output, [1.0, 0.5, 0.0]);
+    }
+
+    #[test]
+    fn looping_voice_wraps_at_the_loop_end() {
+        let mut mixer = Mixer::new(44_100, 1);
+        mixer.play_looping(mono(vec![0.0, 1.0, 2.0, 3.0], 44_100), 1.0, 1, 3);
+        let mut output = [0.0; 6];
+        mixer.mix(&mut output);
+        assert_eq!(output, [0.0, 1.0, 2.0, 1.0, 2.0, 1.0]);
     }
 
     #[test]

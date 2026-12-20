@@ -1018,6 +1018,35 @@
 - XGS/XSB cue mapping и loop-регионы.
 - Дальше контент, боссы и точный framing.
 
+## 2026-12-20 · M5: XSB cue mapping и loop-регионы
+
+**Сделано**
+
+- `XsbCueMap` для XSB v46: header offsets, simple cue index, name offsets,
+  sound entries; имя cue → wave index.
+- Реальная карта: `Music_1 → 2`, `Music_2 → 1`, `Music_3 → 0`.
+- `Mixer::play_looping` и loop-wrap по `[start, end)`.
+- `play_music` выбирает `Music_1` по имени и использует loop-регион XWB.
+
+**Проверено**
+
+- `cargo test -p terraria-audio` с `TERRARIA_DIR`: 25 тестов, включая
+  synthetic XSB, реальные 104 cue и loop-wrap.
+- `cargo run -p terraria-audio --example play_music`: exit 0.
+- `cargo test --workspace`: 224 теста, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- XGS global settings (категории/громкость) не разобраны.
+- Сложные cues и variations не поддерживаются.
+- Loop-границы не сверены с оригиналом.
+
+**Дальше**
+
+- XGS categories, complex cues и variations.
+- Параллельно контент, боссы, framing, .plr/.map.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

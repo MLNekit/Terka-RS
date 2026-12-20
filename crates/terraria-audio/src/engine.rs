@@ -64,8 +64,13 @@ impl AudioEngine {
 
     /// Plays a decoded sound.
     pub fn play(&self, sound: Arc<Sound>, volume: f32) {
+        self.play_looping(sound, volume, 0, 0);
+    }
+
+    /// Plays a decoded sound, looping `[loop_start, loop_end)` when valid.
+    pub fn play_looping(&self, sound: Arc<Sound>, volume: f32, loop_start: usize, loop_end: usize) {
         if let Ok(mut mixer) = self.mixer.lock() {
-            mixer.play(sound, volume);
+            mixer.play_looping(sound, volume, loop_start, loop_end);
         }
     }
 

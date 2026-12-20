@@ -28,12 +28,16 @@
   adaptation table.
 - Реальная музыка: `Wave Bank.xwb`, entry 0 декодирован из ADPCM и
   воспроизведён примером `play_music` (exit 0).
+- XSB cue mapping (version 46): simple cue → sound → wave index, cue names.
+  Например `Music_1 → wave 2`, `Music_2 → 1`, `Music_3 → 0`.
+- Loop-регионы XWB: `Mixer::play_looping` зацикливает `[start, end)`;
+  `play_music` выбирает `Music_1` по имени и использует loop region (exit 0).
 
 ## Не реализовано
 
-- XGS/XSB cue mapping: музыка играется по индексу волны, но имя трека и
-  категории ещё не восстановлены.
-- Категории, вариации, loop-регионы, приоритеты и затухание XACT.
+- XGS global settings: категории, громкости и приоритеты ещё не разобраны.
+- Сложные cues и variations XSB.
+- Точные loop-границы в samples/channels не сверены с оригиналом.
 - Пространственное позиционирование и 3D-панорама.
 - Точные громкости/питчи оригинальных звуковых событий.
 - Сравнение спектрограмм/волн с оригиналом.
@@ -41,7 +45,7 @@
 ## Проверка
 
 ```text
-cargo test -p terraria-audio  -> 19 тестов
+cargo test -p terraria-audio  -> 25 тестов
 ```
 
 Покрыто: нормализация PCM, float, ошибки формата/выравнивания, микширование,
@@ -49,5 +53,5 @@ cargo test -p terraria-audio  -> 19 тестов
 
 ## Ограничение
 
-XWB и ADPCM уже работают, музыка воспроизводится по индексу волны. Следующий
-шаг — XGS/XSB cue mapping, loop-регионы и категории XACT.
+XWB, ADPCM, XSB cue mapping и loop-регионы уже работают. Следующий шаг —
+XGS global settings, сложные cues/variations и сверка loop-границ.

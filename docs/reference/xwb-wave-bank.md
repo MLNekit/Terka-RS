@@ -54,14 +54,20 @@ u32 loop_region_length
 - Фактический block size: `(stored_block_align + 22) * channels` байт.
 - Entry 0 декодирован и воспроизведён примером `play_music` (exit 0).
 
+## Реализовано в XSB
+
+- XSB v46 header, simple cue table, cue-name offsets, sound entries.
+- Cue → sound → wave index: `Music_1 → 2`, `Music_2 → 1`, `Music_3 → 0`.
+- Loop-регионы XWB используются микшером через `play_looping`.
+
 ## Осталось
 
-- Cues/категории/loop-метаданные находятся в `TerrariaMusic.xgs` и
-  `Sound Bank.xsb`; их формат ещё не разобран.
+- XGS global settings: категории, громкости, приоритеты.
+- Сложные cues и variations.
 - Нет проверки спектрограммы/длительности против оригинального проигрывателя.
 
 ## Следующий шаг
 
-1. Разобрать XGS/XSB для cue → wave mapping.
-2. Учесть loop-регионы и категории XACT.
+1. Разобрать XGS для категорий и громкости.
+2. Поддержать сложные cues/variations.
 3. Сравнить декодированную волну с эталонным воспроизведением.
