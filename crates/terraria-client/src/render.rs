@@ -21,8 +21,10 @@ use winit::window::Window;
 
 use crate::camera::{Camera, TILE_SIZE};
 
-/// Pixels per sprite frame.
+/// Sampled content size of one sprite frame.
 const FRAME: f32 = 16.0;
+/// Distance between frame origins: 16 px content plus 2 px padding.
+const SHEET_CELL: f32 = 18.0;
 /// Maximum vertices kept in the dynamic buffer (about 64 MiB).
 const MAX_VERTICES: usize = 2_000_000;
 
@@ -674,7 +676,7 @@ fn block_source(tile: &Tile, world: &World, x: usize, y: usize) -> (f32, f32) {
     };
     let col = edge_index(same(-1, 0), same(1, 0));
     let row = edge_index(same(0, -1), same(0, 1));
-    (col as f32 * FRAME, row as f32 * FRAME)
+    (col as f32 * SHEET_CELL, row as f32 * SHEET_CELL)
 }
 
 fn edge_index(first: bool, second: bool) -> usize {
@@ -698,7 +700,7 @@ fn wall_source(tile: &Tile, world: &World, x: usize, y: usize) -> (f32, f32) {
     };
     let col = edge_index(same(-1, 0), same(1, 0));
     let row = edge_index(same(0, -1), same(0, 1));
-    (col as f32 * FRAME, row as f32 * FRAME)
+    (col as f32 * SHEET_CELL, row as f32 * SHEET_CELL)
 }
 
 fn push_quad(
@@ -847,8 +849,28 @@ mod tests {
         let groups = build_grouped_vertices(&world, &camera, &infos, None);
         let vertices = groups.get(&TextureKey::Block(1)).unwrap();
         assert_eq!(vertices.len(), 6);
-        assert!((vertices[0].uv[0] - 16.0 / 288.0).abs() < 0.0001);
-        assert!((vertices[1].uv[1] - 32.0 / 270.0).abs() < 0.0001);
+        assert!((vertices[0].uv[0] - 18.0 / 288.0).abs() < 0.0001);
+        assert!((vertices[1].uv[1] - 34.0 / 270.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn wall_frames_use_the_18_pixel_cell() {
+        let mut world = World::new(1, 1).unwrap();
+        world.set_tile(
+            0,
+            0,
+            Tile {
+                wall: 2,
+                ..Tile::default()
+            },
+        );
+        let camera = Camera::new(64, 64);
+        let mut infos = HashMap::new();
+        infos.insert(TextureKey::Wall(2), info(468, 180));
+        let groups = build_grouped_vertices(&world, &camera, &infos, None);
+        let first = groups[&TextureKey::Wall(2)][0];
+        assert!((first.uv[0] - 18.0 / 468.0).abs() < 0.0001);
+        assert!((first.uv[1] - 18.0 / 180.0).abs() < 0.0001);
     }
 
     #[test]
