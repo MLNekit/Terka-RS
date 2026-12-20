@@ -9,6 +9,7 @@ fn registry() -> ItemRegistry {
             id: 1,
             name: "Test Bow",
             max_stack: 1,
+            icon: None,
             weapon: Some(WeaponStats {
                 damage: 25,
                 use_time: 0.2,
@@ -19,6 +20,7 @@ fn registry() -> ItemRegistry {
             id: 2,
             name: "Test Torch",
             max_stack: 99,
+            icon: None,
             weapon: None,
         },
     ])

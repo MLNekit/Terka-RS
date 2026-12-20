@@ -60,6 +60,15 @@ pub struct Overlay {
     pub color: [f32; 4],
 }
 
+/// An item texture drawn in screen space.
+#[derive(Debug, Clone, Copy)]
+pub struct ItemIcon {
+    /// Terraria item texture id (`Images/Item_<id>.xnb`).
+    pub texture_id: u16,
+    /// Destination rectangle in screen pixels.
+    pub bounds: Rect,
+}
+
 /// A string drawn in screen space.
 #[derive(Debug, Clone)]
 pub struct TextOverlay {
@@ -214,6 +223,8 @@ pub struct Renderer {
     font: FontAtlas,
     textures: HashMap<TextureKey, TextureEntry>,
     missing: HashSet<TextureKey>,
+    item_textures: HashMap<u16, TextureEntry>,
+    missing_item_textures: HashSet<u16>,
     assets: AssetCache,
     vertex_buffer: wgpu::Buffer,
     last_draw_calls: usize,
@@ -400,6 +411,8 @@ impl Renderer {
             font,
             textures: HashMap::new(),
             missing: HashSet::new(),
+            item_textures: HashMap::new(),
+            missing_item_textures: HashSet::new(),
             assets,
             vertex_buffer,
             last_draw_calls: 0,
@@ -410,6 +423,12 @@ impl Renderer {
     #[must_use]
     pub fn texture_stats(&self) -> (usize, usize) {
         (self.textures.len(), self.missing.len())
+    }
+
+    /// Number of cached item icons and icons that could not be loaded.
+    #[must_use]
+    pub fn item_texture_stats(&self) -> (usize, usize) {
+        (self.item_textures.len(), self.missing_item_textures.len())
     }
 
     /// Draw calls issued by the last frame.
@@ -437,12 +456,14 @@ impl Renderer {
     }
 
     /// Draws one frame to the window surface.
+    #[allow(clippy::too_many_arguments)]
     pub fn render(
         &mut self,
         world: &World,
         camera: &Camera,
         overlays: &[Overlay],
         ui: &[Overlay],
+        icons: &[ItemIcon],
         text: &[TextOverlay],
         lighting: &Lighting,
     ) -> Result<(), RenderError> {
@@ -469,7 +490,7 @@ impl Renderer {
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
-        self.draw(&view, world, camera, overlays, ui, text, lighting)?;
+        self.draw(&view, world, camera, overlays, ui, icons, text, lighting)?;
         self.queue.present(frame);
         Ok(())
     }
@@ -483,10 +504,12 @@ impl Renderer {
         camera: &Camera,
         overlays: &[Overlay],
         ui: &[Overlay],
+        icons: &[ItemIcon],
         text: &[TextOverlay],
         lighting: &Lighting,
     ) -> Result<(), RenderError> {
         self.ensure_visible_textures(world, camera);
+        self.ensure_item_textures(icons);
         let infos = self.texture_infos(world, camera);
         let groups = build_grouped_vertices(world, camera, &infos, Some(lighting));
         let mut vertices = Vec::new();
@@ -543,6 +566,37 @@ impl Renderer {
             }
             Some(start..vertices.len() as u32)
         };
+        let mut icon_draws = Vec::new();
+        if !icons.is_empty() {
+            let mut groups: BTreeMap<u16, Vec<Vertex>> = BTreeMap::new();
+            for icon in icons {
+                let Some(entry) = self.item_textures.get(&icon.texture_id) else {
+                    continue;
+                };
+                let destination = fit_rect(icon.bounds, entry.width as f32, entry.height as f32);
+                let group = groups.entry(icon.texture_id).or_default();
+                push_sprite(
+                    group,
+                    destination.x,
+                    destination.y,
+                    destination.right(),
+                    destination.bottom(),
+                    entry.width as f32,
+                    entry.height as f32,
+                    0.0,
+                    0.0,
+                    entry.width as f32,
+                    entry.height as f32,
+                    [1.0, 1.0, 1.0, 1.0],
+                );
+            }
+            for (id, mut group) in groups {
+                let start = vertices.len() as u32;
+                vertices.append(&mut group);
+                let end = vertices.len() as u32;
+                icon_draws.push((id, start..end));
+            }
+        }
         let text_range = if text.is_empty() {
             None
         } else {
@@ -581,6 +635,7 @@ impl Renderer {
         self.last_draw_calls = draws.len()
             + usize::from(overlay_range.is_some())
             + usize::from(ui_range.is_some())
+            + icon_draws.len()
             + usize::from(text_range.is_some());
         if !vertices.is_empty() {
             self.queue
@@ -641,6 +696,12 @@ impl Renderer {
                 pass.set_bind_group(1, &self.fallback.bind_group, &[]);
                 pass.draw(range, 0..1);
             }
+            for (id, range) in icon_draws {
+                if let Some(entry) = self.item_textures.get(&id) {
+                    pass.set_bind_group(1, &entry.bind_group, &[]);
+                    pass.draw(range, 0..1);
+                }
+            }
             if let Some(range) = text_range {
                 pass.set_bind_group(1, &self.font.entry.bind_group, &[]);
                 pass.draw(range, 0..1);
@@ -658,6 +719,7 @@ impl Renderer {
         camera: &Camera,
         overlays: &[Overlay],
         ui: &[Overlay],
+        icons: &[ItemIcon],
         text: &[TextOverlay],
         lighting: &Lighting,
         path: &Path,
@@ -681,7 +743,7 @@ impl Renderer {
             texture_binding_view_dimension: None,
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        self.draw(&view, world, camera, overlays, ui, text, lighting)?;
+        self.draw(&view, world, camera, overlays, ui, icons, text, lighting)?;
 
         let unpadded = width as usize * 4;
         let padded = unpadded.div_ceil(256) * 256;
@@ -749,6 +811,38 @@ impl Renderer {
         drop(mapped);
         buffer.unmap();
         write_screenshot(path, width, height, &rgba)
+    }
+
+    fn ensure_item_textures(&mut self, icons: &[ItemIcon]) {
+        for icon in icons {
+            let id = icon.texture_id;
+            if self.item_textures.contains_key(&id) || self.missing_item_textures.contains(&id) {
+                continue;
+            }
+            let path = format!("Images/Item_{id}.xnb");
+            match self.assets.load(Path::new(&path)) {
+                Ok(asset) => match &*asset {
+                    Asset::Texture(texture) => {
+                        let entry = Self::create_texture_entry(
+                            &self.device,
+                            &self.queue,
+                            &self.texture_layout,
+                            &self.sampler,
+                            &texture.to_rgba8(),
+                            texture.width(),
+                            texture.height(),
+                        );
+                        self.item_textures.insert(id, entry);
+                    }
+                    _ => {
+                        self.missing_item_textures.insert(id);
+                    }
+                },
+                Err(_) => {
+                    self.missing_item_textures.insert(id);
+                }
+            }
+        }
     }
 
     fn ensure_visible_textures(&mut self, world: &World, camera: &Camera) {
@@ -1079,6 +1173,20 @@ fn wall_source(tile: &Tile, world: &World, x: usize, y: usize) -> (f32, f32) {
     (col as f32 * SHEET_CELL, row as f32 * SHEET_CELL)
 }
 
+fn fit_rect(bounds: Rect, texture_width: f32, texture_height: f32) -> Rect {
+    let texture_width = texture_width.max(1.0);
+    let texture_height = texture_height.max(1.0);
+    let scale = (bounds.width / texture_width).min(bounds.height / texture_height);
+    let width = texture_width * scale;
+    let height = texture_height * scale;
+    Rect::new(
+        bounds.x + (bounds.width - width) / 2.0,
+        bounds.y + (bounds.height - height) / 2.0,
+        width,
+        height,
+    )
+}
+
 fn push_quad(
     out: &mut Vec<Vertex>,
     x: usize,
@@ -1260,6 +1368,15 @@ mod tests {
             offset_y: 0.0,
             advance,
         }
+    }
+
+    #[test]
+    fn icon_fit_preserves_aspect_ratio() {
+        let destination = fit_rect(Rect::new(0.0, 0.0, 40.0, 40.0), 16.0, 20.0);
+        assert_eq!(destination.width, 32.0);
+        assert_eq!(destination.height, 40.0);
+        assert_eq!(destination.x, 4.0);
+        assert_eq!(destination.y, 0.0);
     }
 
     #[test]

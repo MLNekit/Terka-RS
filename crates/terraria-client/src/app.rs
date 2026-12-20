@@ -27,7 +27,7 @@ use winit::window::{Window, WindowId};
 
 use crate::camera::{Camera, TILE_SIZE};
 use crate::loader::LoadedWorld;
-use crate::render::{Overlay, Renderer, TextOverlay};
+use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
 
 const FIXED_DT: f32 = 1.0 / 60.0;
 
@@ -94,8 +94,9 @@ impl App {
         let item_registry = ItemRegistry::from_definitions(vec![
             ItemDefinition {
                 id: 1,
-                name: "Training Bow",
+                name: "Wooden Bow",
                 max_stack: 1,
+                icon: Some(39),
                 weapon: Some(WeaponStats {
                     damage: 25,
                     use_time: 0.2,
@@ -106,12 +107,14 @@ impl App {
                 id: 2,
                 name: "Torch",
                 max_stack: 99,
+                icon: Some(8),
                 weapon: None,
             },
             ItemDefinition {
                 id: 3,
                 name: "Gel",
                 max_stack: 99,
+                icon: Some(23),
                 weapon: None,
             },
         ]);
@@ -306,7 +309,7 @@ impl App {
         text
     }
 
-    fn hud(&self) -> Vec<Overlay> {
+    fn hotbar_layout(&self) -> (Rect, Vec<Rect>) {
         let (viewport_width, viewport_height) = self.camera.viewport();
         let slots = self.inventory.slots().len();
         let slot = 40.0;
@@ -315,29 +318,40 @@ impl App {
         let bar_height = slot + 2.0 * gap;
         let x0 = (viewport_width - bar_width) / 2.0;
         let y0 = viewport_height - bar_height - 8.0;
+        let slot_rects = (0..slots)
+            .map(|index| Rect::new(x0 + gap + (slot + gap) * index as f32, y0 + gap, slot, slot))
+            .collect();
+        (Rect::new(x0, y0, bar_width, bar_height), slot_rects)
+    }
+
+    fn hud(&self) -> Vec<Overlay> {
+        let (bar, slots) = self.hotbar_layout();
         let mut hud = vec![Overlay {
-            bounds: Rect::new(x0, y0, bar_width, bar_height),
+            bounds: bar,
             color: [0.03, 0.03, 0.05, 0.8],
         }];
-        for index in 0..slots {
-            let sx = x0 + gap + (slot + gap) * index as f32;
-            let sy = y0 + gap;
+        for (index, slot) in slots.iter().enumerate() {
             if index == self.inventory.selected_index() {
                 hud.push(Overlay {
-                    bounds: Rect::new(sx - 2.0, sy - 2.0, slot + 4.0, slot + 4.0),
+                    bounds: Rect::new(
+                        slot.x - 2.0,
+                        slot.y - 2.0,
+                        slot.width + 4.0,
+                        slot.height + 4.0,
+                    ),
                     color: [0.95, 0.85, 0.3, 1.0],
                 });
             }
             hud.push(Overlay {
-                bounds: Rect::new(sx, sy, slot, slot),
+                bounds: *slot,
                 color: [0.12, 0.12, 0.16, 1.0],
             });
             if let Some(stack) = self.inventory.slots().get(index).copied().flatten() {
-                let inner = slot * 0.55;
+                let inner = slot.width * 0.55;
                 hud.push(Overlay {
                     bounds: Rect::new(
-                        sx + (slot - inner) / 2.0,
-                        sy + (slot - inner) / 2.0,
+                        slot.x + (slot.width - inner) / 2.0,
+                        slot.y + (slot.height - inner) / 2.0,
                         inner,
                         inner,
                     ),
@@ -346,6 +360,26 @@ impl App {
             }
         }
         hud
+    }
+
+    fn hud_icons(&self) -> Vec<ItemIcon> {
+        let (_, slots) = self.hotbar_layout();
+        let mut icons = Vec::new();
+        for (index, slot) in slots.iter().enumerate() {
+            let Some(stack) = self.inventory.slots().get(index).copied().flatten() else {
+                continue;
+            };
+            let Some(definition) = self.item_registry.definition(stack.item) else {
+                continue;
+            };
+            if let Some(texture_id) = definition.icon {
+                icons.push(ItemIcon {
+                    texture_id,
+                    bounds: *slot,
+                });
+            }
+        }
+        icons
     }
 }
 
@@ -398,6 +432,7 @@ impl ApplicationHandler for App {
         if let Some(path) = self.screenshot.take() {
             let overlays = self.overlays();
             let ui = self.hud();
+            let icons = self.hud_icons();
             let text = self.hud_text();
             let Some(renderer) = &mut self.renderer else {
                 event_loop.exit();
@@ -408,6 +443,7 @@ impl ApplicationHandler for App {
                 &self.camera,
                 &overlays,
                 &ui,
+                &icons,
                 &text,
                 &self.lighting,
                 &path,
@@ -423,6 +459,9 @@ impl ApplicationHandler for App {
         }
     }
 
+    // One exhaustive event dispatch; splitting it per event would scatter the
+    // window state machine.
+    #[allow(clippy::too_many_lines)]
     fn window_event(
         &mut self,
         event_loop: &ActiveEventLoop,
@@ -447,6 +486,7 @@ impl ApplicationHandler for App {
             WindowEvent::RedrawRequested => {
                 let overlays = self.overlays();
                 let ui = self.hud();
+                let icons = self.hud_icons();
                 let text = self.hud_text();
                 let Some(renderer) = &mut self.renderer else {
                     return;
@@ -456,6 +496,7 @@ impl ApplicationHandler for App {
                     &self.camera,
                     &overlays,
                     &ui,
+                    &icons,
                     &text,
                     &self.lighting,
                 ) {
@@ -465,12 +506,14 @@ impl ApplicationHandler for App {
                 }
                 self.frames += 1;
                 if self.max_frames.is_some_and(|max| self.frames >= max) {
-                    let (loaded, missing) = renderer.texture_stats();
+                    let (world_textures, world_missing) = renderer.texture_stats();
+                    let (item_icons, item_missing) = renderer.item_texture_stats();
                     println!(
-                        "rendered {} frames ({} textures loaded, {} missing, {} draw calls)",
+                        "rendered {} frames ({} world textures, {} item icons, {} missing, {} draw calls)",
                         self.frames,
-                        loaded,
-                        missing,
+                        world_textures,
+                        item_icons,
+                        world_missing + item_missing,
                         renderer.last_draw_calls()
                     );
                     event_loop.exit();

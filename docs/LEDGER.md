@@ -542,6 +542,36 @@
 - Захватить эталонные кадры (ручной шаг) и сравнить framing/lighting.
 - Продолжать независимые подсистемы: UI, AI, контент.
 
+## 2026-12-20 · M5: реальные иконки предметов
+
+**Сделано**
+
+- `ItemDefinition::icon` — Terraria item texture id.
+- Клиент загружает `Images/Item_*.xnb` через `AssetCache` и кэширует их на GPU.
+- Hotbar рисует реальные иконки поверх слотов, с сохранением пропорций и
+  центрированием; HUD-текст показывает имя и количество.
+- Стартовые предметы: Wooden Bow (icon 39), Torch (8), Gel (23).
+
+**Проверено**
+
+- Smoke: `rendered 5 frames (10 world textures, 2 item icons, 0 missing, 15 draw calls)`.
+- Offscreen: `--screenshot shot3.png` → 15 draw calls.
+- Diff с предыдущим кадром без иконок:
+  `362/921600 pixels differ (0.04%)`, diff-карта записана.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 127 тестов, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Маппинг item id → texture id известен только для трёх предметов.
+- Иконки рисуются по одной текстуре на draw call; атласного батчинга нет.
+- HUD всё ещё не повторяет точную раскладку Terraria.
+
+**Дальше**
+
+- Полный item registry с иконками и стеками.
+- Атласный батчинг UI и точный framing после эталонных кадров.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

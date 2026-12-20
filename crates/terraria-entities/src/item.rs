@@ -20,6 +20,8 @@ pub struct ItemDefinition {
     pub name: &'static str,
     /// Maximum stack size.
     pub max_stack: u16,
+    /// Terraria item texture id (`Images/Item_<id>.xnb`), when known.
+    pub icon: Option<u16>,
     /// Weapon values, or `None` for non-weapons.
     pub weapon: Option<WeaponStats>,
 }

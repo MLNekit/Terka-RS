@@ -15,6 +15,7 @@ fn registry() -> ItemRegistry {
         id: 2,
         name: "Test Bundle",
         max_stack: 5,
+        icon: None,
         weapon: None,
     }])
 }
