@@ -7,13 +7,17 @@ use clap::Parser;
 use terraria_assets::TerrariaInstall;
 use terraria_client::app;
 use terraria_client::loader;
+use terraria_world::generation::WorldGenConfig;
 
 #[derive(Debug, Parser)]
 #[command(name = "terraria-client", version, about = "Terraria-RS client")]
 struct Cli {
     /// World file to load.
-    #[arg(long)]
-    world: PathBuf,
+    #[arg(long, conflicts_with = "generate")]
+    world: Option<PathBuf>,
+    /// Generate a world from this seed instead of loading a save.
+    #[arg(long, conflicts_with = "world")]
+    generate: Option<u64>,
     /// Terraria installation (defaults to `TERRARIA_DIR`).
     #[arg(long)]
     install: Option<PathBuf>,
@@ -33,20 +37,36 @@ struct Cli {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let loaded = match loader::load(&cli.world) {
-        Ok(loaded) => loaded,
-        Err(err) => {
-            eprintln!("failed to load {}: {err}", cli.world.display());
+    let loaded = match (cli.world.as_deref(), cli.generate) {
+        (Some(path), None) => match loader::load(path) {
+            Ok(loaded) => loaded,
+            Err(err) => {
+                eprintln!("failed to load {}: {err}", path.display());
+                return ExitCode::FAILURE;
+            }
+        },
+        (None, Some(seed)) => match loader::generate_world(WorldGenConfig {
+            seed,
+            ..WorldGenConfig::default()
+        }) {
+            Ok(loaded) => loaded,
+            Err(err) => {
+                eprintln!("failed to generate seed {seed}: {err}");
+                return ExitCode::FAILURE;
+            }
+        },
+        _ => {
+            eprintln!("specify exactly one of --world <path> or --generate <seed>");
             return ExitCode::FAILURE;
         }
     };
     println!(
         "loaded {} ({}x{}), spawn ({}, {})",
-        loaded.info.name(),
+        loaded.name,
         loaded.world.width(),
         loaded.world.height(),
-        loaded.info.spawn_x(),
-        loaded.info.spawn_y()
+        loaded.spawn_x,
+        loaded.spawn_y
     );
     let install = match TerrariaInstall::discover(cli.install) {
         Ok(install) => install,

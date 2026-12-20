@@ -62,6 +62,9 @@ cargo run -p terraria-client -- --world "E:\path\to\world.wld" --install $env:TE
 
 # Один offscreen-кадр в PNG для parity-сравнения
 cargo run -p terraria-client -- --world "E:\path\to\world.wld" --install $env:TERRARIA_DIR --screenshot shot.png
+
+# Сгенерировать новый мир по seed вместо загрузки сохранения
+cargo run -p terraria-client -- --generate 123 --install $env:TERRARIA_DIR
 ```
 
 ## Структура репозитория

@@ -90,12 +90,12 @@ impl App {
         music_volume: f32,
     ) -> Result<Self, InventoryError> {
         let mut camera = Camera::new(1280, 720);
-        camera.center_tile(loaded.info.spawn_x(), loaded.info.spawn_y());
+        camera.center_tile(loaded.spawn_x, loaded.spawn_y);
         if let Some(zoom) = zoom {
             camera.set_zoom(zoom);
         }
-        let spawn_x = loaded.info.spawn_x() as f32 * TILE_SIZE;
-        let spawn_y = loaded.info.spawn_y() as f32 * TILE_SIZE;
+        let spawn_x = loaded.spawn_x as f32 * TILE_SIZE;
+        let spawn_y = loaded.spawn_y as f32 * TILE_SIZE;
         let player = Player::new(spawn_x - PLAYER_WIDTH / 2.0, spawn_y - PLAYER_HEIGHT);
         let npcs = vec![
             Npc::slime(2, spawn_x + 8.0 * TILE_SIZE, spawn_y - 40.0),

@@ -1,4 +1,4 @@
-//! Bridge from the save-file layer into the game world model.
+//! Bridge from save files or the generator into the game world model.
 
 use std::fs;
 use std::io;
@@ -7,11 +7,12 @@ use std::path::{Path, PathBuf};
 use terraria_core::LiquidKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_saves::SaveError;
-use terraria_saves::world::{WorldFile, WorldInfo};
+use terraria_saves::world::WorldFile;
+use terraria_world::generation::{WorldGenConfig, generate};
 use terraria_world::lighting::Lighting;
 use terraria_world::world::{World, WorldError};
 
-/// Anything that can go wrong while loading a saved world.
+/// Anything that can go wrong while loading or generating a world.
 #[derive(Debug, thiserror::Error)]
 pub enum LoadError {
     /// The file could not be read.
@@ -30,14 +31,18 @@ pub enum LoadError {
     World(#[from] WorldError),
 }
 
-/// A world loaded from disk into the game model.
+/// A world ready for the client.
 #[derive(Debug)]
 pub struct LoadedWorld {
     /// Chunked tile storage.
     pub world: World,
-    /// Metadata from the save header.
-    pub info: WorldInfo,
-    /// Collision properties derived from the save header.
+    /// Display name.
+    pub name: String,
+    /// Spawn tile X.
+    pub spawn_x: i32,
+    /// Spawn tile Y.
+    pub spawn_y: i32,
+    /// Collision properties.
     pub tile_registry: TileRegistry,
     /// Computed tile lighting.
     pub lighting: Lighting,
@@ -50,7 +55,7 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
         source,
     })?;
     let file = WorldFile::parse(&bytes)?;
-    let info = file.info().clone();
+    let info = file.info();
     let tile_registry =
         TileRegistry::heuristic_from_frame_important(file.format_header().tile_frame_important());
     let grid = file.tiles()?;
@@ -62,11 +67,38 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
             }
         }
     }
-    let lighting = Lighting::compute(
-        &world,
+    let lighting = compute_lighting(&world, &tile_registry);
+    Ok(LoadedWorld {
+        world,
+        name: info.name().to_owned(),
+        spawn_x: info.spawn_x(),
+        spawn_y: info.spawn_y(),
+        tile_registry,
+        lighting,
+    })
+}
+
+/// Generates a world from `config` and prepares it for the client.
+pub fn generate_world(config: WorldGenConfig) -> Result<LoadedWorld, LoadError> {
+    let generated = generate(config)?;
+    let tile_registry = TileRegistry::heuristic_from_frame_important(&[]);
+    let lighting = compute_lighting(&generated.world, &tile_registry);
+    Ok(LoadedWorld {
+        world: generated.world,
+        name: format!("Generated {}", config.seed),
+        spawn_x: generated.spawn_x,
+        spawn_y: generated.spawn_y,
+        tile_registry,
+        lighting,
+    })
+}
+
+fn compute_lighting(world: &World, tile_registry: &TileRegistry) -> Lighting {
+    Lighting::compute(
+        world,
         |tile| tile_registry.properties(tile.block).solid,
         |tile| {
-            if tile.block == 4 {
+            if tile.block == 4 && tile.is_active() {
                 Some([255, 180, 80])
             } else if tile.liquid > 0 && tile.liquid_kind == LiquidKind::Lava {
                 Some([255, 80, 20])
@@ -74,13 +106,7 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
                 None
             }
         },
-    );
-    Ok(LoadedWorld {
-        world,
-        info,
-        tile_registry,
-        lighting,
-    })
+    )
 }
 
 #[cfg(test)]
@@ -96,9 +122,9 @@ mod tests {
         let loaded = load(Path::new(&path)).unwrap();
         assert_eq!(loaded.world.width(), 4200);
         assert_eq!(loaded.world.height(), 1200);
-        assert_eq!(loaded.info.name(), "RustTest");
-        let spawn_x = loaded.info.spawn_x() as usize;
-        let spawn_y = loaded.info.spawn_y() as usize;
+        assert_eq!(loaded.name, "RustTest");
+        let spawn_x = loaded.spawn_x as usize;
+        let spawn_y = loaded.spawn_y as usize;
         assert!(loaded.world.tile(spawn_x, spawn_y).is_some());
         assert!(loaded.lighting.at(spawn_x, spawn_y).is_some());
     }
@@ -107,5 +133,28 @@ mod tests {
     fn missing_file_is_an_io_error() {
         let err = load(Path::new("this world does not exist.wld")).unwrap_err();
         assert!(matches!(err, LoadError::Io { .. }));
+    }
+
+    #[test]
+    fn a_generated_world_is_ready_to_render() {
+        let loaded = generate_world(WorldGenConfig {
+            width: 128,
+            height: 96,
+            seed: 5,
+            dirt_depth: 6,
+            cave_threshold: 0.63,
+        })
+        .unwrap();
+        assert_eq!(loaded.world.width(), 128);
+        assert_eq!(loaded.world.height(), 96);
+        assert_eq!(loaded.name, "Generated 5");
+        assert!(loaded.spawn_x > 0 && loaded.spawn_x < 128);
+        assert!(loaded.spawn_y > 0 && loaded.spawn_y < 96);
+        assert!(
+            loaded
+                .lighting
+                .at(loaded.spawn_x as usize, loaded.spawn_y as usize)
+                .is_some()
+        );
     }
 }
