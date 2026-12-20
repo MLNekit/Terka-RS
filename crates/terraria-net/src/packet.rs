@@ -84,6 +84,12 @@ impl<'a> PacketReader<'a> {
         Ok(i32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
     }
 
+    /// Reads a little-endian `f32`.
+    pub fn f32(&mut self) -> Result<f32, PacketError> {
+        let bytes = self.take(4)?;
+        Ok(f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+    }
+
     /// Reads a .NET `7BitEncodedInt`.
     pub fn seven_bit_int(&mut self) -> Result<usize, PacketError> {
         let mut value = 0usize;
@@ -157,6 +163,11 @@ impl PacketWriter {
 
     /// Appends a little-endian `i32`.
     pub fn i32(&mut self, value: i32) {
+        self.data.extend_from_slice(&value.to_le_bytes());
+    }
+
+    /// Appends a little-endian `f32`.
+    pub fn f32(&mut self, value: f32) {
         self.data.extend_from_slice(&value.to_le_bytes());
     }
 

@@ -6,8 +6,10 @@
 pub mod frame;
 pub mod handshake;
 pub mod packet;
+pub mod player_sync;
 pub mod rate_limit;
 pub mod server;
+pub mod session;
 pub mod tcp;
 pub mod tile_entity;
 pub mod tile_section;

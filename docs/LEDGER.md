@@ -727,6 +727,36 @@
 
 - Reconnect, player sync и больше сообщений протокола.
 
+## 2026-12-20 · M6: player sync и reconnect
+
+**Сделано**
+
+- `Update Player (13)`: slot, control/pulley/misc/sleeping, selected item,
+  позиция, опциональная скорость, lossless remainder.
+- `SessionRegistry`: слоты игроков, состояние (имя, позиция, жизнь),
+  grace-период после обрыва, восстановление или очистка при новом connect.
+- TCP-интеграция: handshake → player sync по сокету → disconnect →
+  reconnect в пределах grace с восстановлением слота/состояния.
+
+**Проверено**
+
+- `cargo test -p terraria-net`: 54 теста, включая PlayerSync round-trip,
+  усечённый payload, reconnect до/после grace, исчерпание слотов и TCP sync+
+  reconnect.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 181 тест, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Reconnect не имеет identity-token: слот выбирается по первому доступному в
+  grace-окне.
+- Нет полноценного многоклиентного цикла и остальных sync-сообщений.
+- Совместимость с живым сервером 1.4.6.2 не проверена.
+
+**Дальше**
+
+- Identity-token reconnect, многоклиентный цикл и NPC/item sync.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**
