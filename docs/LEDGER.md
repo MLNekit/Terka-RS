@@ -3770,3 +3770,30 @@
 
 - Больше эффектов и предметов; следующий босс.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: руки Skeletron Prime
+
+**Сделано**
+
+- `NpcType::PrimeArm = 73` и конструктор `Npc::prime_arm` (700 HP, contact damage 20, `Ai::PrimeArm` без собственного AI — позицию задаёт сервер).
+- `GameState` хранит `PrimeArms { head, arms, angle }`: при появлении головы Skeletron Prime автоматически спавнятся 4 руки, каждая получает свой net id.
+- `update_prime_arms` вращает руки по орбите вокруг головы (радиус 70 px, 1.6 рад/с), выкидывает погибшие руки и убивает оставшиеся, когда голова мертва или исчезла.
+- Руки участвуют в обычном контакте с игроком и удаляются общим `retain`, как прочие NPC.
+
+**Проверено**
+
+- `cargo test -p terraria-server --test game prime`: после спавна головы 4 руки, за тик их позиции меняются (орбита), после смерти головы рук не остаётся.
+- `cargo test -p terraria-server --test game skeletron_prime`: радиальный залп головы по-прежнему 8 снарядов.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Руки не стреляют и не имеют отдельного визуального типа; нет анимации вращения.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Атаки рук (пушки/лазер) и следующий контент.
+- Точный framing после эталонных кадров.

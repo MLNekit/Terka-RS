@@ -93,6 +93,8 @@ enum Ai {
         timer: f32,
         direction: f32,
     },
+    /// Arm attached to a multi-part boss; the server positions it.
+    PrimeArm,
     EaterOfWorlds {
         phase: u8,
     },
@@ -208,6 +210,8 @@ pub enum NpcType {
     Deerclops = 71,
     /// Martian Saucer mini-boss.
     MartianSaucer = 72,
+    /// Skeletron Prime arm.
+    PrimeArm = 73,
 }
 
 impl NpcType {
@@ -250,6 +254,7 @@ impl NpcType {
             70 => Self::LunaticCultist,
             71 => Self::Deerclops,
             72 => Self::MartianSaucer,
+            73 => Self::PrimeArm,
             _ => return None,
         })
     }
@@ -288,6 +293,7 @@ impl NpcType {
             Self::LunaticCultist => Npc::lunatic_cultist(id, x, y),
             Self::Deerclops => Npc::deerclops(id, x, y),
             Self::MartianSaucer => Npc::martian_saucer(id, x, y),
+            Self::PrimeArm => Npc::prime_arm(id, x, y),
         }
     }
 
@@ -563,6 +569,17 @@ impl Npc {
             ItemStack { item: 12, stack: 4 },
         ];
         boss
+    }
+
+    /// Creates one arm of Skeletron Prime.
+    ///
+    /// Arms have no AI of their own: the server keeps them on an orbit around
+    /// the head and removes them with it.
+    #[must_use]
+    pub fn prime_arm(id: u16, x: f32, y: f32) -> Self {
+        let mut arm = Self::new(id, x, y, 24.0, 24.0, 700, 20);
+        arm.ai = Ai::PrimeArm;
+        arm
     }
 
     /// Creates an Eater of Worlds head prototype.
@@ -1045,7 +1062,7 @@ impl Npc {
             Ai::Hornet { attack_timer } => {
                 self.update_hornet(dt, world, registry, target, attack_timer);
             }
-            Ai::WormSegment => {}
+            Ai::WormSegment | Ai::PrimeArm => {}
         }
     }
 

@@ -573,6 +573,41 @@ fn martian_saucer_drops_three_bombs() {
 }
 
 #[test]
+fn skeletron_prime_spawns_four_orbiting_arms() {
+    let mut game = state();
+    game.add_npc(Npc::skeletron_prime(67, 100.0, 100.0));
+    let arms = |game: &GameState| -> Vec<(f32, f32)> {
+        game.npcs()
+            .iter()
+            .filter(|npc| npc.id() == NpcType::PrimeArm.id())
+            .map(|npc| (npc.x(), npc.y()))
+            .collect()
+    };
+    assert_eq!(arms(&game).len(), 4);
+    let before = arms(&game);
+    game.tick(DT);
+    let after = arms(&game);
+    assert_eq!(after.len(), 4);
+    assert!(before != after, "arms orbit the head");
+}
+
+#[test]
+fn prime_arms_die_with_the_head() {
+    let mut game = state();
+    game.add_npc(Npc::skeletron_prime(67, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 100_000));
+    game.tick(DT);
+    game.tick(DT);
+    assert_eq!(
+        game.npcs()
+            .iter()
+            .filter(|npc| npc.id() == NpcType::PrimeArm.id())
+            .count(),
+        0
+    );
+}
+
+#[test]
 fn queen_bee_fires_a_five_shot_fan() {
     let mut game = state();
     game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));

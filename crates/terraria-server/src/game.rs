@@ -70,6 +70,18 @@ fn enemy_table(biome: Biome, night: bool) -> &'static [NpcType] {
     }
 }
 
+/// Distance from a Prime head to each orbiting arm.
+const PRIME_ARM_RADIUS: f32 = 70.0;
+/// Angular speed of Prime arms, radians per second.
+const PRIME_ARM_SPIN: f32 = 1.6;
+/// Quarter-turn offsets of the four Prime arms.
+const ARM_OFFSETS: [f32; 4] = [
+    0.0,
+    std::f32::consts::FRAC_PI_2,
+    std::f32::consts::PI,
+    3.0 * std::f32::consts::FRAC_PI_2,
+];
+
 /// One worm: a head, its ordered body segments and a shared health pool.
 #[derive(Debug, Clone)]
 struct WormState {
@@ -80,6 +92,14 @@ struct WormState {
     segments: Vec<u16>,
     life: i32,
     max_life: i32,
+}
+
+/// One Skeletron Prime: its head and the arms orbiting it.
+#[derive(Debug, Clone)]
+struct PrimeArms {
+    head: u16,
+    arms: Vec<u16>,
+    angle: f32,
 }
 
 struct ServerPlayer {
@@ -134,6 +154,7 @@ pub struct GameState {
     next_drop_id: i16,
     next_hazard_id: i16,
     worms: Vec<WormState>,
+    prime_arms: Vec<PrimeArms>,
     creeper_owner: BTreeMap<u16, u16>,
     next_npc_id: u16,
     servant_timer: f32,
@@ -162,6 +183,7 @@ impl GameState {
             next_drop_id: 1,
             next_hazard_id: 1,
             worms: Vec::new(),
+            prime_arms: Vec::new(),
             creeper_owner: BTreeMap::new(),
             next_npc_id: 1,
             servant_timer: SERVANT_INTERVAL,
@@ -479,6 +501,54 @@ impl GameState {
         });
     }
 
+    /// Maintains Prime arms: orbits them around the head and removes them
+    /// with it. Dead arms drop out of the orbit.
+    fn update_prime_arms(&mut self, dt: f32) {
+        let mut index = 0;
+        while index < self.prime_arms.len() {
+            let head_id = self.prime_arms[index].head;
+            let head = self
+                .npcs
+                .iter()
+                .find(|npc| npc.net_id() == head_id && npc.active())
+                .map(|npc| (npc.x(), npc.y()));
+            let Some((head_x, head_y)) = head else {
+                for arm in self.prime_arms[index].arms.clone() {
+                    if let Some(arm_index) = self.npcs.iter().position(|npc| npc.net_id() == arm) {
+                        self.npcs[arm_index].take_damage(i32::MAX);
+                    }
+                }
+                self.prime_arms.remove(index);
+                continue;
+            };
+            self.prime_arms[index].angle += dt * PRIME_ARM_SPIN;
+            let base = self.prime_arms[index].angle;
+            let arms = self.prime_arms[index].arms.clone();
+            let mut live = Vec::with_capacity(arms.len());
+            for (offset, arm) in ARM_OFFSETS.into_iter().zip(arms) {
+                let Some(arm_index) = self
+                    .npcs
+                    .iter()
+                    .position(|npc| npc.net_id() == arm && npc.active())
+                else {
+                    continue;
+                };
+                let angle = base + offset;
+                self.npcs[arm_index].set_position(
+                    head_x + angle.cos() * PRIME_ARM_RADIUS,
+                    head_y + angle.sin() * PRIME_ARM_RADIUS,
+                );
+                live.push(arm);
+            }
+            self.prime_arms[index].arms = live;
+            if self.prime_arms[index].arms.is_empty() {
+                self.prime_arms.remove(index);
+            } else {
+                index += 1;
+            }
+        }
+    }
+
     /// Connected player count.
     #[must_use]
     pub fn player_count(&self) -> usize {
@@ -491,8 +561,33 @@ impl GameState {
     pub fn add_npc(&mut self, mut npc: Npc) -> usize {
         npc.set_net_id(self.next_npc_id);
         self.next_npc_id = self.next_npc_id.wrapping_add(1).max(1);
+        let spawns_arms = npc.id() == NpcType::SkeletronPrime.id();
         self.npcs.push(npc);
-        self.npcs.len() - 1
+        let index = self.npcs.len() - 1;
+        if spawns_arms {
+            self.spawn_prime_arms(index);
+        }
+        index
+    }
+
+    /// Spawns the four arms orbiting a Skeletron Prime head.
+    fn spawn_prime_arms(&mut self, head_index: usize) {
+        let head = self.npcs[head_index].net_id();
+        let (x, y) = (self.npcs[head_index].x(), self.npcs[head_index].y());
+        let mut arms = Vec::with_capacity(ARM_OFFSETS.len());
+        for offset in ARM_OFFSETS {
+            let arm = NpcType::PrimeArm.spawn(
+                x + offset.cos() * PRIME_ARM_RADIUS,
+                y + offset.sin() * PRIME_ARM_RADIUS,
+            );
+            let index = self.add_npc(arm);
+            arms.push(self.npcs[index].net_id());
+        }
+        self.prime_arms.push(PrimeArms {
+            head,
+            arms,
+            angle: 0.0,
+        });
     }
 
     /// Adds an NPC if the population cap allows it.
@@ -1185,6 +1280,7 @@ impl GameState {
         }
         self.hazards.retain(|hazard| hazard.life > 0.0);
         self.update_worms();
+        self.update_prime_arms(dt);
         self.update_brains();
 
         let loot: Vec<_> = self
