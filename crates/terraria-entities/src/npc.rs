@@ -98,6 +98,10 @@ enum Ai {
         timer: f32,
         charging: bool,
     },
+    Everscream {
+        phase: u8,
+        timer: f32,
+    },
     IceQueen {
         phase: u8,
         timer: f32,
@@ -259,6 +263,8 @@ pub enum NpcType {
     FlyingDutchman = 88,
     /// Martian Madness flying enemy.
     MartianDrone = 89,
+    /// Frost Moon boss.
+    Everscream = 90,
 }
 
 impl NpcType {
@@ -318,6 +324,7 @@ impl NpcType {
             Self::PirateCorsair => "Pirate Corsair",
             Self::FlyingDutchman => "Flying Dutchman",
             Self::MartianDrone => "Martian Drone",
+            Self::Everscream => "Everscream",
         }
     }
 
@@ -371,6 +378,7 @@ impl NpcType {
             87 => Self::PirateCorsair,
             88 => Self::FlyingDutchman,
             89 => Self::MartianDrone,
+            90 => Self::Everscream,
             _ => return None,
         })
     }
@@ -426,6 +434,7 @@ impl NpcType {
             Self::PirateCorsair => Npc::pirate_corsair(id, x, y),
             Self::FlyingDutchman => Npc::flying_dutchman(id, x, y),
             Self::MartianDrone => Npc::martian_drone(id, x, y),
+            Self::Everscream => Npc::everscream(id, x, y),
         }
     }
 
@@ -674,6 +683,23 @@ impl Npc {
         drone.ai = Ai::Flying;
         drone.loot = vec![ItemStack { item: 3, stack: 1 }];
         drone
+    }
+
+    /// Creates an Everscream boss prototype.
+    ///
+    /// It drifts around the target instead of charging.
+    #[must_use]
+    pub fn everscream(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 90.0, 100.0, 2600, 28);
+        boss.ai = Ai::Everscream {
+            phase: 1,
+            timer: 0.0,
+        };
+        boss.loot = vec![
+            ItemStack { item: 12, stack: 4 },
+            ItemStack { item: 3, stack: 5 },
+        ];
+        boss
     }
 
     /// Creates a mothron: the tough solar-eclipse flyer.
@@ -1124,6 +1150,7 @@ impl Npc {
             | Ai::MartianSaucer { phase, .. }
             | Ai::Pumpking { phase, .. }
             | Ai::IceQueen { phase, .. }
+            | Ai::Everscream { phase, .. }
             | Ai::FlyingDutchman { phase, .. } => Some(phase),
             _ => None,
         }
@@ -1156,6 +1183,7 @@ impl Npc {
             | Ai::MartianSaucer { phase: current, .. }
             | Ai::Pumpking { phase: current, .. }
             | Ai::IceQueen { phase: current, .. }
+            | Ai::Everscream { phase: current, .. }
             | Ai::FlyingDutchman { phase: current, .. } => *current = phase,
             _ => {}
         }
@@ -1384,6 +1412,7 @@ impl Npc {
                 self.update_martian_saucer(dt, world, registry, target);
             }
             Ai::Pumpking { .. } => self.update_pumpking(dt, world, registry, target),
+            Ai::Everscream { .. } => self.update_everscream(dt, world, registry, target),
             Ai::IceQueen { .. } => self.update_ice_queen(dt, world, registry, target),
             Ai::FlyingDutchman { .. } => {
                 self.update_flying_dutchman(dt, world, registry, target);
@@ -2301,6 +2330,46 @@ impl Npc {
             timer,
             direction,
         };
+    }
+
+    fn update_everscream(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::Everscream {
+            mut phase,
+            mut timer,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer = (timer + dt) % (std::f32::consts::TAU * 10.0);
+        let radius = 150.0 + (timer * 0.8).sin() * 40.0;
+        let angle = timer * 0.9;
+        let goal_x = target_x + angle.cos() * radius;
+        let goal_y = target_y - BOSS_HOVER_HEIGHT - 30.0 + angle.sin() * 50.0;
+        let speed = if phase >= 2 {
+            BOSS_HOVER_SPEED * 1.3
+        } else {
+            BOSS_HOVER_SPEED
+        };
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Everscream { phase, timer };
     }
 
     fn update_eater(&mut self, dt: f32, world: &World, target: Option<(f32, f32)>) {

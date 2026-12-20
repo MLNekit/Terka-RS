@@ -4675,3 +4675,30 @@
 
 - Спрайты игроков и брони; следующий контент.
 - Точный framing после эталонных кадров.
+
+## 2026-12-21 · M4: Everscream
+
+**Сделано**
+
+- `NpcType::Everscream = 90` и конструктор `Npc::everscream` (2600 HP, contact damage 28, лут).
+- `Ai::Everscream { phase, timer }`: «дрейфующий» босс без рывков — кружит вокруг цели по меняющемуся радиусу и углу; вторая фаза с половины здоровья ускоряется.
+- Серверная атака чередуется по номеру залпа: кольцо из 8 украшений (190 px/s, урон 18) и прицельный веер из 3 игл (300 px/s, урон 22), без цели веер летит вправо.
+- Фаза передаётся по сети существующим каналом; имя типа добавлено в `NpcType::name`.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat everscream`: переход во вторую фазу на половине здоровья.
+- `cargo test -p terraria-server --test game everscream`: первый залп даёт 8 снарядов, второй добавляет 3 (чередование).
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет события Frost Moon-специфичных дропов, спрайтов и звуков; AI — упрощённый дрейф.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или событие; уникальные дропы.
+- Точный framing после эталонных кадров.

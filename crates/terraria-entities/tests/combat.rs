@@ -495,6 +495,16 @@ fn projectile_hits_knock_the_npc_back() {
 }
 
 #[test]
+fn everscream_enters_phase_two_at_half_life() {
+    let world = World::new(80, 80).unwrap();
+    let mut boss = Npc::everscream(90, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(1301);
+    boss.update_toward(DT, &world, &registry(), Some((400.0, 400.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
 fn blood_moon_enemies_chase_and_carry_loot() {
     let world = World::new(40, 20).unwrap();
     let mut zombie = Npc::blood_zombie(NpcType::BloodZombie.id(), 100.0, 100.0);

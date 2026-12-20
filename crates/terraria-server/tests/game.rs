@@ -953,6 +953,26 @@ fn martian_madness_spawns_the_saucer_from_wave_three() {
 }
 
 #[test]
+fn everscream_alternates_ring_and_spread() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::everscream(90, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 1500));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    // First volley: an eight-ray ornament ring.
+    assert_eq!(game.hazards().len(), 8);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    // Second volley: a three-shot needle spread (no player, so aimed right).
+    assert_eq!(game.hazards().len(), 11);
+}
+
+#[test]
 fn invasion_spawns_goblins() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));

@@ -1716,6 +1716,39 @@ impl GameState {
                                 );
                             }
                         }
+                        90 => {
+                            // Everscream alternates an ornament ring with an
+                            // aimed needle spread.
+                            if self.boss_volley.is_multiple_of(2) {
+                                for index in 0..8u8 {
+                                    let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
+                                    self.push_hazard(
+                                        x,
+                                        y,
+                                        angle.cos() * 190.0,
+                                        angle.sin() * 190.0,
+                                        18,
+                                    );
+                                }
+                            } else {
+                                let base = match nearest_target(x, y, &targets) {
+                                    Some((target_x, target_y)) => {
+                                        (target_y - y).atan2(target_x - x)
+                                    }
+                                    None => 0.0,
+                                };
+                                for spread in [-0.2f32, 0.0, 0.2] {
+                                    let angle = base + spread;
+                                    self.push_hazard(
+                                        x,
+                                        y,
+                                        angle.cos() * 300.0,
+                                        angle.sin() * 300.0,
+                                        22,
+                                    );
+                                }
+                            }
+                        }
                         79 => {
                             // Pumpking's scythes spiral: each volley is turned
                             // by a fixed step from the previous one.
