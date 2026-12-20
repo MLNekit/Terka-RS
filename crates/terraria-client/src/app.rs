@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use terraria_assets::{AssetCache, AssetCatalog, TerrariaInstall};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event::{ElementState, MouseScrollDelta, WindowEvent};
@@ -15,16 +16,21 @@ use crate::loader::LoadedWorld;
 use crate::render::Renderer;
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
-pub fn run(loaded: LoadedWorld, max_frames: Option<u64>) -> Result<(), Box<dyn std::error::Error>> {
+pub fn run(
+    loaded: LoadedWorld,
+    install: TerrariaInstall,
+    max_frames: Option<u64>,
+) -> Result<(), Box<dyn std::error::Error>> {
     let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = App::new(loaded, max_frames);
+    let mut app = App::new(loaded, install, max_frames);
     event_loop.run_app(&mut app)?;
     Ok(())
 }
 
 struct App {
     world: terraria_world::world::World,
+    install: TerrariaInstall,
     camera: Camera,
     window: Option<Arc<Window>>,
     renderer: Option<Renderer>,
@@ -34,11 +40,12 @@ struct App {
 }
 
 impl App {
-    fn new(loaded: LoadedWorld, max_frames: Option<u64>) -> Self {
+    fn new(loaded: LoadedWorld, install: TerrariaInstall, max_frames: Option<u64>) -> Self {
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.info.spawn_x(), loaded.info.spawn_y());
         Self {
             world: loaded.world,
+            install,
             camera,
             window: None,
             renderer: None,
@@ -88,7 +95,15 @@ impl ApplicationHandler for App {
         };
         let size = window.inner_size();
         self.camera.set_viewport(size.width, size.height);
-        match Renderer::new(window.clone()) {
+        let catalog = match AssetCatalog::scan(&self.install) {
+            Ok(catalog) => catalog,
+            Err(err) => {
+                eprintln!("failed to scan assets: {err}");
+                event_loop.exit();
+                return;
+            }
+        };
+        match Renderer::new(window.clone(), AssetCache::new(catalog)) {
             Ok(renderer) => self.renderer = Some(renderer),
             Err(err) => {
                 eprintln!("failed to create renderer: {err}");
@@ -131,7 +146,14 @@ impl ApplicationHandler for App {
                 }
                 self.frames += 1;
                 if self.max_frames.is_some_and(|max| self.frames >= max) {
-                    println!("rendered {} frames", self.frames);
+                    let (loaded, missing) = renderer.texture_stats();
+                    println!(
+                        "rendered {} frames ({} textures loaded, {} missing, {} draw calls)",
+                        self.frames,
+                        loaded,
+                        missing,
+                        renderer.last_draw_calls()
+                    );
                     event_loop.exit();
                 }
             }

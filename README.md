@@ -24,7 +24,7 @@
 | `terraria-saves`: `.wld` v329 (header, секции, тайлы) | в работе |
 | `terraria-core`: общие типы тайлов | готово |
 | `terraria-world`: chunk-хранилище 64×64 | в работе |
-| `terraria-client`: окно, камера, debug-рендер мира | в работе |
+| `terraria-client`: окно, камера, текстурный рендер мира | в работе |
 | Остальные крейты (сеть, аудио, UI) | запланированы |
 
 Актуальный чекпоинт и план: [docs/LEDGER.md](docs/LEDGER.md), [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -50,7 +50,8 @@ cargo run -p terraria-tools -- assets verify --install $env:TERRARIA_DIR
 cargo run -p terraria-tools -- assets check --install $env:TERRARIA_DIR --all
 
 # Открыть сохранённый мир в клиенте (окно 1280×720, WASD/стрелки, колесо — зум)
-cargo run -p terraria-client -- --world "E:\path\to\world.wld"
+# Установка берётся из --install или TERRARIA_DIR
+cargo run -p terraria-client -- --world "E:\path\to\world.wld" --install $env:TERRARIA_DIR
 ```
 
 ## Структура репозитория

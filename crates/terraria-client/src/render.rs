@@ -1,30 +1,45 @@
-//! Tile rendering: debug-colored quads through a wgpu pipeline.
+//! Textured tile rendering through a wgpu pipeline.
+//!
+//! Each visible block or wall id resolves to one XNB texture. Vertices are
+//! grouped by texture so a frame is a small number of draw calls, one per
+//! visible sprite sheet. Missing textures fall back to a white 1×1 texture
+//! tinted by a deterministic debug color.
 
 // World and screen coordinates are f32 by design; tile indices are bounded.
 #![allow(clippy::cast_precision_loss)]
 
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::mem::size_of;
+use std::path::Path;
 use std::sync::Arc;
 
-use terraria_core::{LiquidKind, Tile};
+use terraria_assets::{Asset, AssetCache};
+use terraria_core::Tile;
 use terraria_world::world::World;
 use winit::window::Window;
 
 use crate::camera::{Camera, TILE_SIZE};
 
-/// One colored vertex in world-pixel coordinates.
+/// Pixels per sprite frame.
+const FRAME: f32 = 16.0;
+/// Maximum vertices kept in the dynamic buffer (about 64 MiB).
+const MAX_VERTICES: usize = 2_000_000;
+
+/// One textured vertex in world-pixel coordinates.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct Vertex {
     /// World position in pixels.
     pub position: [f32; 2],
-    /// RGBA color.
+    /// Normalized texture coordinate.
+    pub uv: [f32; 2],
+    /// RGBA tint multiplied with the sampled texel.
     pub color: [f32; 4],
 }
 
 impl Vertex {
-    const ATTRIBUTES: [wgpu::VertexAttribute; 2] =
-        wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x4];
+    const ATTRIBUTES: [wgpu::VertexAttribute; 3] =
+        wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x4];
 
     const LAYOUT: wgpu::VertexBufferLayout<'static> = wgpu::VertexBufferLayout {
         array_stride: size_of::<Self>() as wgpu::BufferAddress,
@@ -33,106 +48,54 @@ impl Vertex {
     };
 }
 
-/// Maximum vertices kept in the dynamic buffer.
-const MAX_VERTICES: usize = 1_200_000;
+/// Texture selected for a tile layer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum TextureKey {
+    Wall(u16),
+    Block(u16),
+}
 
-/// Builds the visible tile quads.
-#[must_use]
-pub fn build_tile_vertices(world: &World, camera: &Camera) -> Vec<Vertex> {
-    let range = camera.visible_tiles(world.width(), world.height());
-    let mut vertices = Vec::with_capacity(range.len().saturating_mul(6));
-    for y in range.min_y..range.max_y {
-        for x in range.min_x..range.max_x {
-            let Some(tile) = world.tile(x, y) else {
-                continue;
-            };
-            let Some(color) = tile_color(tile) else {
-                continue;
-            };
-            push_quad(&mut vertices, x, y, color);
+impl TextureKey {
+    fn path(self) -> String {
+        match self {
+            Self::Wall(id) => format!("Images/Wall_{id}.xnb"),
+            Self::Block(id) => format!("Images/Tiles_{id}.xnb"),
         }
     }
-    vertices
-}
 
-fn push_quad(out: &mut Vec<Vertex>, x: usize, y: usize, color: [f32; 4]) {
-    let x0 = x as f32 * TILE_SIZE;
-    let y0 = y as f32 * TILE_SIZE;
-    let x1 = x0 + TILE_SIZE;
-    let y1 = y0 + TILE_SIZE;
-    let vertex = |position| Vertex { position, color };
-    let top_left = vertex([x0, y0]);
-    let top_right = vertex([x1, y0]);
-    let bottom_left = vertex([x0, y1]);
-    let bottom_right = vertex([x1, y1]);
-    out.extend_from_slice(&[
-        top_left,
-        bottom_left,
-        top_right,
-        top_right,
-        bottom_left,
-        bottom_right,
-    ]);
-}
-
-/// Debug color for a tile, or `None` for empty air.
-#[must_use]
-pub fn tile_color(tile: &Tile) -> Option<[f32; 4]> {
-    if tile.liquid > 0 {
-        let liquid = match tile.liquid_kind {
-            LiquidKind::Water => [0.1, 0.3, 0.9, 1.0],
-            LiquidKind::Lava => [0.95, 0.3, 0.05, 1.0],
-            LiquidKind::Honey => [0.9, 0.7, 0.1, 1.0],
-            LiquidKind::Shimmer => [0.8, 0.3, 0.9, 1.0],
-            LiquidKind::None => [0.2, 0.2, 0.2, 1.0],
-        };
-        if tile.block == 0 {
-            return Some(liquid);
+    fn tint(self) -> [f32; 4] {
+        match self {
+            Self::Wall(_) => [0.55, 0.55, 0.55, 1.0],
+            Self::Block(_) => [1.0, 1.0, 1.0, 1.0],
         }
-        let base = block_color(tile.block);
-        return Some(mix(base, liquid, 0.35));
     }
-    if tile.block != 0 {
-        return Some(block_color(tile.block));
+
+    fn debug_tint(self) -> [f32; 4] {
+        match self {
+            Self::Wall(id) => {
+                let [r, g, b, _] = block_color(id.wrapping_add(4096));
+                [r * 0.35, g * 0.35, b * 0.35, 1.0]
+            }
+            Self::Block(id) => block_color(id),
+        }
     }
-    if tile.wall != 0 {
-        let [r, g, b, _] = block_color(tile.wall.wrapping_add(4096));
-        return Some([r * 0.35, g * 0.35, b * 0.35, 1.0]);
-    }
-    None
 }
 
-fn mix(a: [f32; 4], b: [f32; 4], amount: f32) -> [f32; 4] {
-    [
-        a[0] * (1.0 - amount) + b[0] * amount,
-        a[1] * (1.0 - amount) + b[1] * amount,
-        a[2] * (1.0 - amount) + b[2] * amount,
-        1.0,
-    ]
+/// Size and tint used to build a textured quad.
+#[derive(Debug, Clone, Copy)]
+struct TextureInfo {
+    width: u32,
+    height: u32,
+    tint: [f32; 4],
 }
 
-fn block_color(id: u16) -> [f32; 4] {
-    let hue = (f32::from(id) * 0.618_033_95) % 1.0;
-    let [r, g, b] = hsv_to_rgb(hue, 0.55, 0.85);
-    [r, g, b, 1.0]
-}
-
-// Standard HSV conversion; the short names are the conventional notation.
-#[allow(clippy::many_single_char_names)]
-fn hsv_to_rgb(h: f32, s: f32, v: f32) -> [f32; 3] {
-    let i = (h * 6.0).floor();
-    let f = h * 6.0 - i;
-    let p = v * (1.0 - s);
-    let q = v * (1.0 - f * s);
-    let t = v * (1.0 - (1.0 - f) * s);
-    match i as i32 % 6 {
-        0 => [v, t, p],
-        1 => [q, v, p],
-        2 => [p, v, t],
-        3 => [p, q, v],
-        4 => [t, p, v],
-        _ => [v, p, q],
-    }
+/// A GPU texture and the bind group that samples it.
+#[derive(Debug)]
+struct TextureEntry {
+    _texture: wgpu::Texture,
+    bind_group: wgpu::BindGroup,
+    width: u32,
+    height: u32,
 }
 
 #[repr(C)]
@@ -160,6 +123,9 @@ pub enum RenderError {
     /// The surface could not provide a frame.
     #[error("surface acquisition failed: {0}")]
     SurfaceAcquisition(String),
+    /// A frame produced more geometry than the vertex buffer can hold.
+    #[error("frame needs {0} vertices, above the buffer limit")]
+    TooManyVertices(usize),
 }
 
 /// wgpu state for one window.
@@ -171,15 +137,22 @@ pub struct Renderer {
     pipeline: wgpu::RenderPipeline,
     camera_buffer: wgpu::Buffer,
     camera_bind_group: wgpu::BindGroup,
+    texture_layout: wgpu::BindGroupLayout,
+    sampler: wgpu::Sampler,
+    fallback: TextureEntry,
+    textures: HashMap<TextureKey, TextureEntry>,
+    missing: HashSet<TextureKey>,
+    assets: AssetCache,
     vertex_buffer: wgpu::Buffer,
+    last_draw_calls: usize,
 }
 
 impl Renderer {
-    /// Creates a renderer for `window`.
+    /// Creates a renderer for `window`, loading textures from `assets`.
     // One cohesive chain of GPU descriptors; splitting it would hide the
-    // ordering dependencies between pipeline, layout and bind group.
+    // ordering dependencies between pipeline, layouts and bind groups.
     #[allow(clippy::too_many_lines)]
-    pub fn new(window: Arc<Window>) -> Result<Self, RenderError> {
+    pub fn new(window: Arc<Window>, assets: AssetCache) -> Result<Self, RenderError> {
         let size = window.inner_size();
         let width = size.width.max(1);
         let height = size.height.max(1);
@@ -231,9 +204,40 @@ impl Renderer {
                 resource: camera_buffer.as_entire_binding(),
             }],
         });
+        let texture_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("texture layout"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::NonFiltering),
+                    count: None,
+                },
+            ],
+        });
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("tile sampler"),
+            address_mode_u: wgpu::AddressMode::ClampToEdge,
+            address_mode_v: wgpu::AddressMode::ClampToEdge,
+            address_mode_w: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Nearest,
+            min_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+            ..Default::default()
+        });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("tile pipeline layout"),
-            bind_group_layouts: &[Some(&camera_layout)],
+            bind_group_layouts: &[Some(&camera_layout), Some(&texture_layout)],
             immediate_size: 0,
         });
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -276,6 +280,15 @@ impl Renderer {
             mapped_at_creation: false,
         });
 
+        let fallback = Self::create_texture_entry(
+            &device,
+            &queue,
+            &texture_layout,
+            &sampler,
+            &[255, 255, 255, 255],
+            1,
+            1,
+        );
         Ok(Self {
             surface,
             device,
@@ -284,8 +297,27 @@ impl Renderer {
             pipeline,
             camera_buffer,
             camera_bind_group,
+            texture_layout,
+            sampler,
+            fallback,
+            textures: HashMap::new(),
+            missing: HashSet::new(),
+            assets,
             vertex_buffer,
+            last_draw_calls: 0,
         })
+    }
+
+    /// Number of cached sprite textures and textures that could not be loaded.
+    #[must_use]
+    pub fn texture_stats(&self) -> (usize, usize) {
+        (self.textures.len(), self.missing.len())
+    }
+
+    /// Draw calls issued by the last frame.
+    #[must_use]
+    pub fn last_draw_calls(&self) -> usize {
+        self.last_draw_calls
     }
 
     /// Reconfigures the surface after a resize.
@@ -300,6 +332,7 @@ impl Renderer {
 
     /// Draws one frame.
     pub fn render(&mut self, world: &World, camera: &Camera) -> Result<(), RenderError> {
+        self.ensure_visible_textures(world, camera);
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame)
             | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => frame,
@@ -324,14 +357,23 @@ impl Renderer {
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
 
-        let vertices = build_tile_vertices(world, camera);
-        let count = vertices.len().min(MAX_VERTICES);
-        if count > 0 {
-            self.queue.write_buffer(
-                &self.vertex_buffer,
-                0,
-                bytemuck::cast_slice(&vertices[..count]),
-            );
+        let infos = self.texture_infos(world, camera);
+        let groups = build_grouped_vertices(world, camera, &infos);
+        let mut vertices = Vec::new();
+        let mut draws = Vec::new();
+        for (key, mut group) in groups {
+            let start = vertices.len() as u32;
+            vertices.append(&mut group);
+            let end = vertices.len() as u32;
+            draws.push((key, start..end));
+        }
+        if vertices.len() > MAX_VERTICES {
+            return Err(RenderError::TooManyVertices(vertices.len()));
+        }
+        self.last_draw_calls = draws.len();
+        if !vertices.is_empty() {
+            self.queue
+                .write_buffer(&self.vertex_buffer, 0, bytemuck::cast_slice(&vertices));
         }
         let world_view = camera.world_view();
         let uniform = CameraUniform {
@@ -371,11 +413,317 @@ impl Renderer {
             pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &self.camera_bind_group, &[]);
             pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
-            pass.draw(0..count as u32, 0..1);
+            for (key, range) in draws {
+                let bind_group = self
+                    .textures
+                    .get(&key)
+                    .map_or(&self.fallback.bind_group, |entry| &entry.bind_group);
+                pass.set_bind_group(1, bind_group, &[]);
+                pass.draw(range, 0..1);
+            }
         }
         self.queue.submit(Some(encoder.finish()));
         self.queue.present(frame);
         Ok(())
+    }
+
+    fn ensure_visible_textures(&mut self, world: &World, camera: &Camera) {
+        for key in visible_keys(world, camera) {
+            if self.textures.contains_key(&key) || self.missing.contains(&key) {
+                continue;
+            }
+            let path = key.path();
+            let loaded = self.assets.load(Path::new(&path));
+            match loaded {
+                Ok(asset) => match &*asset {
+                    Asset::Texture(texture) => {
+                        let entry = Self::create_texture_entry(
+                            &self.device,
+                            &self.queue,
+                            &self.texture_layout,
+                            &self.sampler,
+                            &texture.to_rgba8(),
+                            texture.width(),
+                            texture.height(),
+                        );
+                        self.textures.insert(key, entry);
+                    }
+                    _ => {
+                        self.missing.insert(key);
+                    }
+                },
+                Err(_) => {
+                    self.missing.insert(key);
+                }
+            }
+        }
+    }
+
+    fn texture_infos(&self, world: &World, camera: &Camera) -> HashMap<TextureKey, TextureInfo> {
+        let mut infos = HashMap::new();
+        for key in visible_keys(world, camera) {
+            let info = match self.textures.get(&key) {
+                Some(entry) => TextureInfo {
+                    width: entry.width,
+                    height: entry.height,
+                    tint: key.tint(),
+                },
+                None => TextureInfo {
+                    width: 1,
+                    height: 1,
+                    tint: key.debug_tint(),
+                },
+            };
+            infos.insert(key, info);
+        }
+        infos
+    }
+
+    fn create_texture_entry(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        texture_layout: &wgpu::BindGroupLayout,
+        sampler: &wgpu::Sampler,
+        rgba: &[u8],
+        width: u32,
+        height: u32,
+    ) -> TextureEntry {
+        let size = wgpu::Extent3d {
+            width: width.max(1),
+            height: height.max(1),
+            depth_or_array_layers: 1,
+        };
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("sprite sheet"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            rgba,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(4 * width.max(1)),
+                rows_per_image: Some(height.max(1)),
+            },
+            size,
+        );
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("sprite bind group"),
+            layout: texture_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(sampler),
+                },
+            ],
+        });
+        TextureEntry {
+            _texture: texture,
+            bind_group,
+            width: width.max(1),
+            height: height.max(1),
+        }
+    }
+}
+
+fn visible_keys(world: &World, camera: &Camera) -> BTreeSet<TextureKey> {
+    let range = camera.visible_tiles(world.width(), world.height());
+    let mut keys = BTreeSet::new();
+    for y in range.min_y..range.max_y {
+        for x in range.min_x..range.max_x {
+            let Some(tile) = world.tile(x, y) else {
+                continue;
+            };
+            if tile.block != 0 {
+                keys.insert(TextureKey::Block(tile.block));
+            }
+            if tile.wall != 0 {
+                keys.insert(TextureKey::Wall(tile.wall));
+            }
+        }
+    }
+    keys
+}
+
+fn build_grouped_vertices(
+    world: &World,
+    camera: &Camera,
+    infos: &HashMap<TextureKey, TextureInfo>,
+) -> BTreeMap<TextureKey, Vec<Vertex>> {
+    let range = camera.visible_tiles(world.width(), world.height());
+    let mut groups: BTreeMap<TextureKey, Vec<Vertex>> = BTreeMap::new();
+    for y in range.min_y..range.max_y {
+        for x in range.min_x..range.max_x {
+            let Some(tile) = world.tile(x, y) else {
+                continue;
+            };
+            if tile.wall != 0 {
+                let key = TextureKey::Wall(tile.wall);
+                if let Some(info) = infos.get(&key) {
+                    let (sx, sy) = wall_source(tile, world, x, y);
+                    push_quad(groups.entry(key).or_default(), x, y, info, sx, sy);
+                }
+            }
+            if tile.block != 0 {
+                let key = TextureKey::Block(tile.block);
+                if let Some(info) = infos.get(&key) {
+                    let (sx, sy) = block_source(tile, world, x, y);
+                    push_quad(groups.entry(key).or_default(), x, y, info, sx, sy);
+                }
+            }
+        }
+    }
+    groups
+}
+
+fn block_source(tile: &Tile, world: &World, x: usize, y: usize) -> (f32, f32) {
+    if tile.frame_x != 0 || tile.frame_y != 0 {
+        return (
+            f32::from(tile.frame_x.max(0)),
+            f32::from(tile.frame_y.max(0)),
+        );
+    }
+    let same = |dx: isize, dy: isize| -> bool {
+        let nx = x.checked_add_signed(dx);
+        let ny = y.checked_add_signed(dy);
+        match (nx, ny) {
+            (Some(nx), Some(ny)) => world
+                .tile(nx, ny)
+                .is_some_and(|other| other.block == tile.block),
+            _ => false,
+        }
+    };
+    let col = edge_index(same(-1, 0), same(1, 0));
+    let row = edge_index(same(0, -1), same(0, 1));
+    (col as f32 * FRAME, row as f32 * FRAME)
+}
+
+fn edge_index(first: bool, second: bool) -> usize {
+    match (first, second) {
+        (true, true) | (false, false) => 1,
+        (true, false) => 2,
+        (false, true) => 0,
+    }
+}
+
+fn wall_source(tile: &Tile, world: &World, x: usize, y: usize) -> (f32, f32) {
+    let same = |dx: isize, dy: isize| -> bool {
+        let nx = x.checked_add_signed(dx);
+        let ny = y.checked_add_signed(dy);
+        match (nx, ny) {
+            (Some(nx), Some(ny)) => world
+                .tile(nx, ny)
+                .is_some_and(|other| other.wall == tile.wall),
+            _ => false,
+        }
+    };
+    let col = edge_index(same(-1, 0), same(1, 0));
+    let row = edge_index(same(0, -1), same(0, 1));
+    (col as f32 * FRAME, row as f32 * FRAME)
+}
+
+fn push_quad(
+    out: &mut Vec<Vertex>,
+    x: usize,
+    y: usize,
+    info: &TextureInfo,
+    source_x: f32,
+    source_y: f32,
+) {
+    let width = info.width as f32;
+    let height = info.height as f32;
+    let frame_w = FRAME.min(width);
+    let frame_h = FRAME.min(height);
+    let sx = source_x.min((width - frame_w).max(0.0));
+    let sy = source_y.min((height - frame_h).max(0.0));
+    let u0 = sx / width;
+    let v0 = sy / height;
+    let u1 = (sx + frame_w) / width;
+    let v1 = (sy + frame_h) / height;
+    let x0 = x as f32 * TILE_SIZE;
+    let y0 = y as f32 * TILE_SIZE;
+    let x1 = x0 + TILE_SIZE;
+    let y1 = y0 + TILE_SIZE;
+    let color = info.tint;
+    let vertex = |position, uv| Vertex {
+        position,
+        uv,
+        color,
+    };
+    let top_left = vertex([x0, y0], [u0, v0]);
+    let top_right = vertex([x1, y0], [u1, v0]);
+    let bottom_left = vertex([x0, y1], [u0, v1]);
+    let bottom_right = vertex([x1, y1], [u1, v1]);
+    out.extend_from_slice(&[
+        top_left,
+        bottom_left,
+        top_right,
+        top_right,
+        bottom_left,
+        bottom_right,
+    ]);
+}
+
+/// Debug color for a tile, or `None` for empty air.
+#[must_use]
+pub fn tile_color(tile: &Tile) -> Option<[f32; 4]> {
+    if tile.block != 0 {
+        return Some(block_color(tile.block));
+    }
+    if tile.wall != 0 {
+        let [r, g, b, _] = block_color(tile.wall.wrapping_add(4096));
+        return Some([r * 0.35, g * 0.35, b * 0.35, 1.0]);
+    }
+    if tile.liquid != 0 {
+        return Some(match tile.liquid_kind {
+            terraria_core::LiquidKind::Water => [0.1, 0.3, 0.9, 1.0],
+            terraria_core::LiquidKind::Lava => [0.95, 0.3, 0.05, 1.0],
+            terraria_core::LiquidKind::Honey => [0.9, 0.7, 0.1, 1.0],
+            terraria_core::LiquidKind::Shimmer => [0.8, 0.3, 0.9, 1.0],
+            terraria_core::LiquidKind::None => [0.2, 0.2, 0.2, 1.0],
+        });
+    }
+    None
+}
+
+fn block_color(id: u16) -> [f32; 4] {
+    let hue = (f32::from(id) * 0.618_033_95) % 1.0;
+    let [r, g, b] = hsv_to_rgb(hue, 0.55, 0.85);
+    [r, g, b, 1.0]
+}
+
+// Standard HSV conversion; the short names are the conventional notation.
+#[allow(clippy::many_single_char_names)]
+fn hsv_to_rgb(h: f32, s: f32, v: f32) -> [f32; 3] {
+    let i = (h * 6.0).floor();
+    let f = h * 6.0 - i;
+    let p = v * (1.0 - s);
+    let q = v * (1.0 - f * s);
+    let t = v * (1.0 - (1.0 - f) * s);
+    match i as i32 % 6 {
+        0 => [v, t, p],
+        1 => [q, v, p],
+        2 => [p, v, t],
+        3 => [p, q, v],
+        4 => [t, p, v],
+        _ => [v, p, q],
     }
 }
 
@@ -390,6 +738,14 @@ mod tests {
         }
     }
 
+    fn info(width: u32, height: u32) -> TextureInfo {
+        TextureInfo {
+            width,
+            height,
+            tint: [1.0; 4],
+        }
+    }
+
     #[test]
     fn air_has_no_color() {
         assert!(tile_color(&Tile::default()).is_none());
@@ -401,21 +757,67 @@ mod tests {
     }
 
     #[test]
-    fn a_visible_tile_becomes_one_quad() {
+    fn a_block_becomes_one_textured_quad() {
         let mut world = World::new(1, 1).unwrap();
         world.set_tile(0, 0, block(1));
         let camera = Camera::new(64, 64);
-        let vertices = build_tile_vertices(&world, &camera);
+        let mut infos = HashMap::new();
+        infos.insert(TextureKey::Block(1), info(288, 270));
+        let groups = build_grouped_vertices(&world, &camera, &infos);
+        let vertices = groups.get(&TextureKey::Block(1)).unwrap();
         assert_eq!(vertices.len(), 6);
-        let xs: Vec<f32> = vertices.iter().map(|vertex| vertex.position[0]).collect();
-        assert_eq!(xs.iter().fold(f32::MAX, |a, b| a.min(*b)), 0.0);
-        assert_eq!(xs.iter().fold(f32::MIN, |a, b| a.max(*b)), TILE_SIZE);
+        assert!((vertices[0].uv[0] - 16.0 / 288.0).abs() < 0.0001);
+        assert!((vertices[1].uv[1] - 32.0 / 270.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn frame_important_tiles_use_the_saved_frame() {
+        let mut world = World::new(1, 1).unwrap();
+        world.set_tile(
+            0,
+            0,
+            Tile {
+                block: 1,
+                frame_x: 36,
+                frame_y: 18,
+                ..Tile::default()
+            },
+        );
+        let camera = Camera::new(64, 64);
+        let mut infos = HashMap::new();
+        infos.insert(TextureKey::Block(1), info(288, 270));
+        let groups = build_grouped_vertices(&world, &camera, &infos);
+        let first = groups[&TextureKey::Block(1)][0];
+        assert!((first.uv[0] - 36.0 / 288.0).abs() < 0.0001);
+        assert!((first.uv[1] - 18.0 / 270.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn walls_are_emitted_before_blocks() {
+        let mut world = World::new(1, 1).unwrap();
+        world.set_tile(
+            0,
+            0,
+            Tile {
+                block: 3,
+                wall: 2,
+                ..Tile::default()
+            },
+        );
+        let camera = Camera::new(64, 64);
+        let mut infos = HashMap::new();
+        infos.insert(TextureKey::Block(3), info(288, 270));
+        infos.insert(TextureKey::Wall(2), info(468, 180));
+        let groups = build_grouped_vertices(&world, &camera, &infos);
+        let keys: Vec<_> = groups.keys().copied().collect();
+        assert_eq!(keys, [TextureKey::Wall(2), TextureKey::Block(3)]);
     }
 
     #[test]
     fn empty_air_is_not_emitted() {
         let world = World::new(2, 2).unwrap();
         let camera = Camera::new(64, 64);
-        assert_eq!(build_tile_vertices(&world, &camera), Vec::<Vertex>::new());
+        let groups = build_grouped_vertices(&world, &camera, &HashMap::new());
+        assert!(groups.is_empty());
     }
 }

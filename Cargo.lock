@@ -1865,6 +1865,7 @@ dependencies = [
  "bytemuck",
  "clap",
  "pollster",
+ "terraria-assets",
  "terraria-core",
  "terraria-saves",
  "terraria-world",

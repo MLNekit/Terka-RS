@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::Parser;
+use terraria_assets::TerrariaInstall;
 use terraria_client::app;
 use terraria_client::loader;
 
@@ -13,6 +14,9 @@ struct Cli {
     /// World file to load.
     #[arg(long)]
     world: PathBuf,
+    /// Terraria installation (defaults to `TERRARIA_DIR`).
+    #[arg(long)]
+    install: Option<PathBuf>,
     /// Exit after this many rendered frames (useful for smoke tests).
     #[arg(long)]
     frames: Option<u64>,
@@ -35,7 +39,14 @@ fn main() -> ExitCode {
         loaded.info.spawn_x(),
         loaded.info.spawn_y()
     );
-    if let Err(err) = app::run(loaded, cli.frames) {
+    let install = match TerrariaInstall::discover(cli.install) {
+        Ok(install) => install,
+        Err(err) => {
+            eprintln!("failed to locate Terraria installation: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if let Err(err) = app::run(loaded, install, cli.frames) {
         eprintln!("client error: {err}");
         return ExitCode::FAILURE;
     }

@@ -15,6 +15,7 @@ name = "terraria-client"
 path = "src/main.rs"
 
 [dependencies]
+terraria-assets.workspace = true
 terraria-core.workspace = true
 terraria-saves.workspace = true
 terraria-world.workspace = true
