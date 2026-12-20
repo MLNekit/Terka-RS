@@ -94,6 +94,10 @@ enum Ai {
         timer: f32,
         diving: bool,
     },
+    Plantera {
+        phase: u8,
+        timer: f32,
+    },
 }
 
 /// Known NPC type ids shared by client and server.
@@ -140,6 +144,8 @@ pub enum NpcType {
     QueenSlime = 61,
     /// The Destroyer boss head.
     TheDestroyer = 62,
+    /// Plantera boss.
+    Plantera = 63,
 }
 
 impl NpcType {
@@ -172,6 +178,7 @@ impl NpcType {
             60 => Self::DukeFishron,
             61 => Self::QueenSlime,
             62 => Self::TheDestroyer,
+            63 => Self::Plantera,
             _ => return None,
         })
     }
@@ -200,6 +207,7 @@ impl NpcType {
             Self::DukeFishron => Npc::duke_fishron(id, x, y),
             Self::QueenSlime => Npc::queen_slime(id, x, y),
             Self::TheDestroyer => Npc::the_destroyer(id, x, y),
+            Self::Plantera => Npc::plantera(id, x, y),
         }
     }
 
@@ -505,6 +513,21 @@ impl Npc {
         boss
     }
 
+    /// Creates a Plantera boss prototype.
+    #[must_use]
+    pub fn plantera(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 90.0, 90.0, 3000, 30);
+        boss.ai = Ai::Plantera {
+            phase: 1,
+            timer: 2.0,
+        };
+        boss.loot = vec![
+            ItemStack { item: 3, stack: 15 },
+            ItemStack { item: 12, stack: 6 },
+        ];
+        boss
+    }
+
     /// Creates a hornet: a fast flyer that shoots stingers.
     #[must_use]
     pub fn hornet(id: u16, x: f32, y: f32) -> Self {
@@ -526,7 +549,8 @@ impl Npc {
             | Ai::BrainOfCthulhu { phase, .. }
             | Ai::WallOfFlesh { phase }
             | Ai::DukeFishron { phase, .. }
-            | Ai::QueenSlime { phase, .. } => Some(phase),
+            | Ai::QueenSlime { phase, .. }
+            | Ai::Plantera { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -714,6 +738,7 @@ impl Npc {
             Ai::WallOfFlesh { .. } => self.update_wall_of_flesh(dt, world, target),
             Ai::DukeFishron { .. } => self.update_duke(dt, world, registry, target),
             Ai::QueenSlime { .. } => self.update_queen_slime(dt, world, registry, target),
+            Ai::Plantera { .. } => self.update_plantera(dt, world, registry, target),
             Ai::Vulture { timer } => self.update_vulture(dt, world, registry, target, timer),
             Ai::Hornet { attack_timer } => {
                 self.update_hornet(dt, world, registry, target, attack_timer);
@@ -1381,6 +1406,46 @@ impl Npc {
             timer,
             diving,
         };
+    }
+
+    fn update_plantera(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::Plantera {
+            mut phase,
+            mut timer,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            timer = if phase >= 2 { 0.6 } else { 1.4 };
+        }
+        let speed = if phase >= 2 { 300.0 } else { 120.0 };
+        let goal_y = if phase >= 2 {
+            target_y
+        } else {
+            target_y - BOSS_HOVER_HEIGHT
+        };
+        let dx = target_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Plantera { phase, timer };
     }
 
     fn update_hornet(

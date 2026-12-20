@@ -879,3 +879,17 @@ fn the_destroyer_fires_a_laser_ring() {
     }
     assert_eq!(game.hazards().len(), 8);
 }
+
+#[test]
+fn plantera_fires_a_thorn_ring() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::plantera(63, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 1501));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 10);
+}

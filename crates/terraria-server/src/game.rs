@@ -947,6 +947,18 @@ impl GameState {
                                 );
                             }
                         }
+                        63 => {
+                            for index in 0..10u8 {
+                                let angle = f32::from(index) * std::f32::consts::TAU / 10.0;
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    angle.cos() * 120.0,
+                                    angle.sin() * 120.0,
+                                    10,
+                                );
+                            }
+                        }
                         _ => {
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let dx = target_x - x;

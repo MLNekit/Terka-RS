@@ -3348,3 +3348,28 @@
 
 - Больше боссов и контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: Plantera
+
+**Сделано**
+
+- `NpcType::Plantera` (63) и `Npc::plantera`: парит над целью, во второй фазе (полжизни) ускоряется втрое и переходит в преследование по прямой.
+- Сервер: Plantera стреляет кольцом из 10 «шипов» с малым уроном.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat`: 41 тест, включая фазу 2 и скорость преследования Plantera.
+- `cargo test -p terraria-server --test game`: 53 теста, включая кольцо из 10 снарядов.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Параметры и паттерны прототипные; крюков/щупалец Plantera нет.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше боссов и контента.
+- Точный framing после эталонных кадров.

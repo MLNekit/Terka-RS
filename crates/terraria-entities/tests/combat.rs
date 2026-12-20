@@ -500,3 +500,26 @@ fn queen_slime_dives_faster_than_it_hovers() {
     }
     assert!(max_speed > 200.0);
 }
+
+#[test]
+fn plantera_enters_phase_two_at_half_life() {
+    let world = World::new(50, 50).unwrap();
+    let mut boss = Npc::plantera(63, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(1501);
+    boss.update_toward(DT, &world, &registry(), Some((300.0, 300.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
+fn plantera_chases_faster_after_phase_two() {
+    let world = World::new(80, 80).unwrap();
+    let mut boss = Npc::plantera(63, 100.0, 300.0);
+    boss.take_damage(1501);
+    let mut max_speed = 0.0f32;
+    for _ in 0..300 {
+        boss.update_toward(DT, &world, &registry(), Some((500.0, 500.0)));
+        max_speed = max_speed.max((boss.vx() * boss.vx() + boss.vy() * boss.vy()).sqrt());
+    }
+    assert!(max_speed > 250.0);
+}
