@@ -5,6 +5,7 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
+use terraria_core::Tile;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
@@ -14,6 +15,7 @@ use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionResponse};
+use terraria_net::tile_edit::TileEdit;
 use terraria_net::world_info::WorldInfo;
 use terraria_world::chest::{Chest, ChestItem};
 
@@ -128,6 +130,14 @@ impl GameServer {
         }
         for (slot, sync) in self.net.take_pending_chests() {
             self.apply_chest_sync(slot, &sync)?;
+        }
+        for (slot, edit) in self.net.take_pending_tile_edits() {
+            let (Ok(x), Ok(y)) = (usize::try_from(edit.x), usize::try_from(edit.y)) else {
+                continue;
+            };
+            if self.game.world_mut().set_tile(x, y, tile_from(edit)) {
+                self.net.broadcast_frame_except(slot, &edit.to_frame())?;
+            }
         }
         self.game.tick(dt);
         let count = self.publish_entities()?;
@@ -268,4 +278,15 @@ fn chest_from_slots(slots: &[ChestSlot]) -> Chest {
             .map(|slot| (!slot.is_empty()).then_some(ChestItem::new(slot.item, slot.stack)))
             .collect(),
     )
+}
+
+fn tile_from(edit: TileEdit) -> Tile {
+    Tile {
+        active: edit.active,
+        block: edit.block,
+        wall: edit.wall,
+        liquid: edit.liquid,
+        liquid_kind: edit.liquid_kind,
+        ..Tile::default()
+    }
 }

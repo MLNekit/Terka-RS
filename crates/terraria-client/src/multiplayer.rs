@@ -17,6 +17,7 @@ use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
 use terraria_net::projectile_sync::ProjectileSpawn;
+use terraria_net::tile_edit::TileEdit;
 use terraria_net::tile_section::TileSection;
 use terraria_world::chest::Chest;
 use terraria_world::world::World;
@@ -189,6 +190,11 @@ impl Multiplayer {
         self.sender.send_chest(chest)
     }
 
+    /// Sends one tile edit to the server.
+    pub fn send_tile_edit(&mut self, edit: &TileEdit) -> Result<(), ClientError> {
+        self.sender.send_tile_edit(edit)
+    }
+
     /// Number of unacknowledged inputs.
     #[must_use]
     pub fn pending_inputs(&self) -> usize {
@@ -275,6 +281,27 @@ pub fn apply_player_hp(player: &mut Player, slot: u8, hp: &PlayerHp) {
     if hp.slot == slot {
         player.sync_health(i32::from(hp.hp), i32::from(hp.max_hp));
     }
+}
+
+/// Applies one tile edit from another client.
+///
+/// Returns `false` outside the world or for negative coordinates.
+pub fn apply_tile_edit(world: &mut World, edit: &TileEdit) -> bool {
+    let (Ok(x), Ok(y)) = (usize::try_from(edit.x), usize::try_from(edit.y)) else {
+        return false;
+    };
+    world.set_tile(
+        x,
+        y,
+        terraria_core::Tile {
+            active: edit.active,
+            block: edit.block,
+            wall: edit.wall,
+            liquid: edit.liquid,
+            liquid_kind: edit.liquid_kind,
+            ..terraria_core::Tile::default()
+        },
+    )
 }
 
 /// Copies one received tile section into the local world.
@@ -635,6 +662,28 @@ mod tests {
         let sync = with_sequence(PlayerSync::new(3, 10.0, 20.0), 42);
         assert_eq!(sequence(&sync), Some(42));
         assert_eq!(sequence(&PlayerSync::new(0, 0.0, 0.0)), None);
+    }
+
+    #[test]
+    fn tile_edit_writes_the_final_state() {
+        let edit = TileEdit {
+            x: 2,
+            y: 3,
+            active: true,
+            block: 5,
+            wall: 1,
+            liquid: 60,
+            liquid_kind: terraria_core::LiquidKind::Water,
+        };
+        let mut world = World::new(4, 4).unwrap();
+        assert!(apply_tile_edit(&mut world, &edit));
+        let tile = world.tile(2, 3).unwrap();
+        assert!(tile.is_active());
+        assert_eq!(tile.block, 5);
+        assert_eq!(tile.wall, 1);
+        assert_eq!(tile.liquid, 60);
+        assert!(!apply_tile_edit(&mut world, &TileEdit { x: 9, ..edit }));
+        assert!(!apply_tile_edit(&mut world, &TileEdit { x: -1, ..edit }));
     }
 
     #[test]

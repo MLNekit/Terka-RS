@@ -21,6 +21,7 @@ use crate::rate_limit::{RateLimitError, TokenBucket};
 use crate::session::{
     PlayerState, SessionMessageError, SessionRegistry, SessionRequest, SessionResponse,
 };
+use crate::tile_edit::{TILE_EDIT, TileEdit, TileEditError};
 
 /// Upper bound on queued projectile spawns from clients.
 const MAX_PENDING_PROJECTILES: usize = 1024;
@@ -28,6 +29,8 @@ const MAX_PENDING_PROJECTILES: usize = 1024;
 const MAX_PENDING_PICKUPS: usize = 1024;
 /// Upper bound on queued chest messages from clients.
 const MAX_PENDING_CHESTS: usize = 1024;
+/// Upper bound on queued tile edits from clients.
+const MAX_PENDING_TILE_EDITS: usize = 4096;
 
 /// Limits for one server instance.
 #[derive(Debug, Clone, Copy)]
@@ -116,6 +119,9 @@ pub enum ServerError {
     /// Chest sync was invalid.
     #[error(transparent)]
     ChestSync(#[from] ChestSyncError),
+    /// Tile edit was invalid.
+    #[error(transparent)]
+    TileEdit(#[from] TileEditError),
     /// The shared session registry was poisoned.
     #[error("session registry lock poisoned")]
     SessionLock,
@@ -281,6 +287,7 @@ pub struct SessionServer {
     pending_projectiles: Arc<Mutex<Vec<ProjectileSpawn>>>,
     pending_pickups: Arc<Mutex<Vec<i16>>>,
     pending_chests: Arc<Mutex<Vec<(u8, ChestSync)>>>,
+    pending_tile_edits: Arc<Mutex<Vec<(u8, TileEdit)>>>,
     simulation: SimulationConfig,
     release: i32,
 }
@@ -302,6 +309,7 @@ impl SessionServer {
             pending_projectiles: Arc::new(Mutex::new(Vec::new())),
             pending_pickups: Arc::new(Mutex::new(Vec::new())),
             pending_chests: Arc::new(Mutex::new(Vec::new())),
+            pending_tile_edits: Arc::new(Mutex::new(Vec::new())),
             simulation: SimulationConfig::default(),
             release,
         })
@@ -352,6 +360,28 @@ impl SessionServer {
             .unwrap_or_default()
     }
 
+    /// Drains tile edits queued by connected clients, tagged with slot.
+    pub fn take_pending_tile_edits(&mut self) -> Vec<(u8, TileEdit)> {
+        self.pending_tile_edits
+            .lock()
+            .map(|mut queue| std::mem::take(&mut *queue))
+            .unwrap_or_default()
+    }
+
+    /// Sends one frame to every connected client except `slot`.
+    pub fn broadcast_frame_except(&mut self, slot: u8, frame: &Frame) -> Result<(), ServerError> {
+        let hub = self
+            .broadcasts
+            .lock()
+            .map_err(|_| ServerError::SessionLock)?;
+        for (&target, sender) in hub.iter() {
+            if target != slot {
+                let _ = sender.send(frame.clone());
+            }
+        }
+        Ok(())
+    }
+
     /// Sends one frame to one connected client.
     pub fn send_to(&mut self, slot: u8, frame: Frame) -> Result<(), ServerError> {
         let hub = self
@@ -387,6 +417,7 @@ impl SessionServer {
         let pending_projectiles = Arc::clone(&self.pending_projectiles);
         let pending_pickups = Arc::clone(&self.pending_pickups);
         let pending_chests = Arc::clone(&self.pending_chests);
+        let pending_tile_edits = Arc::clone(&self.pending_tile_edits);
         let release = self.release;
         Ok(Some(std::thread::spawn(move || {
             serve_session(
@@ -401,6 +432,7 @@ impl SessionServer {
                     pending_projectiles: &pending_projectiles,
                     pending_pickups: &pending_pickups,
                     pending_chests: &pending_chests,
+                    pending_tile_edits: &pending_tile_edits,
                     now,
                 },
             )
@@ -474,6 +506,7 @@ struct SessionContext<'a> {
     pending_projectiles: &'a Arc<Mutex<Vec<ProjectileSpawn>>>,
     pending_pickups: &'a Arc<Mutex<Vec<i16>>>,
     pending_chests: &'a Arc<Mutex<Vec<(u8, ChestSync)>>>,
+    pending_tile_edits: &'a Arc<Mutex<Vec<(u8, TileEdit)>>>,
     now: f64,
 }
 
@@ -491,6 +524,7 @@ fn serve_session(
         pending_projectiles,
         pending_pickups,
         pending_chests,
+        pending_tile_edits,
         now,
     } = context;
     Server::serve_handshake(&mut stream, &mut packets, 0, release)?;
@@ -561,6 +595,7 @@ fn serve_session(
             projectiles: pending_projectiles,
             pickups: pending_pickups,
             chests: pending_chests,
+            tile_edits: pending_tile_edits,
         },
         connected.slot,
     );
@@ -582,6 +617,7 @@ struct ClientQueues<'a> {
     projectiles: &'a Arc<Mutex<Vec<ProjectileSpawn>>>,
     pickups: &'a Arc<Mutex<Vec<i16>>>,
     chests: &'a Arc<Mutex<Vec<(u8, ChestSync)>>>,
+    tile_edits: &'a Arc<Mutex<Vec<(u8, TileEdit)>>>,
 }
 
 fn session_loop(
@@ -651,6 +687,16 @@ fn session_loop(
                 let mut queue = queues.chests.lock().map_err(|_| ServerError::SessionLock)?;
                 if queue.len() < MAX_PENDING_CHESTS {
                     queue.push((slot, sync));
+                }
+            }
+            TILE_EDIT => {
+                let edit = TileEdit::parse(&frame)?;
+                let mut queue = queues
+                    .tile_edits
+                    .lock()
+                    .map_err(|_| ServerError::SessionLock)?;
+                if queue.len() < MAX_PENDING_TILE_EDITS {
+                    queue.push((slot, edit));
                 }
             }
             _ => {}

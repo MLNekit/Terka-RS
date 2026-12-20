@@ -20,6 +20,7 @@ use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
 use crate::projectile_sync::ProjectileSpawn;
 use crate::session::{SessionMessageError, SessionRequest, SessionResponse};
 use crate::tcp::{TcpError, client_handshake};
+use crate::tile_edit::{TILE_EDIT, TileEdit, TileEditError};
 use crate::tile_section::{TILE_SECTION, TileSection, TileSectionError};
 use crate::world_info::{WORLD_INFO, WorldInfo, WorldInfoError};
 
@@ -62,6 +63,9 @@ pub enum ClientError {
     /// Chest sync was invalid.
     #[error(transparent)]
     ChestSync(#[from] ChestSyncError),
+    /// Tile edit was invalid.
+    #[error(transparent)]
+    TileEdit(#[from] TileEditError),
     /// The peer closed the connection.
     #[error("connection closed")]
     Closed,
@@ -76,6 +80,8 @@ pub enum ServerMessage {
     TileSection(TileSection),
     /// Chest contents or request reply.
     Chest(ChestSync),
+    /// A tile edited by another client.
+    TileEdit(TileEdit),
     /// Authoritative NPC state.
     Npc(NpcSync),
     /// Authoritative item drop.
@@ -98,6 +104,7 @@ impl ServerMessage {
             WORLD_INFO => Self::WorldInfo(WorldInfo::parse(&frame)?),
             TILE_SECTION => Self::TileSection(TileSection::parse(&frame, &[])?),
             CHEST_SYNC => Self::Chest(ChestSync::parse(&frame)?),
+            TILE_EDIT => Self::TileEdit(TileEdit::parse(&frame)?),
             NPC_UPDATE => Self::Npc(NpcSync::parse(&frame)?),
             ITEM_DROP => Self::Item(ItemSync::parse(&frame)?),
             PLAYER_HP => Self::PlayerHp(PlayerHp::parse(&frame)?),
@@ -191,6 +198,12 @@ impl NetClient {
         Ok(())
     }
 
+    /// Sends one tile edit.
+    pub fn send_tile_edit(&mut self, edit: &TileEdit) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &edit.to_frame())?;
+        Ok(())
+    }
+
     /// Splits into a writer and a background reader channel.
     ///
     /// The reader thread ends when the server closes the connection or the
@@ -277,6 +290,12 @@ impl NetSender {
     /// Sends a chest request or contents update.
     pub fn send_chest(&mut self, chest: &ChestSync) -> Result<(), ClientError> {
         write_frame(&mut self.stream, &chest.to_frame()?)?;
+        Ok(())
+    }
+
+    /// Sends one tile edit.
+    pub fn send_tile_edit(&mut self, edit: &TileEdit) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &edit.to_frame())?;
         Ok(())
     }
 

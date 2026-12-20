@@ -28,6 +28,7 @@ use terraria_net::client::ServerMessage;
 use terraria_net::item_sync::ItemPickup;
 use terraria_net::player_sync::{PlayerSync, sequence};
 use terraria_net::projectile_sync::ProjectileSpawn;
+use terraria_net::tile_edit::TileEdit;
 use terraria_net::world_info::WorldInfo;
 use terraria_world::edits;
 use terraria_world::liquids::{self, TileRegion};
@@ -45,7 +46,7 @@ use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
 use crate::multiplayer::{
     self, Interpolated, Multiplayer, apply_item_sync, apply_npc_sync, apply_player_hp,
-    apply_tile_section,
+    apply_tile_edit, apply_tile_section,
 };
 use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
 
@@ -567,6 +568,10 @@ impl App {
                 ServerMessage::Chest(sync) => {
                     chest::apply_chest_contents(&mut self.world, &sync);
                 }
+                ServerMessage::TileEdit(edit) => {
+                    apply_tile_edit(&mut self.world, &edit);
+                    self.world_sync_dirty = true;
+                }
                 ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
                 ServerMessage::Player(sync) => self.apply_player_sync(&sync),
                 ServerMessage::Other(_) => {}
@@ -725,6 +730,7 @@ impl App {
             }
         }
         self.after_edit(x, y);
+        self.send_tile_edit(x, y);
     }
 
     /// Places the selected block at the cursor when the tile is free.
@@ -754,6 +760,29 @@ impl App {
             self.inventory.take_one(self.inventory.selected_index());
             self.place_timer = PLACE_INTERVAL;
             self.after_edit(x, y);
+            self.send_tile_edit(x, y);
+        }
+    }
+
+    /// Publishes the tile's final state to the server, if connected.
+    fn send_tile_edit(&mut self, x: usize, y: usize) {
+        let Some(tile) = self.world.tile(x, y).copied() else {
+            return;
+        };
+        let (Ok(x), Ok(y)) = (i16::try_from(x), i16::try_from(y)) else {
+            return;
+        };
+        let edit = TileEdit {
+            x,
+            y,
+            active: tile.is_active(),
+            block: tile.block,
+            wall: tile.wall,
+            liquid: tile.liquid,
+            liquid_kind: tile.liquid_kind,
+        };
+        if let Some(multiplayer) = self.multiplayer.as_mut() {
+            let _ = multiplayer.send_tile_edit(&edit);
         }
     }
 

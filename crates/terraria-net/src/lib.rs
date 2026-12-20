@@ -17,6 +17,7 @@ pub mod rate_limit;
 pub mod server;
 pub mod session;
 pub mod tcp;
+pub mod tile_edit;
 pub mod tile_entity;
 pub mod tile_section;
 pub mod world_info;
