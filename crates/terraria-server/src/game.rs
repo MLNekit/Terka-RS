@@ -319,12 +319,16 @@ impl GameState {
         if let Some((id, x, y)) = boss {
             self.servant_timer -= dt;
             if self.servant_timer <= 0.0 {
-                if self.npcs.len() < MAX_NPCS {
-                    self.npcs.push(match id {
-                        5 => Npc::slime(2, x, y),
-                        6 => Npc::cave_bat(7, x, y),
-                        _ => Npc::demon_eye(3, x, y),
-                    });
+                let servant = match id {
+                    4 => Some(Npc::demon_eye(3, x, y)),
+                    5 => Some(Npc::slime(2, x, y)),
+                    6 => Some(Npc::cave_bat(7, x, y)),
+                    _ => None,
+                };
+                if let Some(servant) = servant
+                    && self.npcs.len() < MAX_NPCS
+                {
+                    self.npcs.push(servant);
                 }
                 if !targets.is_empty() {
                     match id {
@@ -366,6 +370,21 @@ impl GameState {
                                         angle.cos() * 260.0,
                                         angle.sin() * 260.0,
                                         11,
+                                    );
+                                }
+                            }
+                        }
+                        8 => {
+                            if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
+                                let base = (target_y - y).atan2(target_x - x);
+                                for spread in [-0.3f32, 0.0, 0.3] {
+                                    let angle = base + spread;
+                                    self.push_hazard(
+                                        x,
+                                        y,
+                                        angle.cos() * 200.0,
+                                        angle.sin() * 200.0,
+                                        18,
                                     );
                                 }
                             }

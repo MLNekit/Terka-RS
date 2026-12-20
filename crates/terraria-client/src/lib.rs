@@ -9,5 +9,6 @@ pub mod chest;
 pub mod crafting;
 pub mod interaction;
 pub mod loader;
+pub mod minimap;
 pub mod multiplayer;
 pub mod render;

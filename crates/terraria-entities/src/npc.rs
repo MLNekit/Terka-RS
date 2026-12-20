@@ -57,6 +57,11 @@ enum Ai {
         charge_x: f32,
         charge_y: f32,
     },
+    Skeletron {
+        phase: u8,
+        timer: f32,
+        charging: bool,
+    },
 }
 
 /// A hostile NPC with a hitbox, life and contact damage.
@@ -194,13 +199,30 @@ impl Npc {
         boss
     }
 
+    /// Creates a Skeletron boss prototype.
+    #[must_use]
+    pub fn skeletron(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 100.0, 110.0, 4400, 32);
+        boss.ai = Ai::Skeletron {
+            phase: 1,
+            timer: 2.0,
+            charging: false,
+        };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 5 },
+            ItemStack { item: 12, stack: 3 },
+        ];
+        boss
+    }
+
     /// Boss phase, when this NPC is a phase-driven boss.
     #[must_use]
     pub fn boss_phase(&self) -> Option<u8> {
         match self.ai {
             Ai::EyeOfCthulhu { phase, .. }
             | Ai::KingSlime { phase, .. }
-            | Ai::QueenBee { phase, .. } => Some(phase),
+            | Ai::QueenBee { phase, .. }
+            | Ai::Skeletron { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -357,6 +379,7 @@ impl Npc {
             Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
             Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
             Ai::QueenBee { .. } => self.update_queen_bee(dt, world, registry, target),
+            Ai::Skeletron { .. } => self.update_skeletron(dt, world, registry, target),
         }
     }
 
@@ -655,6 +678,72 @@ impl Npc {
             charging,
             charge_x,
             charge_y,
+        };
+    }
+
+    fn update_skeletron(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::Skeletron {
+            mut phase,
+            mut timer,
+            mut charging,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            if charging {
+                charging = false;
+                timer = if phase >= 2 { 0.9 } else { 1.6 };
+            } else {
+                charging = true;
+                timer = if phase >= 2 { 0.8 } else { 1.1 };
+            }
+        }
+        let speed = if charging {
+            if phase >= 2 {
+                BOSS_CHARGE_SPEED * 1.4
+            } else {
+                BOSS_CHARGE_SPEED
+            }
+        } else if phase >= 2 {
+            BOSS_HOVER_SPEED * 1.3
+        } else {
+            BOSS_HOVER_SPEED
+        };
+        let (goal_x, goal_y) = if charging {
+            (target_x, target_y)
+        } else {
+            // Orbit above the target while winding up.
+            let angle = timer * 1.5;
+            (
+                target_x + angle.cos() * 60.0,
+                target_y - BOSS_HOVER_HEIGHT + angle.sin() * 30.0,
+            )
+        };
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Skeletron {
+            phase,
+            timer,
+            charging,
         };
     }
 
