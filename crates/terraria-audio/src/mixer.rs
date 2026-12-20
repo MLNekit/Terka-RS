@@ -5,6 +5,7 @@
 
 use std::sync::Arc;
 
+use crate::dsp::DspChain;
 use crate::sound::Sound;
 
 #[derive(Debug, Clone)]
@@ -21,6 +22,7 @@ pub struct Mixer {
     sample_rate: u32,
     channels: u16,
     voices: Vec<Voice>,
+    dsp: DspChain,
 }
 
 impl Mixer {
@@ -31,7 +33,18 @@ impl Mixer {
             sample_rate,
             channels: channels.max(1),
             voices: Vec::new(),
+            dsp: DspChain::new(),
         }
+    }
+
+    /// Mutable DSP chain applied to the mixed output.
+    pub fn dsp_mut(&mut self) -> &mut DspChain {
+        &mut self.dsp
+    }
+
+    /// Replaces the DSP chain.
+    pub fn set_dsp(&mut self, dsp: DspChain) {
+        self.dsp = dsp;
     }
 
     /// Number of active voices.
@@ -108,6 +121,7 @@ impl Mixer {
             }
             voice.position = position;
         }
+        self.dsp.process(output, self.channels);
         self.voices.retain(|voice| {
             voice.loop_region.is_some() || (voice.position as usize) < voice.sound.frame_count()
         });
@@ -167,6 +181,20 @@ mod tests {
         let mut output = [0.0; 6];
         mixer.mix(&mut output);
         assert_eq!(output, [0.0, 1.0, 2.0, 1.0, 2.0, 1.0]);
+    }
+
+    #[test]
+    fn mixer_applies_its_dsp_chain() {
+        let mut mixer = Mixer::new(44_100, 1);
+        let mut chain = DspChain::new();
+        chain.push(crate::dsp::DspEffect::Echo(crate::dsp::Echo::new(
+            1, 0.0, 1.0, 1,
+        )));
+        mixer.set_dsp(chain);
+        mixer.play(mono(vec![1.0], 44_100), 1.0);
+        let mut output = [0.0; 3];
+        mixer.mix(&mut output);
+        assert!(output[1] > 0.0);
     }
 
     #[test]

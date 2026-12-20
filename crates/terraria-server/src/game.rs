@@ -15,6 +15,8 @@ use terraria_world::world::World;
 
 const INVENTORY_SLOTS: usize = 50;
 const DEFAULT_DROP_LIFETIME: f32 = 300.0;
+const SERVANT_INTERVAL: f32 = 3.0;
+const MAX_NPCS: usize = 100;
 
 struct ServerPlayer {
     player: Player,
@@ -31,6 +33,7 @@ pub struct GameState {
     drops: Vec<ItemDrop>,
     item_registry: ItemRegistry,
     drop_lifetime: f32,
+    servant_timer: f32,
     time: f32,
 }
 
@@ -47,6 +50,7 @@ impl GameState {
             drops: Vec::new(),
             item_registry: ItemRegistry::default(),
             drop_lifetime: DEFAULT_DROP_LIFETIME,
+            servant_timer: SERVANT_INTERVAL,
             time: 0.0,
         }
     }
@@ -198,6 +202,21 @@ impl GameState {
                 npc.damage_player(&mut player.player);
             }
         }
+        let boss_position = self
+            .npcs
+            .iter()
+            .find(|npc| npc.boss_phase() == Some(2))
+            .map(|npc| (npc.x(), npc.y()));
+        if let Some((x, y)) = boss_position {
+            self.servant_timer -= dt;
+            if self.servant_timer <= 0.0 && self.npcs.len() < MAX_NPCS {
+                self.npcs.push(Npc::demon_eye(3, x, y));
+                self.servant_timer = SERVANT_INTERVAL;
+            }
+        } else {
+            self.servant_timer = SERVANT_INTERVAL;
+        }
+
         for projectile in &mut self.projectiles {
             projectile.update(dt, &self.world, &self.tile_registry);
             for npc in &mut self.npcs {

@@ -41,12 +41,16 @@
 - Runtime-оценка RPC с линейной интерполяцией; `Volume` RPC переводит
   hundredths-of-dB в амплитуду и применяется к музыке через
   `--music-volume`.
+- DSP-цепочка микшера: one-pole low-pass и feedback echo. Цепочка
+  подключается к `Mixer` и обрабатывает итоговый микс.
 - XSB complex cues и variations: variation-таблицы типов 0/1/3/4, вложенные
   simple sounds, несколько wave-target'ов на cue.
 
 ## Не реализовано
 
-- DSP-параметры разобраны, но не применяются к аудио-эффектам.
+- XGS DSP-параметры разобраны, но их `type` → effect mapping не установлен:
+  в реальном TerrariaMusic.xgs DSP preset'ов нет. DSP-эффекты существуют
+  отдельно и подключаются явно.
   См. [reference/xgs-settings.md](reference/xgs-settings.md).
 - RPC `kind` пока не интерпретируется: используется линейная интерполяция.
 - Complex sounds XSB с clip-графами пока не разрешаются в волны.

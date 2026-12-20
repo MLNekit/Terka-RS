@@ -4,6 +4,7 @@
 #![warn(missing_docs)]
 
 pub mod adpcm;
+pub mod dsp;
 pub mod engine;
 pub mod mixer;
 pub mod sound;

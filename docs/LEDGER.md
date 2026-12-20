@@ -1308,6 +1308,37 @@
 - Дополнительные боссы и AI, полный серверный цикл.
 - DSP-эффекты и точный framing.
 
+## 2026-12-20 · M5/M6: DSP-цепочка и servants
+
+**Сделано**
+
+- `terraria-audio::dsp`: one-pole low-pass и feedback echo, упорядоченная
+  `DspChain`.
+- `Mixer` применяет DSP-цепочку к итоговому миксу; API `dsp_mut`/`set_dsp`.
+- XGS DSP parameters остаются разобранными данными: их type→effect mapping
+  не установлен, в реальном XGS DSP preset'ов нет.
+- Eye of Cthulhu во второй фазе периодически призывает servant NPC,
+  с интервалом и лимитом.
+
+**Проверено**
+
+- `cargo test -p terraria-audio`: 40 тестов, включая low-pass, echo, порядок
+  эффектов и применение DSP в микшере.
+- `cargo test -p terraria-server`: 15 тестов, включая servant-спавн.
+- `cargo test --workspace`: 255 тестов, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- DSP-эффекты не управляются XGS-параметрами.
+- Boss-поведение прототипное, без оригинальных статов и атак.
+- Точный framing требует эталонных кадров.
+
+**Дальше**
+
+- Больше боссов/AI и полный серверный цикл.
+- Точный framing после захвата эталонов.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

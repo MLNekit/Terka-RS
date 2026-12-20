@@ -164,6 +164,21 @@ fn boss_drops_multiple_items() {
 }
 
 #[test]
+fn phase_two_boss_summons_servants() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::eye_of_cthulhu(4, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 150));
+    game.tick(DT);
+    game.tick(DT);
+    let before = game.npcs().len();
+    for _ in 0..(60 * 4) {
+        game.tick(DT);
+    }
+    assert!(game.npcs().len() > before);
+}
+
+#[test]
 fn players_can_leave() {
     let mut game = state();
     game.add_player(3, Player::new(10.0, 10.0));
