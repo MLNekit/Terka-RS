@@ -1047,6 +1047,34 @@
 - XGS categories, complex cues и variations.
 - Параллельно контент, боссы, framing, .plr/.map.
 
+## 2026-12-20 · M5: музыка в клиенте; XGS исследован
+
+**Сделано**
+
+- Клиент при старте выбирает `Music_1` через `CueMap` и играет её с loop
+  region из XWB.
+- Проведена инвентаризация `TerrariaMusic.xgs`: header-поля, offset'ы,
+  имена категорий `Global`/`Default`/`Music` и переменных.
+- Создан `docs/reference/xgs-settings.md` с известными фактами и блокером.
+
+**Проверено**
+
+- Client smoke: `music: Music_1 (wave 2)`, затем кадры отрисованы.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: 224 теста,
+  0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Блокер**
+
+- Category entry XGS (30 байт на 3 категории) не имеет подтверждённой
+  семантики полей; кодировку volume нельзя угадывать. Нужен открытый reader
+  или runtime oracle.
+
+**Дальше**
+
+- Восстановить XGS category volume из проверенного источника.
+- Продолжать независимые подсистемы: контент, боссы, framing.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

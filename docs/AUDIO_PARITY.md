@@ -32,10 +32,13 @@
   Например `Music_1 → wave 2`, `Music_2 → 1`, `Music_3 → 0`.
 - Loop-регионы XWB: `Mixer::play_looping` зацикливает `[start, end)`;
   `play_music` выбирает `Music_1` по имени и использует loop region (exit 0).
+- Клиент при старте играет `Music_1` через XSB cue mapping и XWB loop region
+  (smoke: `music: Music_1 (wave 2)`).
 
 ## Не реализовано
 
 - XGS global settings: категории, громкости и приоритеты ещё не разобраны.
+  См. [reference/xgs-settings.md](reference/xgs-settings.md).
 - Сложные cues и variations XSB.
 - Точные loop-границы в samples/channels не сверены с оригиналом.
 - Пространственное позиционирование и 3D-панорама.

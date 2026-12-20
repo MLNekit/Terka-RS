@@ -10,6 +10,8 @@ use std::time::Instant;
 
 use terraria_assets::xnb::Xnb;
 use terraria_assets::{AssetCache, AssetCatalog, TerrariaInstall};
+use terraria_audio::xsb::CueMap;
+use terraria_audio::xwb::WaveBank;
 use terraria_audio::{AudioEngine, Sound};
 use terraria_core::Rect;
 use terraria_entities::collision::TileRegistry;
@@ -176,6 +178,10 @@ impl App {
                     if let Some(sound) = load_sound(&self.install, file) {
                         self.sounds.insert(key, Arc::new(sound));
                     }
+                }
+                if let Some((sound, loop_start, loop_end, label)) = load_music(&self.install) {
+                    engine.play_looping(sound, 0.15, loop_start, loop_end);
+                    println!("music: {label}");
                 }
                 println!("audio: {} sounds loaded", self.sounds.len());
                 self.audio = Some(engine);
@@ -429,6 +435,23 @@ fn load_sound(install: &TerrariaInstall, file: &str) -> Option<Sound> {
     let xnb = Xnb::from_path(path).ok()?;
     let effect = xnb.sound_effect().ok()?;
     Sound::from_effect(&effect).ok()
+}
+
+fn load_music(install: &TerrariaInstall) -> Option<(Arc<Sound>, usize, usize, String)> {
+    let name = "Music_1";
+    let cues = CueMap::open(&install.content_dir().join("Sound Bank.xsb")).ok()?;
+    let wave = cues.wave_for(name)?;
+    let mut bank = WaveBank::open(&install.content_dir().join("Wave Bank.xwb")).ok()?;
+    let entry = *bank.entry(wave)?;
+    let sound = bank.decode(wave).ok()?;
+    let loop_start = entry.loop_start as usize;
+    let loop_end = loop_start + entry.loop_length as usize;
+    Some((
+        Arc::new(sound),
+        loop_start,
+        loop_end,
+        format!("{name} (wave {wave})"),
+    ))
 }
 
 fn item_color(id: u16) -> [f32; 4] {
