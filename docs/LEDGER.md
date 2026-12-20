@@ -1278,6 +1278,36 @@
 - Item pickup/lifetime, boss loot и полный серверный цикл.
 - DSP-эффекты и точный framing.
 
+## 2026-12-20 · M6: серверный pickup, lifetime и boss loot
+
+**Сделано**
+
+- `ItemDrop` получил настраиваемое время жизни; просроченный дроп
+  деактивируется.
+- `GameState` хранит `Inventory` на игрока и `ItemRegistry`; подбор идёт в
+  инвентарь, остаток остаётся в мире.
+- `GameState` обновляет дропы физикой и удаляет подобранные/истёкшие.
+- Eye of Cthulhu оставляет два предмета (Gel и Demonite Ore).
+- Клиентский item registry дополнен Demonite Ore.
+
+**Проверено**
+
+- `cargo test -p terraria-server`: 14 тестов (11 game + 3 TCP).
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: 249 тестов,
+  0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Нет boss-loot-шансов, item ownership и полного серверного цикла.
+- DSP-эффекты XGS не применяются.
+- Точный framing по-прежнему требует эталонных кадров.
+
+**Дальше**
+
+- Дополнительные боссы и AI, полный серверный цикл.
+- DSP-эффекты и точный framing.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

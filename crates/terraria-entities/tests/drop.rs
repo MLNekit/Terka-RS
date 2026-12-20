@@ -76,6 +76,14 @@ fn pickup_requires_overlap() {
 }
 
 #[test]
+fn a_drop_expires_after_its_lifetime() {
+    let world = World::new(10, 10).unwrap();
+    let mut drop = ItemDrop::new(ItemStack { item: 2, stack: 1 }, 0.0, 0.0).with_lifetime(0.1);
+    drop.update(0.2, &world, &TileRegistry::new(true));
+    assert!(!drop.active());
+}
+
+#[test]
 fn partial_pickup_keeps_the_leftover() {
     let world = World::new(10, 10).unwrap();
     let collision = TileRegistry::new(true);

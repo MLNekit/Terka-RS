@@ -118,7 +118,10 @@ impl Npc {
             timer: 2.0,
             charging: false,
         };
-        boss.loot = vec![ItemStack { item: 3, stack: 5 }];
+        boss.loot = vec![
+            ItemStack { item: 3, stack: 5 },
+            ItemStack { item: 4, stack: 1 },
+        ];
         boss
     }
 

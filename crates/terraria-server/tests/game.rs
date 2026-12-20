@@ -2,6 +2,8 @@
 
 use terraria_core::Tile;
 use terraria_entities::collision::TileRegistry;
+use terraria_entities::drop::ItemDrop;
+use terraria_entities::item::{ItemDefinition, ItemRegistry, ItemStack};
 use terraria_entities::npc::Npc;
 use terraria_entities::player::Player;
 use terraria_entities::projectile::Projectile;
@@ -107,6 +109,58 @@ fn boss_reaches_phase_two_after_damage() {
     game.tick(DT);
     game.tick(DT);
     assert!(game.npcs().iter().any(|npc| npc.boss_phase() == Some(2)));
+}
+
+#[test]
+fn items_are_picked_up_by_players() {
+    let mut game = state();
+    game.set_item_registry(ItemRegistry::from_definitions(vec![ItemDefinition {
+        id: 3,
+        name: "Gel",
+        max_stack: 99,
+        icon: None,
+        weapon: None,
+    }]));
+    game.add_player(0, Player::new(100.0, 5.0 * TILE - 42.0));
+    game.add_drop(ItemDrop::new(
+        ItemStack { item: 3, stack: 5 },
+        100.0,
+        5.0 * TILE - 16.0,
+    ));
+    for _ in 0..40 {
+        game.tick(DT);
+    }
+    assert!(game.drops().is_empty());
+    let total: i32 = game
+        .inventory(0)
+        .unwrap()
+        .slots()
+        .iter()
+        .flatten()
+        .map(|stack| i32::from(stack.stack))
+        .sum();
+    assert_eq!(total, 5);
+}
+
+#[test]
+fn drops_expire() {
+    let mut game = state();
+    game.add_drop(ItemDrop::new(ItemStack { item: 3, stack: 1 }, 100.0, 100.0).with_lifetime(0.1));
+    game.tick(0.2);
+    assert!(game.drops().is_empty());
+}
+
+#[test]
+fn boss_drops_multiple_items() {
+    let mut game = state();
+    game.add_npc(Npc::eye_of_cthulhu(4, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 500));
+    game.tick(DT);
+    assert!(game.npcs().is_empty());
+    assert_eq!(game.drops().len(), 2);
+    let ids: Vec<u16> = game.drops().iter().map(|drop| drop.item().item).collect();
+    assert!(ids.contains(&3));
+    assert!(ids.contains(&4));
 }
 
 #[test]

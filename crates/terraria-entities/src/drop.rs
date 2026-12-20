@@ -30,6 +30,7 @@ pub struct ItemDrop {
     height: f32,
     item: ItemStack,
     pickup_delay: f32,
+    remaining: Option<f32>,
     active: bool,
 }
 
@@ -46,8 +47,22 @@ impl ItemDrop {
             height: SIZE,
             item,
             pickup_delay: PICKUP_DELAY,
+            remaining: None,
             active: true,
         }
+    }
+
+    /// Gives the drop a finite lifetime in seconds.
+    #[must_use]
+    pub fn with_lifetime(mut self, seconds: f32) -> Self {
+        self.remaining = Some(seconds.max(0.0));
+        self
+    }
+
+    /// Remaining lifetime, if finite.
+    #[must_use]
+    pub fn remaining_lifetime(&self) -> Option<f32> {
+        self.remaining
     }
 
     /// Left edge.
@@ -116,6 +131,13 @@ impl ItemDrop {
             return;
         }
         let dt = dt.clamp(0.0, 0.25);
+        if let Some(remaining) = &mut self.remaining {
+            *remaining -= dt;
+            if *remaining <= 0.0 {
+                self.active = false;
+                return;
+            }
+        }
         self.pickup_delay = (self.pickup_delay - dt).max(0.0);
         self.vy = (self.vy + GRAVITY * dt).min(MAX_FALL);
 

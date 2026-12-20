@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
+use terraria_entities::inventory::Inventory;
+use terraria_entities::item::ItemRegistry;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
@@ -11,14 +13,24 @@ use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
 use terraria_world::world::World;
 
+const INVENTORY_SLOTS: usize = 50;
+const DEFAULT_DROP_LIFETIME: f32 = 300.0;
+
+struct ServerPlayer {
+    player: Player,
+    inventory: Inventory,
+}
+
 /// Server-owned simulation state.
 pub struct GameState {
     world: World,
     tile_registry: TileRegistry,
-    players: BTreeMap<u8, Player>,
+    players: BTreeMap<u8, ServerPlayer>,
     npcs: Vec<Npc>,
     projectiles: Vec<Projectile>,
     drops: Vec<ItemDrop>,
+    item_registry: ItemRegistry,
+    drop_lifetime: f32,
     time: f32,
 }
 
@@ -33,6 +45,8 @@ impl GameState {
             npcs: Vec::new(),
             projectiles: Vec::new(),
             drops: Vec::new(),
+            item_registry: ItemRegistry::default(),
+            drop_lifetime: DEFAULT_DROP_LIFETIME,
             time: 0.0,
         }
     }
@@ -51,23 +65,54 @@ impl GameState {
 
     /// Adds or replaces a player slot.
     pub fn add_player(&mut self, slot: u8, player: Player) -> Option<Player> {
-        self.players.insert(slot, player)
+        let inventory = Inventory::try_new(INVENTORY_SLOTS).ok()?;
+        self.players
+            .insert(slot, ServerPlayer { player, inventory })
+            .map(|old| old.player)
     }
 
     /// Removes a player slot.
     pub fn remove_player(&mut self, slot: u8) -> Option<Player> {
-        self.players.remove(&slot)
+        self.players.remove(&slot).map(|entry| entry.player)
     }
 
     /// Player by slot.
     #[must_use]
     pub fn player(&self, slot: u8) -> Option<&Player> {
-        self.players.get(&slot)
+        self.players.get(&slot).map(|entry| &entry.player)
     }
 
     /// Mutable player by slot.
     pub fn player_mut(&mut self, slot: u8) -> Option<&mut Player> {
-        self.players.get_mut(&slot)
+        self.players.get_mut(&slot).map(|entry| &mut entry.player)
+    }
+
+    /// Inventory by slot.
+    #[must_use]
+    pub fn inventory(&self, slot: u8) -> Option<&Inventory> {
+        self.players.get(&slot).map(|entry| &entry.inventory)
+    }
+
+    /// Mutable inventory by slot.
+    pub fn inventory_mut(&mut self, slot: u8) -> Option<&mut Inventory> {
+        self.players
+            .get_mut(&slot)
+            .map(|entry| &mut entry.inventory)
+    }
+
+    /// Replaces the item registry used for pickups.
+    pub fn set_item_registry(&mut self, registry: ItemRegistry) {
+        self.item_registry = registry;
+    }
+
+    /// Sets how long newly spawned drops live, in seconds.
+    pub fn set_drop_lifetime(&mut self, seconds: f32) {
+        self.drop_lifetime = seconds.max(0.0);
+    }
+
+    /// Adds an item drop.
+    pub fn add_drop(&mut self, drop: ItemDrop) {
+        self.drops.push(drop);
     }
 
     /// Connected player count.
@@ -136,15 +181,21 @@ impl GameState {
         }
         self.time += dt;
         for player in self.players.values_mut() {
-            player.update(dt, Input::default(), &self.world, &self.tile_registry);
+            player
+                .player
+                .update(dt, Input::default(), &self.world, &self.tile_registry);
         }
-        let targets: Vec<(f32, f32)> = self.players.values().map(Player::center).collect();
+        let targets: Vec<(f32, f32)> = self
+            .players
+            .values()
+            .map(|entry| entry.player.center())
+            .collect();
 
         for npc in &mut self.npcs {
             let target = nearest(npc, &targets);
             npc.update_toward(dt, &self.world, &self.tile_registry, target);
             for player in self.players.values_mut() {
-                npc.damage_player(player);
+                npc.damage_player(&mut player.player);
             }
         }
         for projectile in &mut self.projectiles {
@@ -163,13 +214,28 @@ impl GameState {
             })
             .collect();
         for (item, x, y) in loot {
-            self.drops.push(ItemDrop::new(item, x, y));
+            self.drops
+                .push(ItemDrop::new(item, x, y).with_lifetime(self.drop_lifetime));
         }
         self.npcs.retain(Npc::active);
         self.projectiles.retain(Projectile::active);
         for drop in &mut self.drops {
             drop.update(dt, &self.world, &self.tile_registry);
+            if !drop.active() {
+                continue;
+            }
+            for player in self.players.values_mut() {
+                drop.try_pickup(
+                    player.player.bounds(),
+                    &mut player.inventory,
+                    &self.item_registry,
+                );
+                if !drop.active() {
+                    break;
+                }
+            }
         }
+        self.drops.retain(ItemDrop::active);
     }
 
     /// Network snapshots of all active NPCs.

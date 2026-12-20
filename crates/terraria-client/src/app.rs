@@ -128,6 +128,13 @@ impl App {
                 icon: Some(23),
                 weapon: None,
             },
+            ItemDefinition {
+                id: 4,
+                name: "Demonite Ore",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
         ]);
         let mut inventory = Inventory::try_new(10)?;
         inventory.add(1, 1, &item_registry);
@@ -487,6 +494,7 @@ fn item_color(id: u16) -> [f32; 4] {
         1 => [0.85, 0.65, 0.2, 1.0],
         2 => [0.95, 0.6, 0.15, 1.0],
         3 => [0.4, 0.9, 0.4, 1.0],
+        4 => [0.5, 0.4, 0.9, 1.0],
         _ => [0.6, 0.6, 0.6, 1.0],
     }
 }
