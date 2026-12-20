@@ -3,12 +3,13 @@
 //! Wraps [`NetClient`] into a pollable session and provides the pure helpers
 //! that merge authoritative server state into local entities.
 
+use std::collections::VecDeque;
 use std::sync::mpsc::Receiver;
 
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::item::ItemStack;
 use terraria_entities::npc::Npc;
-use terraria_entities::player::Player;
+use terraria_entities::player::{Input, Player};
 use terraria_net::client::{ClientError, NetClient, NetSender, ServerMessage};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
@@ -24,11 +25,82 @@ const MAX_REMOTE_NPCS: usize = 200;
 /// Release number used in the network handshake.
 pub const RELEASE: i32 = 329;
 
+/// One locally simulated input kept until the server acknowledges it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InputFrame {
+    /// Monotonic sequence number sent to the server.
+    pub sequence: u32,
+    /// Input applied for this frame.
+    pub input: Input,
+}
+
+/// Input history for client-side prediction and server reconciliation.
+///
+/// Every locally simulated frame is recorded. When the server acknowledges a
+/// sequence, everything up to it is discarded and the remaining inputs are
+/// replayed on top of the authoritative position.
+#[derive(Debug, Default, Clone)]
+pub struct Prediction {
+    next_sequence: u32,
+    acknowledged: Option<u32>,
+    history: VecDeque<InputFrame>,
+}
+
+impl Prediction {
+    /// Records one simulated input and returns its sequence number.
+    pub fn record(&mut self, input: Input) -> u32 {
+        let sequence = self.next_sequence;
+        self.next_sequence = self.next_sequence.wrapping_add(1);
+        self.history.push_back(InputFrame { sequence, input });
+        sequence
+    }
+
+    /// Drops inputs up to and including `sequence`, returning the rest in
+    /// order, or `None` for a stale or missing acknowledgement.
+    pub fn acknowledge(&mut self, sequence: u32) -> Option<Vec<Input>> {
+        if self
+            .acknowledged
+            .is_some_and(|acknowledged| sequence <= acknowledged)
+        {
+            return None;
+        }
+        self.acknowledged = Some(sequence);
+        while self
+            .history
+            .front()
+            .is_some_and(|frame| frame.sequence <= sequence)
+        {
+            self.history.pop_front();
+        }
+        Some(self.history.iter().map(|frame| frame.input).collect())
+    }
+
+    /// Unacknowledged inputs.
+    #[must_use]
+    pub fn pending(&self) -> &VecDeque<InputFrame> {
+        &self.history
+    }
+}
+
+/// Stores a prediction sequence in a player sync's trailing fields.
+#[must_use]
+pub fn with_sequence(sync: PlayerSync, sequence: u32) -> PlayerSync {
+    sync.with_remainder(sequence.to_le_bytes().to_vec())
+}
+
+/// Reads a prediction sequence from a player sync, if present.
+#[must_use]
+pub fn sequence(sync: &PlayerSync) -> Option<u32> {
+    let bytes: [u8; 4] = sync.remainder().get(..4)?.try_into().ok()?;
+    Some(u32::from_le_bytes(bytes))
+}
+
 /// A live connection to a server.
 #[derive(Debug)]
 pub struct Multiplayer {
     sender: NetSender,
     receiver: Receiver<ServerMessage>,
+    prediction: Prediction,
 }
 
 impl Multiplayer {
@@ -36,7 +108,11 @@ impl Multiplayer {
     pub fn connect(address: &str, release: i32) -> Result<Self, ClientError> {
         let client = NetClient::connect(address, release)?;
         let (sender, receiver) = client.into_split()?;
-        Ok(Self { sender, receiver })
+        Ok(Self {
+            sender,
+            receiver,
+            prediction: Prediction::default(),
+        })
     }
 
     /// Assigned player slot.
@@ -54,6 +130,31 @@ impl Multiplayer {
     /// Sends the local player's state to the server.
     pub fn send_player(&mut self, sync: &PlayerSync) -> Result<(), ClientError> {
         self.sender.send_player(sync)
+    }
+
+    /// Records one locally simulated input and sends the resulting state.
+    ///
+    /// Returns the sequence number the server will acknowledge.
+    pub fn send_player_input(&mut self, input: Input, player: &Player) -> Result<u32, ClientError> {
+        let sequence = self.prediction.record(input);
+        let sync = with_sequence(
+            PlayerSync::new(self.sender.slot(), player.x(), player.y())
+                .with_velocity(player.vx(), player.vy()),
+            sequence,
+        );
+        self.sender.send_player(&sync)?;
+        Ok(sequence)
+    }
+
+    /// Drops acknowledged inputs and returns the ones to replay.
+    pub fn acknowledge(&mut self, sequence: u32) -> Option<Vec<Input>> {
+        self.prediction.acknowledge(sequence)
+    }
+
+    /// Number of unacknowledged inputs.
+    #[must_use]
+    pub fn pending_inputs(&self) -> usize {
+        self.prediction.pending().len()
     }
 
     /// Drains pending server messages without blocking.
@@ -412,5 +513,152 @@ mod tests {
         let section = TileSection::new(3, 3, 2, 2, vec![SectionTile::default(); 4], &[]).unwrap();
         let mut world = World::new(4, 4).unwrap();
         assert_eq!(apply_tile_section(&mut world, &section), 1);
+    }
+
+    fn flat_world() -> World {
+        let mut world = World::new(80, 20).unwrap();
+        for x in 0..80 {
+            world.set_tile(
+                x,
+                10,
+                terraria_core::Tile {
+                    active: true,
+                    block: 1,
+                    ..terraria_core::Tile::default()
+                },
+            );
+        }
+        world
+    }
+
+    const DT: f32 = 1.0 / 60.0;
+
+    #[test]
+    fn prediction_replays_unacknowledged_inputs() {
+        use terraria_entities::collision::TileRegistry;
+
+        let world = flat_world();
+        let registry = TileRegistry::new(true);
+        let input = Input {
+            right: true,
+            ..Input::default()
+        };
+        let mut player = Player::new(100.0, 10.0 * 16.0 - 42.0);
+        let mut prediction = Prediction::default();
+        let mut states = Vec::new();
+        for _ in 0..5 {
+            player.update(DT, input, &world, &registry);
+            states.push((player.x(), player.y(), player.vx(), player.vy()));
+            prediction.record(input);
+        }
+
+        // The server acknowledges the second frame: reconcile from there.
+        let pending = prediction.acknowledge(1).unwrap();
+        assert_eq!(pending.len(), 3);
+        let (x, y, vx, vy) = states[1];
+        player.set_position(x, y);
+        player.set_velocity(vx, vy);
+        for input in pending {
+            player.update(DT, input, &world, &registry);
+        }
+        assert!((player.x() - states[4].0).abs() < 0.01);
+        assert!((player.y() - states[4].1).abs() < 0.01);
+    }
+
+    #[test]
+    fn stale_acknowledgements_are_ignored() {
+        let mut prediction = Prediction::default();
+        prediction.record(Input::default());
+        prediction.record(Input::default());
+        assert!(prediction.acknowledge(0).is_some());
+        assert!(prediction.acknowledge(0).is_none());
+        assert_eq!(prediction.pending().len(), 1);
+    }
+
+    #[test]
+    fn sequences_roundtrip_through_player_sync() {
+        let sync = with_sequence(PlayerSync::new(3, 10.0, 20.0), 42);
+        assert_eq!(sequence(&sync), Some(42));
+        assert_eq!(sequence(&PlayerSync::new(0, 0.0, 0.0)), None);
+    }
+
+    #[test]
+    fn prediction_converges_after_a_server_correction() {
+        use terraria_entities::collision::TileRegistry;
+
+        let mut server = SessionServer::bind(
+            "127.0.0.1:0",
+            ServerConfig {
+                connection_rate: 100.0,
+                connection_burst: 100.0,
+                packet_rate: 100.0,
+                packet_burst: 100.0,
+            },
+            SessionRegistry::new(4, 5.0),
+            RELEASE,
+        )
+        .unwrap();
+        let address = server.local_addr().unwrap().to_string();
+        let client = thread::spawn(move || Multiplayer::connect(&address, RELEASE).unwrap());
+        let handle = server.spawn_one(0.0).unwrap().unwrap();
+        let mut client = client.join().unwrap();
+
+        let world = flat_world();
+        let registry = TileRegistry::new(true);
+        let input = Input {
+            right: true,
+            ..Input::default()
+        };
+        let mut player = Player::new(100.0, 10.0 * 16.0 - 42.0);
+        let mut positions = Vec::new();
+        for _ in 0..5 {
+            player.update(DT, input, &world, &registry);
+            positions.push((player.x(), player.y()));
+            client.send_player_input(input, &player).unwrap();
+        }
+
+        // The first echoed frame is the earliest authoritative state.
+        let echoes = wait_for_echoes(&mut client, 5);
+        let correction = echoes[0].clone();
+        for (echo, expected) in echoes.iter().zip(&positions) {
+            assert!((echo.x - expected.0).abs() < 0.01);
+            assert!((echo.y - expected.1).abs() < 0.01);
+        }
+
+        let pending = client.acknowledge(0).unwrap();
+        assert_eq!(pending.len(), 4);
+        player.set_position(correction.x, correction.y);
+        if let Some((vx, vy)) = correction.velocity {
+            player.set_velocity(vx, vy);
+        }
+        for input in pending {
+            player.update(DT, input, &world, &registry);
+        }
+        assert!((player.x() - positions[4].0).abs() < 0.01);
+        assert!((player.y() - positions[4].1).abs() < 0.01);
+
+        client.shutdown();
+        handle.join().unwrap().unwrap();
+    }
+
+    fn wait_for_echoes(client: &mut Multiplayer, count: usize) -> Vec<PlayerSync> {
+        let mut echoes = Vec::new();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while echoes.len() < count {
+            for message in client.poll() {
+                if let ServerMessage::Player(sync) = message
+                    && sequence(&sync).is_some()
+                {
+                    echoes.push(sync);
+                }
+            }
+            assert!(
+                Instant::now() < deadline,
+                "only {} of {count} echoes",
+                echoes.len()
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+        echoes
     }
 }

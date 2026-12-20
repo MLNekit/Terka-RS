@@ -78,6 +78,14 @@ impl PlayerSync {
         &self.remainder
     }
 
+    /// Replaces the trailing fields, used for extensions such as sequence
+    /// numbers.
+    #[must_use]
+    pub fn with_remainder(mut self, remainder: Vec<u8>) -> Self {
+        self.remainder = remainder;
+        self
+    }
+
     /// Parses message 13.
     pub fn parse(frame: &Frame) -> Result<Self, PlayerSyncError> {
         if frame.id != UPDATE_PLAYER {

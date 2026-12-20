@@ -400,17 +400,21 @@ impl App {
         self.accumulator += dt;
         let input = self.input();
         while self.accumulator >= FIXED_DT {
-            if self.player.is_dead() {
+            let simulated = if self.player.is_dead() {
                 self.respawn_timer += FIXED_DT;
                 if self.respawn_timer >= RESPAWN_DELAY {
                     self.player.respawn(self.spawn_point.0, self.spawn_point.1);
                     self.respawn_timer = 0.0;
                 }
+                false
             } else {
                 self.player
                     .update(FIXED_DT, input, &self.world, &self.tile_registry);
+                true
+            };
+            if simulated {
+                self.send_player_state(input);
             }
-            self.send_player_state();
             let connected = self.multiplayer.is_some();
             let player_alive = !self.player.is_dead();
             let player_center = self.player.center();
@@ -487,16 +491,39 @@ impl App {
     }
 
     /// Sends the local player state to the server, if connected.
-    fn send_player_state(&mut self) {
+    fn send_player_state(&mut self, input: Input) {
         let Some(multiplayer) = self.multiplayer.as_mut() else {
             return;
         };
-        let sync = PlayerSync::new(multiplayer.slot(), self.player.x(), self.player.y())
-            .with_velocity(self.player.vx(), self.player.vy());
-        let failed = multiplayer.send_player(&sync).is_err();
+        let failed = multiplayer.send_player_input(input, &self.player).is_err();
         if failed {
             eprintln!("multiplayer: server connection lost");
             self.multiplayer = None;
+        }
+    }
+
+    /// Applies an authoritative position and replays unacknowledged inputs.
+    fn reconcile_player(&mut self, sync: &PlayerSync) {
+        let Some(sequence) = multiplayer::sequence(sync) else {
+            return;
+        };
+        let Some(multiplayer) = self.multiplayer.as_mut() else {
+            return;
+        };
+        if sync.slot != multiplayer.slot() {
+            return;
+        }
+        let Some(pending) = multiplayer.acknowledge(sequence) else {
+            return;
+        };
+        self.player.set_position(sync.x, sync.y);
+        match sync.velocity {
+            Some((vx, vy)) => self.player.set_velocity(vx, vy),
+            None => self.player.set_velocity(0.0, 0.0),
+        }
+        for input in pending {
+            self.player
+                .update(FIXED_DT, input, &self.world, &self.tile_registry);
         }
     }
 
@@ -519,7 +546,8 @@ impl App {
                 ServerMessage::Npc(sync) => apply_npc_sync(&mut self.npcs, &sync),
                 ServerMessage::Item(sync) => apply_item_sync(&mut self.drops, &sync),
                 ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
-                ServerMessage::Player(_) | ServerMessage::Other(_) => {}
+                ServerMessage::Player(sync) => self.reconcile_player(&sync),
+                ServerMessage::Other(_) => {}
             }
         }
         // Sections arrive in bursts; relight once the burst is over.

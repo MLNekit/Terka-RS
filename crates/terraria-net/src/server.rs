@@ -181,6 +181,7 @@ struct ServerEntities {
     npcs: BTreeMap<i16, NpcSync>,
     items: BTreeMap<i16, ItemSync>,
     player_hp: BTreeMap<u8, PlayerHp>,
+    players: BTreeMap<u8, Frame>,
 }
 
 impl ServerEntities {
@@ -196,12 +197,17 @@ impl ServerEntities {
         self.player_hp.insert(hp.slot, hp);
     }
 
+    fn apply_player(&mut self, slot: u8, frame: Frame) {
+        self.players.insert(slot, frame);
+    }
+
     fn snapshot(&self) -> Vec<Frame> {
         self.npcs
             .values()
             .map(NpcSync::to_frame)
             .chain(self.items.values().map(ItemSync::to_frame))
             .chain(self.player_hp.values().map(PlayerHp::to_frame))
+            .chain(self.players.values().cloned())
             .collect()
     }
 
@@ -484,17 +490,26 @@ fn session_loop(
         match frame.id {
             UPDATE_PLAYER => {
                 let sync = PlayerSync::parse(&frame)?;
-                let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
-                let life = registry.player(slot).map_or(100, |player| player.life);
-                registry.set_player(
-                    slot,
-                    PlayerState {
-                        name: format!("Player{slot}"),
-                        x: sync.x,
-                        y: sync.y,
-                        life,
-                    },
-                );
+                {
+                    let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
+                    let life = registry.player(slot).map_or(100, |player| player.life);
+                    registry.set_player(
+                        slot,
+                        PlayerState {
+                            name: format!("Player{slot}"),
+                            x: sync.x,
+                            y: sync.y,
+                            life,
+                        },
+                    );
+                }
+                {
+                    let mut entities = entities.lock().map_err(|_| ServerError::SessionLock)?;
+                    entities.apply_player(slot, frame.clone());
+                }
+                // Echo to every client, including the sender: it uses the
+                // authoritative position to reconcile its prediction.
+                broadcast_all(broadcasts, &frame)?;
             }
             NPC_UPDATE => {
                 let npc = NpcSync::parse(&frame)?;

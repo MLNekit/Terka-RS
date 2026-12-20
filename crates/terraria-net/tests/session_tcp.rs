@@ -233,6 +233,8 @@ fn two_clients_reconnect_and_sync_over_tcp() {
 
     let sync = PlayerSync::new(response_a.slot, 111.0, 222.0);
     write_frame(&mut client_a, &sync.to_frame().unwrap()).unwrap();
+    // The server echoes player frames to every client; drain A's copy.
+    let _ = read_frame(&mut client_a).unwrap().unwrap();
     drop(client_a);
     handle_a.join().unwrap().unwrap();
 
@@ -253,6 +255,9 @@ fn two_clients_reconnect_and_sync_over_tcp() {
     assert_eq!(response_c.token, response_a.token);
     assert!(response_c.reconnected);
 
+    // B received A's echoed player frame; C receives it in the snapshot.
+    let _ = read_frame(&mut client_b).unwrap().unwrap();
+    let _ = read_frame(&mut client_c).unwrap().unwrap();
     drop(client_b);
     drop(client_c);
     handle_b.join().unwrap().unwrap();
