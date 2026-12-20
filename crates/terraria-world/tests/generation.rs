@@ -12,6 +12,23 @@ fn config(seed: u64) -> WorldGenConfig {
     }
 }
 
+fn count_tiles(
+    world: &terraria_world::world::World,
+    predicate: impl Fn(&terraria_core::Tile) -> bool,
+) -> usize {
+    let mut count = 0;
+    for y in 0..world.height() {
+        for x in 0..world.width() {
+            if let Some(tile) = world.tile(x, y)
+                && predicate(tile)
+            {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
 fn same_tiles(a: &terraria_world::world::World, b: &terraria_world::world::World) -> bool {
     if (a.width(), a.height()) != (b.width(), b.height()) {
         return false;
@@ -81,6 +98,42 @@ fn spawn_pocket_is_clear() {
             assert!(!tile.is_active());
         }
     }
+}
+
+#[test]
+fn desert_edges_use_sand() {
+    let generated = generate(config(11)).unwrap();
+    let surface_at = |x: usize| {
+        (0..generated.world.height())
+            .find(|y| generated.world.tile(x, *y).unwrap().is_active())
+            .unwrap()
+    };
+    let edge = generated.world.tile(5, surface_at(5)).unwrap();
+    let center = generated
+        .world
+        .tile(
+            generated.world.width() / 2,
+            surface_at(generated.world.width() / 2),
+        )
+        .unwrap();
+    assert_eq!(edge.block, 53);
+    assert_eq!(center.block, 2);
+}
+
+#[test]
+fn ore_veins_are_placed() {
+    let generated = generate(config(21)).unwrap();
+    let ores = count_tiles(&generated.world, |tile| {
+        tile.is_active() && (6..=9).contains(&tile.block)
+    });
+    assert!(ores > 0);
+}
+
+#[test]
+fn ruins_place_a_torch() {
+    let generated = generate(config(31)).unwrap();
+    let torches = count_tiles(&generated.world, |tile| tile.is_active() && tile.block == 4);
+    assert!(torches > 0);
 }
 
 #[test]

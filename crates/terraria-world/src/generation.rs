@@ -59,14 +59,15 @@ pub fn generate(config: WorldGenConfig) -> Result<GeneratedWorld, WorldError> {
 
     for (x, surface) in surfaces.iter().enumerate() {
         let surface = *surface;
+        let desert = x < config.width / 10 || x >= config.width - config.width / 10;
         for y in 0..config.height {
             let mut tile = Tile::default();
             if y == surface {
                 tile.active = true;
-                tile.block = 2; // grass
+                tile.block = if desert { 53 } else { 2 }; // sand or grass
             } else if y > surface && y <= surface + config.dirt_depth {
                 tile.active = true;
-                tile.block = 0; // dirt
+                tile.block = if desert { 53 } else { 0 }; // sand or dirt
             } else if y > surface + config.dirt_depth {
                 tile.active = true;
                 tile.block = 1; // stone
@@ -91,6 +92,9 @@ pub fn generate(config: WorldGenConfig) -> Result<GeneratedWorld, WorldError> {
         }
     }
 
+    place_ores(&mut world, &config, &surfaces);
+    place_ruins(&mut world, &config, &surfaces);
+
     let spawn_x = (config.width / 2) as i32;
     let spawn_y = surfaces[config.width / 2] as i32 - 4;
     for dx in -1..=1 {
@@ -107,6 +111,93 @@ pub fn generate(config: WorldGenConfig) -> Result<GeneratedWorld, WorldError> {
         spawn_x,
         spawn_y,
     })
+}
+
+fn next_range(rng: &mut SplitMix64, min: usize, max: usize) -> usize {
+    if max <= min {
+        return min;
+    }
+    min + (rng.next_u64() as usize) % (max - min)
+}
+
+fn place_ores(world: &mut World, config: &WorldGenConfig, surfaces: &[usize]) {
+    let mut rng = SplitMix64::new(config.seed ^ 0x0A11_0E5E_ED00_1234);
+    let veins = (config.width * config.height / 4000).max(1);
+    for _ in 0..veins {
+        let x = next_range(&mut rng, 1, config.width - 1);
+        let surface = surfaces[x];
+        let min_y = surface + config.dirt_depth + 2;
+        if min_y + 4 >= config.height {
+            continue;
+        }
+        let y = next_range(&mut rng, min_y, config.height - 3);
+        let radius = next_range(&mut rng, 2, 4) as i32;
+        let depth = (y - surface) as f32 / (config.height - surface) as f32;
+        let ore = if depth < 0.25 {
+            7
+        } else if depth < 0.5 {
+            6
+        } else if depth < 0.75 {
+            9
+        } else {
+            8
+        };
+        for dy in -radius..=radius {
+            for dx in -radius..=radius {
+                if dx * dx + dy * dy > radius * radius {
+                    continue;
+                }
+                let tx = x as i32 + dx;
+                let ty = y as i32 + dy;
+                if tx < 0 || ty < 0 {
+                    continue;
+                }
+                if let Some(tile) = world.tile_mut(tx as usize, ty as usize)
+                    && tile.is_active()
+                    && tile.block == 1
+                {
+                    tile.block = ore;
+                }
+            }
+        }
+    }
+}
+
+fn place_ruins(world: &mut World, config: &WorldGenConfig, surfaces: &[usize]) {
+    let mut rng = SplitMix64::new(config.seed ^ 0xB0B5_7E12_3456_789A);
+    let count = (config.width / 512).max(1);
+    for _ in 0..count {
+        let x = next_range(&mut rng, 10, config.width - 10);
+        let surface = surfaces[x];
+        let min_y = surface + 20;
+        if min_y + 8 >= config.height {
+            continue;
+        }
+        let y = next_range(&mut rng, min_y, config.height - 8);
+        for dx in 0..7 {
+            for dy in 0..5 {
+                let tile = if dy == 4 {
+                    Tile {
+                        active: true,
+                        block: 1,
+                        ..Tile::default()
+                    }
+                } else {
+                    Tile::default()
+                };
+                world.set_tile(x + dx, y + dy, tile);
+            }
+        }
+        world.set_tile(
+            x + 3,
+            y + 3,
+            Tile {
+                active: true,
+                block: 4,
+                ..Tile::default()
+            },
+        );
+    }
 }
 
 fn surface_height(config: WorldGenConfig, x: usize) -> usize {
