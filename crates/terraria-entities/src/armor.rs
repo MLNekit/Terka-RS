@@ -23,6 +23,17 @@ impl ArmorSlot {
             Self::Legs => 2,
         }
     }
+
+    /// Slot for an armor array index.
+    #[must_use]
+    pub fn from_index(index: usize) -> Option<Self> {
+        match index {
+            0 => Some(Self::Head),
+            1 => Some(Self::Chest),
+            2 => Some(Self::Legs),
+            _ => None,
+        }
+    }
 }
 
 /// Slot and defense of one armor item.

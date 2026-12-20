@@ -47,6 +47,7 @@ use winit::window::{Window, WindowId};
 use crate::camera::{Camera, TILE_SIZE};
 use crate::chest;
 use crate::crafting;
+use crate::equipment;
 use crate::host::EmbeddedServer;
 use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
@@ -513,6 +514,7 @@ struct App {
     open_chest: Option<(usize, usize)>,
     recipes: CraftingRegistry,
     open_crafting: bool,
+    open_equipment: bool,
     multiplayer: Option<Multiplayer>,
     embedded: Option<EmbeddedServer>,
     remote_players: HashMap<u8, Interpolated>,
@@ -618,6 +620,7 @@ impl App {
             open_chest: None,
             recipes: default_recipes(),
             open_crafting: false,
+            open_equipment: false,
             multiplayer,
             embedded,
             remote_players: HashMap::new(),
@@ -1157,19 +1160,25 @@ impl App {
             }
         }
         self.place_timer = 0.3;
-        if let Some(multiplayer) = self.multiplayer.as_mut() {
-            let armor = self.player.armor();
-            let sync = terraria_net::equip_sync::EquipSync {
-                head: armor[0].map_or(0, |item| item.item),
-                chest: armor[1].map_or(0, |item| item.item),
-                legs: armor[2].map_or(0, |item| item.item),
-            };
-            if multiplayer.send_equip(&sync).is_err() {
-                eprintln!("multiplayer: server connection lost");
-                self.multiplayer = None;
-            }
-        }
+        self.send_equipment();
         true
+    }
+
+    /// Sends equipped armor to the server, if connected.
+    fn send_equipment(&mut self) {
+        let Some(multiplayer) = self.multiplayer.as_mut() else {
+            return;
+        };
+        let armor = self.player.armor();
+        let sync = terraria_net::equip_sync::EquipSync {
+            head: armor[0].map_or(0, |item| item.item),
+            chest: armor[1].map_or(0, |item| item.item),
+            legs: armor[2].map_or(0, |item| item.item),
+        };
+        if multiplayer.send_equip(&sync).is_err() {
+            eprintln!("multiplayer: server connection lost");
+            self.multiplayer = None;
+        }
     }
 
     fn shoot(&mut self) {
@@ -1350,6 +1359,7 @@ impl App {
             let newly_opened = self.open_chest != Some((x, y));
             self.open_chest = Some((x, y));
             self.open_crafting = false;
+            self.open_equipment = false;
             if newly_opened {
                 self.request_chest_contents((x, y));
             }
@@ -1443,6 +1453,49 @@ impl App {
             self.available_recipes().len(),
             bottom_margin,
         )
+    }
+
+    /// Panel and row rectangles of the equipment UI.
+    fn equipment_layout(&self) -> (Rect, Vec<Rect>) {
+        let (viewport_width, viewport_height) = self.camera.viewport();
+        equipment::equipment_layout((viewport_width, viewport_height), 3)
+    }
+
+    /// Handles a left click on the equipment panel. Returns whether it was consumed.
+    fn click_equipment_panel(&mut self) -> bool {
+        if !self.open_equipment {
+            return false;
+        }
+        let (panel, rows) = self.equipment_layout();
+        let cursor = Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0);
+        if !panel.intersects(&cursor) {
+            return false;
+        }
+        let Some(index) = rows.iter().position(|row| row.intersects(&cursor)) else {
+            return true;
+        };
+        let Some(slot) = terraria_entities::armor::ArmorSlot::from_index(index) else {
+            return true;
+        };
+        let Some(previous) = self.player.equip(slot, None) else {
+            return true;
+        };
+        let leftover = self
+            .inventory
+            .add(previous.item, previous.stack, &self.item_registry);
+        if leftover > 0 {
+            let (x, y) = self.player.center();
+            self.drops.push(ItemDrop::new(
+                ItemStack {
+                    item: previous.item,
+                    stack: leftover,
+                },
+                x,
+                y,
+            ));
+        }
+        self.send_equipment();
+        true
     }
 
     /// Handles a left click on the crafting panel. Returns whether it was consumed.
@@ -1654,6 +1707,45 @@ impl App {
         })
     }
 
+    /// Equipment panel labels.
+    fn equipment_text(&self) -> Vec<TextOverlay> {
+        if !self.open_equipment {
+            return Vec::new();
+        }
+        let (panel, rows) = self.equipment_layout();
+        let mut text = vec![TextOverlay {
+            text: "Equipment (E)".to_string(),
+            x: panel.x + 8.0,
+            y: panel.y + 4.0,
+            scale: 0.6,
+            color: [1.0, 0.95, 0.7, 1.0],
+        }];
+        for (index, row) in rows.iter().enumerate() {
+            let label = match self.player.armor()[index] {
+                Some(item) => self.item_registry.definition(item.item).map_or_else(
+                    || format!("Item {}", item.item),
+                    |definition| definition.name.to_string(),
+                ),
+                None => "empty".to_string(),
+            };
+            text.push(TextOverlay {
+                text: format!("Slot {}: {label} (click to remove)", index + 1),
+                x: row.x + 4.0,
+                y: row.y + 4.0,
+                scale: 0.5,
+                color: [1.0, 1.0, 1.0, 1.0],
+            });
+        }
+        text.push(TextOverlay {
+            text: format!("Defense {}", self.player.defense()),
+            x: panel.x + 8.0,
+            y: panel.y + panel.height - 20.0,
+            scale: 0.55,
+            color: [0.8, 0.9, 1.0, 1.0],
+        });
+        text
+    }
+
     /// Buff labels drawn under the clock.
     fn buff_text(&self) -> Vec<TextOverlay> {
         self.player
@@ -1701,6 +1793,7 @@ impl App {
             text.push(event);
         }
         text.extend(self.buff_text());
+        text.extend(self.equipment_text());
         if let Some((panel, _)) = self.chest_layout() {
             text.push(TextOverlay {
                 text: "Chest".to_string(),
@@ -1851,23 +1944,33 @@ impl App {
         }
         if self.open_crafting {
             let (panel, rows) = self.crafting_layout();
-            hud.push(Overlay {
-                bounds: panel,
-                color: [0.05, 0.05, 0.08, 0.9],
-            });
-            for row in rows {
-                let hovered = Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0).intersects(&row);
-                hud.push(Overlay {
-                    bounds: row,
-                    color: if hovered {
-                        [0.26, 0.26, 0.34, 1.0]
-                    } else {
-                        [0.12, 0.12, 0.16, 1.0]
-                    },
-                });
-            }
+            hud.extend(self.panel_overlays(panel, rows));
+        }
+        if self.open_equipment {
+            let (panel, rows) = self.equipment_layout();
+            hud.extend(self.panel_overlays(panel, rows));
         }
         hud
+    }
+
+    /// Background and row overlays for an open list panel.
+    fn panel_overlays(&self, panel: Rect, rows: Vec<Rect>) -> Vec<Overlay> {
+        let mut overlays = vec![Overlay {
+            bounds: panel,
+            color: [0.05, 0.05, 0.08, 0.9],
+        }];
+        for row in rows {
+            let hovered = Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0).intersects(&row);
+            overlays.push(Overlay {
+                bounds: row,
+                color: if hovered {
+                    [0.26, 0.26, 0.34, 1.0]
+                } else {
+                    [0.12, 0.12, 0.16, 1.0]
+                },
+            });
+        }
+        overlays
     }
 
     fn hud_icons(&self) -> Vec<ItemIcon> {
@@ -2113,7 +2216,9 @@ impl ApplicationHandler for App {
                     return;
                 };
                 if event.state == ElementState::Pressed && code == KeyCode::Escape {
-                    if self.open_chest.take().is_none() && !std::mem::take(&mut self.open_crafting)
+                    if self.open_chest.take().is_none()
+                        && !std::mem::take(&mut self.open_crafting)
+                        && !std::mem::take(&mut self.open_equipment)
                     {
                         event_loop.exit();
                     }
@@ -2123,6 +2228,14 @@ impl ApplicationHandler for App {
                     self.open_crafting = !self.open_crafting;
                     if self.open_crafting {
                         self.open_chest = None;
+                        self.open_equipment = false;
+                    }
+                }
+                if event.state == ElementState::Pressed && code == KeyCode::KeyE {
+                    self.open_equipment = !self.open_equipment;
+                    if self.open_equipment {
+                        self.open_chest = None;
+                        self.open_crafting = false;
                     }
                 }
                 if event.state == ElementState::Pressed {
@@ -2151,7 +2264,11 @@ impl ApplicationHandler for App {
                 let pressed = state == ElementState::Pressed;
                 match button {
                     MouseButton::Left => {
-                        if pressed && (self.click_chest_panel() || self.click_crafting_panel()) {
+                        if pressed
+                            && (self.click_chest_panel()
+                                || self.click_crafting_panel()
+                                || self.click_equipment_panel())
+                        {
                             self.mouse_left = false;
                         } else {
                             self.mouse_left = pressed;

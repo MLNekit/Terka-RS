@@ -7,6 +7,7 @@ pub mod app;
 pub mod camera;
 pub mod chest;
 pub mod crafting;
+pub mod equipment;
 pub mod host;
 pub mod interaction;
 pub mod loader;
