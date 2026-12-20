@@ -121,6 +121,7 @@ enum TextureKey {
     Block(u16),
     TreeTop(u8),
     TreeBranch(u8),
+    Background(u16),
     Liquid,
 }
 
@@ -131,6 +132,7 @@ impl TextureKey {
             Self::Block(id) => format!("Images/Tiles_{id}.xnb"),
             Self::TreeTop(style) => format!("Images/Tree_Tops_{style}.xnb"),
             Self::TreeBranch(style) => format!("Images/Tree_Branches_{style}.xnb"),
+            Self::Background(id) => format!("Images/Background_{id}.xnb"),
             Self::Liquid => String::new(),
         }
     }
@@ -138,7 +140,9 @@ impl TextureKey {
     fn tint(self) -> [f32; 4] {
         match self {
             Self::Wall(_) => [0.55, 0.55, 0.55, 1.0],
-            Self::Block(_) | Self::TreeTop(_) | Self::TreeBranch(_) => [1.0, 1.0, 1.0, 1.0],
+            Self::Block(_) | Self::TreeTop(_) | Self::TreeBranch(_) | Self::Background(_) => {
+                [1.0, 1.0, 1.0, 1.0]
+            }
             Self::Liquid => [0.1, 0.3, 0.9, 0.55],
         }
     }
@@ -151,6 +155,7 @@ impl TextureKey {
             }
             Self::Block(id) => block_color(id),
             Self::TreeTop(_) | Self::TreeBranch(_) => [0.2, 0.8, 0.2, 1.0],
+            Self::Background(_) => [0.4, 0.5, 0.9, 1.0],
             Self::Liquid => [0.1, 0.3, 0.9, 0.55],
         }
     }
@@ -552,7 +557,8 @@ impl Renderer {
         self.ensure_item_textures(icons);
         let infos = self.texture_infos(world, camera);
         let groups = build_grouped_vertices(world, camera, &infos, Some(lighting), carried_light);
-        // The sky gradient is drawn first, under the world, in screen space.
+        // The sky gradient and parallax layers are drawn first, under the
+        // world, in screen space.
         let mut vertices = Vec::new();
         push_gradient(
             &mut vertices,
@@ -564,6 +570,8 @@ impl Renderer {
             self.sky_gradient.1,
         );
         let background_range = 0..vertices.len() as u32;
+        let mut background_draws = Vec::new();
+        push_backgrounds(&mut vertices, &infos, camera, &mut background_draws);
         let mut draws = Vec::new();
         for (key, mut group) in groups {
             let start = vertices.len() as u32;
@@ -683,7 +691,9 @@ impl Renderer {
         if vertices.len() > MAX_VERTICES {
             return Err(RenderError::TooManyVertices(vertices.len()));
         }
-        self.last_draw_calls = draws.len()
+        self.last_draw_calls = 1
+            + background_draws.len()
+            + draws.len()
             + usize::from(overlay_range.is_some())
             + usize::from(ui_range.is_some())
             + icon_draws.len()
@@ -735,6 +745,14 @@ impl Renderer {
             pass.set_bind_group(0, &self.ui_camera_bind_group, &[]);
             pass.set_bind_group(1, &self.fallback.bind_group, &[]);
             pass.draw(background_range, 0..1);
+            for (key, range) in background_draws {
+                let bind_group = self
+                    .textures
+                    .get(&key)
+                    .map_or(&self.fallback.bind_group, |entry| &entry.bind_group);
+                pass.set_bind_group(1, bind_group, &[]);
+                pass.draw(range, 0..1);
+            }
             pass.set_bind_group(0, &self.camera_bind_group, &[]);
             for (key, range) in draws {
                 let bind_group = self
@@ -1131,6 +1149,9 @@ fn layout_text(
 fn visible_keys(world: &World, camera: &Camera) -> BTreeSet<TextureKey> {
     let range = camera.visible_tiles(world.width(), world.height());
     let mut keys = BTreeSet::new();
+    for (id, _) in BACKGROUND_LAYERS {
+        keys.insert(TextureKey::Background(id));
+    }
     for y in range.min_y..range.max_y {
         for x in range.min_x..range.max_x {
             let Some(tile) = world.tile(x, y) else {
@@ -1420,6 +1441,64 @@ fn fit_rect(bounds: Rect, texture_width: f32, texture_height: f32) -> Rect {
         width,
         height,
     )
+}
+
+/// Parallax background layers: texture id and parallax factor.
+///
+/// Ids were identified by exporting the textures and matching them against a
+/// capture of the original (mountains and the pine line). Factors are
+/// provisional until a reference frame pins them down.
+const BACKGROUND_LAYERS: [(u16, f32); 2] = [(7, 0.10), (11, 0.20)];
+
+/// Pushes the parallax background layers, tiled across the viewport.
+fn push_backgrounds(
+    out: &mut Vec<Vertex>,
+    infos: &HashMap<TextureKey, TextureInfo>,
+    camera: &Camera,
+    draws: &mut Vec<(TextureKey, std::ops::Range<u32>)>,
+) {
+    let (viewport_width, viewport_height) = camera.viewport();
+    // The player is centered; the ground sits half a player below.
+    let horizon = viewport_height / 2.0 + 21.0;
+    for (id, factor) in BACKGROUND_LAYERS {
+        let key = TextureKey::Background(id);
+        let Some(info) = infos.get(&key) else {
+            continue;
+        };
+        let width = info.width as f32;
+        let height = info.height as f32;
+        if width < 1.0 || height < 1.0 {
+            continue;
+        }
+        let start = out.len() as u32;
+        let pan = camera.center().0 * factor;
+        // The mountain line sits on the horizon; the pine line is anchored to
+        // the bottom of the screen so only its tree tops rise above ground.
+        let bottom = if id == 7 { horizon } else { viewport_height };
+        let top = bottom - height;
+        let mut x = -pan.rem_euclid(width);
+        while x < viewport_width {
+            push_sprite(
+                out,
+                x,
+                top,
+                x + width,
+                top + height,
+                width,
+                height,
+                0.0,
+                0.0,
+                width,
+                height,
+                [1.0, 1.0, 1.0, 1.0],
+            );
+            x += width;
+        }
+        let end = out.len() as u32;
+        if end > start {
+            draws.push((key, start..end));
+        }
+    }
 }
 
 /// Pushes a screen-space quad whose top and bottom edges have their own
