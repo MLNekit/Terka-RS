@@ -427,6 +427,14 @@ impl GameServer {
                     player.equip(armor_slot, Some(ItemStack { item, stack: 1 }));
                 }
             }
+            for index in 0..terraria_entities::accessory::ACCESSORY_SLOTS {
+                let item = sync.item(3 + index);
+                if item == 0 {
+                    player.equip_accessory(index, None);
+                } else if terraria_entities::accessory::accessory_stats(item).is_some() {
+                    player.equip_accessory(index, Some(ItemStack { item, stack: 1 }));
+                }
+            }
         }
     }
 

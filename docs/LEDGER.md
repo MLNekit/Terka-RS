@@ -4343,3 +4343,33 @@
 
 - Следующий босс/событие или больше UI-деталей.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: аксессуары
+
+**Сделано**
+
+- `terraria_entities::accessory`: `ACCESSORY_SLOTS = 2`, `AccessoryStats { defense, move_speed, regen_per_second }` и таблица (35 Shackle +1 защита, 36 Band of Regeneration 0.5 HP/с, 37 Hermes Boots +40 px/с).
+- `Player` получил 2 слота аксессуаров и `equip_accessory`; общий `recompute_equipment` складывает защиту брони и аксессуаров, скорость и регенерацию. Регенерация тикает в `update`, скорость увеличивает предел движения.
+- `Equip Sync (240)` расширен двумя полями аксессуаров (5 слотов всего); сервер валидирует их по таблице.
+- Клиент: 3 аксессуара в реестре и рецептах, панель экипировки показывает 5 строк, клик снимает аксессуар так же, как броню; ЛКМ надевает аксессуар в первый свободный слот.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --lib accessory`: известные аксессуары дают эффекты, неизвестный id ничего.
+- `cargo test -p terraria-entities --test player`: 22 теста, включая защиту/снятие аксессуара, регенерацию Band of Regeneration и рост предельной скорости с Hermes Boots.
+- `cargo test -p terraria-net --lib equip_sync`: round-trip пяти слотов и отказ чужой id/обрезанного payload.
+- `cargo test -p terraria-server --test server_tcp equipped_armor`: сервер применяет броню и аксессуар по TCP и игнорирует вещь в неправильном слоте.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Два слота аксессуаров, простые эффекты; нет визуала аксессуаров на игроке.
+- Сервер доверяет клиентским id предметов.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше аксессуаров и эффектов; следующий босс или событие.
+- Точный framing после эталонных кадров.

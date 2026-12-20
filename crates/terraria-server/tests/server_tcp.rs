@@ -372,6 +372,8 @@ fn equipped_armor_is_applied_by_the_server() {
         head: 26,
         chest: 27,
         legs: 28,
+        accessory1: 36,
+        ..EquipSync::default()
     };
     write_frame(&mut client, &sync.to_frame()).unwrap();
     let deadline = Instant::now() + Duration::from_secs(2);
@@ -383,8 +385,7 @@ fn equipped_armor_is_applied_by_the_server() {
     // A piece in the wrong slot is ignored.
     let invalid = EquipSync {
         head: 28,
-        chest: 0,
-        legs: 0,
+        ..EquipSync::default()
     };
     write_frame(&mut client, &invalid.to_frame()).unwrap();
     for _ in 0..10 {
@@ -393,6 +394,7 @@ fn equipped_armor_is_applied_by_the_server() {
     let player = server.game().player(0).unwrap();
     assert_eq!(player.armor()[0].map(|item| item.item), Some(26));
     assert_eq!(player.armor()[1], None);
+    assert_eq!(player.accessories()[0], None);
     drop(client);
     handle.join().unwrap().unwrap();
 }

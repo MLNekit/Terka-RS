@@ -349,6 +349,27 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 35,
+            name: "Shackle",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 36,
+            name: "Band of Regeneration",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 37,
+            name: "Hermes Boots",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -483,6 +504,22 @@ fn default_recipes() -> CraftingRegistry {
         Recipe {
             output: stack(34, 1),
             ingredients: vec![stack(12, 20)],
+            station: Some(18),
+        },
+        // Accessories.
+        Recipe {
+            output: stack(35, 1),
+            ingredients: vec![stack(10, 5), stack(3, 3)],
+            station: None,
+        },
+        Recipe {
+            output: stack(36, 1),
+            ingredients: vec![stack(12, 5), stack(3, 5)],
+            station: Some(18),
+        },
+        Recipe {
+            output: stack(37, 1),
+            ingredients: vec![stack(7, 10), stack(12, 5)],
             station: Some(18),
         },
     ])
@@ -1130,20 +1167,30 @@ impl App {
         let Some(stack) = self.inventory.selected() else {
             return false;
         };
-        let Some(stats) = terraria_entities::armor::armor_stats(stack.item) else {
+        let armor = terraria_entities::armor::armor_stats(stack.item);
+        let accessory = terraria_entities::accessory::accessory_stats(stack.item);
+        if armor.is_none() && accessory.is_none() {
             return false;
-        };
+        }
         if self.place_timer > 0.0 {
             return true;
         }
         self.inventory.take_one(self.inventory.selected_index());
-        let equipped = self.player.equip(
-            stats.slot,
-            Some(ItemStack {
-                item: stack.item,
-                stack: 1,
-            }),
-        );
+        let piece = ItemStack {
+            item: stack.item,
+            stack: 1,
+        };
+        let equipped = if let Some(stats) = armor {
+            self.player.equip(stats.slot, Some(piece))
+        } else {
+            let index = self
+                .player
+                .accessories()
+                .iter()
+                .position(Option::is_none)
+                .unwrap_or(0);
+            self.player.equip_accessory(index, Some(piece))
+        };
         if let Some(previous) = equipped {
             let leftover = self
                 .inventory
@@ -1171,10 +1218,13 @@ impl App {
             return;
         };
         let armor = self.player.armor();
+        let accessories = self.player.accessories();
         let sync = terraria_net::equip_sync::EquipSync {
             head: armor[0].map_or(0, |item| item.item),
             chest: armor[1].map_or(0, |item| item.item),
             legs: armor[2].map_or(0, |item| item.item),
+            accessory1: accessories[0].map_or(0, |item| item.item),
+            accessory2: accessories[1].map_or(0, |item| item.item),
         };
         if multiplayer.send_equip(&sync).is_err() {
             eprintln!("multiplayer: server connection lost");
@@ -1459,7 +1509,7 @@ impl App {
     /// Panel and row rectangles of the equipment UI.
     fn equipment_layout(&self) -> (Rect, Vec<Rect>) {
         let (viewport_width, viewport_height) = self.camera.viewport();
-        equipment::equipment_layout((viewport_width, viewport_height), 3)
+        equipment::equipment_layout((viewport_width, viewport_height), 5)
     }
 
     /// Handles a left click on the equipment panel. Returns whether it was consumed.
@@ -1475,10 +1525,12 @@ impl App {
         let Some(index) = rows.iter().position(|row| row.intersects(&cursor)) else {
             return true;
         };
-        let Some(slot) = terraria_entities::armor::ArmorSlot::from_index(index) else {
-            return true;
+        let previous = if let Some(slot) = terraria_entities::armor::ArmorSlot::from_index(index) {
+            self.player.equip(slot, None)
+        } else {
+            self.player.equip_accessory(index.saturating_sub(3), None)
         };
-        let Some(previous) = self.player.equip(slot, None) else {
+        let Some(previous) = previous else {
             return true;
         };
         let leftover = self
@@ -1756,8 +1808,11 @@ impl App {
             scale: 0.6,
             color: [1.0, 0.95, 0.7, 1.0],
         }];
+        let names = ["Head", "Chest", "Legs", "Accessory 1", "Accessory 2"];
+        let mut equipped: Vec<Option<ItemStack>> = self.player.armor().to_vec();
+        equipped.extend(self.player.accessories());
         for (index, row) in rows.iter().enumerate() {
-            let label = match self.player.armor()[index] {
+            let label = match equipped.get(index).copied().flatten() {
                 Some(item) => self.item_registry.definition(item.item).map_or_else(
                     || format!("Item {}", item.item),
                     |definition| definition.name.to_string(),
@@ -1765,7 +1820,10 @@ impl App {
                 None => "empty".to_string(),
             };
             text.push(TextOverlay {
-                text: format!("Slot {}: {label} (click to remove)", index + 1),
+                text: format!(
+                    "{}: {label} (click to remove)",
+                    names.get(index).copied().unwrap_or("Slot")
+                ),
                 x: row.x + 4.0,
                 y: row.y + 4.0,
                 scale: 0.5,

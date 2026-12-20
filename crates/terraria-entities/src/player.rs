@@ -10,6 +10,7 @@
 use terraria_core::Rect;
 use terraria_world::world::World;
 
+use crate::accessory::{ACCESSORY_SLOTS, accessory_stats};
 use crate::armor::{ArmorSlot, armor_stats, set_defense};
 use crate::buffs::Buffs;
 use crate::collision::{CollisionKind, TileRegistry, collision_kind, rect_collision};
@@ -104,7 +105,11 @@ pub struct Player {
     invulnerability: f32,
     buffs: Buffs,
     armor: [Option<ItemStack>; 3],
+    accessories: [Option<ItemStack>; ACCESSORY_SLOTS],
     defense: i32,
+    accessory_speed: f32,
+    accessory_regen: f32,
+    regen_accumulator: f32,
 }
 
 impl Player {
@@ -125,7 +130,11 @@ impl Player {
             invulnerability: 0.0,
             buffs: Buffs::default(),
             armor: [None; 3],
+            accessories: [None; ACCESSORY_SLOTS],
             defense: 0,
+            accessory_speed: 0.0,
+            accessory_regen: 0.0,
+            regen_accumulator: 0.0,
         }
     }
 
@@ -255,8 +264,52 @@ impl Player {
         }
         let previous = self.armor[slot.index()].take();
         self.armor[slot.index()] = item;
-        self.defense = set_defense(&self.armor);
+        self.recompute_equipment();
         previous
+    }
+
+    /// Equipped accessories.
+    #[must_use]
+    pub fn accessories(&self) -> &[Option<ItemStack>; ACCESSORY_SLOTS] {
+        &self.accessories
+    }
+
+    /// Equips or clears one accessory slot and returns the replaced piece.
+    ///
+    /// An item without accessory stats is ignored.
+    pub fn equip_accessory(&mut self, index: usize, item: Option<ItemStack>) -> Option<ItemStack> {
+        if index >= ACCESSORY_SLOTS {
+            return None;
+        }
+        if let Some(stack) = item
+            && accessory_stats(stack.item).is_none()
+        {
+            return None;
+        }
+        let previous = self.accessories[index].take();
+        self.accessories[index] = item;
+        self.recompute_equipment();
+        previous
+    }
+
+    /// Recomputes defense and accessory effects from the equipped items.
+    fn recompute_equipment(&mut self) {
+        let mut defense = set_defense(&self.armor);
+        let mut speed = 0.0;
+        let mut regen = 0.0;
+        for stats in self
+            .accessories
+            .iter()
+            .flatten()
+            .filter_map(|stack| accessory_stats(stack.item))
+        {
+            defense += stats.defense;
+            speed += stats.move_speed;
+            regen += stats.regen_per_second;
+        }
+        self.defense = defense;
+        self.accessory_speed = speed;
+        self.accessory_regen = regen;
     }
 
     /// Whether the player has no life left.
@@ -314,10 +367,17 @@ impl Player {
         if life_change != 0 {
             self.life = (self.life + life_change).clamp(0, self.max_life);
         }
+        if self.accessory_regen > 0.0 && self.life > 0 && self.life < self.max_life {
+            self.regen_accumulator += self.accessory_regen * dt;
+            while self.regen_accumulator >= 1.0 {
+                self.regen_accumulator -= 1.0;
+                self.heal(1);
+            }
+        }
 
         let direction = i8::from(input.right) - i8::from(input.left);
         if direction != 0 {
-            let target = f32::from(direction) * MAX_MOVE_SPEED;
+            let target = f32::from(direction) * (MAX_MOVE_SPEED + self.accessory_speed);
             let acceleration = if self.on_ground {
                 MOVE_ACCELERATION
             } else {

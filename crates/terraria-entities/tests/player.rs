@@ -376,3 +376,46 @@ fn armor_in_the_wrong_slot_is_ignored() {
     assert_eq!(player.defense(), 0);
     assert_eq!(player.armor()[0], None);
 }
+
+#[test]
+fn accessories_add_defense_and_can_be_removed() {
+    let mut player = Player::new(0.0, 0.0);
+    player.equip_accessory(0, Some(ItemStack { item: 35, stack: 1 }));
+    assert_eq!(player.defense(), 1);
+    let previous = player.equip_accessory(0, None).unwrap();
+    assert_eq!(previous.item, 35);
+    assert_eq!(player.defense(), 0);
+}
+
+#[test]
+fn band_of_regeneration_heals_over_time() {
+    let world = empty_world(10, 10);
+    let mut player = Player::new(0.0, 0.0);
+    assert!(player.take_damage(40));
+    player.equip_accessory(0, Some(ItemStack { item: 36, stack: 1 }));
+    for _ in 0..(3 * 60) {
+        player.update(DT, Input::default(), &world, &registry());
+    }
+    assert!(player.life() > 60, "{}", player.life());
+}
+
+#[test]
+fn hermes_boots_raise_top_speed() {
+    let world = empty_world(40, 10);
+    let run = |player: &mut Player| {
+        let mut max = 0.0f32;
+        let input = Input {
+            right: true,
+            ..Input::default()
+        };
+        for _ in 0..60 {
+            player.update(DT, input, &world, &registry());
+            max = max.max(player.vx());
+        }
+        max
+    };
+    let mut plain = Player::new(0.0, 0.0);
+    let mut booted = Player::new(0.0, 0.0);
+    booted.equip_accessory(0, Some(ItemStack { item: 37, stack: 1 }));
+    assert!(run(&mut booted) > run(&mut plain));
+}
