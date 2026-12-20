@@ -249,6 +249,10 @@ impl Multiplayer {
 /// generic NPCs and the list is capped.
 pub fn apply_npc_sync(npcs: &mut Vec<Npc>, sync: &NpcSync) {
     let identity = u16::try_from(sync.npc_id).unwrap_or(0);
+    if sync.life == Some(0) {
+        npcs.retain(|npc| npc.id() != identity);
+        return;
+    }
     if let Some(npc) = npcs.iter_mut().find(|npc| npc.id() == identity) {
         npc.set_position(sync.x, sync.y);
         npc.set_velocity(sync.vx, sync.vy);
@@ -484,6 +488,15 @@ mod tests {
         apply_npc_sync(&mut npcs, &NpcSync::new(4, 999, 1.0, 2.0));
         assert_eq!(npcs.len(), 1);
         assert_eq!(npcs[0].id(), 4);
+    }
+
+    #[test]
+    fn npc_removal_snapshot_removes_the_entity() {
+        let mut npcs = Vec::new();
+        apply_npc_sync(&mut npcs, &npc_sync(10.0));
+        assert_eq!(npcs.len(), 1);
+        apply_npc_sync(&mut npcs, &NpcSync::new(0, 2, 0.0, 0.0).with_life(0));
+        assert!(npcs.is_empty());
     }
 
     #[test]

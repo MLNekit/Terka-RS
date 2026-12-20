@@ -14,6 +14,7 @@ use terraria_entities::projectile::Projectile;
 use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REQUEST, ChestSlot, ChestSync};
 use terraria_net::inventory_sync::{InventoryItem, InventorySync};
 use terraria_net::item_sync::ItemSync;
+use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
 use terraria_net::projectile_sync::ProjectileSpawn;
@@ -40,6 +41,7 @@ pub struct GameServer {
     inventory_sequence: BTreeMap<u8, u32>,
     next_projectile_id: i16,
     projectile_snapshot_timer: f32,
+    published_npcs: BTreeSet<i16>,
 }
 
 impl GameServer {
@@ -61,6 +63,7 @@ impl GameServer {
             inventory_sequence: BTreeMap::new(),
             next_projectile_id: 1,
             projectile_snapshot_timer: 0.0,
+            published_npcs: BTreeSet::new(),
         })
     }
 
@@ -370,7 +373,16 @@ impl GameServer {
         let npcs = self.game.npc_snapshots();
         let items = self.game.item_snapshots();
         let count = npcs.len() + items.len();
+        let current: BTreeSet<i16> = npcs.iter().map(|npc| npc.npc_id).collect();
+        let removed: Vec<i16> = self.published_npcs.difference(&current).copied().collect();
+        for id in removed {
+            // Life 0 tells clients to remove the NPC.
+            let removal = NpcSync::new(id, 0, 0.0, 0.0).with_life(0);
+            self.net.broadcast_npc(&removal)?;
+            self.published_npcs.remove(&id);
+        }
         for npc in npcs {
+            self.published_npcs.insert(npc.npc_id);
             self.net.broadcast_npc(&npc)?;
         }
         for item in items {

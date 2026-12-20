@@ -144,9 +144,11 @@ fn boss_loot_is_published() {
         .add_projectile(Projectile::new(100.0, 20.0, 0.0, 0.0, 500));
     server.tick(1.0 / 60.0).unwrap();
     let mut ids = Vec::new();
-    for _ in 0..2 {
+    while ids.len() < 2 {
         let frame = read_frame(&mut client).unwrap().unwrap();
-        ids.push(ItemSync::parse(&frame).unwrap().net_id);
+        if let Ok(item) = ItemSync::parse(&frame) {
+            ids.push(item.net_id);
+        }
     }
     assert!(ids.contains(&3));
     assert!(ids.contains(&4));
