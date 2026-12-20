@@ -1176,8 +1176,10 @@ fn lit_info(info: &TextureInfo, light: [f32; 4]) -> TextureInfo {
 
 fn block_source(tile: &Tile, world: &World, x: usize, y: usize) -> (f32, f32) {
     if tile.frame_x != 0 || tile.frame_y != 0 {
+        // Tree sheet cells are 22 pixels wide with the 16-pixel sprite at x+2.
+        let inset = if tile.block == 5 { 2.0 } else { 0.0 };
         return (
-            f32::from(tile.frame_x.max(0)),
+            f32::from(tile.frame_x.max(0)) + inset,
             f32::from(tile.frame_y.max(0)),
         );
     }
@@ -1521,6 +1523,28 @@ mod tests {
         let first = groups[&TextureKey::Block(1)][0];
         assert!((first.uv[0] - 36.0 / 288.0).abs() < 0.0001);
         assert!((first.uv[1] - 18.0 / 270.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn tree_frames_are_inset_to_the_sprite() {
+        let world = World::new(4, 4).unwrap();
+        let tree = Tile {
+            active: true,
+            block: 5,
+            frame_x: 44,
+            frame_y: 22,
+            ..Tile::default()
+        };
+        // The tree sheet has 22-pixel cells with the sprite at x+2.
+        assert_eq!(block_source(&tree, &world, 0, 0), (46.0, 22.0));
+        let stone = Tile {
+            active: true,
+            block: 1,
+            frame_x: 36,
+            frame_y: 18,
+            ..Tile::default()
+        };
+        assert_eq!(block_source(&stone, &world, 0, 0), (36.0, 18.0));
     }
 
     #[test]
