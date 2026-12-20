@@ -10,6 +10,7 @@ use terraria_entities::drop::ItemDrop;
 use terraria_entities::item::ItemStack;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
+use terraria_net::chest_sync::ChestSync;
 use terraria_net::client::{ClientError, NetClient, NetSender, ServerMessage};
 use terraria_net::item_sync::{ItemPickup, ItemSync};
 use terraria_net::npc_sync::NpcSync;
@@ -181,6 +182,11 @@ impl Multiplayer {
     /// Tells the server that an item was picked up.
     pub fn send_pickup(&mut self, pickup: &ItemPickup) -> Result<(), ClientError> {
         self.sender.send_pickup(pickup)
+    }
+
+    /// Sends a chest request or contents update.
+    pub fn send_chest(&mut self, chest: &ChestSync) -> Result<(), ClientError> {
+        self.sender.send_chest(chest)
     }
 
     /// Number of unacknowledged inputs.

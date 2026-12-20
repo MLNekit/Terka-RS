@@ -6,7 +6,8 @@
 use terraria_core::Rect;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemRegistry;
-use terraria_world::chest::ChestItem;
+use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REQUEST, ChestSlot, ChestSync};
+use terraria_world::chest::{Chest, ChestItem};
 use terraria_world::world::World;
 
 /// Torch item id in the client registry.
@@ -73,6 +74,59 @@ pub fn take_slot(
         chest.add(ChestItem::new(taken.item, leftover));
     }
     leftover < taken.stack
+}
+
+/// Builds a request for the chest at `position`.
+///
+/// Returns `None` when the position does not fit the protocol's `i16`.
+#[must_use]
+pub fn chest_request(position: (usize, usize)) -> Option<ChestSync> {
+    Some(ChestSync {
+        x: i16::try_from(position.0).ok()?,
+        y: i16::try_from(position.1).ok()?,
+        kind: CHEST_REQUEST,
+        slots: Vec::new(),
+    })
+}
+
+/// Builds a full-contents message for the chest at `position`.
+#[must_use]
+pub fn chest_contents(position: (usize, usize), chest: &Chest) -> Option<ChestSync> {
+    Some(ChestSync {
+        x: i16::try_from(position.0).ok()?,
+        y: i16::try_from(position.1).ok()?,
+        kind: CHEST_CONTENTS,
+        slots: chest
+            .items()
+            .iter()
+            .map(|slot| match slot {
+                Some(item) => ChestSlot {
+                    item: item.item,
+                    stack: item.stack,
+                },
+                None => ChestSlot::EMPTY,
+            })
+            .collect(),
+    })
+}
+
+/// Replaces the local chest at the message position.
+///
+/// Returns `false` for requests or positions outside the world.
+pub fn apply_chest_contents(world: &mut World, sync: &ChestSync) -> bool {
+    if sync.kind != CHEST_CONTENTS {
+        return false;
+    }
+    let (Ok(x), Ok(y)) = (usize::try_from(sync.x), usize::try_from(sync.y)) else {
+        return false;
+    };
+    let chest = Chest::from_items(
+        sync.slots
+            .iter()
+            .map(|slot| (!slot.is_empty()).then_some(ChestItem::new(slot.item, slot.stack)))
+            .collect(),
+    );
+    world.set_chest(x, y, chest)
 }
 
 /// Panel and slot rectangles for the chest UI.
@@ -224,5 +278,46 @@ mod tests {
         let (panel, slots) = chest_layout((100.0, 60.0), 5, 64.0);
         assert_eq!((panel.x, panel.y), (0.0, 0.0));
         assert_eq!(slots.len(), 5);
+    }
+
+    #[test]
+    fn chest_contents_roundtrip_through_the_wire() {
+        let mut source = World::new(8, 8).unwrap();
+        let mut chest = Chest::new();
+        chest.add(ChestItem::new(TORCH, 5));
+        chest.add(ChestItem::new(COPPER_ORE, 12));
+        source.set_chest(2, 3, chest);
+
+        let sync = chest_contents((2, 3), source.chest(2, 3).unwrap()).unwrap();
+        let parsed = ChestSync::parse(&sync.to_frame().unwrap()).unwrap();
+        let mut target = World::new(8, 8).unwrap();
+        assert!(apply_chest_contents(&mut target, &parsed));
+        assert_eq!(
+            target.chest(2, 3).unwrap().items(),
+            source.chest(2, 3).unwrap().items()
+        );
+    }
+
+    #[test]
+    fn requests_do_not_change_the_world() {
+        let request = chest_request((1, 1)).unwrap();
+        assert_eq!(request.kind, CHEST_REQUEST);
+        assert_eq!(request.slots.len(), 0);
+        let mut world = World::new(4, 4).unwrap();
+        assert!(!apply_chest_contents(&mut world, &request));
+        assert_eq!(world.chest_count(), 0);
+    }
+
+    #[test]
+    fn out_of_range_positions_are_rejected() {
+        assert!(chest_request((usize::MAX, 0)).is_none());
+        let sync = ChestSync {
+            x: -1,
+            y: 0,
+            kind: CHEST_CONTENTS,
+            slots: Vec::new(),
+        };
+        let mut world = World::new(4, 4).unwrap();
+        assert!(!apply_chest_contents(&mut world, &sync));
     }
 }

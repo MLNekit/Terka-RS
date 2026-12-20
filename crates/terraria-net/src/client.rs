@@ -10,6 +10,7 @@ use std::sync::mpsc::{self, Receiver};
 
 use thiserror::Error;
 
+use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::HandshakeError;
 use crate::item_sync::{ITEM_DROP, ItemPickup, ItemSync, ItemSyncError};
@@ -58,6 +59,9 @@ pub enum ClientError {
     /// A tile section was invalid.
     #[error(transparent)]
     TileSection(#[from] TileSectionError),
+    /// Chest sync was invalid.
+    #[error(transparent)]
+    ChestSync(#[from] ChestSyncError),
     /// The peer closed the connection.
     #[error("connection closed")]
     Closed,
@@ -70,6 +74,8 @@ pub enum ServerMessage {
     WorldInfo(WorldInfo),
     /// A region of world tiles.
     TileSection(TileSection),
+    /// Chest contents or request reply.
+    Chest(ChestSync),
     /// Authoritative NPC state.
     Npc(NpcSync),
     /// Authoritative item drop.
@@ -91,6 +97,7 @@ impl ServerMessage {
         Ok(match frame.id {
             WORLD_INFO => Self::WorldInfo(WorldInfo::parse(&frame)?),
             TILE_SECTION => Self::TileSection(TileSection::parse(&frame, &[])?),
+            CHEST_SYNC => Self::Chest(ChestSync::parse(&frame)?),
             NPC_UPDATE => Self::Npc(NpcSync::parse(&frame)?),
             ITEM_DROP => Self::Item(ItemSync::parse(&frame)?),
             PLAYER_HP => Self::PlayerHp(PlayerHp::parse(&frame)?),
@@ -178,6 +185,12 @@ impl NetClient {
         Ok(())
     }
 
+    /// Sends a chest request or contents update.
+    pub fn send_chest(&mut self, chest: &ChestSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &chest.to_frame()?)?;
+        Ok(())
+    }
+
     /// Splits into a writer and a background reader channel.
     ///
     /// The reader thread ends when the server closes the connection or the
@@ -258,6 +271,12 @@ impl NetSender {
     /// Sends a pickup request.
     pub fn send_pickup(&mut self, pickup: &ItemPickup) -> Result<(), ClientError> {
         write_frame(&mut self.stream, &pickup.to_frame())?;
+        Ok(())
+    }
+
+    /// Sends a chest request or contents update.
+    pub fn send_chest(&mut self, chest: &ChestSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &chest.to_frame()?)?;
         Ok(())
     }
 

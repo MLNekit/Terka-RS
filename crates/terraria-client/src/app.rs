@@ -564,6 +564,9 @@ impl App {
                 }
                 ServerMessage::Npc(sync) => apply_npc_sync(&mut self.npcs, &sync),
                 ServerMessage::Item(sync) => apply_item_sync(&mut self.drops, &sync),
+                ServerMessage::Chest(sync) => {
+                    chest::apply_chest_contents(&mut self.world, &sync);
+                }
                 ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
                 ServerMessage::Player(sync) => self.apply_player_sync(&sync),
                 ServerMessage::Other(_) => {}
@@ -760,8 +763,35 @@ impl App {
             return;
         };
         if self.world.chest(x, y).is_some() {
+            let newly_opened = self.open_chest != Some((x, y));
             self.open_chest = Some((x, y));
             self.open_crafting = false;
+            if newly_opened {
+                self.request_chest_contents((x, y));
+            }
+        }
+    }
+
+    /// Asks the server for a chest's contents, if connected.
+    fn request_chest_contents(&mut self, position: (usize, usize)) {
+        let Some(request) = chest::chest_request(position) else {
+            return;
+        };
+        if let Some(multiplayer) = self.multiplayer.as_mut() {
+            let _ = multiplayer.send_chest(&request);
+        }
+    }
+
+    /// Publishes local chest contents after an edit, if connected.
+    fn send_chest_contents(&mut self, position: (usize, usize)) {
+        let Some(chest) = self.world.chest(position.0, position.1) else {
+            return;
+        };
+        let Some(contents) = chest::chest_contents(position, chest) else {
+            return;
+        };
+        if let Some(multiplayer) = self.multiplayer.as_mut() {
+            let _ = multiplayer.send_chest(&contents);
         }
     }
 
@@ -798,7 +828,10 @@ impl App {
                 item_registry,
                 ..
             } = self;
-            chest::take_slot(world, position, index, inventory, item_registry);
+            let changed = chest::take_slot(world, position, index, inventory, item_registry);
+            if changed {
+                self.send_chest_contents(position);
+            }
         }
         true
     }

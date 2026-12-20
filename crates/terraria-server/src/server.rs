@@ -8,12 +8,14 @@ use std::thread::JoinHandle;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
+use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REQUEST, ChestSlot, ChestSync};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionResponse};
 use terraria_net::world_info::WorldInfo;
+use terraria_world::chest::{Chest, ChestItem};
 
 use crate::game::GameState;
 use crate::world_sync::{self, WorldSyncError};
@@ -124,6 +126,9 @@ impl GameServer {
                 })?;
             }
         }
+        for (slot, sync) in self.net.take_pending_chests() {
+            self.apply_chest_sync(slot, &sync)?;
+        }
         self.game.tick(dt);
         let count = self.publish_entities()?;
         self.publish_players()?;
@@ -174,6 +179,39 @@ impl GameServer {
         Ok(())
     }
 
+    /// Serves chest requests and applies client chest updates.
+    fn apply_chest_sync(&mut self, slot: u8, sync: &ChestSync) -> Result<(), ServerError> {
+        let (Ok(x), Ok(y)) = (usize::try_from(sync.x), usize::try_from(sync.y)) else {
+            return Ok(());
+        };
+        match sync.kind {
+            CHEST_REQUEST => {
+                let Some(chest) = self.game.world().chest(x, y) else {
+                    return Ok(());
+                };
+                let reply = ChestSync {
+                    x: sync.x,
+                    y: sync.y,
+                    kind: CHEST_CONTENTS,
+                    slots: chest_slots(chest),
+                };
+                if let Ok(frame) = reply.to_frame() {
+                    self.net.send_to(slot, frame)?;
+                }
+            }
+            CHEST_CONTENTS => {
+                self.game
+                    .world_mut()
+                    .set_chest(x, y, chest_from_slots(&sync.slots));
+                if let Ok(frame) = sync.to_frame() {
+                    self.net.broadcast_frame(&frame)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
     fn publish_health(&mut self) -> Result<(), ServerError> {
         for (slot, life, max_life) in self.game.player_health() {
             let current = (life, max_life);
@@ -207,4 +245,27 @@ impl GameServer {
         }
         Ok(count)
     }
+}
+
+fn chest_slots(chest: &Chest) -> Vec<ChestSlot> {
+    chest
+        .items()
+        .iter()
+        .map(|slot| match slot {
+            Some(item) => ChestSlot {
+                item: item.item,
+                stack: item.stack,
+            },
+            None => ChestSlot::EMPTY,
+        })
+        .collect()
+}
+
+fn chest_from_slots(slots: &[ChestSlot]) -> Chest {
+    Chest::from_items(
+        slots
+            .iter()
+            .map(|slot| (!slot.is_empty()).then_some(ChestItem::new(slot.item, slot.stack)))
+            .collect(),
+    )
 }

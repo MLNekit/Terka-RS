@@ -9,6 +9,7 @@ use std::thread::JoinHandle;
 
 use thiserror::Error;
 
+use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::{HandshakeError, ServerHandshake};
 use crate::item_sync::{ITEM_DROP, ITEM_PICKUP, ItemPickup, ItemSync, ItemSyncError};
@@ -25,6 +26,8 @@ use crate::session::{
 const MAX_PENDING_PROJECTILES: usize = 1024;
 /// Upper bound on queued pickup requests from clients.
 const MAX_PENDING_PICKUPS: usize = 1024;
+/// Upper bound on queued chest messages from clients.
+const MAX_PENDING_CHESTS: usize = 1024;
 
 /// Limits for one server instance.
 #[derive(Debug, Clone, Copy)]
@@ -110,6 +113,9 @@ pub enum ServerError {
     /// Projectile sync was invalid.
     #[error(transparent)]
     ProjectileSync(#[from] ProjectileSyncError),
+    /// Chest sync was invalid.
+    #[error(transparent)]
+    ChestSync(#[from] ChestSyncError),
     /// The shared session registry was poisoned.
     #[error("session registry lock poisoned")]
     SessionLock,
@@ -274,6 +280,7 @@ pub struct SessionServer {
     initial_frames: Arc<Vec<Frame>>,
     pending_projectiles: Arc<Mutex<Vec<ProjectileSpawn>>>,
     pending_pickups: Arc<Mutex<Vec<i16>>>,
+    pending_chests: Arc<Mutex<Vec<(u8, ChestSync)>>>,
     simulation: SimulationConfig,
     release: i32,
 }
@@ -294,6 +301,7 @@ impl SessionServer {
             initial_frames: Arc::new(Vec::new()),
             pending_projectiles: Arc::new(Mutex::new(Vec::new())),
             pending_pickups: Arc::new(Mutex::new(Vec::new())),
+            pending_chests: Arc::new(Mutex::new(Vec::new())),
             simulation: SimulationConfig::default(),
             release,
         })
@@ -336,6 +344,31 @@ impl SessionServer {
             .unwrap_or_default()
     }
 
+    /// Drains chest messages queued by connected clients, tagged with slot.
+    pub fn take_pending_chests(&mut self) -> Vec<(u8, ChestSync)> {
+        self.pending_chests
+            .lock()
+            .map(|mut queue| std::mem::take(&mut *queue))
+            .unwrap_or_default()
+    }
+
+    /// Sends one frame to one connected client.
+    pub fn send_to(&mut self, slot: u8, frame: Frame) -> Result<(), ServerError> {
+        let hub = self
+            .broadcasts
+            .lock()
+            .map_err(|_| ServerError::SessionLock)?;
+        if let Some(sender) = hub.get(&slot) {
+            let _ = sender.send(frame);
+        }
+        Ok(())
+    }
+
+    /// Sends one frame to every connected client.
+    pub fn broadcast_frame(&mut self, frame: &Frame) -> Result<(), ServerError> {
+        broadcast_all(&self.broadcasts, frame)
+    }
+
     /// Accepts one client and starts a handler thread.
     ///
     /// The handler performs the handshake, assigns or restores a session,
@@ -353,6 +386,7 @@ impl SessionServer {
         let initial_frames = Arc::clone(&self.initial_frames);
         let pending_projectiles = Arc::clone(&self.pending_projectiles);
         let pending_pickups = Arc::clone(&self.pending_pickups);
+        let pending_chests = Arc::clone(&self.pending_chests);
         let release = self.release;
         Ok(Some(std::thread::spawn(move || {
             serve_session(
@@ -366,6 +400,7 @@ impl SessionServer {
                     initial_frames: &initial_frames,
                     pending_projectiles: &pending_projectiles,
                     pending_pickups: &pending_pickups,
+                    pending_chests: &pending_chests,
                     now,
                 },
             )
@@ -438,6 +473,7 @@ struct SessionContext<'a> {
     initial_frames: &'a Arc<Vec<Frame>>,
     pending_projectiles: &'a Arc<Mutex<Vec<ProjectileSpawn>>>,
     pending_pickups: &'a Arc<Mutex<Vec<i16>>>,
+    pending_chests: &'a Arc<Mutex<Vec<(u8, ChestSync)>>>,
     now: f64,
 }
 
@@ -454,6 +490,7 @@ fn serve_session(
         initial_frames,
         pending_projectiles,
         pending_pickups,
+        pending_chests,
         now,
     } = context;
     Server::serve_handshake(&mut stream, &mut packets, 0, release)?;
@@ -520,8 +557,11 @@ fn serve_session(
         sessions,
         broadcasts,
         entities,
-        pending_projectiles,
-        pending_pickups,
+        ClientQueues {
+            projectiles: pending_projectiles,
+            pickups: pending_pickups,
+            chests: pending_chests,
+        },
         connected.slot,
     );
     {
@@ -536,13 +576,20 @@ fn serve_session(
     Ok(response)
 }
 
+/// Queues filled by session threads and drained by the owning server.
+#[derive(Clone, Copy)]
+struct ClientQueues<'a> {
+    projectiles: &'a Arc<Mutex<Vec<ProjectileSpawn>>>,
+    pickups: &'a Arc<Mutex<Vec<i16>>>,
+    chests: &'a Arc<Mutex<Vec<(u8, ChestSync)>>>,
+}
+
 fn session_loop(
     stream: &mut TcpStream,
     sessions: &Arc<Mutex<SessionRegistry>>,
     broadcasts: &Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
     entities: &Arc<Mutex<ServerEntities>>,
-    pending_projectiles: &Arc<Mutex<Vec<ProjectileSpawn>>>,
-    pending_pickups: &Arc<Mutex<Vec<i16>>>,
+    queues: ClientQueues<'_>,
     slot: u8,
 ) -> Result<(), ServerError> {
     while let Some(frame) = read_frame(stream)? {
@@ -581,7 +628,8 @@ fn session_loop(
             }
             PROJECTILE_SPAWN => {
                 let spawn = ProjectileSpawn::parse(&frame)?;
-                let mut queue = pending_projectiles
+                let mut queue = queues
+                    .projectiles
                     .lock()
                     .map_err(|_| ServerError::SessionLock)?;
                 if queue.len() < MAX_PENDING_PROJECTILES {
@@ -590,11 +638,19 @@ fn session_loop(
             }
             ITEM_PICKUP => {
                 let pickup = ItemPickup::parse(&frame)?;
-                let mut queue = pending_pickups
+                let mut queue = queues
+                    .pickups
                     .lock()
                     .map_err(|_| ServerError::SessionLock)?;
                 if queue.len() < MAX_PENDING_PICKUPS {
                     queue.push(pickup.item_id);
+                }
+            }
+            CHEST_SYNC => {
+                let sync = ChestSync::parse(&frame)?;
+                let mut queue = queues.chests.lock().map_err(|_| ServerError::SessionLock)?;
+                if queue.len() < MAX_PENDING_CHESTS {
+                    queue.push((slot, sync));
                 }
             }
             _ => {}

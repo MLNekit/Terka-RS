@@ -96,6 +96,11 @@ impl GameState {
         &self.world
     }
 
+    /// Mutable world for authoritative edits.
+    pub fn world_mut(&mut self) -> &mut World {
+        &mut self.world
+    }
+
     /// Accumulated simulation time.
     #[must_use]
     pub fn time(&self) -> f32 {

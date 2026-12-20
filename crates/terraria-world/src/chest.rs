@@ -47,6 +47,15 @@ impl Chest {
         }
     }
 
+    /// Builds a chest from exact slot contents; `None` is an empty slot.
+    #[must_use]
+    pub fn from_items(items: Vec<Option<ChestItem>>) -> Self {
+        Self {
+            name: String::new(),
+            items,
+        }
+    }
+
     /// Player-given name, empty when unnamed.
     #[must_use]
     pub fn name(&self) -> &str {
