@@ -11,6 +11,7 @@ use terraria_core::Rect;
 use terraria_world::world::World;
 
 use crate::collision::{TileRegistry, rect_collision};
+use crate::item::ItemStack;
 use crate::player::Player;
 
 const GRAVITY: f32 = 1500.0;
@@ -20,11 +21,13 @@ const MAX_SUBSTEP: f32 = 8.0;
 const SLIME_HOP_SPEED: f32 = 90.0;
 const SLIME_JUMP_SPEED: f32 = 300.0;
 const SLIME_HOP_INTERVAL: f32 = 1.2;
+const FLY_SPEED: f32 = 80.0;
 
 #[derive(Debug, Clone, Copy)]
 enum Ai {
     Walker,
     Slime { jump_timer: f32 },
+    Flying,
 }
 
 /// A hostile NPC with a hitbox, life and contact damage.
@@ -44,6 +47,7 @@ pub struct Npc {
     active: bool,
     on_ground: bool,
     ai: Ai,
+    loot: Vec<ItemStack>,
 }
 
 impl Npc {
@@ -73,6 +77,7 @@ impl Npc {
             active: true,
             on_ground: false,
             ai: Ai::Walker,
+            loot: Vec::new(),
         }
     }
 
@@ -81,7 +86,28 @@ impl Npc {
     pub fn slime(id: u16, x: f32, y: f32) -> Self {
         let mut slime = Self::new(id, x, y, 24.0, 18.0, 30, 8);
         slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime.loot = vec![ItemStack { item: 3, stack: 1 }];
         slime
+    }
+
+    /// Creates a flying demon eye that chases a target through the air.
+    #[must_use]
+    pub fn demon_eye(id: u16, x: f32, y: f32) -> Self {
+        let mut eye = Self::new(id, x, y, 20.0, 20.0, 25, 9);
+        eye.ai = Ai::Flying;
+        eye.loot = vec![ItemStack { item: 3, stack: 1 }];
+        eye
+    }
+
+    /// Items dropped when this NPC dies.
+    #[must_use]
+    pub fn loot(&self) -> &[ItemStack] {
+        &self.loot
+    }
+
+    /// Replaces the loot table.
+    pub fn set_loot(&mut self, loot: Vec<ItemStack>) {
+        self.loot = loot;
     }
 
     /// NPC type id.
@@ -199,7 +225,31 @@ impl Npc {
             Ai::Slime { jump_timer } => {
                 self.update_slime(dt, world, registry, target, jump_timer);
             }
+            Ai::Flying => self.update_flying(dt, world, registry, target),
         }
+    }
+
+    fn update_flying(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        if let Some((target_x, target_y)) = target {
+            let center_x = self.x + self.width / 2.0;
+            let center_y = self.y + self.height / 2.0;
+            let dx = target_x - center_x;
+            let dy = target_y - center_y;
+            let length = (dx * dx + dy * dy).sqrt().max(1.0);
+            self.vx = dx / length * FLY_SPEED;
+            self.vy = dy / length * FLY_SPEED;
+        } else {
+            self.vx = 0.0;
+            self.vy = 0.0;
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
     }
 
     fn update_walker(&mut self, dt: f32, world: &World, registry: &TileRegistry) {
@@ -248,6 +298,15 @@ impl Npc {
         self.x += dx;
         if rect_collision(self.x, self.y, self.width, self.height, world, registry).blocked() {
             self.x -= dx;
+            return true;
+        }
+        false
+    }
+
+    fn move_y(&mut self, dy: f32, world: &World, registry: &TileRegistry) -> bool {
+        self.y += dy;
+        if rect_collision(self.x, self.y, self.width, self.height, world, registry).blocked() {
+            self.y -= dy;
             return true;
         }
         false

@@ -139,6 +139,23 @@ fn slime_does_not_cross_a_wall() {
 }
 
 #[test]
+fn slime_carries_loot() {
+    let slime = Npc::slime(2, 0.0, 0.0);
+    assert_ne!(slime.loot(), []);
+}
+
+#[test]
+fn flying_npc_chases_without_gravity() {
+    let world = World::new(20, 20).unwrap();
+    let mut eye = Npc::demon_eye(3, 10.0, 10.0);
+    for _ in 0..30 {
+        eye.update_toward(DT, &world, &registry(), Some((200.0, 20.0)));
+    }
+    assert!(eye.x() > 30.0);
+    assert!((eye.y() - 10.0).abs() < 0.01);
+}
+
+#[test]
 fn npc_dies_at_zero_life() {
     let mut npc = Npc::new(1, 0.0, 0.0, 18.0, 18.0, 20, 5);
     assert!(npc.take_damage(20));

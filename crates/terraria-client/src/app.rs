@@ -78,7 +78,10 @@ impl App {
         let spawn_x = loaded.info.spawn_x() as f32 * TILE_SIZE;
         let spawn_y = loaded.info.spawn_y() as f32 * TILE_SIZE;
         let player = Player::new(spawn_x - PLAYER_WIDTH / 2.0, spawn_y - PLAYER_HEIGHT);
-        let npcs = vec![Npc::slime(2, spawn_x + 8.0 * TILE_SIZE, spawn_y - 40.0)];
+        let npcs = vec![
+            Npc::slime(2, spawn_x + 8.0 * TILE_SIZE, spawn_y - 40.0),
+            Npc::demon_eye(3, spawn_x + 12.0 * TILE_SIZE, spawn_y - 8.0 * TILE_SIZE),
+        ];
         let item_registry = ItemRegistry::from_definitions(vec![
             ItemDefinition {
                 id: 1,
@@ -93,6 +96,12 @@ impl App {
             ItemDefinition {
                 id: 2,
                 name: "Torch",
+                max_stack: 99,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 3,
+                name: "Gel",
                 max_stack: 99,
                 weapon: None,
             },
@@ -179,6 +188,20 @@ impl App {
                 drop.try_pickup(player_bounds, &mut self.inventory, &self.item_registry);
             }
             self.drops.retain(ItemDrop::active);
+            let loot: Vec<(ItemStack, f32, f32)> = self
+                .npcs
+                .iter()
+                .filter(|npc| !npc.active())
+                .flat_map(|npc| {
+                    npc.loot()
+                        .iter()
+                        .map(|item| (*item, npc.x(), npc.y()))
+                        .collect::<Vec<_>>()
+                })
+                .collect();
+            for (item, x, y) in loot {
+                self.drops.push(ItemDrop::new(item, x, y));
+            }
             self.weapon_use.update(FIXED_DT);
             if self.mouse_left {
                 self.shoot();
@@ -289,6 +312,7 @@ fn item_color(id: u16) -> [f32; 4] {
     match id {
         1 => [0.85, 0.65, 0.2, 1.0],
         2 => [0.95, 0.6, 0.15, 1.0],
+        3 => [0.4, 0.9, 0.4, 1.0],
         _ => [0.6, 0.6, 0.6, 1.0],
     }
 }
