@@ -519,17 +519,13 @@ impl App {
 
     /// Sends the inventory to the server when it changed, throttled.
     fn sync_inventory(&mut self) {
-        let Some(slot) = self.multiplayer.as_ref().map(Multiplayer::slot) else {
-            return;
-        };
         if self.last_sent_inventory.as_deref() == Some(self.inventory.slots()) {
             return;
         }
-        let sync = multiplayer::inventory_sync(slot, &self.inventory);
-        let failed = self
-            .multiplayer
-            .as_mut()
-            .is_some_and(|multiplayer| multiplayer.send_inventory(&sync).is_err());
+        let failed = match self.multiplayer.as_mut() {
+            Some(multiplayer) => multiplayer.send_inventory(&self.inventory).is_err(),
+            None => return,
+        };
         if failed {
             eprintln!("multiplayer: server connection lost");
             self.multiplayer = None;
@@ -540,15 +536,24 @@ impl App {
     }
 
     /// Replaces the local inventory with the server's copy for our slot.
+    ///
+    /// Older copies and copies that would discard unsent local changes are
+    /// ignored.
     fn apply_server_inventory(&mut self, sync: &InventorySync) {
-        let Some(slot) = self.multiplayer.as_ref().map(Multiplayer::slot) else {
+        let Some(multiplayer) = self.multiplayer.as_ref() else {
             return;
         };
-        if sync.slot != slot {
+        if !multiplayer.accepts_inventory(sync) {
+            return;
+        }
+        if self.last_sent_inventory.as_deref() != Some(self.inventory.slots()) {
             return;
         }
         if multiplayer::apply_inventory_sync(&mut self.inventory, sync) {
             self.last_sent_inventory = Some(self.inventory.slots().to_vec());
+            if let Some(multiplayer) = self.multiplayer.as_mut() {
+                multiplayer.adopt_inventory_sequence(sync.sequence);
+            }
         }
     }
 

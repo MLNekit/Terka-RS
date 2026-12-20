@@ -472,6 +472,7 @@ impl GameState {
                     4 => Some(Npc::demon_eye(3, x, y)),
                     5 => Some(Npc::slime(2, x, y)),
                     6 => Some(Npc::cave_bat(7, x, y)),
+                    30 => Some(Npc::creeper(31, x, y)),
                     _ => None,
                 };
                 if let Some(servant) = servant
@@ -547,6 +548,18 @@ impl GameState {
                                     angle.cos() * 160.0,
                                     angle.sin() * 160.0,
                                     10,
+                                );
+                            }
+                        }
+                        30 => {
+                            for index in 0..4u8 {
+                                let angle = f32::from(index) * std::f32::consts::FRAC_PI_2;
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    angle.cos() * 150.0,
+                                    angle.sin() * 150.0,
+                                    14,
                                 );
                             }
                         }

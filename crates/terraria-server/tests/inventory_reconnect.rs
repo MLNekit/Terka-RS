@@ -78,6 +78,7 @@ fn a_reconnecting_client_receives_the_stored_inventory() {
     sender
         .send_inventory(&InventorySync {
             slot: 0,
+            sequence: 1,
             selected: 1,
             items: vec![
                 InventoryItem { item: 2, stack: 5 },
@@ -125,6 +126,7 @@ fn a_reconnecting_client_receives_the_stored_inventory() {
         assert!(Instant::now() < deadline, "no inventory received");
     };
     assert_eq!(inventory.slot, 0);
+    assert_eq!(inventory.sequence, 1);
     assert_eq!(inventory.selected, 1);
     assert_eq!(inventory.items[0], InventoryItem { item: 2, stack: 5 });
     assert_eq!(inventory.items[1], InventoryItem { item: 7, stack: 10 });

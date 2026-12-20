@@ -2464,3 +2464,49 @@
 
 - Sequence-номера для инвентаря и больше боссов/контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: sequence инвентаря и Brain of Cthulhu
+
+**Сделано**
+
+- `InventorySync` получил `u32 sequence`; `PacketReader/Writer` научились
+  `u32`.
+- Клиент увеличивает sequence при каждой отправке, принимает серверную копию
+  только если её sequence не старше последней отправленной
+  (`inventory_is_current`) и нет неотправленных локальных изменений, затем
+  принимает sequence сервера.
+- Сервер запоминает sequence каждого слота и возвращает его в копии при
+  подключении.
+- `Npc::brain_of_cthulhu`: блинк к цели и рывок, фаза 2 при полжизни.
+- `Npc::creeper`: летающий слуга.
+- Сервер: Brain (id 30) призывает криперов (id 31) во второй фазе и стреляет
+  крестом из 4 снарядов.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib inventory_sync`: 5 тестов, включая
+  round-trip sequence.
+- `cargo test -p terraria-server --test inventory_reconnect`: клиент получает
+  копию с sequence 1 после реконнекта.
+- `cargo test -p terraria-client --lib multiplayer`: отказ устаревшей копии
+  (`inventory_is_current`).
+- `cargo test -p terraria-entities --test combat`: 27 тестов, включая фазу 2
+  и скорость рывка Brain.
+- `cargo test -p terraria-server --test game`: 29 тестов, включая крест из 4
+  снарядов и призыв криперов.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Sequence сравнивается без учёта переполнения `u32`.
+- Серверная копия всё ещё может прийти между локальным изменением и его
+  отправкой; защита держится на сравнении с последним отправленным.
+- Параметры Brain прототипные; криперы не связаны с пулом здоровья Brain.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Связь криперов с пулом здоровья Brain и больше боссов.
+- Точный framing после эталонных кадров.

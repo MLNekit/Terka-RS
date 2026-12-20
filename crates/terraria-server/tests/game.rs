@@ -416,6 +416,34 @@ fn worm_dies_when_the_shared_pool_is_empty() {
 }
 
 #[test]
+fn brain_of_cthulhu_fires_a_four_way_cross() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::brain_of_cthulhu(30, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 501));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 4);
+}
+
+#[test]
+fn brain_of_cthulhu_summons_creepers() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::brain_of_cthulhu(30, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 501));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..(60 * 4) {
+        game.tick(DT);
+    }
+    assert!(game.npcs().iter().any(|npc| npc.id() == 31));
+}
+
+#[test]
 fn players_can_leave() {
     let mut game = state();
     game.add_player(3, Player::new(10.0, 10.0));

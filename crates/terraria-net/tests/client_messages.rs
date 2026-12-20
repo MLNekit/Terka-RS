@@ -17,6 +17,7 @@ fn a_player_frame_dispatches_as_player() {
 fn an_inventory_frame_dispatches_as_inventory() {
     let inventory = InventorySync {
         slot: 0,
+        sequence: 0,
         selected: 0,
         items: vec![InventoryItem::EMPTY],
     };

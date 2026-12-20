@@ -33,6 +33,7 @@ pub struct GameServer {
     last_sequence: BTreeMap<u8, u32>,
     synced_inventory: BTreeSet<u8>,
     inventory_known: BTreeSet<u8>,
+    inventory_sequence: BTreeMap<u8, u32>,
 }
 
 impl GameServer {
@@ -51,6 +52,7 @@ impl GameServer {
             last_sequence: BTreeMap::new(),
             synced_inventory: BTreeSet::new(),
             inventory_known: BTreeSet::new(),
+            inventory_sequence: BTreeMap::new(),
         })
     }
 
@@ -164,6 +166,7 @@ impl GameServer {
                 .collect();
             if inventory.replace(slots, usize::from(sync.selected)) {
                 self.inventory_known.insert(slot);
+                self.inventory_sequence.insert(slot, sync.sequence);
             }
         }
         self.game.tick(dt);
@@ -275,7 +278,8 @@ impl GameServer {
             let Some(inventory) = self.game.inventory(slot) else {
                 continue;
             };
-            let sync = inventory_message(slot, inventory);
+            let sequence = self.inventory_sequence.get(&slot).copied().unwrap_or(0);
+            let sync = inventory_message(slot, sequence, inventory);
             if let Ok(frame) = sync.to_frame()
                 && self.net.send_to(slot, frame)?
             {
@@ -354,9 +358,10 @@ fn tile_from(edit: TileEdit) -> Tile {
     }
 }
 
-fn inventory_message(slot: u8, inventory: &Inventory) -> InventorySync {
+fn inventory_message(slot: u8, sequence: u32, inventory: &Inventory) -> InventorySync {
     InventorySync {
         slot,
+        sequence,
         selected: u8::try_from(inventory.selected_index()).unwrap_or(0),
         items: inventory
             .slots()

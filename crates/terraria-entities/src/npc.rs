@@ -67,6 +67,11 @@ enum Ai {
         phase: u8,
     },
     WormSegment,
+    BrainOfCthulhu {
+        phase: u8,
+        timer: f32,
+        charging: bool,
+    },
 }
 
 /// A hostile NPC with a hitbox, life and contact damage.
@@ -243,6 +248,31 @@ impl Npc {
         segment
     }
 
+    /// Creates a Brain of Cthulhu boss prototype.
+    #[must_use]
+    pub fn brain_of_cthulhu(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 70.0, 70.0, 1000, 20);
+        boss.ai = Ai::BrainOfCthulhu {
+            phase: 1,
+            timer: 1.5,
+            charging: false,
+        };
+        boss.loot = vec![
+            ItemStack { item: 3, stack: 6 },
+            ItemStack { item: 4, stack: 2 },
+        ];
+        boss
+    }
+
+    /// Creates one of the Brain's creepers.
+    #[must_use]
+    pub fn creeper(id: u16, x: f32, y: f32) -> Self {
+        let mut creeper = Self::new(id, x, y, 20.0, 20.0, 40, 12);
+        creeper.ai = Ai::Flying;
+        creeper.loot = vec![ItemStack { item: 3, stack: 1 }];
+        creeper
+    }
+
     /// Boss phase, when this NPC is a phase-driven boss.
     #[must_use]
     pub fn boss_phase(&self) -> Option<u8> {
@@ -251,7 +281,8 @@ impl Npc {
             | Ai::KingSlime { phase, .. }
             | Ai::QueenBee { phase, .. }
             | Ai::Skeletron { phase, .. }
-            | Ai::EaterOfWorlds { phase } => Some(phase),
+            | Ai::EaterOfWorlds { phase }
+            | Ai::BrainOfCthulhu { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -421,6 +452,7 @@ impl Npc {
             Ai::QueenBee { .. } => self.update_queen_bee(dt, world, registry, target),
             Ai::Skeletron { .. } => self.update_skeletron(dt, world, registry, target),
             Ai::EaterOfWorlds { .. } => self.update_eater(dt, world, target),
+            Ai::BrainOfCthulhu { .. } => self.update_brain(dt, world, registry, target),
             Ai::WormSegment => {}
         }
     }
@@ -815,6 +847,70 @@ impl Npc {
         self.x = (self.x + self.vx * dt).clamp(0.0, max_x);
         self.y = (self.y + self.vy * dt).clamp(0.0, max_y);
         self.ai = Ai::EaterOfWorlds { phase };
+    }
+
+    fn update_brain(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::BrainOfCthulhu {
+            mut phase,
+            mut timer,
+            mut charging,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            if charging {
+                charging = false;
+                timer = if phase >= 2 { 0.7 } else { 1.2 };
+            } else {
+                // Blink near the target before charging.
+                let offset = if phase >= 2 { 120.0 } else { 200.0 };
+                self.x = (target_x - self.width / 2.0 + offset).max(0.0);
+                self.y = (target_y - self.height - 80.0).max(0.0);
+                charging = true;
+                timer = if phase >= 2 { 0.9 } else { 1.2 };
+            }
+        }
+        let speed = if charging {
+            if phase >= 2 {
+                BOSS_CHARGE_SPEED * 1.3
+            } else {
+                BOSS_CHARGE_SPEED * 0.9
+            }
+        } else {
+            BOSS_HOVER_SPEED
+        };
+        let goal_x = target_x;
+        let goal_y = if charging {
+            target_y
+        } else {
+            target_y - BOSS_HOVER_HEIGHT
+        };
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::BrainOfCthulhu {
+            phase,
+            timer,
+            charging,
+        };
     }
 
     fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {

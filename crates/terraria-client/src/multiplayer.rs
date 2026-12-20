@@ -129,6 +129,7 @@ pub struct Multiplayer {
     sender: NetSender,
     receiver: Receiver<ServerMessage>,
     prediction: Prediction,
+    inventory_sequence: u32,
 }
 
 impl Multiplayer {
@@ -140,6 +141,7 @@ impl Multiplayer {
             sender,
             receiver,
             prediction: Prediction::default(),
+            inventory_sequence: 0,
         })
     }
 
@@ -197,9 +199,25 @@ impl Multiplayer {
         self.sender.send_tile_edit(edit)
     }
 
-    /// Sends the local inventory to the server.
-    pub fn send_inventory(&mut self, inventory: &InventorySync) -> Result<(), ClientError> {
-        self.sender.send_inventory(inventory)
+    /// Sends the local inventory with the next sequence number.
+    ///
+    /// Returns the sequence the server will echo.
+    pub fn send_inventory(&mut self, inventory: &Inventory) -> Result<u32, ClientError> {
+        self.inventory_sequence = self.inventory_sequence.wrapping_add(1);
+        let sync = inventory_sync(self.sender.slot(), self.inventory_sequence, inventory);
+        self.sender.send_inventory(&sync)?;
+        Ok(self.inventory_sequence)
+    }
+
+    /// Whether a server inventory copy is at least as new as everything sent.
+    #[must_use]
+    pub fn accepts_inventory(&self, sync: &InventorySync) -> bool {
+        sync.slot == self.sender.slot() && inventory_is_current(sync, self.inventory_sequence)
+    }
+
+    /// Adopts the server's sequence after applying its copy.
+    pub fn adopt_inventory_sequence(&mut self, sequence: u32) {
+        self.inventory_sequence = self.inventory_sequence.max(sequence);
     }
 
     /// Number of unacknowledged inputs.
@@ -253,6 +271,8 @@ fn npc_for_type(net_id: i16, identity: u16) -> Npc {
         6 => Npc::queen_bee(identity, 0.0, 0.0),
         7 => Npc::cave_bat(identity, 0.0, 0.0),
         9 => Npc::zombie(identity, 0.0, 0.0),
+        30 => Npc::brain_of_cthulhu(identity, 0.0, 0.0),
+        31 => Npc::creeper(identity, 0.0, 0.0),
         _ => Npc::new(identity, 0.0, 0.0, 20.0, 20.0, 30, 8),
     }
 }
@@ -311,11 +331,12 @@ pub fn apply_tile_edit(world: &mut World, edit: &TileEdit) -> bool {
     )
 }
 
-/// Builds the network form of `inventory` for player `slot`.
+/// Builds the network form of `inventory` for player `slot` at `sequence`.
 #[must_use]
-pub fn inventory_sync(slot: u8, inventory: &Inventory) -> InventorySync {
+pub fn inventory_sync(slot: u8, sequence: u32, inventory: &Inventory) -> InventorySync {
     InventorySync {
         slot,
+        sequence,
         selected: u8::try_from(inventory.selected_index()).unwrap_or(0),
         items: inventory
             .slots()
@@ -331,9 +352,18 @@ pub fn inventory_sync(slot: u8, inventory: &Inventory) -> InventorySync {
     }
 }
 
+/// Whether a server inventory copy is at least as new as the local sends.
+///
+/// `local_sequence` is the last sequence number this client sent.
+#[must_use]
+pub fn inventory_is_current(sync: &InventorySync, local_sequence: u32) -> bool {
+    sync.sequence >= local_sequence
+}
+
 /// Replaces a local inventory with an authoritative server copy.
 ///
 /// Returns `false` when the message has no usable slots.
+#[must_use]
 pub fn apply_inventory_sync(inventory: &mut Inventory, sync: &InventorySync) -> bool {
     let slots = sync
         .items
@@ -745,8 +775,9 @@ mod tests {
         let mut inventory = Inventory::try_new(3).unwrap();
         inventory.add(TORCH, 5, &registry);
         inventory.select(2);
-        let sync = inventory_sync(4, &inventory);
+        let sync = inventory_sync(4, 7, &inventory);
         assert_eq!(sync.slot, 4);
+        assert_eq!(sync.sequence, 7);
         assert_eq!(sync.selected, 2);
         assert_eq!(
             sync.items[0],
@@ -766,6 +797,7 @@ mod tests {
         let mut inventory = Inventory::try_new(2).unwrap();
         let sync = InventorySync {
             slot: 0,
+            sequence: 3,
             selected: 1,
             items: vec![
                 InventoryItem { item: 2, stack: 5 },
@@ -776,6 +808,20 @@ mod tests {
         assert_eq!(inventory.slots()[0], Some(ItemStack { item: 2, stack: 5 }));
         assert_eq!(inventory.slots()[1], Some(ItemStack { item: 7, stack: 10 }));
         assert_eq!(inventory.selected_index(), 1);
+    }
+
+    #[test]
+    fn stale_inventory_copies_are_rejected() {
+        let mut sync = InventorySync {
+            slot: 0,
+            sequence: 4,
+            selected: 0,
+            items: vec![InventoryItem::EMPTY],
+        };
+        assert!(inventory_is_current(&sync, 4));
+        assert!(!inventory_is_current(&sync, 5));
+        sync.sequence = 6;
+        assert!(inventory_is_current(&sync, 5));
     }
 
     #[test]

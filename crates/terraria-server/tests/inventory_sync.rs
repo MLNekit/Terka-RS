@@ -66,6 +66,7 @@ fn inventory_reaches_the_server_player() {
 
     let inventory = InventorySync {
         slot: 0,
+        sequence: 1,
         selected: 1,
         items: vec![
             InventoryItem { item: 2, stack: 5 },

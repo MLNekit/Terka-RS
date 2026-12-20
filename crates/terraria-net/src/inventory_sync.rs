@@ -63,6 +63,8 @@ impl InventoryItem {
 pub struct InventorySync {
     /// Player slot.
     pub slot: u8,
+    /// Monotonic sequence number of this inventory state.
+    pub sequence: u32,
     /// Selected hotbar slot.
     pub selected: u8,
     /// Slots in order.
@@ -77,6 +79,7 @@ impl InventorySync {
         }
         let mut reader = PacketReader::new(&frame.payload);
         let slot = reader.u8()?;
+        let sequence = reader.u32()?;
         let selected = reader.u8()?;
         let count = usize::from(reader.u8()?);
         if count > MAX_INVENTORY_SLOTS {
@@ -102,6 +105,7 @@ impl InventorySync {
         reader.finish()?;
         Ok(Self {
             slot,
+            sequence,
             selected,
             items,
         })
@@ -117,6 +121,7 @@ impl InventorySync {
         }
         let mut writer = PacketWriter::new();
         writer.u8(self.slot);
+        writer.u32(self.sequence);
         writer.u8(self.selected);
         writer.u8(self.items.len() as u8);
         for item in &self.items {
@@ -134,6 +139,7 @@ mod tests {
     fn inventory() -> InventorySync {
         InventorySync {
             slot: 2,
+            sequence: 9,
             selected: 1,
             items: vec![
                 InventoryItem { item: 1, stack: 1 },
@@ -174,11 +180,12 @@ mod tests {
     #[test]
     fn a_stack_without_an_item_is_rejected() {
         let mut frame = inventory().to_frame().unwrap();
-        // Header: slot(1) + selected(1) + count(1); slot 1 starts at offset 7.
-        frame.payload[7] = 0;
-        frame.payload[8] = 0;
-        frame.payload[9] = 4;
-        frame.payload[10] = 0;
+        // Header: slot(1) + sequence(4) + selected(1) + count(1); slot 1
+        // starts after slot 0's four bytes.
+        frame.payload[11] = 0;
+        frame.payload[12] = 0;
+        frame.payload[13] = 4;
+        frame.payload[14] = 0;
         assert!(matches!(
             InventorySync::parse(&frame),
             Err(InventorySyncError::InvalidSlot { index: 1, stack: 4 })
@@ -189,6 +196,7 @@ mod tests {
     fn too_many_slots_are_rejected() {
         let sync = InventorySync {
             slot: 0,
+            sequence: 0,
             selected: 0,
             items: vec![InventoryItem::EMPTY; MAX_INVENTORY_SLOTS + 1],
         };
