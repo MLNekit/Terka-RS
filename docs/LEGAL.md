@@ -52,6 +52,7 @@ dev-инструментом.
 - `winit` 0.30: Apache-2.0.
 - `pollster` 1: MIT OR Apache-2.0.
 - `bytemuck` 1: Zlib OR Apache-2.0 OR MIT.
+- `cpal` 0.18: Apache-2.0.
 
 Все входят в разрешённый список permissive-лицензий. Транзитивные зависимости
 фиксируются в `Cargo.lock` и проверяются перед релизом.

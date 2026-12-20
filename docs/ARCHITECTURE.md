@@ -17,8 +17,8 @@
 ## Граф крейтов
 
 Текущие крейты: `terraria-core`, `terraria-assets`, `terraria-saves`,
-`terraria-world`, `terraria-entities`, `terraria-client`, `terraria-tools`.
-Остальные запланированы.
+`terraria-world`, `terraria-entities`, `terraria-audio`, `terraria-net`,
+`terraria-client`, `terraria-tools`. Остальные запланированы.
 
 ```
                      ┌──────────────────┐
@@ -54,7 +54,7 @@
 | `terraria-entities` | игрок, NPC, снаряды, предметы, баффы, физика | M4: физика, реестр свойств, NPC, снаряды, урон, инвентарь |
 | `terraria-net` | протокол Terraria, сериализация пакетов, клиент/сервер | M6: frame codec, handshake, TCP smoke |
 | `terraria-render` | wgpu-рендерер, батчинг спрайтов, освещение | план (M5) |
-| `terraria-audio` | XACT-банки, микширование, музыка | план (M5) |
+| `terraria-audio` | XACT-банки, микширование, музыка | M5: XNB sound decode, mixer, cpal; XACT music pending |
 | `terraria-ui` | интерфейс, меню, инвентарь | план (M5) |
 | `terraria-client` | сборка приложения, сцены, ввод | M5-прототип: winit+wgpu, камера, текстурные quad'ы тайлов/стен |
 | `terraria-server` | выделенный сервер | план (M6) |

@@ -16,6 +16,7 @@ terraria-saves = { path = "crates/terraria-saves" }
 terraria-world = { path = "crates/terraria-world" }
 bytemuck = { version = "1", features = ["derive"] }
 clap = { version = "4", features = ["derive"] }
+cpal = "0.18"
 flate2 = "1"
 getrandom = "0.4"
 lzxd = "0.2"
