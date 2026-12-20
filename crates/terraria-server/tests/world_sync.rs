@@ -41,8 +41,36 @@ fn game() -> GameState {
             ..Tile::default()
         },
     );
+    // A frame-important tile: chest (21) with its saved frame.
+    world.set_tile(
+        50,
+        60,
+        Tile {
+            active: true,
+            block: 21,
+            frame_x: 36,
+            frame_y: 18,
+            ..Tile::default()
+        },
+    );
     world.set_chest(10, 10, Chest::new());
     GameState::new(world, TileRegistry::new(true))
+}
+
+fn server() -> GameServer {
+    GameServer::bind(
+        "127.0.0.1:0",
+        ServerConfig {
+            connection_rate: 100.0,
+            connection_burst: 100.0,
+            packet_rate: 100.0,
+            packet_burst: 100.0,
+        },
+        SessionRegistry::new(2, 5.0),
+        RELEASE,
+        game(),
+    )
+    .unwrap()
 }
 
 fn apply(world: &mut World, section: &TileSection) {
@@ -61,27 +89,8 @@ fn apply(world: &mut World, section: &TileSection) {
     }
 }
 
-#[test]
-fn a_connecting_client_receives_the_world() {
-    let mut server = GameServer::bind(
-        "127.0.0.1:0",
-        ServerConfig {
-            connection_rate: 100.0,
-            connection_burst: 100.0,
-            packet_rate: 100.0,
-            packet_burst: 100.0,
-        },
-        SessionRegistry::new(2, 5.0),
-        RELEASE,
-        game(),
-    )
-    .unwrap();
-    let info = WorldInfo::new(0, 0, 0, 260, 160, (130, 50), 60, 90, 7, "SyncTest", 0);
-    let sections = world_sync::section_count(server.game().world());
-    assert_eq!(sections, 4);
-    let frames = server.publish_world(&info).unwrap();
-    assert_eq!(frames, 1 + sections);
-
+/// Connects a client and rebuilds the world from World Info and Tile Sections.
+fn receive_world(server: &mut GameServer, sections: usize, expected_name: &str) -> World {
     let address = server.local_addr().unwrap().to_string();
     let client = thread::spawn(move || NetClient::connect(&address, RELEASE).unwrap());
     let handle = server.spawn_one(0.0).unwrap().unwrap();
@@ -93,7 +102,7 @@ fn a_connecting_client_receives_the_world() {
     while sections_received < sections {
         match client.recv().unwrap() {
             Some(ServerMessage::WorldInfo(got)) => {
-                assert_eq!(got.world_name, "SyncTest");
+                assert_eq!(got.world_name, expected_name);
                 assert_eq!((got.max_tiles_x, got.max_tiles_y), (260, 160));
                 info_received = true;
             }
@@ -106,7 +115,20 @@ fn a_connecting_client_receives_the_world() {
         }
     }
     assert!(info_received);
+    drop(client);
+    handle.join().unwrap().unwrap();
+    world
+}
 
+#[test]
+fn a_connecting_client_receives_the_world() {
+    let mut server = server();
+    let info = WorldInfo::new(0, 0, 0, 260, 160, (130, 50), 60, 90, 7, "SyncTest", 0);
+    let sections = world_sync::section_count(server.game().world());
+    assert_eq!(sections, 4);
+    assert_eq!(server.publish_world(&info).unwrap(), 1 + sections);
+
+    let world = receive_world(&mut server, sections, "SyncTest");
     let source = server.game().world();
     for (x, y) in [
         (0, 80),
@@ -123,7 +145,23 @@ fn a_connecting_client_receives_the_world() {
         assert_eq!(got.liquid, expected.liquid, "liquid at ({x}, {y})");
     }
     assert!(world.chest(10, 10).is_some());
+}
 
-    drop(client);
-    handle.join().unwrap().unwrap();
+#[test]
+fn frame_important_tiles_keep_their_frames() {
+    let mut server = server();
+    // Block 21 (chest) carries frame coordinates.
+    server
+        .game_mut()
+        .set_frame_important(vec![0, 0, 0b0010_0000]);
+    let info = WorldInfo::new(0, 0, 0, 260, 160, (130, 50), 60, 90, 7, "Frames", 0);
+    let sections = world_sync::section_count(server.game().world());
+    // Frame bitset + World Info + sections.
+    assert_eq!(server.publish_world(&info).unwrap(), 2 + sections);
+
+    let world = receive_world(&mut server, sections, "Frames");
+    let transferred = world.tile(50, 60).unwrap();
+    assert!(transferred.is_active());
+    assert_eq!(transferred.block, 21);
+    assert_eq!((transferred.frame_x, transferred.frame_y), (36, 18));
 }

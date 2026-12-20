@@ -2542,3 +2542,38 @@
 
 - Больше боссов и контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M6: frame-important bitset в синхронизации мира
+
+**Сделано**
+
+- `terraria-net::tile_frames`: расширение `TILE_FRAMES (247)` с
+  `u16 count` + bitset, лимит 8192 байта и `is_frame_important`.
+- Reader клиента (`NetClient::recv` и фоновый поток `into_split`) поглощает
+  bitset и применяет его к последующим Tile Section; `ServerMessage::parse`
+  остаётся со пустым bitset для обратной совместимости.
+- `GameState` хранит frame-important bitset (`set_frame_important`).
+- `world_sync::world_frames` кодирует секции с bitset; `publish_world`
+  отправляет `TILE_FRAMES` перед World Info, если bitset не пуст.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib tile_frames`: 3 теста (round-trip,
+  is_frame_important, лимит, усечённый payload).
+- `cargo test -p terraria-server --test world_sync`: 2 теста; сундук с frame
+  (36, 18) восстанавливается клиентом после передачи bitset.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Bitset берётся из `GameState`; загрузчик реального мира пока не передаёт его
+  серверу автоматически.
+- Провода/склоны/actuator/half-block по-прежнему не маппятся.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Передавать bitset из загрузчика мира и больше боссов/контента.
+- Точный framing после эталонных кадров.

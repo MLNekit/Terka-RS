@@ -7,6 +7,7 @@
 
 use terraria_core::Tile;
 use terraria_net::frame::Frame;
+use terraria_net::tile_frames::{TileFrames, TileFramesError};
 use terraria_net::tile_section::{SectionChest, SectionTile, TileSection, TileSectionError};
 use terraria_net::world_info::{WorldInfo, WorldInfoError};
 use terraria_world::world::World;
@@ -25,19 +26,48 @@ pub enum WorldSyncError {
     /// World info could not be encoded.
     #[error(transparent)]
     WorldInfo(#[from] WorldInfoError),
+    /// The frame-important bitset could not be encoded.
+    #[error(transparent)]
+    TileFrames(#[from] TileFramesError),
 }
 
 /// Encodes `world` as World Info plus Tile Sections.
-pub fn world_frames(world: &World, info: &WorldInfo) -> Result<Vec<Frame>, WorldSyncError> {
+///
+/// `frame_important` is the block bitset used to encode frame coordinates.
+pub fn world_frames(
+    world: &World,
+    info: &WorldInfo,
+    frame_important: &[u8],
+) -> Result<Vec<Frame>, WorldSyncError> {
     let mut frames = vec![info.to_frame()?];
     for start_y in (0..world.height()).step_by(SECTION_HEIGHT) {
         for start_x in (0..world.width()).step_by(SECTION_WIDTH) {
             let width = SECTION_WIDTH.min(world.width() - start_x);
             let height = SECTION_HEIGHT.min(world.height() - start_y);
-            frames.push(section_frame(world, start_x, start_y, width, height)?);
+            frames.push(section_frame(
+                world,
+                start_x,
+                start_y,
+                width,
+                height,
+                frame_important,
+            )?);
         }
     }
     Ok(frames)
+}
+
+/// Encodes just the frame-important bitset, if it is not empty.
+pub fn frames_message(frame_important: &[u8]) -> Result<Option<Frame>, WorldSyncError> {
+    if frame_important.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(
+        TileFrames {
+            tiles: frame_important.to_vec(),
+        }
+        .to_frame()?,
+    ))
 }
 
 /// Number of tile sections [`world_frames`] produces for `world`.
@@ -52,6 +82,7 @@ fn section_frame(
     start_y: usize,
     width: usize,
     height: usize,
+    frame_important: &[u8],
 ) -> Result<Frame, WorldSyncError> {
     let mut tiles = Vec::with_capacity(width * height);
     for y in start_y..start_y + height {
@@ -82,7 +113,7 @@ fn section_frame(
         width as i16,
         height as i16,
         tiles,
-        &[],
+        frame_important,
     )?;
     section.chests = chests;
     section.rebuild()?;

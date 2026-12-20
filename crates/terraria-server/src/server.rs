@@ -63,9 +63,21 @@ impl GameServer {
 
     /// Encodes the current world and sends it to clients that connect later.
     ///
-    /// Returns the number of frames (World Info plus Tile Sections).
+    /// When the simulation knows the frame-important bitset it is sent first,
+    /// so block frames survive the Tile Section transfer.
+    ///
+    /// Returns the number of frames (bitset, World Info and Tile Sections).
     pub fn publish_world(&mut self, info: &WorldInfo) -> Result<usize, WorldSyncError> {
-        let frames = world_sync::world_frames(self.game.world(), info)?;
+        let frame_important = self.game.frame_important().to_vec();
+        let mut frames = Vec::new();
+        if let Some(frame) = world_sync::frames_message(&frame_important)? {
+            frames.push(frame);
+        }
+        frames.extend(world_sync::world_frames(
+            self.game.world(),
+            info,
+            &frame_important,
+        )?);
         let count = frames.len();
         self.net.set_initial_frames(frames);
         Ok(count)

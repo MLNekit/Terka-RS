@@ -22,6 +22,7 @@ use crate::projectile_sync::{PROJECTILE_SPAWN, ProjectileSpawn, ProjectileSyncEr
 use crate::session::{SessionMessageError, SessionRequest, SessionResponse};
 use crate::tcp::{TcpError, client_handshake};
 use crate::tile_edit::{TILE_EDIT, TileEdit, TileEditError};
+use crate::tile_frames::{TILE_FRAMES, TileFrames, TileFramesError};
 use crate::tile_section::{TILE_SECTION, TileSection, TileSectionError};
 use crate::world_info::{WORLD_INFO, WorldInfo, WorldInfoError};
 
@@ -61,6 +62,9 @@ pub enum ClientError {
     /// A tile section was invalid.
     #[error(transparent)]
     TileSection(#[from] TileSectionError),
+    /// The frame-important bitset was invalid.
+    #[error(transparent)]
+    TileFrames(#[from] TileFramesError),
     /// Chest sync was invalid.
     #[error(transparent)]
     ChestSync(#[from] ChestSyncError),
@@ -108,12 +112,21 @@ pub enum ServerMessage {
 impl ServerMessage {
     /// Decodes a frame into a message.
     ///
-    /// Tile sections are parsed with an empty frame-important bitset, matching
-    /// servers that send frames without block framing data.
+    /// Tile sections are parsed with an empty frame-important bitset matching
+    /// servers that send frames without block framing data. Use
+    /// [`ServerMessage::parse_with_frame_important`] when the bitset is known.
     pub fn parse(frame: Frame) -> Result<Self, ClientError> {
+        Self::parse_with_frame_important(frame, &[])
+    }
+
+    /// Decodes a frame using the world's frame-important bitset.
+    pub fn parse_with_frame_important(
+        frame: Frame,
+        frame_important: &[u8],
+    ) -> Result<Self, ClientError> {
         Ok(match frame.id {
             WORLD_INFO => Self::WorldInfo(WorldInfo::parse(&frame)?),
-            TILE_SECTION => Self::TileSection(TileSection::parse(&frame, &[])?),
+            TILE_SECTION => Self::TileSection(TileSection::parse(&frame, frame_important)?),
             CHEST_SYNC => Self::Chest(ChestSync::parse(&frame)?),
             TILE_EDIT => Self::TileEdit(TileEdit::parse(&frame)?),
             PROJECTILE_SPAWN => Self::Projectile(ProjectileSpawn::parse(&frame)?),
@@ -132,6 +145,7 @@ impl ServerMessage {
 pub struct NetClient {
     stream: TcpStream,
     session: SessionResponse,
+    frame_important: Vec<u8>,
 }
 
 impl NetClient {
@@ -152,7 +166,11 @@ impl NetClient {
         write_frame(&mut stream, &SessionRequest { token }.to_frame())?;
         let response = read_frame(&mut stream)?.ok_or(ClientError::Closed)?;
         let session = SessionResponse::parse(&response)?;
-        Ok(Self { stream, session })
+        Ok(Self {
+            stream,
+            session,
+            frame_important: Vec::new(),
+        })
     }
 
     /// Negotiated session.
@@ -174,11 +192,23 @@ impl NetClient {
     }
 
     /// Blocks until the next server message, or `None` at end of stream.
+    ///
+    /// Frame-important bitsets are consumed internally and applied to later
+    /// tile sections.
     pub fn recv(&mut self) -> Result<Option<ServerMessage>, ClientError> {
-        let Some(frame) = read_frame(&mut self.stream)? else {
-            return Ok(None);
-        };
-        Ok(Some(ServerMessage::parse(frame)?))
+        loop {
+            let Some(frame) = read_frame(&mut self.stream)? else {
+                return Ok(None);
+            };
+            if frame.id == TILE_FRAMES {
+                self.frame_important = TileFrames::parse(&frame)?.tiles;
+                continue;
+            }
+            return Ok(Some(ServerMessage::parse_with_frame_important(
+                frame,
+                &self.frame_important,
+            )?));
+        }
     }
 
     /// Sends the local player's state.
@@ -229,10 +259,22 @@ impl NetClient {
     /// receiver is dropped.
     pub fn into_split(self) -> Result<(NetSender, Receiver<ServerMessage>), ClientError> {
         let mut read_stream = self.stream.try_clone()?;
+        let mut frame_important = self.frame_important;
         let (sender, receiver) = mpsc::channel();
         std::thread::spawn(move || {
             while let Ok(Some(frame)) = read_frame(&mut read_stream) {
-                let Ok(message) = ServerMessage::parse(frame) else {
+                if frame.id == TILE_FRAMES {
+                    match TileFrames::parse(&frame) {
+                        Ok(frames) => {
+                            frame_important = frames.tiles;
+                            continue;
+                        }
+                        Err(_) => break,
+                    }
+                }
+                let Ok(message) =
+                    ServerMessage::parse_with_frame_important(frame, &frame_important)
+                else {
                     break;
                 };
                 if sender.send(message).is_err() {

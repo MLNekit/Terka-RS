@@ -90,6 +90,7 @@ pub struct GameState {
     next_servant_id: u16,
     servant_timer: f32,
     time: f32,
+    frame_important: Vec<u8>,
 }
 
 impl GameState {
@@ -113,6 +114,7 @@ impl GameState {
             next_servant_id: FIRST_SERVANT_ID,
             servant_timer: SERVANT_INTERVAL,
             time: 0.0,
+            frame_important: Vec::new(),
         }
     }
 
@@ -125,6 +127,17 @@ impl GameState {
     /// Mutable world for authoritative edits.
     pub fn world_mut(&mut self) -> &mut World {
         &mut self.world
+    }
+
+    /// Tile frame-important bitset used for network encoding.
+    #[must_use]
+    pub fn frame_important(&self) -> &[u8] {
+        &self.frame_important
+    }
+
+    /// Replaces the frame-important bitset.
+    pub fn set_frame_important(&mut self, bitset: Vec<u8>) {
+        self.frame_important = bitset;
     }
 
     /// Accumulated simulation time.
