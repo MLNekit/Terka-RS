@@ -60,6 +60,51 @@ pub struct Overlay {
     pub color: [f32; 4],
 }
 
+/// A string drawn in screen space.
+#[derive(Debug, Clone)]
+pub struct TextOverlay {
+    /// Text to draw.
+    pub text: String,
+    /// Left edge in screen pixels.
+    pub x: f32,
+    /// Top edge in screen pixels.
+    pub y: f32,
+    /// Uniform scale.
+    pub scale: f32,
+    /// RGBA tint.
+    pub color: [f32; 4],
+}
+
+/// One glyph in the font atlas.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Glyph {
+    source_x: f32,
+    source_y: f32,
+    width: f32,
+    height: f32,
+    offset_x: f32,
+    offset_y: f32,
+    advance: f32,
+}
+
+/// First font page plus the ASCII glyph metrics.
+struct FontAtlas {
+    entry: TextureEntry,
+    glyphs: HashMap<char, Glyph>,
+    default_character: char,
+    line_spacing: f32,
+}
+
+/// A laid-out glyph quad.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct TextQuad {
+    glyph: Glyph,
+    x0: f32,
+    y0: f32,
+    x1: f32,
+    y1: f32,
+}
+
 /// Texture selected for a tile layer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum TextureKey {
@@ -138,6 +183,9 @@ pub enum RenderError {
     /// A frame produced more geometry than the vertex buffer can hold.
     #[error("frame needs {0} vertices, above the buffer limit")]
     TooManyVertices(usize),
+    /// The HUD font could not be loaded.
+    #[error("font error: {0}")]
+    Font(String),
 }
 
 /// wgpu state for one window.
@@ -154,6 +202,7 @@ pub struct Renderer {
     texture_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     fallback: TextureEntry,
+    font: FontAtlas,
     textures: HashMap<TextureKey, TextureEntry>,
     missing: HashSet<TextureKey>,
     assets: AssetCache,
@@ -166,7 +215,7 @@ impl Renderer {
     // One cohesive chain of GPU descriptors; splitting it would hide the
     // ordering dependencies between pipeline, layouts and bind groups.
     #[allow(clippy::too_many_lines)]
-    pub fn new(window: Arc<Window>, assets: AssetCache) -> Result<Self, RenderError> {
+    pub fn new(window: Arc<Window>, mut assets: AssetCache) -> Result<Self, RenderError> {
         let size = window.inner_size();
         let width = size.width.max(1);
         let height = size.height.max(1);
@@ -325,6 +374,7 @@ impl Renderer {
             1,
             1,
         );
+        let font = load_font(&mut assets, &device, &queue, &texture_layout, &sampler)?;
         Ok(Self {
             surface,
             device,
@@ -338,6 +388,7 @@ impl Renderer {
             texture_layout,
             sampler,
             fallback,
+            font,
             textures: HashMap::new(),
             missing: HashSet::new(),
             assets,
@@ -385,6 +436,7 @@ impl Renderer {
         camera: &Camera,
         overlays: &[Overlay],
         ui: &[Overlay],
+        text: &[TextOverlay],
         lighting: &Lighting,
     ) -> Result<(), RenderError> {
         self.ensure_visible_textures(world, camera);
@@ -468,11 +520,45 @@ impl Renderer {
             }
             Some(start..vertices.len() as u32)
         };
+        let text_range = if text.is_empty() {
+            None
+        } else {
+            let start = vertices.len() as u32;
+            for overlay in text {
+                for quad in layout_text(
+                    &self.font.glyphs,
+                    self.font.default_character,
+                    self.font.line_spacing,
+                    &overlay.text,
+                    overlay.x,
+                    overlay.y,
+                    overlay.scale,
+                ) {
+                    push_sprite(
+                        &mut vertices,
+                        quad.x0,
+                        quad.y0,
+                        quad.x1,
+                        quad.y1,
+                        self.font.entry.width as f32,
+                        self.font.entry.height as f32,
+                        quad.glyph.source_x,
+                        quad.glyph.source_y,
+                        quad.glyph.width,
+                        quad.glyph.height,
+                        overlay.color,
+                    );
+                }
+            }
+            Some(start..vertices.len() as u32)
+        };
         if vertices.len() > MAX_VERTICES {
             return Err(RenderError::TooManyVertices(vertices.len()));
         }
-        self.last_draw_calls =
-            draws.len() + usize::from(overlay_range.is_some()) + usize::from(ui_range.is_some());
+        self.last_draw_calls = draws.len()
+            + usize::from(overlay_range.is_some())
+            + usize::from(ui_range.is_some())
+            + usize::from(text_range.is_some());
         if !vertices.is_empty() {
             self.queue
                 .write_buffer(&self.vertex_buffer, 0, bytemuck::cast_slice(&vertices));
@@ -530,6 +616,10 @@ impl Renderer {
             if let Some(range) = ui_range {
                 pass.set_bind_group(0, &self.ui_camera_bind_group, &[]);
                 pass.set_bind_group(1, &self.fallback.bind_group, &[]);
+                pass.draw(range, 0..1);
+            }
+            if let Some(range) = text_range {
+                pass.set_bind_group(1, &self.font.entry.bind_group, &[]);
                 pass.draw(range, 0..1);
             }
         }
@@ -652,6 +742,105 @@ impl Renderer {
             height: height.max(1),
         }
     }
+}
+
+fn load_font(
+    assets: &mut AssetCache,
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    texture_layout: &wgpu::BindGroupLayout,
+    sampler: &wgpu::Sampler,
+) -> Result<FontAtlas, RenderError> {
+    let asset = assets
+        .load(Path::new("Fonts/Mouse_Text.xnb"))
+        .map_err(|err| RenderError::Font(err.to_string()))?;
+    let Asset::Font(font) = &*asset else {
+        return Err(RenderError::Font(
+            "Fonts/Mouse_Text.xnb is not a font".to_owned(),
+        ));
+    };
+    let page = font
+        .pages()
+        .first()
+        .ok_or_else(|| RenderError::Font("font has no pages".to_owned()))?;
+    let texture = page.texture();
+    let entry = Renderer::create_texture_entry(
+        device,
+        queue,
+        texture_layout,
+        sampler,
+        &texture.to_rgba8(),
+        texture.width(),
+        texture.height(),
+    );
+    let mut glyphs = HashMap::new();
+    for (index, character) in page.characters().iter().enumerate() {
+        let (Some(source), Some(cropping), Some(kerning)) = (
+            page.glyphs().get(index),
+            page.cropping().get(index),
+            page.kerning().get(index),
+        ) else {
+            continue;
+        };
+        glyphs.insert(
+            *character,
+            Glyph {
+                source_x: source.x as f32,
+                source_y: source.y as f32,
+                width: source.width as f32,
+                height: source.height as f32,
+                offset_x: cropping.x as f32,
+                offset_y: cropping.y as f32,
+                advance: kerning.x + kerning.y + kerning.z,
+            },
+        );
+    }
+    Ok(FontAtlas {
+        entry,
+        glyphs,
+        default_character: font.default_character(),
+        line_spacing: font.line_spacing() as f32,
+    })
+}
+
+fn layout_text(
+    glyphs: &HashMap<char, Glyph>,
+    default_character: char,
+    line_spacing: f32,
+    text: &str,
+    x: f32,
+    y: f32,
+    scale: f32,
+) -> Vec<TextQuad> {
+    let mut quads = Vec::new();
+    let mut pen_x = x;
+    let mut pen_y = y;
+    for character in text.chars() {
+        if character == '\n' {
+            pen_x = x;
+            pen_y += line_spacing * scale;
+            continue;
+        }
+        let glyph = glyphs
+            .get(&character)
+            .or_else(|| glyphs.get(&default_character));
+        let Some(glyph) = glyph else {
+            continue;
+        };
+        if character != ' ' && glyph.width > 1.0 && glyph.height > 1.0 {
+            let x0 = pen_x + glyph.offset_x * scale;
+            let y0 = pen_y + glyph.offset_y * scale;
+            quads.push(TextQuad {
+                glyph: *glyph,
+                x0,
+                y0,
+                x1: x0 + glyph.width * scale,
+                y1: y0 + glyph.height * scale,
+            });
+        }
+        pen_x += glyph.advance * scale;
+    }
+    quads
 }
 
 fn visible_keys(world: &World, camera: &Camera) -> BTreeSet<TextureKey> {
@@ -802,13 +991,36 @@ fn push_rect(
     let height = info.height as f32;
     let frame_w = FRAME.min(width);
     let frame_h = FRAME.min(height);
-    let sx = source_x.min((width - frame_w).max(0.0));
-    let sy = source_y.min((height - frame_h).max(0.0));
+    push_sprite(
+        out, x0, y0, x1, y1, width, height, source_x, source_y, frame_w, frame_h, info.tint,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_sprite(
+    out: &mut Vec<Vertex>,
+    x0: f32,
+    y0: f32,
+    x1: f32,
+    y1: f32,
+    texture_width: f32,
+    texture_height: f32,
+    source_x: f32,
+    source_y: f32,
+    source_width: f32,
+    source_height: f32,
+    color: [f32; 4],
+) {
+    let width = texture_width.max(1.0);
+    let height = texture_height.max(1.0);
+    let source_width = source_width.min(width);
+    let source_height = source_height.min(height);
+    let sx = source_x.min((width - source_width).max(0.0));
+    let sy = source_y.min((height - source_height).max(0.0));
     let u0 = sx / width;
     let v0 = sy / height;
-    let u1 = (sx + frame_w) / width;
-    let v1 = (sy + frame_h) / height;
-    let color = info.tint;
+    let u1 = (sx + source_width) / width;
+    let v1 = (sy + source_height) / height;
     let vertex = |position, uv| Vertex {
         position,
         uv,
@@ -891,6 +1103,49 @@ mod tests {
             height,
             tint: [1.0; 4],
         }
+    }
+
+    fn glyph(width: f32, height: f32, offset_x: f32, advance: f32) -> Glyph {
+        Glyph {
+            source_x: 0.0,
+            source_y: 0.0,
+            width,
+            height,
+            offset_x,
+            offset_y: 0.0,
+            advance,
+        }
+    }
+
+    #[test]
+    fn text_layout_advances_by_kerning() {
+        let mut glyphs = HashMap::new();
+        glyphs.insert('A', glyph(10.0, 10.0, 1.0, 12.0));
+        glyphs.insert('B', glyph(8.0, 8.0, 2.0, 9.0));
+        let quads = layout_text(&glyphs, '?', 29.0, "AB", 10.0, 20.0, 2.0);
+        assert_eq!(quads.len(), 2);
+        assert_eq!(quads[0].x0, 12.0);
+        assert_eq!(quads[1].x0, 38.0);
+    }
+
+    #[test]
+    fn newline_resets_the_pen() {
+        let mut glyphs = HashMap::new();
+        glyphs.insert('A', glyph(10.0, 10.0, 0.0, 12.0));
+        let quads = layout_text(&glyphs, '?', 29.0, "A\nA", 5.0, 10.0, 1.0);
+        assert_eq!(quads.len(), 2);
+        assert_eq!(quads[1].x0, 5.0);
+        assert_eq!(quads[1].y0, 39.0);
+    }
+
+    #[test]
+    fn spaces_advance_without_emitting_quads() {
+        let mut glyphs = HashMap::new();
+        glyphs.insert(' ', glyph(1.0, 1.0, 0.0, 7.0));
+        glyphs.insert('A', glyph(10.0, 10.0, 0.0, 12.0));
+        let quads = layout_text(&glyphs, '?', 29.0, " A", 0.0, 0.0, 1.0);
+        assert_eq!(quads.len(), 1);
+        assert_eq!(quads[0].x0, 7.0);
     }
 
     #[test]

@@ -26,7 +26,7 @@ use winit::window::{Window, WindowId};
 
 use crate::camera::{Camera, TILE_SIZE};
 use crate::loader::LoadedWorld;
-use crate::render::{Overlay, Renderer};
+use crate::render::{Overlay, Renderer, TextOverlay};
 
 const FIXED_DT: f32 = 1.0 / 60.0;
 
@@ -265,6 +265,37 @@ impl App {
         overlays
     }
 
+    fn hud_text(&self) -> Vec<TextOverlay> {
+        let mut text = vec![
+            TextOverlay {
+                text: format!("HP {}/{}", self.player.life(), self.player.max_life()),
+                x: 12.0,
+                y: 8.0,
+                scale: 0.6,
+                color: [1.0, 1.0, 1.0, 1.0],
+            },
+            TextOverlay {
+                text: format!("NPC {}  Drops {}", self.npcs.len(), self.drops.len()),
+                x: 12.0,
+                y: 28.0,
+                scale: 0.6,
+                color: [1.0, 1.0, 1.0, 1.0],
+            },
+        ];
+        if let Some(stack) = self.inventory.selected()
+            && let Some(definition) = self.item_registry.definition(stack.item)
+        {
+            text.push(TextOverlay {
+                text: format!("{} x{}", definition.name, stack.stack),
+                x: 12.0,
+                y: 48.0,
+                scale: 0.6,
+                color: [1.0, 0.9, 0.5, 1.0],
+            });
+        }
+        text
+    }
+
     fn hud(&self) -> Vec<Overlay> {
         let (viewport_width, viewport_height) = self.camera.viewport();
         let slots = self.inventory.slots().len();
@@ -378,12 +409,18 @@ impl ApplicationHandler for App {
             WindowEvent::RedrawRequested => {
                 let overlays = self.overlays();
                 let ui = self.hud();
+                let text = self.hud_text();
                 let Some(renderer) = &mut self.renderer else {
                     return;
                 };
-                if let Err(err) =
-                    renderer.render(&self.world, &self.camera, &overlays, &ui, &self.lighting)
-                {
+                if let Err(err) = renderer.render(
+                    &self.world,
+                    &self.camera,
+                    &overlays,
+                    &ui,
+                    &text,
+                    &self.lighting,
+                ) {
                     eprintln!("render error: {err}");
                     event_loop.exit();
                     return;

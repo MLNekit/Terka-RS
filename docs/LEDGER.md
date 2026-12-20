@@ -483,6 +483,34 @@
 - Текстовая HUD на декодированных шрифтах.
 - Больше AI и точные свойства тайлов.
 
+## 2026-12-20 · M5: текстовая HUD на DynamicSpriteFont
+
+**Сделано**
+
+- Загрузка `Fonts/Mouse_Text.xnb` через `AssetCache`, page 0 как GPU-текстура.
+- Карта глифов: source rect, crop-offset, advance из kerning.
+- `layout_text`: перенос строк, пропуск пробелов, fallback на default character.
+- UI-проход расширен текстовым диапазоном поверх solid-HUD.
+- HUD показывает HP, число NPC/дропов и выбранный предмет.
+
+**Проверено**
+
+- `cargo test -p terraria-client`: 17 тестов, включая kerning, newline,
+  пробелы и UV.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 126 тестов, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (10 textures loaded, 0 missing, 13 draw calls)`.
+
+**Ограничения**
+
+- Используется только page 0 и ASCII; остальные страницы/языки не подключены.
+- Нет точной раскладки Terraria UI, иконок и шрифтов разных размеров.
+- Framing остаётся эвристическим.
+
+**Дальше**
+
+- Иконки/текст предметов и полный UI, затем точный framing и больше AI.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**
