@@ -230,3 +230,53 @@ fn npc_dies_at_zero_life() {
     assert!(!npc.active());
     assert_eq!(npc.life(), 0);
 }
+
+#[test]
+fn zombie_chases_the_player() {
+    let mut world = World::new(60, 10).unwrap();
+    floor(&mut world, 5);
+    let mut zombie = Npc::zombie(9, 100.0, 5.0 * TILE - 40.0);
+    for _ in 0..240 {
+        zombie.update_toward(DT, &world, &registry(), Some((500.0, 5.0 * TILE)));
+    }
+    assert!(zombie.x() > 120.0);
+}
+
+#[test]
+fn cave_bat_closes_in_on_the_target() {
+    let world = World::new(50, 50).unwrap();
+    let mut bat = Npc::cave_bat(7, 100.0, 100.0);
+    let target = (300.0, 300.0);
+    let distance = |bat: &Npc| {
+        let dx = target.0 - (bat.x() + bat.width() / 2.0);
+        let dy = target.1 - (bat.y() + bat.height() / 2.0);
+        (dx * dx + dy * dy).sqrt()
+    };
+    let before = distance(&bat);
+    for _ in 0..120 {
+        bat.update_toward(DT, &world, &registry(), Some(target));
+    }
+    assert!(distance(&bat) < before - 20.0);
+}
+
+#[test]
+fn queen_bee_enters_phase_two_at_half_life() {
+    let world = World::new(50, 50).unwrap();
+    let mut boss = Npc::queen_bee(6, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(601);
+    boss.update_toward(DT, &world, &registry(), Some((300.0, 300.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
+fn queen_bee_charges_faster_than_it_hovers() {
+    let world = World::new(80, 80).unwrap();
+    let mut boss = Npc::queen_bee(6, 100.0, 300.0);
+    let mut max_speed = 0.0f32;
+    for _ in 0..300 {
+        boss.update_toward(DT, &world, &registry(), Some((500.0, 500.0)));
+        max_speed = max_speed.max((boss.vx() * boss.vx() + boss.vy() * boss.vy()).sqrt());
+    }
+    assert!(max_speed > 200.0);
+}

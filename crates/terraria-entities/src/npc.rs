@@ -22,6 +22,8 @@ const SLIME_HOP_SPEED: f32 = 90.0;
 const SLIME_JUMP_SPEED: f32 = 300.0;
 const SLIME_HOP_INTERVAL: f32 = 1.2;
 const FLY_SPEED: f32 = 80.0;
+const BAT_FLY_SPEED: f32 = 110.0;
+const ZOMBIE_JUMP_SPEED: f32 = 320.0;
 const BOSS_HOVER_HEIGHT: f32 = 160.0;
 const BOSS_HOVER_SPEED: f32 = 100.0;
 const BOSS_CHARGE_SPEED: f32 = 250.0;
@@ -33,6 +35,12 @@ enum Ai {
         jump_timer: f32,
     },
     Flying,
+    Bat {
+        timer: f32,
+    },
+    Zombie {
+        jump_timer: f32,
+    },
     EyeOfCthulhu {
         phase: u8,
         timer: f32,
@@ -41,6 +49,13 @@ enum Ai {
     KingSlime {
         phase: u8,
         timer: f32,
+    },
+    QueenBee {
+        phase: u8,
+        timer: f32,
+        charging: bool,
+        charge_x: f32,
+        charge_y: f32,
     },
 }
 
@@ -113,6 +128,23 @@ impl Npc {
         eye
     }
 
+    /// Creates a zombie: a grounded walker that chases a target.
+    #[must_use]
+    pub fn zombie(id: u16, x: f32, y: f32) -> Self {
+        let mut zombie = Self::new(id, x, y, 18.0, 40.0, 45, 14);
+        zombie.ai = Ai::Zombie { jump_timer: 0.0 };
+        zombie
+    }
+
+    /// Creates a cave bat: an erratic flyer.
+    #[must_use]
+    pub fn cave_bat(id: u16, x: f32, y: f32) -> Self {
+        let mut bat = Self::new(id, x, y, 16.0, 12.0, 15, 6);
+        bat.ai = Ai::Bat { timer: 0.0 };
+        bat.loot = vec![ItemStack { item: 3, stack: 1 }];
+        bat
+    }
+
     /// Creates an Eye of Cthulhu boss prototype.
     #[must_use]
     pub fn eye_of_cthulhu(id: u16, x: f32, y: f32) -> Self {
@@ -144,11 +176,31 @@ impl Npc {
         boss
     }
 
+    /// Creates a Queen Bee boss prototype.
+    #[must_use]
+    pub fn queen_bee(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 80.0, 70.0, 1200, 18);
+        boss.ai = Ai::QueenBee {
+            phase: 1,
+            timer: 1.5,
+            charging: false,
+            charge_x: 0.0,
+            charge_y: 0.0,
+        };
+        boss.loot = vec![
+            ItemStack { item: 3, stack: 8 },
+            ItemStack { item: 12, stack: 2 },
+        ];
+        boss
+    }
+
     /// Boss phase, when this NPC is a phase-driven boss.
     #[must_use]
     pub fn boss_phase(&self) -> Option<u8> {
         match self.ai {
-            Ai::EyeOfCthulhu { phase, .. } | Ai::KingSlime { phase, .. } => Some(phase),
+            Ai::EyeOfCthulhu { phase, .. }
+            | Ai::KingSlime { phase, .. }
+            | Ai::QueenBee { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -292,8 +344,13 @@ impl Npc {
                 self.update_slime(dt, world, registry, target, jump_timer);
             }
             Ai::Flying => self.update_flying(dt, world, registry, target),
+            Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
+            Ai::Zombie { jump_timer } => {
+                self.update_zombie(dt, world, registry, target, jump_timer);
+            }
             Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
             Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
+            Ai::QueenBee { .. } => self.update_queen_bee(dt, world, registry, target),
         }
     }
 
@@ -382,6 +439,63 @@ impl Npc {
         self.move_y(self.vy * dt, world, registry);
     }
 
+    fn update_bat(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut timer: f32,
+    ) {
+        timer -= dt;
+        if timer <= 0.0 {
+            self.direction = -self.direction;
+            timer = 0.5;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        let dx = target_x - center_x;
+        let dy = target_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let wobble = (center_x * 0.06 + center_y * 0.04).sin();
+        self.vx = dx / length * BAT_FLY_SPEED + wobble * 60.0 * self.direction;
+        self.vy = dy / length * BAT_FLY_SPEED + wobble.cos() * 60.0;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Bat { timer };
+    }
+
+    fn update_zombie(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut jump_timer: f32,
+    ) {
+        if let Some((target_x, _)) = target {
+            let center_x = self.x + self.width / 2.0;
+            if target_x > center_x + 4.0 {
+                self.direction = 1.0;
+            } else if target_x < center_x - 4.0 {
+                self.direction = -1.0;
+            }
+        }
+        jump_timer = (jump_timer - dt).max(0.0);
+        self.vx = self.direction * WALK_SPEED * 0.9;
+        if self.move_x(self.vx * dt, world, registry) {
+            self.direction = -self.direction;
+            if self.on_ground && jump_timer <= 0.0 {
+                self.vy = -ZOMBIE_JUMP_SPEED;
+                self.on_ground = false;
+                jump_timer = 0.8;
+            }
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Zombie { jump_timer };
+    }
+
     fn update_walker(&mut self, dt: f32, world: &World, registry: &TileRegistry) {
         self.vx = self.direction * WALK_SPEED;
         if self.move_x(self.vx * dt, world, registry) {
@@ -464,6 +578,78 @@ impl Npc {
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::KingSlime { phase, timer };
+    }
+
+    fn update_queen_bee(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::QueenBee {
+            mut phase,
+            mut timer,
+            mut charging,
+            mut charge_x,
+            mut charge_y,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            if charging {
+                charging = false;
+                timer = if phase >= 2 { 0.8 } else { 1.4 };
+            } else {
+                charging = true;
+                timer = 0.7;
+                let dx = target_x - center_x;
+                let dy = target_y - center_y;
+                let length = (dx * dx + dy * dy).sqrt().max(1.0);
+                charge_x = dx / length;
+                charge_y = dy / length;
+            }
+        }
+        let speed = if charging {
+            if phase >= 2 {
+                BOSS_CHARGE_SPEED * 1.5
+            } else {
+                BOSS_CHARGE_SPEED * 1.1
+            }
+        } else if phase >= 2 {
+            BOSS_HOVER_SPEED * 1.5
+        } else {
+            BOSS_HOVER_SPEED
+        };
+        if charging {
+            self.vx = charge_x * speed;
+            self.vy = charge_y * speed;
+        } else {
+            let goal_x = target_x;
+            let goal_y = target_y - BOSS_HOVER_HEIGHT;
+            let dx = goal_x - center_x;
+            let dy = goal_y - center_y;
+            let length = (dx * dx + dy * dy).sqrt().max(1.0);
+            self.vx = dx / length * speed;
+            self.vy = dy / length * speed;
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::QueenBee {
+            phase,
+            timer,
+            charging,
+            charge_x,
+            charge_y,
+        };
     }
 
     fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {

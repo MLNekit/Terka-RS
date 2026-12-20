@@ -239,6 +239,34 @@ fn king_slime_fires_a_radial_burst() {
 }
 
 #[test]
+fn queen_bee_fires_a_five_shot_fan() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::queen_bee(6, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 601));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 5);
+}
+
+#[test]
+fn queen_bee_summons_bats() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::queen_bee(6, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 601));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..(60 * 4) {
+        game.tick(DT);
+    }
+    assert!(game.npcs().iter().any(|npc| npc.id() == 7));
+}
+
+#[test]
 fn players_can_leave() {
     let mut game = state();
     game.add_player(3, Player::new(10.0, 10.0));

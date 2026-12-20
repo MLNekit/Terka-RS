@@ -275,6 +275,7 @@ impl GameState {
                 if self.npcs.len() < MAX_NPCS {
                     self.npcs.push(match id {
                         5 => Npc::slime(2, x, y),
+                        6 => Npc::cave_bat(7, x, y),
                         _ => Npc::demon_eye(3, x, y),
                     });
                 }
@@ -305,6 +306,21 @@ impl GameState {
                                     angle.sin() * 180.0,
                                     12,
                                 );
+                            }
+                        }
+                        6 => {
+                            if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
+                                let base = (target_y - y).atan2(target_x - x);
+                                for spread in [-0.4f32, -0.2, 0.0, 0.2, 0.4] {
+                                    let angle = base + spread;
+                                    self.push_hazard(
+                                        x,
+                                        y,
+                                        angle.cos() * 260.0,
+                                        angle.sin() * 260.0,
+                                        11,
+                                    );
+                                }
                             }
                         }
                         _ => {
