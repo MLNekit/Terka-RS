@@ -2058,6 +2058,7 @@ dependencies = [
 name = "terraria-saves"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "terraria-core",
  "thiserror 2.0.21",
 ]

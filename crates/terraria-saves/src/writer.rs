@@ -41,4 +41,23 @@ impl ByteWriter {
     pub(crate) fn u64(&mut self, value: u64) {
         self.data.extend_from_slice(&value.to_le_bytes());
     }
+
+    /// Writes a .NET `7BitEncodedInt`.
+    pub(crate) fn seven_bit_int(&mut self, mut value: usize) {
+        loop {
+            let byte = (value & 0x7f) as u8;
+            value >>= 7;
+            if value == 0 {
+                self.u8(byte);
+                return;
+            }
+            self.u8(byte | 0x80);
+        }
+    }
+
+    /// Writes a .NET `BinaryWriter.Write(string)`.
+    pub(crate) fn string(&mut self, value: &str) {
+        self.seven_bit_int(value.len());
+        self.bytes(value.as_bytes());
+    }
 }

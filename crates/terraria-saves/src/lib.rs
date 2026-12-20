@@ -8,6 +8,7 @@
 #![warn(missing_docs)]
 
 mod error;
+pub mod map;
 mod reader;
 pub mod tile;
 mod writer;
