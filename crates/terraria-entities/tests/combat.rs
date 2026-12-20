@@ -156,6 +156,42 @@ fn flying_npc_chases_without_gravity() {
 }
 
 #[test]
+fn boss_hovers_above_the_player() {
+    let world = World::new(50, 50).unwrap();
+    let mut boss = Npc::eye_of_cthulhu(4, 100.0, 300.0);
+    for _ in 0..60 {
+        boss.update_toward(DT, &world, &registry(), Some((300.0, 500.0)));
+    }
+    let center_x = boss.x() + boss.width() / 2.0;
+    let center_y = boss.y() + boss.height() / 2.0;
+    assert!(center_y < 500.0);
+    assert!((center_x - 300.0).abs() < 80.0);
+    assert!((center_y - 340.0).abs() < 60.0);
+}
+
+#[test]
+fn boss_enters_phase_two_at_half_life() {
+    let world = World::new(50, 50).unwrap();
+    let mut boss = Npc::eye_of_cthulhu(4, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(141);
+    boss.update_toward(DT, &world, &registry(), Some((300.0, 300.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
+fn boss_charges_faster_than_it_hovers() {
+    let world = World::new(50, 50).unwrap();
+    let mut boss = Npc::eye_of_cthulhu(4, 100.0, 300.0);
+    let mut max_speed = 0.0f32;
+    for _ in 0..300 {
+        boss.update_toward(DT, &world, &registry(), Some((300.0, 500.0)));
+        max_speed = max_speed.max((boss.vx() * boss.vx() + boss.vy() * boss.vy()).sqrt());
+    }
+    assert!(max_speed > 200.0);
+}
+
+#[test]
 fn npc_dies_at_zero_life() {
     let mut npc = Npc::new(1, 0.0, 0.0, 18.0, 18.0, 20, 5);
     assert!(npc.take_damage(20));

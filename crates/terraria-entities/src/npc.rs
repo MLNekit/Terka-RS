@@ -22,12 +22,22 @@ const SLIME_HOP_SPEED: f32 = 90.0;
 const SLIME_JUMP_SPEED: f32 = 300.0;
 const SLIME_HOP_INTERVAL: f32 = 1.2;
 const FLY_SPEED: f32 = 80.0;
+const BOSS_HOVER_HEIGHT: f32 = 160.0;
+const BOSS_HOVER_SPEED: f32 = 100.0;
+const BOSS_CHARGE_SPEED: f32 = 250.0;
 
 #[derive(Debug, Clone, Copy)]
 enum Ai {
     Walker,
-    Slime { jump_timer: f32 },
+    Slime {
+        jump_timer: f32,
+    },
     Flying,
+    EyeOfCthulhu {
+        phase: u8,
+        timer: f32,
+        charging: bool,
+    },
 }
 
 /// A hostile NPC with a hitbox, life and contact damage.
@@ -97,6 +107,40 @@ impl Npc {
         eye.ai = Ai::Flying;
         eye.loot = vec![ItemStack { item: 3, stack: 1 }];
         eye
+    }
+
+    /// Creates an Eye of Cthulhu boss prototype.
+    #[must_use]
+    pub fn eye_of_cthulhu(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 60.0, 60.0, 280, 20);
+        boss.ai = Ai::EyeOfCthulhu {
+            phase: 1,
+            timer: 2.0,
+            charging: false,
+        };
+        boss.loot = vec![ItemStack { item: 3, stack: 5 }];
+        boss
+    }
+
+    /// Boss phase, when this NPC is a phase-driven boss.
+    #[must_use]
+    pub fn boss_phase(&self) -> Option<u8> {
+        match self.ai {
+            Ai::EyeOfCthulhu { phase, .. } => Some(phase),
+            _ => None,
+        }
+    }
+
+    /// Horizontal velocity.
+    #[must_use]
+    pub fn vx(&self) -> f32 {
+        self.vx
+    }
+
+    /// Vertical velocity.
+    #[must_use]
+    pub fn vy(&self) -> f32 {
+        self.vy
     }
 
     /// Items dropped when this NPC dies.
@@ -226,7 +270,70 @@ impl Npc {
                 self.update_slime(dt, world, registry, target, jump_timer);
             }
             Ai::Flying => self.update_flying(dt, world, registry, target),
+            Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
         }
+    }
+
+    fn update_eye(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::EyeOfCthulhu {
+            mut phase,
+            mut timer,
+            mut charging,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let (target_x, target_y) = target.unwrap_or((self.x, self.y));
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        timer -= dt;
+        if timer <= 0.0 {
+            if charging {
+                charging = false;
+                timer = if phase >= 2 { 1.0 } else { 2.0 };
+            } else {
+                charging = true;
+                timer = 0.6;
+            }
+        }
+        let speed = if charging {
+            if phase >= 2 {
+                BOSS_CHARGE_SPEED * 1.4
+            } else {
+                BOSS_CHARGE_SPEED
+            }
+        } else if phase >= 2 {
+            BOSS_HOVER_SPEED * 1.4
+        } else {
+            BOSS_HOVER_SPEED
+        };
+        let goal_x = target_x;
+        let goal_y = if charging {
+            target_y
+        } else {
+            target_y - BOSS_HOVER_HEIGHT
+        };
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::EyeOfCthulhu {
+            phase,
+            timer,
+            charging,
+        };
     }
 
     fn update_flying(

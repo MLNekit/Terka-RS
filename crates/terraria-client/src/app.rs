@@ -90,6 +90,7 @@ impl App {
         let npcs = vec![
             Npc::slime(2, spawn_x + 8.0 * TILE_SIZE, spawn_y - 40.0),
             Npc::demon_eye(3, spawn_x + 12.0 * TILE_SIZE, spawn_y - 8.0 * TILE_SIZE),
+            Npc::eye_of_cthulhu(4, spawn_x + 20.0 * TILE_SIZE, spawn_y - 10.0 * TILE_SIZE),
         ];
         let item_registry = ItemRegistry::from_definitions(vec![
             ItemDefinition {
@@ -260,7 +261,11 @@ impl App {
         for npc in &self.npcs {
             overlays.push(Overlay {
                 bounds: npc.bounds(),
-                color: [0.9, 0.2, 0.3, 1.0],
+                color: if npc.boss_phase().is_some() {
+                    [0.8, 0.2, 0.9, 1.0]
+                } else {
+                    [0.9, 0.2, 0.3, 1.0]
+                },
             });
         }
         for projectile in &self.projectiles {
