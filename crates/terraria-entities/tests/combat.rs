@@ -601,3 +601,15 @@ fn empress_of_light_charges_faster_than_it_hovers() {
     }
     assert!(max_speed > 250.0);
 }
+
+#[test]
+fn hornets_poison_on_contact() {
+    let mut player = Player::new(0.0, 0.0);
+    let hornet = Npc::hornet(43, 0.0, 0.0);
+    assert!(hornet.damage_player(&mut player));
+    assert!(
+        player
+            .buffs()
+            .is_active(terraria_entities::buffs::BuffKind::Poisoned)
+    );
+}

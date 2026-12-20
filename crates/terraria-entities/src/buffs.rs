@@ -1,0 +1,148 @@
+//! Timed buffs and debuffs.
+
+/// A timed status effect.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BuffKind {
+    /// Burning: damage over time.
+    OnFire,
+    /// Poisoned: slower damage over time.
+    Poisoned,
+    /// Regenerating health.
+    Regeneration,
+}
+
+impl BuffKind {
+    /// Life change per second while active (negative is damage).
+    #[must_use]
+    pub fn life_per_second(self) -> f32 {
+        match self {
+            Self::OnFire => -3.0,
+            Self::Poisoned => -2.0,
+            Self::Regeneration => 2.0,
+        }
+    }
+}
+
+/// Longest single application, in seconds.
+pub const MAX_BUFF_SECONDS: f32 = 60.0;
+
+/// Active buffs with remaining times.
+///
+/// A buff applied again keeps the longer of the two durations. Life change is
+/// accumulated, so short ticks still deal whole points of damage.
+#[derive(Debug, Clone, Default)]
+pub struct Buffs {
+    active: Vec<(BuffKind, f32)>,
+    accumulator: f32,
+}
+
+impl Buffs {
+    /// Applies a buff for `seconds`, refreshing an existing one.
+    pub fn apply(&mut self, kind: BuffKind, seconds: f32) {
+        let seconds = seconds.clamp(0.0, MAX_BUFF_SECONDS);
+        if seconds <= 0.0 {
+            return;
+        }
+        if let Some(entry) = self.active.iter_mut().find(|(active, _)| *active == kind) {
+            entry.1 = entry.1.max(seconds);
+        } else {
+            self.active.push((kind, seconds));
+        }
+    }
+
+    /// Remaining seconds, zero when inactive.
+    #[must_use]
+    pub fn remaining(&self, kind: BuffKind) -> f32 {
+        self.active
+            .iter()
+            .find(|(active, _)| *active == kind)
+            .map_or(0.0, |(_, seconds)| *seconds)
+    }
+
+    /// Whether the buff is active.
+    #[must_use]
+    pub fn is_active(&self, kind: BuffKind) -> bool {
+        self.remaining(kind) > 0.0
+    }
+
+    /// Active buffs with their remaining time.
+    #[must_use]
+    pub fn entries(&self) -> &[(BuffKind, f32)] {
+        &self.active
+    }
+
+    /// Advances timers by `dt` and returns the whole life change for that span.
+    pub fn tick(&mut self, dt: f32) -> i32 {
+        let dt = dt.clamp(0.0, 0.25);
+        let mut life = self.accumulator;
+        for (kind, remaining) in &mut self.active {
+            let used = remaining.min(dt);
+            life += kind.life_per_second() * used;
+            *remaining -= dt;
+        }
+        self.active.retain(|(_, remaining)| *remaining > 0.0);
+        let whole = life.trunc();
+        self.accumulator = life - whole;
+        if self.active.is_empty() {
+            self.accumulator = 0.0;
+        }
+        whole as i32
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reapplying_keeps_the_longer_duration() {
+        let mut buffs = Buffs::default();
+        buffs.apply(BuffKind::Poisoned, 3.0);
+        buffs.apply(BuffKind::Poisoned, 5.0);
+        buffs.apply(BuffKind::Poisoned, 1.0);
+        assert!((buffs.remaining(BuffKind::Poisoned) - 5.0).abs() < 0.001);
+        assert_eq!(buffs.entries().len(), 1);
+    }
+
+    #[test]
+    fn buffs_expire() {
+        let mut buffs = Buffs::default();
+        buffs.apply(BuffKind::Regeneration, 0.4);
+        buffs.tick(0.25);
+        assert!(buffs.is_active(BuffKind::Regeneration));
+        buffs.tick(0.25);
+        assert!(!buffs.is_active(BuffKind::Regeneration));
+        assert_eq!(buffs.entries().len(), 0);
+    }
+
+    #[test]
+    fn damage_accumulates_across_short_ticks() {
+        let mut buffs = Buffs::default();
+        buffs.apply(BuffKind::Poisoned, 2.0);
+        let mut total = 0;
+        for _ in 0..(2 * 60) {
+            total += buffs.tick(1.0 / 60.0);
+        }
+        assert_eq!(total, -4, "2 dmg/s for 2 s");
+    }
+
+    #[test]
+    fn regeneration_heals() {
+        let mut buffs = Buffs::default();
+        buffs.apply(BuffKind::Regeneration, 2.0);
+        let mut total = 0;
+        for _ in 0..(2 * 60) {
+            total += buffs.tick(1.0 / 60.0);
+        }
+        assert_eq!(total, 4);
+    }
+
+    #[test]
+    fn durations_are_clamped() {
+        let mut buffs = Buffs::default();
+        buffs.apply(BuffKind::OnFire, 1000.0);
+        assert!((buffs.remaining(BuffKind::OnFire) - MAX_BUFF_SECONDS).abs() < 0.001);
+        buffs.apply(BuffKind::OnFire, -1.0);
+        assert!(buffs.is_active(BuffKind::OnFire));
+    }
+}

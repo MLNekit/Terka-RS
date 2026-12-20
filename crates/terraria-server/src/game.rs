@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use terraria_core::{Rect, SplitMix64};
+use terraria_core::{LiquidKind, Rect, SplitMix64};
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
@@ -750,6 +750,20 @@ impl GameState {
             player
                 .player
                 .update(dt, player.input, &self.world, &self.tile_registry);
+            let (center_x, center_y) = player.player.center();
+            if center_x >= 0.0 && center_y >= 0.0 {
+                let (tx, ty) = ((center_x / TILE) as usize, (center_y / TILE) as usize);
+                if self
+                    .world
+                    .tile(tx, ty)
+                    .is_some_and(|tile| tile.liquid > 0 && tile.liquid_kind == LiquidKind::Lava)
+                {
+                    player
+                        .player
+                        .buffs_mut()
+                        .apply(terraria_entities::buffs::BuffKind::OnFire, 5.0);
+                }
+            }
         }
         self.spawn_enemies(dt);
         let targets: Vec<(f32, f32)> = self

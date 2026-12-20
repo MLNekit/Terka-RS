@@ -297,3 +297,40 @@ fn walks_up_a_slope() {
     );
     assert!(player.x() > 5.0 * TILE + TILE);
 }
+
+#[test]
+fn poison_drains_life_over_time() {
+    let world = empty_world(10, 10);
+    let mut player = Player::new(0.0, 0.0);
+    player
+        .buffs_mut()
+        .apply(terraria_entities::buffs::BuffKind::Poisoned, 1.0);
+    for _ in 0..60 {
+        player.update(DT, Input::default(), &world, &registry());
+    }
+    assert!((player.life() - 98).abs() <= 1, "{}", player.life());
+}
+
+#[test]
+fn regeneration_heals_after_damage() {
+    let world = empty_world(10, 10);
+    let mut player = Player::new(0.0, 0.0);
+    assert!(player.take_damage(20));
+    player
+        .buffs_mut()
+        .apply(terraria_entities::buffs::BuffKind::Regeneration, 1.0);
+    for _ in 0..60 {
+        player.update(DT, Input::default(), &world, &registry());
+    }
+    assert!((player.life() - 82).abs() <= 1, "{}", player.life());
+}
+
+#[test]
+fn respawn_clears_buffs() {
+    let mut player = Player::new(0.0, 0.0);
+    player
+        .buffs_mut()
+        .apply(terraria_entities::buffs::BuffKind::OnFire, 5.0);
+    player.respawn(0.0, 0.0);
+    assert_eq!(player.buffs().entries().len(), 0);
+}

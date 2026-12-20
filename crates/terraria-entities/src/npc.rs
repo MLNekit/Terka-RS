@@ -794,11 +794,19 @@ impl Npc {
     }
 
     /// Damages the player on contact, respecting the player's i-frames.
+    ///
+    /// A hornet also poisons a player it hits.
     pub fn damage_player(&self, player: &mut Player) -> bool {
         if !self.active || !self.bounds().intersects(&player.bounds()) {
             return false;
         }
-        player.take_damage(self.contact_damage)
+        let landed = player.take_damage(self.contact_damage);
+        if landed && self.id == NpcType::Hornet.id() {
+            player
+                .buffs_mut()
+                .apply(crate::buffs::BuffKind::Poisoned, 5.0);
+        }
+        landed
     }
 
     /// Advances the NPC without a target.

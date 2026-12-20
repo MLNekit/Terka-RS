@@ -3452,3 +3452,34 @@
 
 - Больше механик боссов и контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: баффы и дебаффы
+
+**Сделано**
+
+- `terraria-entities::buffs`: `BuffKind` (OnFire, Poisoned, Regeneration), `Buffs` с таймерами, обновлением до большей длительности, лимитом 60 с и накоплением дробного урона между тиками.
+- Урон/лечение дебаффов идут напрямую в жизнь, минуя i-frames.
+- `Player` владеет `Buffs`: тикает в `update`, очищает при `respawn`; `Player` больше не `Copy` (только `Clone`).
+- Источники: касание лавы на сервере и в клиенте даёт On Fire (5 с), контакт Hornet даёт Poisoned (5 с).
+- HUD показывает активные эффекты с оставшимся временем.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --lib buffs`: 5 тестов (обновление длительности, истечение, накопление урона, регенерация, лимит).
+- `cargo test -p terraria-entities --test player`: урон от яда, лечение регенерацией, очистка при респавне.
+- `cargo test -p terraria-entities --test combat`: Hornet накладывает яд при контакте.
+- `cargo test -p terraria-server --test game`: лава накладывает On Fire.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Эффекты не синхронизируются по сети (клиент и сервер тикают свои).
+- Нет иконок, звуков и визуальных эффектов баффов.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Синхронизация баффов и больше эффектов/контента.
+- Точный framing после эталонных кадров.

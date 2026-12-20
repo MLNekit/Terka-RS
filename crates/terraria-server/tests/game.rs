@@ -1,6 +1,6 @@
 //! Authoritative simulation tests.
 
-use terraria_core::Tile;
+use terraria_core::{LiquidKind, Tile};
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::item::{ItemDefinition, ItemRegistry, ItemStack};
@@ -955,4 +955,27 @@ fn empress_of_light_rays_depend_on_time() {
     };
     assert_eq!(run(Some(90.0)), 6, "night rays");
     assert_eq!(run(None), 12, "daytime enrage");
+}
+
+#[test]
+fn lava_applies_on_fire() {
+    let mut world = world_with_floor();
+    world.set_tile(
+        3,
+        2,
+        Tile {
+            liquid: 255,
+            liquid_kind: LiquidKind::Lava,
+            ..Tile::default()
+        },
+    );
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(48.0, 20.0));
+    game.tick(DT);
+    assert!(
+        game.player(0)
+            .unwrap()
+            .buffs()
+            .is_active(terraria_entities::buffs::BuffKind::OnFire)
+    );
 }

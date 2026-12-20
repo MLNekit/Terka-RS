@@ -14,7 +14,8 @@ use terraria_audio::xgs::XgsSettings;
 use terraria_audio::xsb::CueMap;
 use terraria_audio::xwb::WaveBank;
 use terraria_audio::{AudioEngine, Sound};
-use terraria_core::Rect;
+use terraria_core::{LiquidKind, Rect};
+use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::crafting::{CraftingRegistry, Recipe};
 use terraria_entities::drop::ItemDrop;
@@ -514,6 +515,7 @@ impl App {
             } else {
                 self.player
                     .update(FIXED_DT, input, &self.world, &self.tile_registry);
+                self.apply_lava_burn();
                 true
             };
             if simulated {
@@ -1146,6 +1148,25 @@ impl App {
         picked_up
     }
 
+    /// Burns the player when standing in lava.
+    fn apply_lava_burn(&mut self) {
+        let (center_x, center_y) = self.player.center();
+        if center_x < 0.0 || center_y < 0.0 {
+            return;
+        }
+        let (tx, ty) = (
+            (center_x / TILE_SIZE) as usize,
+            (center_y / TILE_SIZE) as usize,
+        );
+        if self
+            .world
+            .tile(tx, ty)
+            .is_some_and(|tile| tile.liquid > 0 && tile.liquid_kind == LiquidKind::Lava)
+        {
+            self.player.buffs_mut().apply(BuffKind::OnFire, 5.0);
+        }
+    }
+
     /// Settles liquids and relights the columns affected by a tile edit.
     fn after_edit(&mut self, x: usize, y: usize) {
         let top = y.saturating_sub(16);
@@ -1210,6 +1231,48 @@ impl App {
         overlays
     }
 
+    /// Clock and day/night label.
+    fn clock_label(&self) -> TextOverlay {
+        let fraction = terraria_core::time::day_fraction(self.world_time);
+        let minutes = (fraction * 24.0 * 60.0) as u32;
+        TextOverlay {
+            text: format!(
+                "{:02}:{:02} {}",
+                (minutes / 60 + 4) % 24,
+                minutes % 60,
+                if terraria_core::time::is_night(self.world_time) {
+                    "night"
+                } else {
+                    "day"
+                }
+            ),
+            x: 12.0,
+            y: 108.0,
+            scale: 0.6,
+            color: [0.7, 0.8, 1.0, 1.0],
+        }
+    }
+
+    /// Buff labels drawn under the clock.
+    fn buff_text(&self) -> Vec<TextOverlay> {
+        self.player
+            .buffs()
+            .entries()
+            .iter()
+            .enumerate()
+            .map(|(index, (kind, remaining))| TextOverlay {
+                text: format!("{kind:?} {remaining:.0}s"),
+                x: 12.0,
+                y: 128.0 + index as f32 * 20.0,
+                scale: 0.55,
+                color: match kind {
+                    BuffKind::Regeneration => [0.4, 1.0, 0.5, 1.0],
+                    _ => [1.0, 0.5, 0.4, 1.0],
+                },
+            })
+            .collect()
+    }
+
     fn hud_text(&self) -> Vec<TextOverlay> {
         let mut text = vec![
             TextOverlay {
@@ -1227,24 +1290,8 @@ impl App {
                 color: [1.0, 1.0, 1.0, 1.0],
             },
         ];
-        let fraction = terraria_core::time::day_fraction(self.world_time);
-        let minutes = (fraction * 24.0 * 60.0) as u32;
-        text.push(TextOverlay {
-            text: format!(
-                "{:02}:{:02} {}",
-                (minutes / 60 + 4) % 24,
-                minutes % 60,
-                if terraria_core::time::is_night(self.world_time) {
-                    "night"
-                } else {
-                    "day"
-                }
-            ),
-            x: 12.0,
-            y: 108.0,
-            scale: 0.6,
-            color: [0.7, 0.8, 1.0, 1.0],
-        });
+        text.push(self.clock_label());
+        text.extend(self.buff_text());
         if let Some((panel, _)) = self.chest_layout() {
             text.push(TextOverlay {
                 text: "Chest".to_string(),

@@ -10,6 +10,7 @@
 use terraria_core::Rect;
 use terraria_world::world::World;
 
+use crate::buffs::Buffs;
 use crate::collision::{CollisionKind, TileRegistry, collision_kind, rect_collision};
 
 /// Player hitbox width in pixels.
@@ -86,7 +87,7 @@ impl Input {
 }
 
 /// A player hitbox with velocity.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Player {
     x: f32,
     y: f32,
@@ -99,6 +100,7 @@ pub struct Player {
     life: i32,
     max_life: i32,
     invulnerability: f32,
+    buffs: Buffs,
 }
 
 impl Player {
@@ -117,6 +119,7 @@ impl Player {
             life: 100,
             max_life: 100,
             invulnerability: 0.0,
+            buffs: Buffs::default(),
         }
     }
 
@@ -186,6 +189,17 @@ impl Player {
         self.invulnerability > 0.0
     }
 
+    /// Active buffs.
+    #[must_use]
+    pub fn buffs(&self) -> &Buffs {
+        &self.buffs
+    }
+
+    /// Mutable buffs (applied by the world and combat).
+    pub fn buffs_mut(&mut self) -> &mut Buffs {
+        &mut self.buffs
+    }
+
     /// Applies authoritative health from the network.
     ///
     /// A positive `max_life` replaces the maximum; life is clamped to
@@ -230,6 +244,7 @@ impl Player {
         self.jump_latch = false;
         self.life = self.max_life;
         self.invulnerability = 1.0;
+        self.buffs = Buffs::default();
     }
 
     /// Center in world pixels.
@@ -257,6 +272,10 @@ impl Player {
             return;
         }
         self.invulnerability = (self.invulnerability - dt).max(0.0);
+        let life_change = self.buffs.tick(dt);
+        if life_change != 0 {
+            self.life = (self.life + life_change).clamp(0, self.max_life);
+        }
 
         let direction = i8::from(input.right) - i8::from(input.left);
         if direction != 0 {
