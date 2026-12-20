@@ -457,6 +457,20 @@ fn brain_of_cthulhu_summons_creepers() {
 }
 
 #[test]
+fn wall_of_flesh_fires_a_spread() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::wall_of_flesh(50, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 4001));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 3);
+}
+
+#[test]
 fn harpy_fires_a_feather() {
     let mut game = state();
     // Far enough that the feather is still in flight after two seconds.

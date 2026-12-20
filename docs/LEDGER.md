@@ -2795,3 +2795,41 @@
 
 - Реестр типов NPC и больше боссов/контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: реестр типов NPC и Wall of Flesh
+
+**Сделано**
+
+- `NpcType` в `terraria-entities`: перечисление известных типов с `id()`,
+  `from_id()` и `spawn(x, y)`; клиентский маппинг типов использует реестр
+  вместо ручного match.
+- `Npc::wall_of_flesh`: босс-стена 60×400, движется по горизонтали к цели,
+  вертикально следует за игроком, фаза 2 при полжизни ускоряется; проходит
+  сквозь блоки с клампом по границам мира.
+- Сервер: Wall of Flesh (id 50) стреляет веером из 3 снарядов с высоким
+  уроном; слуг не призывает.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat`: 32 теста, включая
+  движение Wall of Flesh, фазу 2 и round-trip `NpcType`.
+- `cargo test -p terraria-server --test game`: 34 теста, включая веер
+  из 3 снарядов.
+- `cargo test -p terraria-client --lib multiplayer`: 20 тестов (реестр типов
+  задаёт тип сущности, личность приходит из сети).
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Wall of Flesh не связан с адским ландшафтом и не тянет игрока; параметры
+  прототипные.
+- `NpcType` покрывает только типы, известные клиенту; сегменты червя и слуги
+  остаются вне реестра.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Расширить реестр и добавить ещё боссов/врагов.
+- Точный framing после эталонных кадров.

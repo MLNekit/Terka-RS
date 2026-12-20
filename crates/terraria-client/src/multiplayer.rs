@@ -9,7 +9,7 @@ use std::sync::mpsc::Receiver;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemStack;
-use terraria_entities::npc::Npc;
+use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_net::chest_sync::ChestSync;
@@ -244,16 +244,16 @@ impl Multiplayer {
 
 /// Merges one authoritative NPC snapshot into `npcs`.
 ///
-/// NPCs are identified by the server's slot id, so repeated snapshots update
-/// the same entity instead of spawning duplicates. Unknown NPC types become
-/// generic NPCs and the list is capped.
+/// NPCs are identified by their unique network identity, so repeated
+/// snapshots update the same entity instead of spawning duplicates. Unknown
+/// NPC types become generic NPCs and the list is capped.
 pub fn apply_npc_sync(npcs: &mut Vec<Npc>, sync: &NpcSync) {
     let identity = u16::try_from(sync.npc_id).unwrap_or(0);
     if sync.life == Some(0) {
-        npcs.retain(|npc| npc.id() != identity);
+        npcs.retain(|npc| npc.net_id() != identity);
         return;
     }
-    if let Some(npc) = npcs.iter_mut().find(|npc| npc.id() == identity) {
+    if let Some(npc) = npcs.iter_mut().find(|npc| npc.net_id() == identity) {
         npc.set_position(sync.x, sync.y);
         npc.set_velocity(sync.vx, sync.vy);
         return;
@@ -261,25 +261,18 @@ pub fn apply_npc_sync(npcs: &mut Vec<Npc>, sync: &NpcSync) {
     if npcs.len() >= MAX_REMOTE_NPCS {
         return;
     }
-    let mut npc = npc_for_type(sync.net_id, identity);
+    let kind = u16::try_from(sync.net_id).unwrap_or(0);
+    let mut npc = npc_for_type(kind);
+    npc.set_net_id(identity);
     npc.set_position(sync.x, sync.y);
     npc.set_velocity(sync.vx, sync.vy);
     npcs.push(npc);
 }
 
-fn npc_for_type(net_id: i16, identity: u16) -> Npc {
-    match net_id {
-        2 => Npc::slime(identity, 0.0, 0.0),
-        3 => Npc::demon_eye(identity, 0.0, 0.0),
-        4 => Npc::eye_of_cthulhu(identity, 0.0, 0.0),
-        5 => Npc::king_slime(identity, 0.0, 0.0),
-        6 => Npc::queen_bee(identity, 0.0, 0.0),
-        7 => Npc::cave_bat(identity, 0.0, 0.0),
-        9 => Npc::zombie(identity, 0.0, 0.0),
-        30 => Npc::brain_of_cthulhu(identity, 0.0, 0.0),
-        31 => Npc::creeper(identity, 0.0, 0.0),
-        40 => Npc::harpy(identity, 0.0, 0.0),
-        _ => Npc::new(identity, 0.0, 0.0, 20.0, 20.0, 30, 8),
+fn npc_for_type(kind: u16) -> Npc {
+    match NpcType::from_id(kind) {
+        Some(npc_type) => npc_type.spawn(0.0, 0.0),
+        None => Npc::new(kind, 0.0, 0.0, 20.0, 20.0, 30, 8),
     }
 }
 
@@ -487,7 +480,8 @@ mod tests {
         let mut npcs = Vec::new();
         apply_npc_sync(&mut npcs, &NpcSync::new(4, 999, 1.0, 2.0));
         assert_eq!(npcs.len(), 1);
-        assert_eq!(npcs[0].id(), 4);
+        assert_eq!(npcs[0].net_id(), 4);
+        assert_eq!(npcs[0].id(), 999);
     }
 
     #[test]
@@ -507,7 +501,7 @@ mod tests {
         assert_eq!(npcs.len(), 2);
         apply_npc_sync(&mut npcs, &NpcSync::new(1, 2, 0.0, 0.0).with_life(0));
         assert_eq!(npcs.len(), 1);
-        assert_eq!(npcs[0].id(), 2);
+        assert_eq!(npcs[0].net_id(), 2);
     }
 
     #[test]

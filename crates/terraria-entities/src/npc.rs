@@ -75,6 +75,93 @@ enum Ai {
     Harpy {
         attack_timer: f32,
     },
+    WallOfFlesh {
+        phase: u8,
+    },
+}
+
+/// Known NPC type ids shared by client and server.
+///
+/// Type ids identify the kind of NPC; each spawned NPC additionally gets a
+/// unique network identity ([`Npc::net_id`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NpcType {
+    /// Hopping slime.
+    Slime = 2,
+    /// Flying demon eye.
+    DemonEye = 3,
+    /// Eye of Cthulhu boss.
+    EyeOfCthulhu = 4,
+    /// King Slime boss.
+    KingSlime = 5,
+    /// Queen Bee boss.
+    QueenBee = 6,
+    /// Cave bat.
+    CaveBat = 7,
+    /// Skeletron boss.
+    Skeletron = 8,
+    /// Eater of Worlds head.
+    EaterOfWorlds = 9,
+    /// Brain of Cthulhu boss.
+    BrainOfCthulhu = 30,
+    /// Brain of Cthulhu minion.
+    Creeper = 31,
+    /// Harpy.
+    Harpy = 40,
+    /// Zombie.
+    Zombie = 41,
+    /// Wall of Flesh boss.
+    WallOfFlesh = 50,
+}
+
+impl NpcType {
+    /// Raw type id stored in snapshots.
+    #[must_use]
+    pub fn id(self) -> u16 {
+        self as u16
+    }
+
+    /// Type for a raw id, if known.
+    #[must_use]
+    pub fn from_id(id: u16) -> Option<Self> {
+        Some(match id {
+            2 => Self::Slime,
+            3 => Self::DemonEye,
+            4 => Self::EyeOfCthulhu,
+            5 => Self::KingSlime,
+            6 => Self::QueenBee,
+            7 => Self::CaveBat,
+            8 => Self::Skeletron,
+            9 => Self::EaterOfWorlds,
+            30 => Self::BrainOfCthulhu,
+            31 => Self::Creeper,
+            40 => Self::Harpy,
+            41 => Self::Zombie,
+            50 => Self::WallOfFlesh,
+            _ => return None,
+        })
+    }
+
+    /// Creates a new NPC of this type at `(x, y)`.
+    #[must_use]
+    pub fn spawn(self, x: f32, y: f32) -> Npc {
+        let id = self.id();
+        match self {
+            Self::Slime => Npc::slime(id, x, y),
+            Self::DemonEye => Npc::demon_eye(id, x, y),
+            Self::EyeOfCthulhu => Npc::eye_of_cthulhu(id, x, y),
+            Self::KingSlime => Npc::king_slime(id, x, y),
+            Self::QueenBee => Npc::queen_bee(id, x, y),
+            Self::CaveBat => Npc::cave_bat(id, x, y),
+            Self::Skeletron => Npc::skeletron(id, x, y),
+            Self::EaterOfWorlds => Npc::eater_of_worlds(id, x, y),
+            Self::BrainOfCthulhu => Npc::brain_of_cthulhu(id, x, y),
+            Self::Creeper => Npc::creeper(id, x, y),
+            Self::Harpy => Npc::harpy(id, x, y),
+            Self::Zombie => Npc::zombie(id, x, y),
+            Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
+        }
+    }
 }
 
 /// A hostile NPC with a hitbox, life and contact damage.
@@ -301,6 +388,18 @@ impl Npc {
         true
     }
 
+    /// Creates a Wall of Flesh boss prototype.
+    #[must_use]
+    pub fn wall_of_flesh(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 60.0, 400.0, 8000, 50);
+        boss.ai = Ai::WallOfFlesh { phase: 1 };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 10 },
+            ItemStack { item: 12, stack: 5 },
+        ];
+        boss
+    }
+
     /// Boss phase, when this NPC is a phase-driven boss.
     #[must_use]
     pub fn boss_phase(&self) -> Option<u8> {
@@ -310,7 +409,8 @@ impl Npc {
             | Ai::QueenBee { phase, .. }
             | Ai::Skeletron { phase, .. }
             | Ai::EaterOfWorlds { phase }
-            | Ai::BrainOfCthulhu { phase, .. } => Some(phase),
+            | Ai::BrainOfCthulhu { phase, .. }
+            | Ai::WallOfFlesh { phase } => Some(phase),
             _ => None,
         }
     }
@@ -495,6 +595,7 @@ impl Npc {
             Ai::Harpy { attack_timer } => {
                 self.update_harpy(dt, world, registry, target, attack_timer);
             }
+            Ai::WallOfFlesh { .. } => self.update_wall_of_flesh(dt, world, target),
             Ai::WormSegment => {}
         }
     }
@@ -984,6 +1085,28 @@ impl Npc {
         self.move_x(self.vx * dt, world, registry);
         self.move_y(self.vy * dt, world, registry);
         self.ai = Ai::Harpy { attack_timer };
+    }
+
+    fn update_wall_of_flesh(&mut self, dt: f32, world: &World, target: Option<(f32, f32)>) {
+        let Ai::WallOfFlesh { mut phase } = self.ai else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        let direction = if target_x >= center_x { 1.0 } else { -1.0 };
+        let speed = if phase >= 2 { 90.0 } else { 55.0 };
+        self.vx = direction * speed;
+        self.vy = (target_y - center_y).clamp(-120.0, 120.0);
+        // The wall sweeps through terrain like the Eater of Worlds.
+        let max_x = (world.width() as f32 * TILE - self.width).max(0.0);
+        let max_y = (world.height() as f32 * TILE - self.height).max(0.0);
+        self.x = (self.x + self.vx * dt).clamp(0.0, max_x);
+        self.y = (self.y + self.vy * dt).clamp(0.0, max_y);
+        self.ai = Ai::WallOfFlesh { phase };
     }
 
     fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {

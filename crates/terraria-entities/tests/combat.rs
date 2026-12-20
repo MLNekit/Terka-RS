@@ -2,7 +2,7 @@
 
 use terraria_core::Tile;
 use terraria_entities::collision::TileRegistry;
-use terraria_entities::npc::Npc;
+use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::Player;
 use terraria_entities::projectile::Projectile;
 use terraria_world::world::World;
@@ -381,4 +381,39 @@ fn harpy_attack_cools_down() {
     }
     assert!(harpy.take_ranged_attack());
     assert!(!harpy.take_ranged_attack());
+}
+
+#[test]
+fn wall_of_flesh_moves_toward_the_target() {
+    let world = World::new(60, 40).unwrap();
+    let mut boss = Npc::wall_of_flesh(50, 100.0, 100.0);
+    let start = boss.x();
+    for _ in 0..120 {
+        boss.update_toward(DT, &world, &registry(), Some((800.0, 100.0)));
+    }
+    assert!(boss.x() > start + 50.0);
+}
+
+#[test]
+fn wall_of_flesh_enters_phase_two_at_half_life() {
+    let world = World::new(60, 40).unwrap();
+    let mut boss = Npc::wall_of_flesh(50, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(4001);
+    boss.update_toward(DT, &world, &registry(), Some((300.0, 300.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
+fn npc_types_roundtrip() {
+    for npc_type in [
+        NpcType::Slime,
+        NpcType::WallOfFlesh,
+        NpcType::Harpy,
+        NpcType::EaterOfWorlds,
+    ] {
+        assert_eq!(NpcType::from_id(npc_type.id()), Some(npc_type));
+        assert_eq!(npc_type.spawn(10.0, 20.0).id(), npc_type.id());
+    }
+    assert_eq!(NpcType::from_id(999), None);
 }
