@@ -18,9 +18,47 @@ pub fn is_night(time: f32) -> bool {
     day_fraction(time) >= 0.5
 }
 
+/// Day phase length in Terraria ticks (15 minutes at 60 ticks per second).
+const SAVE_DAY_TICKS: f32 = 54_000.0;
+/// Night phase length in Terraria ticks (9 minutes).
+const SAVE_NIGHT_TICKS: f32 = 32_400.0;
+
+/// Converts a saved Terraria time (`Main.time` ticks plus the day flag) to our
+/// cycle seconds.
+///
+/// Terraria's day is longer than its night; our cycle is symmetric, so each
+/// phase is mapped onto its half.
+#[must_use]
+#[allow(clippy::cast_precision_loss)]
+pub fn from_save(time_ticks: f64, day: bool) -> f32 {
+    let ticks = if time_ticks.is_finite() {
+        time_ticks.clamp(0.0, f64::from(f32::MAX)) as f32
+    } else {
+        0.0
+    };
+    let fraction = if day {
+        (ticks / SAVE_DAY_TICKS).clamp(0.0, 1.0) * 0.5
+    } else {
+        0.5 + (ticks / SAVE_NIGHT_TICKS).clamp(0.0, 1.0) * 0.5
+    };
+    fraction * DAY_LENGTH
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_times_map_onto_the_cycle() {
+        assert!((from_save(0.0, true) - 0.0).abs() < 0.001);
+        assert!((from_save(27_000.0, true) - DAY_LENGTH / 4.0).abs() < 0.001);
+        assert!((from_save(54_000.0, true) - DAY_LENGTH / 2.0).abs() < 0.001);
+        assert!((from_save(0.0, false) - DAY_LENGTH / 2.0).abs() < 0.001);
+        assert!((from_save(16_200.0, false) - DAY_LENGTH * 0.75).abs() < 0.001);
+        // Out-of-range and non-finite values clamp instead of wrapping.
+        assert!((from_save(f64::NAN, false) - DAY_LENGTH / 2.0).abs() < 0.001);
+        assert!((from_save(1.0e9, true) - DAY_LENGTH / 2.0).abs() < 0.001);
+    }
 
     #[test]
     fn fractions_run_from_dawn_to_dusk() {

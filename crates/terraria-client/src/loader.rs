@@ -54,6 +54,8 @@ pub struct LoadedWorld {
     pub frame_important: Vec<u8>,
     /// Save file this world came from, `None` for generated worlds.
     pub source: Option<PathBuf>,
+    /// Cycle time in seconds, from the save when available.
+    pub time: f32,
 }
 
 /// Reads a `.wld` file and copies its tiles into a [`World`].
@@ -85,6 +87,7 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
         lighting,
         frame_important,
         source: Some(path.to_path_buf()),
+        time: terraria_core::time::from_save(info.time(), info.day()),
     })
 }
 
@@ -102,6 +105,7 @@ pub fn generate_world(config: WorldGenConfig) -> Result<LoadedWorld, LoadError> 
         lighting,
         frame_important: Vec::new(),
         source: None,
+        time: 0.0,
     })
 }
 

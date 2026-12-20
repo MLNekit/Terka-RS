@@ -769,7 +769,7 @@ impl App {
             remote_equips: HashMap::new(),
             inventory_sync_timer: 0.0,
             last_sent_inventory: None,
-            world_time: 0.0,
+            world_time: loaded.time,
             event: None,
             world_sync_dirty: false,
             last_update: Instant::now(),

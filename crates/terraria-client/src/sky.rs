@@ -2,24 +2,42 @@
 
 use terraria_core::time::day_fraction;
 
-/// Daytime sky.
-const DAY: [f32; 3] = [0.42, 0.65, 0.95];
-/// Night sky.
+/// Daytime sky in display (sRGB) space, measured from a capture of the original.
+const DAY: [f32; 3] = [0.42, 0.50, 0.72];
+/// Night sky in display space.
 const NIGHT: [f32; 3] = [0.02, 0.03, 0.09];
 
-/// Sky color for a world time in seconds.
+/// Converts a display-space color to linear framebuffer values.
+fn linear(color: [f32; 3]) -> [f32; 3] {
+    [color[0].powf(2.2), color[1].powf(2.2), color[2].powf(2.2)]
+}
+
+/// Display-space sky color before gamma handling.
 ///
-/// Brightness peaks at noon and bottoms out at midnight, smoothly in between.
-#[must_use]
-pub fn sky_color(time: f32) -> [f32; 3] {
+/// The day phase is fully bright and the night phase fully dark, with a short
+/// twilight fade at both boundaries.
+fn display_color(time: f32) -> [f32; 3] {
     let fraction = day_fraction(time);
-    let wave = (fraction * std::f32::consts::TAU).sin();
-    let brightness = (wave * 0.5 + 0.5).clamp(0.0, 1.0);
+    /// Share of the cycle over which day fades into night.
+    const TWILIGHT: f32 = 0.05;
+    let brightness = if fraction < 0.5 {
+        (fraction / TWILIGHT).clamp(0.0, 1.0)
+    } else {
+        (1.0 - (fraction - 0.5) / TWILIGHT).clamp(0.0, 1.0)
+    };
     [
         NIGHT[0] + (DAY[0] - NIGHT[0]) * brightness,
         NIGHT[1] + (DAY[1] - NIGHT[1]) * brightness,
         NIGHT[2] + (DAY[2] - NIGHT[2]) * brightness,
     ]
+}
+
+/// Sky color for a world time in seconds, in linear framebuffer space.
+///
+/// Brightness peaks at noon and bottoms out at midnight, smoothly in between.
+#[must_use]
+pub fn sky_color(time: f32) -> [f32; 3] {
+    linear(display_color(time))
 }
 
 /// Zenith (top) and horizon (bottom) colors for the sky.
@@ -28,13 +46,10 @@ pub fn sky_color(time: f32) -> [f32; 3] {
 /// version of it.
 #[must_use]
 pub fn sky_gradient(time: f32) -> ([f32; 3], [f32; 3]) {
-    let horizon = sky_color(time);
-    let zenith = [
-        (horizon[0] * 0.55).clamp(0.0, 1.0),
-        (horizon[1] * 0.6).clamp(0.0, 1.0),
-        (horizon[2] * 0.8).clamp(0.0, 1.0),
-    ];
-    (zenith, horizon)
+    let horizon = display_color(time);
+    // The original's daytime sky is nearly flat; keep a slight darkening.
+    let zenith = [horizon[0] * 0.92, horizon[1] * 0.94, horizon[2] * 0.98];
+    (linear(zenith), linear(horizon))
 }
 
 #[cfg(test)]
@@ -46,7 +61,7 @@ mod tests {
     fn noon_is_brighter_than_midnight() {
         let noon = sky_color(DAY_LENGTH * 0.25);
         let midnight = sky_color(DAY_LENGTH * 0.75);
-        assert!(noon[2] > midnight[2] + 0.5);
+        assert!(noon[2] > midnight[2] + 0.4);
         assert!(noon[0] > midnight[0]);
     }
 
@@ -67,7 +82,10 @@ mod tests {
         for (top, bottom) in zenith.iter().zip(horizon) {
             assert!(top < &bottom, "{zenith:?} vs {horizon:?}");
         }
-        assert_eq!(horizon, sky_color(time));
+        // Linear values of the measured display color 0.42/0.50/0.72.
+        assert!((horizon[0] - 0.148).abs() < 0.01, "{horizon:?}");
+        assert!((horizon[1] - 0.218).abs() < 0.01, "{horizon:?}");
+        assert!((horizon[2] - 0.485).abs() < 0.01, "{horizon:?}");
     }
 
     #[test]

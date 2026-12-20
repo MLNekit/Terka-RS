@@ -109,6 +109,8 @@ pub struct WorldInfo {
     spawn_y: i32,
     world_surface: f64,
     rock_layer: f64,
+    time: f64,
+    day: bool,
     dungeon_x: i32,
     dungeon_y: i32,
     crimson: bool,
@@ -193,6 +195,18 @@ impl WorldInfo {
     #[must_use]
     pub fn moon_type(&self) -> u8 {
         self.moon_type
+    }
+
+    /// Saved time-of-day counter in Terraria ticks.
+    #[must_use]
+    pub fn time(&self) -> f64 {
+        self.time
+    }
+
+    /// Whether the saved world is in the day phase.
+    #[must_use]
+    pub fn day(&self) -> bool {
+        self.day
     }
 
     /// Spawn tile X.
@@ -810,8 +824,8 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
     let spawn_y = r.i32()?;
     let world_surface = r.f64()?;
     let rock_layer = r.f64()?;
-    r.f64()?; // temporary time
-    r.bool()?; // temporary day
+    let time = r.f64()?;
+    let day = r.bool()?;
     r.i32()?; // temporary moon phase
     r.bool()?; // temporary blood moon
     r.bool()?; // temporary eclipse
@@ -916,6 +930,8 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
         spawn_y,
         world_surface,
         rock_layer,
+        time,
+        day,
         dungeon_x,
         dungeon_y,
         crimson,
