@@ -265,6 +265,17 @@ impl SessionRegistry {
     pub fn player(&self, slot: u8) -> Option<&PlayerState> {
         self.players.get(usize::from(slot))?.as_ref()
     }
+
+    /// Positions of connected players with known state.
+    #[must_use]
+    pub fn player_positions(&self) -> Vec<(f32, f32)> {
+        self.slots
+            .iter()
+            .zip(self.players.iter())
+            .filter(|(state, _)| **state == SlotState::Connected)
+            .filter_map(|(_, player)| player.as_ref().map(|player| (player.x, player.y)))
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -358,6 +369,16 @@ mod tests {
         registry.expire(16.0);
         assert!(registry.player(slot).is_none());
         assert!(!registry.is_connected(slot));
+    }
+
+    #[test]
+    fn player_positions_lists_connected_state() {
+        let mut registry = SessionRegistry::new(2, 5.0);
+        let first = registry.connect(0.0).unwrap();
+        let second = registry.connect(0.0).unwrap();
+        registry.set_player(first.slot, state());
+        registry.disconnect(second.slot, 1.0);
+        assert_eq!(registry.player_positions(), vec![(10.0, 20.0)]);
     }
 
     #[test]

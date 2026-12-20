@@ -8,7 +8,7 @@ use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_sync::PlayerSync;
 use terraria_net::server::{ServerConfig, SessionServer};
-use terraria_net::session::{SessionRegistry, SessionRequest, SessionResponse};
+use terraria_net::session::{PlayerState, SessionRegistry, SessionRequest, SessionResponse};
 use terraria_net::tcp::client_handshake;
 
 fn server() -> SessionServer {
@@ -135,6 +135,78 @@ fn late_client_receives_the_entity_snapshot() {
     drop(client_c);
     drop(client_a);
     handle_c.join().unwrap().unwrap();
+    handle_a.join().unwrap().unwrap();
+}
+
+#[test]
+fn server_tick_advances_entities_authoritatively() {
+    let mut server = server();
+    let address = server.local_addr().unwrap();
+
+    let mut client_a = TcpStream::connect(address).unwrap();
+    client_a
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let handle_a = server.spawn_one(0.0).unwrap().unwrap();
+    let response_a = client_session(&mut client_a, None);
+
+    let mut client_b = TcpStream::connect(address).unwrap();
+    client_b
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let handle_b = server.spawn_one(0.0).unwrap().unwrap();
+    let _response_b = client_session(&mut client_b, None);
+
+    {
+        let mut sessions = server.sessions().lock().unwrap();
+        sessions.set_player(
+            response_a.slot,
+            PlayerState {
+                name: "A".to_owned(),
+                x: 500.0,
+                y: 500.0,
+                life: 100,
+            },
+        );
+    }
+
+    let npc = NpcSync::new(1, 2, 100.0, 100.0).with_life(100);
+    write_frame(&mut client_a, &npc.to_frame()).unwrap();
+    let _ = read_frame(&mut client_b).unwrap().unwrap();
+
+    let item = ItemSync {
+        item_id: 1,
+        x: 50.0,
+        y: 50.0,
+        vx: 10.0,
+        vy: 0.0,
+        stack: 1,
+        prefix: 0,
+        no_delay: 0,
+        net_id: 2,
+    };
+    write_frame(&mut client_a, &item.to_frame()).unwrap();
+    let _ = read_frame(&mut client_b).unwrap().unwrap();
+
+    assert_eq!(server.tick(0.1).unwrap(), 2);
+
+    let npc_frame = read_frame(&mut client_b).unwrap().unwrap();
+    let npc_after = NpcSync::parse(&npc_frame).unwrap();
+    assert!(npc_after.x > 100.0);
+    assert!(npc_after.y > 100.0);
+    let item_frame = read_frame(&mut client_b).unwrap().unwrap();
+    let item_after = ItemSync::parse(&item_frame).unwrap();
+    assert!(item_after.x > 50.0);
+    assert!(item_after.vy > 0.0);
+
+    // The tick broadcasts to every client; drain A before closing so the
+    // socket ends with a clean EOF instead of a reset.
+    let _ = read_frame(&mut client_a).unwrap().unwrap();
+    let _ = read_frame(&mut client_a).unwrap().unwrap();
+
+    drop(client_b);
+    drop(client_a);
+    handle_b.join().unwrap().unwrap();
     handle_a.join().unwrap().unwrap();
 }
 

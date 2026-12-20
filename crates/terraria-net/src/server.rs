@@ -43,6 +43,30 @@ impl Default for ServerConfig {
     }
 }
 
+/// Parameters for the authoritative entity tick.
+#[derive(Debug, Clone, Copy)]
+pub struct SimulationConfig {
+    /// NPC chase speed in world pixels per second.
+    pub npc_speed: f32,
+    /// Item gravity in pixels per second squared.
+    pub item_gravity: f32,
+    /// World width in pixels.
+    pub world_width: f32,
+    /// World height in pixels.
+    pub world_height: f32,
+}
+
+impl Default for SimulationConfig {
+    fn default() -> Self {
+        Self {
+            npc_speed: 60.0,
+            item_gravity: 800.0,
+            world_width: 4200.0 * 16.0,
+            world_height: 1200.0 * 16.0,
+        }
+    }
+}
+
 /// Server loop failures.
 #[derive(Debug, Error)]
 pub enum ServerError {
@@ -173,6 +197,50 @@ impl ServerEntities {
             .chain(self.items.values().map(ItemSync::to_frame))
             .collect()
     }
+
+    fn tick(&mut self, dt: f32, targets: &[(f32, f32)], config: SimulationConfig) -> Vec<Frame> {
+        let dt = dt.clamp(0.0, 0.25);
+        let mut updates = Vec::with_capacity(self.npcs.len() + self.items.len());
+        for npc in self.npcs.values_mut() {
+            if let Some((target_x, target_y)) = nearest_target(npc.x, npc.y, targets) {
+                let dx = target_x - npc.x;
+                let dy = target_y - npc.y;
+                let length = (dx * dx + dy * dy).sqrt().max(1.0);
+                npc.vx = dx / length * config.npc_speed;
+                npc.vy = dy / length * config.npc_speed;
+                npc.x += npc.vx * dt;
+                npc.y += npc.vy * dt;
+            }
+            updates.push(npc.to_frame());
+        }
+        for item in self.items.values_mut() {
+            item.vy += config.item_gravity * dt;
+            item.x += item.vx * dt;
+            item.y += item.vy * dt;
+            if item.y + 8.0 > config.world_height {
+                item.y = config.world_height - 8.0;
+                item.vy = 0.0;
+                item.vx *= 0.8;
+            }
+            if item.x < 0.0 {
+                item.x = 0.0;
+                item.vx = -item.vx * 0.5;
+            } else if item.x + 8.0 > config.world_width {
+                item.x = config.world_width - 8.0;
+                item.vx = -item.vx * 0.5;
+            }
+            updates.push(item.to_frame());
+        }
+        updates
+    }
+}
+
+fn nearest_target(x: f32, y: f32, targets: &[(f32, f32)]) -> Option<(f32, f32)> {
+    targets.iter().copied().min_by(|a, b| {
+        let da = (a.0 - x).powi(2) + (a.1 - y).powi(2);
+        let db = (b.0 - x).powi(2) + (b.1 - y).powi(2);
+        da.total_cmp(&db)
+    })
 }
 
 /// Accept loop that assigns identity-token sessions to clients.
@@ -181,6 +249,7 @@ pub struct SessionServer {
     sessions: Arc<Mutex<SessionRegistry>>,
     broadcasts: Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
     entities: Arc<Mutex<ServerEntities>>,
+    simulation: SimulationConfig,
     release: i32,
 }
 
@@ -197,6 +266,7 @@ impl SessionServer {
             sessions: Arc::new(Mutex::new(sessions)),
             broadcasts: Arc::new(Mutex::new(HashMap::new())),
             entities: Arc::new(Mutex::new(ServerEntities::default())),
+            simulation: SimulationConfig::default(),
             release,
         })
     }
@@ -238,6 +308,25 @@ impl SessionServer {
                 now,
             )
         })))
+    }
+
+    /// Advances the authoritative NPC/item simulation and broadcasts changes.
+    ///
+    /// Returns the number of frames sent.
+    pub fn tick(&mut self, dt: f32) -> Result<usize, ServerError> {
+        let targets = {
+            let sessions = self.sessions.lock().map_err(|_| ServerError::SessionLock)?;
+            sessions.player_positions()
+        };
+        let updates = {
+            let mut entities = self.entities.lock().map_err(|_| ServerError::SessionLock)?;
+            entities.tick(dt, &targets, self.simulation)
+        };
+        let count = updates.len();
+        for frame in updates {
+            broadcast_all(&self.broadcasts, &frame)?;
+        }
+        Ok(count)
     }
 }
 
@@ -371,5 +460,14 @@ fn broadcast(
 ) -> Result<(), ServerError> {
     let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
     hub.retain(|slot, sender| *slot == from || sender.send(frame.clone()).is_ok());
+    Ok(())
+}
+
+fn broadcast_all(
+    broadcasts: &Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
+    frame: &Frame,
+) -> Result<(), ServerError> {
+    let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
+    hub.retain(|_, sender| sender.send(frame.clone()).is_ok());
     Ok(())
 }
