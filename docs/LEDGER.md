@@ -3957,3 +3957,31 @@
 
 - Следующий босс или набор предметов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: Solar Eclipse
+
+**Сделано**
+
+- `GameState` хранит `solar_eclipse` и переход `was_day`: на смене ночи и дня с шансом 1/5 начинается Solar Eclipse, на закате событие заканчивается; `start_solar_eclipse()` форсирует его.
+- Новые враги: `NpcType::Mothron = 77` (мини-босс, 300 HP, 20 урона, дроп gold ore) и `NpcType::Vampire = 78` (90 HP, летающий, 14 урона, дроп gel).
+- Таблица спавна события: `[Mothron, Vampire, Vampire]`; интервал спавна втрое меньше, как у Blood Moon.
+- `Event Status (241)` получил `kind = 3` (Solar Eclipse) с нулевыми полями прогресса; HUD клиента показывает «Solar Eclipse».
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib event_status`: round-trip Solar Eclipse и отказ несогласованных полей.
+- `cargo test -p terraria-server --test game solar`: событие живёт днём и снимается на закате; за 12 с все появившиеся NPC из таблицы события (Mothron/Vampire).
+- `cargo test -p terraria-server --test server_tcp solar`: статус Solar Eclipse уходит клиенту по TCP.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет уникальных механик Solar Eclipse, спрайтов, звуков и музыки; шанс триггера не тестируется напрямую.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов.
+- Точный framing после эталонных кадров.

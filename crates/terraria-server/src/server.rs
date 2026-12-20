@@ -569,6 +569,8 @@ impl GameServer {
             ))
         } else if self.game.blood_moon() {
             Some(EventStatus::blood_moon())
+        } else if self.game.solar_eclipse() {
+            Some(EventStatus::solar_eclipse())
         } else {
             None
         };

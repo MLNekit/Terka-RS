@@ -633,6 +633,34 @@ fn blood_moon_spawns_its_own_enemies() {
 }
 
 #[test]
+fn solar_eclipse_ends_at_dusk() {
+    let mut game = state();
+    game.set_time(10.0); // day
+    game.start_solar_eclipse();
+    game.tick(DT);
+    assert!(game.solar_eclipse());
+    game.set_time(90.0); // night
+    game.tick(DT);
+    assert!(!game.solar_eclipse());
+}
+
+#[test]
+fn solar_eclipse_spawns_its_own_enemies() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.set_time(10.0);
+    game.set_spawning(true);
+    game.start_solar_eclipse();
+    for _ in 0..(12 * 60) {
+        game.tick(DT);
+    }
+    let allowed = [NpcType::Mothron.id(), NpcType::Vampire.id()];
+    let ids: Vec<u16> = game.npcs().iter().map(Npc::id).collect();
+    assert_ne!(ids.len(), 0);
+    assert!(ids.iter().all(|id| allowed.contains(id)), "{ids:?}");
+}
+
+#[test]
 fn invasion_spawns_goblins() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));

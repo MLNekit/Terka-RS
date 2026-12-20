@@ -49,6 +49,8 @@ const FOREST_NIGHT: [NpcType; 2] = [NpcType::Zombie, NpcType::DemonEye];
 const DESERT_DAY: [NpcType; 2] = [NpcType::Vulture, NpcType::Slime];
 /// Enemies during a blood moon, regardless of biome.
 const BLOOD_MOON: [NpcType; 3] = [NpcType::BloodZombie, NpcType::Drippler, NpcType::DemonEye];
+/// Enemies during a solar eclipse, regardless of biome.
+const SOLAR_ECLIPSE: [NpcType; 3] = [NpcType::Mothron, NpcType::Vampire, NpcType::Vampire];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
 /// Enemies that spawn underground.
@@ -162,6 +164,8 @@ impl Hazard {
 }
 
 /// Server-owned simulation state.
+// Independent flags: spawn toggle plus day/night event latches.
+#[allow(clippy::struct_excessive_bools)]
 pub struct GameState {
     world: World,
     tile_registry: TileRegistry,
@@ -180,6 +184,8 @@ pub struct GameState {
     invasion_spawn_timer: f32,
     blood_moon: bool,
     was_night: bool,
+    solar_eclipse: bool,
+    was_day: bool,
     creeper_owner: BTreeMap<u16, u16>,
     next_npc_id: u16,
     servant_timer: f32,
@@ -213,6 +219,8 @@ impl GameState {
             invasion_spawn_timer: 0.0,
             blood_moon: false,
             was_night: false,
+            solar_eclipse: false,
+            was_day: false,
             creeper_owner: BTreeMap::new(),
             next_npc_id: 1,
             servant_timer: SERVANT_INTERVAL,
@@ -327,7 +335,7 @@ impl GameState {
         if self.spawn_timer > 0.0 {
             return;
         }
-        self.spawn_timer = if self.blood_moon {
+        self.spawn_timer = if self.blood_moon || self.solar_eclipse {
             SPAWN_INTERVAL / 3.0
         } else {
             SPAWN_INTERVAL
@@ -367,6 +375,8 @@ impl GameState {
     fn enemy_type(&mut self) -> NpcType {
         let table = if self.blood_moon {
             &BLOOD_MOON
+        } else if self.solar_eclipse {
+            &SOLAR_ECLIPSE
         } else {
             enemy_table(self.biome(), self.is_night())
         };
@@ -622,6 +632,28 @@ impl GameState {
             self.blood_moon = true;
         }
         self.was_night = night;
+    }
+
+    /// Forces a solar eclipse to start.
+    pub fn start_solar_eclipse(&mut self) {
+        self.solar_eclipse = true;
+    }
+
+    /// Whether a solar eclipse is running.
+    #[must_use]
+    pub fn solar_eclipse(&self) -> bool {
+        self.solar_eclipse
+    }
+
+    /// Starts a solar eclipse on some days and ends it at dusk.
+    fn update_solar_eclipse(&mut self) {
+        let day = !self.is_night();
+        if !day {
+            self.solar_eclipse = false;
+        } else if !self.was_day && self.spawn_rng.next_u64().is_multiple_of(5) {
+            self.solar_eclipse = true;
+        }
+        self.was_day = day;
     }
 
     /// Spawns invasion enemies while the event runs.
@@ -1033,6 +1065,7 @@ impl GameState {
             }
         }
         self.update_blood_moon();
+        self.update_solar_eclipse();
         self.spawn_enemies(dt);
         self.update_invasion(dt);
         let targets: Vec<(f32, f32)> = self

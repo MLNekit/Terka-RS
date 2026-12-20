@@ -218,6 +218,10 @@ pub enum NpcType {
     BloodZombie = 75,
     /// Blood Moon flying enemy.
     Drippler = 76,
+    /// Solar Eclipse mini-boss.
+    Mothron = 77,
+    /// Solar Eclipse flying enemy.
+    Vampire = 78,
 }
 
 impl NpcType {
@@ -264,6 +268,8 @@ impl NpcType {
             74 => Self::Goblin,
             75 => Self::BloodZombie,
             76 => Self::Drippler,
+            77 => Self::Mothron,
+            78 => Self::Vampire,
             _ => return None,
         })
     }
@@ -306,6 +312,8 @@ impl NpcType {
             Self::Goblin => Npc::goblin(id, x, y),
             Self::BloodZombie => Npc::blood_zombie(id, x, y),
             Self::Drippler => Npc::drippler(id, x, y),
+            Self::Mothron => Npc::mothron(id, x, y),
+            Self::Vampire => Npc::vampire(id, x, y),
         }
     }
 
@@ -432,6 +440,24 @@ impl Npc {
         drippler.ai = Ai::Flying;
         drippler.loot = vec![ItemStack { item: 3, stack: 1 }];
         drippler
+    }
+
+    /// Creates a mothron: the tough solar-eclipse flyer.
+    #[must_use]
+    pub fn mothron(id: u16, x: f32, y: f32) -> Self {
+        let mut mothron = Self::new(id, x, y, 70.0, 50.0, 300, 20);
+        mothron.ai = Ai::Flying;
+        mothron.loot = vec![ItemStack { item: 12, stack: 2 }];
+        mothron
+    }
+
+    /// Creates a vampire: a flying solar-eclipse enemy.
+    #[must_use]
+    pub fn vampire(id: u16, x: f32, y: f32) -> Self {
+        let mut vampire = Self::new(id, x, y, 20.0, 32.0, 90, 14);
+        vampire.ai = Ai::Flying;
+        vampire.loot = vec![ItemStack { item: 3, stack: 1 }];
+        vampire
     }
 
     /// Creates a cave bat: an erratic flyer.

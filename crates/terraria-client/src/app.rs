@@ -1393,6 +1393,7 @@ impl App {
                 event.wave, event.kills, event.required
             ),
             terraria_net::event_status::EVENT_BLOOD_MOON => "Blood Moon".to_string(),
+            terraria_net::event_status::EVENT_SOLAR_ECLIPSE => "Solar Eclipse".to_string(),
             _ => return None,
         };
         Some(TextOverlay {
