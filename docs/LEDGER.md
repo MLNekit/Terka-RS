@@ -3569,3 +3569,29 @@
 
 - `wall_extra` и wall-id high byte в Tile Section.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M6: расширенный wall id через Tile Section
+
+**Сделано**
+
+- `SectionTile.wall` несёт полный 16-битный wall id; `from_tile` собирает его из `Tile.wall`/`Tile.wall_extra`, `as_tile` разбирает обратно в модель сохранения (low-байт, маркер 256 и `wall_extra` = старший байт).
+- `as_tile` восстанавливает документированный бит 22 («wall id is int16») в packed flags, поэтому flags расширенной стены тоже round-trip'ятся.
+- Модель `.wld` не менялась: byte-identical round-trip реального мира остаётся нетронутым.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib tile_section`: 6 тестов, включая маппинг расширенной стены (low 200 + high 7) в обе стороны и codec round-trip тайла с wall 700.
+- `cargo test -p terraria-server --test world_sync`: TCP-передача сохраняет wall id, wall high byte и flags тайла с проводом, склоном, coating и расширенной стеной.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Модель сохранения хранит low-байт стены с маркером 256 и отдельный high-байт; это работает byte-exact, но wall id в памяти не является прямым 16-битным значением. Отдельная задача — привести модель `.wld` к честному id.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше контента (предметы, боссы, биомы).
+- Точный framing после эталонных кадров.

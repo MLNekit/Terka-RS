@@ -138,7 +138,7 @@ impl SectionTile {
         Self {
             active: tile.is_active(),
             block: tile.block,
-            wall: tile.wall,
+            wall: full_wall(tile.wall, tile.wall_extra),
             frame_x: tile.frame_x,
             frame_y: tile.frame_y,
             liquid: tile.liquid,
@@ -187,6 +187,10 @@ impl SectionTile {
         if self.inactive {
             flags |= ACTUATED_BIT;
         }
+        let (wall, wall_extra) = wall_fields(self.wall);
+        if wall > 255 {
+            flags |= WALL_HIGH_BIT;
+        }
         if self.block_coating & COATING_ECHO != 0 {
             flags |= BLOCK_ECHO_BIT;
         }
@@ -202,14 +206,14 @@ impl SectionTile {
         Tile {
             active: self.is_active(),
             block: self.block,
-            wall: self.wall,
+            wall,
             frame_x: self.frame_x,
             frame_y: self.frame_y,
             liquid: self.liquid,
             liquid_kind: self.liquid_kind,
             block_paint: self.block_color,
             wall_paint: self.wall_color,
-            wall_extra: 0,
+            wall_extra,
             flags,
         }
     }
@@ -232,6 +236,8 @@ const ACTUATOR_BIT: u32 = 1 << 9;
 const ACTUATED_BIT: u32 = 1 << 10;
 /// First of the three block-shape bits (documented bits 12-14).
 const BLOCK_SHAPE_SHIFT: u32 = 20;
+/// Wall id field is an `int16` (documented bit 22).
+const WALL_HIGH_BIT: u32 = 1 << 14;
 // Coating lives in the fourth flag byte (documented bits 25-28), which is the
 // low byte of the stored word.
 /// Block has echo coating (documented bit 25).
@@ -247,6 +253,28 @@ const WALL_ILLUMINANT_BIT: u32 = 1 << 4;
 pub const COATING_ECHO: u8 = 1;
 /// Coating bit: illuminant (fullbright) coating.
 pub const COATING_ILLUMINANT: u8 = 2;
+
+/// Full wall id from the save model's fields.
+///
+/// The world save stores the low byte in `wall` and, when the id exceeds
+/// 255, the high byte in `wall_extra`; `wall` then also carries a 256
+/// marker. Both fields are needed to rebuild the id.
+fn full_wall(wall: u16, wall_extra: u8) -> u16 {
+    if wall_extra != 0 {
+        (u16::from(wall_extra) << 8) | u16::from(wall as u8)
+    } else {
+        wall
+    }
+}
+
+/// Save-model `(wall, wall_extra)` for a full wall id.
+fn wall_fields(wall: u16) -> (u16, u8) {
+    if wall > 255 {
+        (u16::from(wall as u8) + 256, (wall >> 8) as u8)
+    } else {
+        (wall, 0)
+    }
+}
 
 fn coating_bits(flags: u32, echo: u32, illuminant: u32) -> u8 {
     let mut bits = 0;
@@ -827,7 +855,8 @@ mod tests {
                 block: 300,
                 block_color: 2,
                 block_coating: COATING_ECHO | COATING_ILLUMINANT,
-                wall: 5,
+                // Extended wall id exercises the high wall byte.
+                wall: 700,
                 wall_color: 7,
                 wall_coating: COATING_ILLUMINANT,
                 ..SectionTile::default()
@@ -903,6 +932,34 @@ mod state_tests {
         assert_eq!(section.block_coating, COATING_ECHO | COATING_ILLUMINANT);
         assert_eq!(section.wall_coating, COATING_ECHO | COATING_ILLUMINANT);
         assert_eq!(section.as_tile().flags, tile.flags);
+    }
+
+    #[test]
+    fn extended_walls_survive_the_wire_mapping() {
+        // Save model: low byte 200, high byte 7, marker in `wall`.
+        let tile = Tile {
+            active: true,
+            block: 1,
+            wall: 456,
+            wall_extra: 7,
+            flags: 1 << 14,
+            ..Tile::default()
+        };
+        let section = SectionTile::from_tile(&tile);
+        assert_eq!(section.wall, 0x07c8);
+        let back = section.as_tile();
+        assert_eq!(back.wall, tile.wall);
+        assert_eq!(back.wall_extra, tile.wall_extra);
+        assert_eq!(back.flags, tile.flags);
+
+        let plain = Tile {
+            active: true,
+            block: 1,
+            wall: 5,
+            ..Tile::default()
+        };
+        let back = SectionTile::from_tile(&plain).as_tile();
+        assert_eq!((back.wall, back.wall_extra), (5, 0));
     }
 
     #[test]

@@ -89,6 +89,9 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
   actuated, paint и coating (echo/illuminant блока и стены) маппятся из
   packed flags в поля Tile Section и обратно
   (`SectionTile::from_tile`/`as_tile`); coating едет в четвёртом flag-байте;
+- расширенный wall id переносится полностью: `SectionTile.wall` — 16-битный
+  id, а `from_tile`/`as_tile` переводят его в модель сохранения (low-байт +
+  маркер 256, `wall_extra` = старший байт) и обратно;
 - `TILE_FRAMES (247, расширение)`: `u16 count` + bitset; сервер отправляет его
   перед секциями, если знает bitset, а reader клиента применяет его к
   последующим Tile Section, поэтому frame-координаты блоков переживают передачу;

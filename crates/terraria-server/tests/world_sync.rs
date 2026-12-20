@@ -60,8 +60,12 @@ fn game() -> GameState {
         Tile {
             active: true,
             block: 1,
-            // Red wire, slope 2 and both block-echo/wall-illuminant coatings.
-            flags: (1 << 17) | (3 << 20) | (1 << 1) | (1 << 4),
+            // Save model: low wall byte 200 with high byte 7.
+            wall: 456,
+            wall_extra: 7,
+            // Red wire, slope 2, both block-echo/wall-illuminant coatings and
+            // the "wall id is int16" bit.
+            flags: (1 << 17) | (3 << 20) | (1 << 1) | (1 << 4) | (1 << 14),
             ..Tile::default()
         },
     );
@@ -157,10 +161,16 @@ fn a_connecting_client_receives_the_world() {
         assert_eq!(got.liquid, expected.liquid, "liquid at ({x}, {y})");
     }
     assert!(world.chest(10, 10).is_some());
+    let transferred = world.tile(30, 40).unwrap();
+    let expected = source.tile(30, 40).unwrap();
     assert_eq!(
-        world.tile(30, 40).unwrap().flags,
-        source.tile(30, 40).unwrap().flags,
+        transferred.flags, expected.flags,
         "wire, slope and coating survive"
+    );
+    assert_eq!(transferred.wall, expected.wall, "wall id survives");
+    assert_eq!(
+        transferred.wall_extra, expected.wall_extra,
+        "wall high byte survives"
     );
 }
 
