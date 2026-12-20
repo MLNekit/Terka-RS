@@ -1,14 +1,18 @@
 //! Minimal server loop primitives with connection and packet rate limits.
 
+use std::collections::HashMap;
 use std::io;
 use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use thiserror::Error;
 
-use crate::frame::{FrameError, read_frame, write_frame};
+use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::{HandshakeError, ServerHandshake};
+use crate::item_sync::{ITEM_DROP, ItemSync, ItemSyncError};
+use crate::npc_sync::{NPC_UPDATE, NpcSync, NpcSyncError};
 use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
 use crate::rate_limit::{RateLimitError, TokenBucket};
 use crate::session::{
@@ -66,6 +70,12 @@ pub enum ServerError {
     /// Player sync was invalid.
     #[error(transparent)]
     PlayerSync(#[from] PlayerSyncError),
+    /// NPC sync was invalid.
+    #[error(transparent)]
+    NpcSync(#[from] NpcSyncError),
+    /// Item sync was invalid.
+    #[error(transparent)]
+    ItemSync(#[from] ItemSyncError),
     /// The shared session registry was poisoned.
     #[error("session registry lock poisoned")]
     SessionLock,
@@ -144,6 +154,7 @@ impl Server {
 pub struct SessionServer {
     server: Server,
     sessions: Arc<Mutex<SessionRegistry>>,
+    broadcasts: Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
     release: i32,
 }
 
@@ -158,6 +169,7 @@ impl SessionServer {
         Ok(Self {
             server: Server::bind(address, config)?,
             sessions: Arc::new(Mutex::new(sessions)),
+            broadcasts: Arc::new(Mutex::new(HashMap::new())),
             release,
         })
     }
@@ -185,9 +197,10 @@ impl SessionServer {
             return Ok(None);
         };
         let sessions = Arc::clone(&self.sessions);
+        let broadcasts = Arc::clone(&self.broadcasts);
         let release = self.release;
         Ok(Some(std::thread::spawn(move || {
-            serve_session(stream, packets, release, &sessions, now)
+            serve_session(stream, packets, release, &sessions, &broadcasts, now)
         })))
     }
 }
@@ -197,6 +210,7 @@ fn serve_session(
     mut packets: TokenBucket,
     release: i32,
     sessions: &Arc<Mutex<SessionRegistry>>,
+    broadcasts: &Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
     now: f64,
 ) -> Result<SessionResponse, ServerError> {
     Server::serve_handshake(&mut stream, &mut packets, 0, release)?;
@@ -215,13 +229,44 @@ fn serve_session(
         token: connected.token,
         reconnected: connected.reconnected,
     };
+
+    let (sender, receiver) = mpsc::channel();
+    {
+        let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
+        hub.insert(connected.slot, sender);
+    }
     if let Err(err) = write_frame(&mut stream, &response.to_frame()) {
+        let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
+        hub.remove(&connected.slot);
         let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
         registry.disconnect(connected.slot, now);
         return Err(err.into());
     }
+    let write_stream = match stream.try_clone() {
+        Ok(stream) => stream,
+        Err(err) => {
+            let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
+            hub.remove(&connected.slot);
+            let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
+            registry.disconnect(connected.slot, now);
+            return Err(err.into());
+        }
+    };
+    let writer = std::thread::spawn(move || {
+        let mut write_stream = write_stream;
+        while let Ok(frame) = receiver.recv() {
+            if write_frame(&mut write_stream, &frame).is_err() {
+                break;
+            }
+        }
+    });
 
-    let loop_result = session_loop(&mut stream, sessions, connected.slot);
+    let loop_result = session_loop(&mut stream, sessions, broadcasts, connected.slot);
+    {
+        let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
+        hub.remove(&connected.slot);
+    }
+    let _ = writer.join();
     let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
     registry.disconnect(connected.slot, now);
     drop(registry);
@@ -232,24 +277,45 @@ fn serve_session(
 fn session_loop(
     stream: &mut TcpStream,
     sessions: &Arc<Mutex<SessionRegistry>>,
+    broadcasts: &Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
     slot: u8,
 ) -> Result<(), ServerError> {
     while let Some(frame) = read_frame(stream)? {
-        if frame.id != UPDATE_PLAYER {
-            continue;
+        match frame.id {
+            UPDATE_PLAYER => {
+                let sync = PlayerSync::parse(&frame)?;
+                let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
+                let life = registry.player(slot).map_or(100, |player| player.life);
+                registry.set_player(
+                    slot,
+                    PlayerState {
+                        name: format!("Player{slot}"),
+                        x: sync.x,
+                        y: sync.y,
+                        life,
+                    },
+                );
+            }
+            NPC_UPDATE => {
+                NpcSync::parse(&frame)?;
+                broadcast(broadcasts, slot, &frame)?;
+            }
+            ITEM_DROP => {
+                ItemSync::parse(&frame)?;
+                broadcast(broadcasts, slot, &frame)?;
+            }
+            _ => {}
         }
-        let sync = PlayerSync::parse(&frame)?;
-        let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
-        let life = registry.player(slot).map_or(100, |player| player.life);
-        registry.set_player(
-            slot,
-            PlayerState {
-                name: format!("Player{slot}"),
-                x: sync.x,
-                y: sync.y,
-                life,
-            },
-        );
     }
+    Ok(())
+}
+
+fn broadcast(
+    broadcasts: &Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
+    from: u8,
+    frame: &Frame,
+) -> Result<(), ServerError> {
+    let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
+    hub.retain(|slot, sender| *slot == from || sender.send(frame.clone()).is_ok());
     Ok(())
 }

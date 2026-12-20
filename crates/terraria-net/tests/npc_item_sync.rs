@@ -61,6 +61,7 @@ fn truncated_npc_sync_is_rejected() {
 #[test]
 fn invalid_npc_life_width_is_rejected() {
     let mut frame = NpcSync::new(1, 2, 0.0, 0.0).to_frame();
+    frame.payload[20] &= !0x80; // clear life-max flag
     frame.payload.push(3); // life width 3
     assert!(NpcSync::parse(&frame).is_err());
 }

@@ -167,6 +167,8 @@ impl NpcSync {
         flags1 |= ((1u8 << ai_count) - 1) << 2;
         if self.life.is_some() {
             flags1 &= !0x80;
+        } else {
+            flags1 |= 0x80;
         }
         let mut flags2 = self.flags2 & !0x05;
         if self.player_count.is_some() {

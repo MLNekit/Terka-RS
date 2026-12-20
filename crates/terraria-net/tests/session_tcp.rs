@@ -4,6 +4,8 @@ use std::net::TcpStream;
 use std::time::Duration;
 
 use terraria_net::frame::{read_frame, write_frame};
+use terraria_net::item_sync::ItemSync;
+use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_sync::PlayerSync;
 use terraria_net::server::{ServerConfig, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionRequest, SessionResponse};
@@ -29,6 +31,52 @@ fn client_session(stream: &mut TcpStream, token: Option<u64>) -> SessionResponse
     write_frame(stream, &SessionRequest { token }.to_frame()).unwrap();
     let frame = read_frame(stream).unwrap().unwrap();
     SessionResponse::parse(&frame).unwrap()
+}
+
+#[test]
+fn npc_and_item_sync_are_broadcast() {
+    let mut server = server();
+    let address = server.local_addr().unwrap();
+
+    let mut client_a = TcpStream::connect(address).unwrap();
+    client_a
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let handle_a = server.spawn_one(0.0).unwrap().unwrap();
+    let response_a = client_session(&mut client_a, None);
+
+    let mut client_b = TcpStream::connect(address).unwrap();
+    client_b
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let handle_b = server.spawn_one(0.0).unwrap().unwrap();
+    let _response_b = client_session(&mut client_b, None);
+
+    let npc = NpcSync::new(1, 2, 30.0, 40.0).with_life(100);
+    write_frame(&mut client_a, &npc.to_frame()).unwrap();
+    let received = read_frame(&mut client_b).unwrap().unwrap();
+    assert_eq!(NpcSync::parse(&received).unwrap(), npc);
+
+    let item = ItemSync {
+        item_id: 1,
+        x: 5.0,
+        y: 6.0,
+        vx: 0.0,
+        vy: 0.0,
+        stack: 1,
+        prefix: 0,
+        no_delay: 0,
+        net_id: 2,
+    };
+    write_frame(&mut client_a, &item.to_frame()).unwrap();
+    let received = read_frame(&mut client_b).unwrap().unwrap();
+    assert_eq!(ItemSync::parse(&received).unwrap(), item);
+
+    assert_eq!(response_a.slot, 0);
+    drop(client_b);
+    drop(client_a);
+    handle_b.join().unwrap().unwrap();
+    handle_a.join().unwrap().unwrap();
 }
 
 #[test]
