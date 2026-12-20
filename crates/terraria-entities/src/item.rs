@@ -49,6 +49,8 @@ pub enum Consumable {
     NaughtyPresent,
     /// Starts a Pirate Invasion; owned by the world simulation, not a player.
     PirateMap,
+    /// Starts Martian Madness; owned by the world simulation, not a player.
+    MartianBeacon,
 }
 
 impl Consumable {
@@ -68,7 +70,8 @@ impl Consumable {
             Self::GoblinBattleStandard
             | Self::PumpkinMoonMedallion
             | Self::NaughtyPresent
-            | Self::PirateMap => {}
+            | Self::PirateMap
+            | Self::MartianBeacon => {}
         }
     }
 }
@@ -94,6 +97,7 @@ pub fn consumable_effect(item: u16) -> Option<Consumable> {
         23 => Some(Consumable::PumpkinMoonMedallion),
         24 => Some(Consumable::NaughtyPresent),
         25 => Some(Consumable::PirateMap),
+        44 => Some(Consumable::MartianBeacon),
         _ => None,
     }
 }
@@ -160,6 +164,7 @@ mod tests {
         consumable_effect(23).unwrap().apply(&mut player);
         consumable_effect(24).unwrap().apply(&mut player);
         consumable_effect(25).unwrap().apply(&mut player);
+        consumable_effect(44).unwrap().apply(&mut player);
         assert_eq!(player.life(), before);
         assert_eq!(player.buffs().entries().len(), 0);
     }

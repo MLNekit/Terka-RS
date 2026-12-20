@@ -43,6 +43,7 @@ fn server() -> GameServer {
             Some(ItemStack { item: 23, stack: 1 }),
             Some(ItemStack { item: 24, stack: 1 }),
             Some(ItemStack { item: 25, stack: 1 }),
+            Some(ItemStack { item: 44, stack: 1 }),
         ],
         0,
     );
@@ -179,6 +180,32 @@ fn a_pirate_map_starts_the_pirate_invasion() {
     assert_eq!(invasion.kind, InvasionKind::Pirate);
     assert_eq!(invasion.wave, 1);
     assert_eq!(server.game().inventory(0).unwrap().count(25), 0);
+
+    sender.shutdown().unwrap();
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn a_martian_beacon_starts_martian_madness() {
+    let mut server = server();
+    server.tick(0.0).unwrap();
+    let address = server.local_addr().unwrap().to_string();
+    let client = thread::spawn(move || NetClient::connect(&address, RELEASE).unwrap());
+    let handle = server.spawn_one(0.0).unwrap().unwrap();
+    let client = client.join().unwrap();
+    let (mut sender, _receiver) = client.into_split().unwrap();
+
+    sender.send_consumable(&ConsumableUse { item: 44 }).unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while server.game().invasion().is_none() {
+        server.tick(DT).unwrap();
+        assert!(Instant::now() < deadline, "Martian Madness did not start");
+    }
+    let invasion = server.game().invasion().unwrap();
+    assert_eq!(invasion.kind, InvasionKind::MartianMadness);
+    assert_eq!(invasion.wave, 1);
+    assert_eq!(server.game().inventory(0).unwrap().count(44), 0);
 
     sender.shutdown().unwrap();
     handle.join().unwrap().unwrap();

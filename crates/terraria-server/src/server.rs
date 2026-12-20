@@ -413,6 +413,7 @@ impl GameServer {
                 Consumable::PumpkinMoonMedallion => self.game.start_pumpkin_moon(),
                 Consumable::NaughtyPresent => self.game.start_frost_moon(),
                 Consumable::PirateMap => self.game.start_pirate_invasion(),
+                Consumable::MartianBeacon => self.game.start_martian_madness(),
             }
         }
     }

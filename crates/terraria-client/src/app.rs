@@ -412,6 +412,13 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 44,
+            name: "Martian Beacon",
+            max_stack: 20,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -596,6 +603,12 @@ fn default_recipes() -> CraftingRegistry {
             output: stack(43, 1),
             ingredients: vec![stack(10, 5), stack(7, 3)],
             station: None,
+        },
+        // The Martian Beacon starts Martian Madness.
+        Recipe {
+            output: stack(44, 1),
+            ingredients: vec![stack(10, 8), stack(12, 8), stack(3, 5)],
+            station: Some(18),
         },
     ])
 }
@@ -1233,6 +1246,18 @@ impl App {
             }
             self.npcs
                 .push(NpcType::FlyingDutchman.spawn(player_x + 120.0, player_y - 120.0));
+        } else if effect == terraria_entities::item::Consumable::MartianBeacon {
+            // Offline stand-in for Martian Madness.
+            let (player_x, player_y) = self.player.center();
+            for index in 0..3u8 {
+                let angle = f32::from(index) * std::f32::consts::TAU / 3.0;
+                self.npcs.push(NpcType::MartianDrone.spawn(
+                    player_x + angle.cos() * 70.0,
+                    player_y - 32.0 + angle.sin() * 70.0,
+                ));
+            }
+            self.npcs
+                .push(NpcType::MartianSaucer.spawn(player_x + 120.0, player_y - 120.0));
         }
         true
     }

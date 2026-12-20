@@ -4597,3 +4597,29 @@
 
 - Триггер Martian Madness и больше мультиплеерных визуалов; следующий контент.
 - Точный framing после эталонных кадров.
+
+## 2026-12-21 · M4/M6: триггер Martian Madness
+
+**Сделано**
+
+- `Consumable::MartianBeacon` и эффект предмета 44 в общей таблице; сервер по запросу `Consumable Use` списывает маяк и запускает Martian Madness.
+- Предмет 44 «Martian Beacon» в клиентском реестре и рецепт (iron 8 + gold 8 + gel 5, верстак).
+- Офлайн-клиент выпускает 3 Martian Drone и Martian Saucer как упрощённую замену волновому событию.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --lib item`: предметы событий не меняют жизнь/баффы игрока.
+- `cargo test -p terraria-server --test consumable`: по TCP маяк запускает `InvasionKind::MartianMadness` (wave 1) и списывается из авторитетного инвентаря; остальные зелья/предметы событий работают как раньше.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Офлайн-маяк даёт только отряд врагов без волн и HUD; предметы без иконок и звуков.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или событие; больше мультиплеерных визуалов.
+- Точный framing после эталонных кадров.
