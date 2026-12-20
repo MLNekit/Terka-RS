@@ -218,6 +218,7 @@ pub(crate) fn rect_collision(
                     ux,
                     uy,
                 ),
+                _ if ty < 0 => (CollisionKind::None, 0, 0),
                 _ => (CollisionKind::Solid, 0, 0),
             };
             match kind {
@@ -355,6 +356,14 @@ mod tests {
             6.0,
             6.0
         ));
+    }
+
+    #[test]
+    fn above_the_world_is_open_but_below_is_solid() {
+        let world = World::new(10, 10).unwrap();
+        let registry = TileRegistry::new(true);
+        assert!(!rect_collision(0.0, -20.0, 16.0, 16.0, &world, &registry).blocked());
+        assert!(rect_collision(0.0, 200.0, 16.0, 16.0, &world, &registry).blocked());
     }
 
     #[test]

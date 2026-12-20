@@ -267,6 +267,9 @@ impl GameState {
                     .with_life(npc.life());
                 sync.vx = npc.vx();
                 sync.vy = npc.vy();
+                if let Some(phase) = npc.boss_phase() {
+                    sync.ai = vec![f32::from(phase)];
+                }
                 sync
             })
             .collect()

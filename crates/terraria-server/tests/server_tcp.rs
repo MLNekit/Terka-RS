@@ -107,6 +107,30 @@ fn server_publishes_loot_items() {
 }
 
 #[test]
+fn king_slime_phase_is_published() {
+    let mut server = server();
+    let (mut client, handle) = connect(&mut server);
+    server.spawn_npc(Npc::king_slime(5, 100.0, 0.0)).unwrap();
+    let frame = read_frame(&mut client).unwrap().unwrap();
+    let npc = NpcSync::parse(&frame).unwrap();
+    assert_eq!(npc.npc_id, 5);
+    assert_eq!(npc.ai, vec![1.0]);
+
+    server
+        .game_mut()
+        .add_projectile(Projectile::new(100.0, 20.0, 0.0, 0.0, 1001));
+    server.tick(1.0 / 60.0).unwrap();
+    let _ = read_frame(&mut client).unwrap().unwrap();
+    server.tick(1.0 / 60.0).unwrap();
+    let frame = read_frame(&mut client).unwrap().unwrap();
+    let npc = NpcSync::parse(&frame).unwrap();
+    assert_eq!(npc.ai, vec![2.0]);
+
+    drop(client);
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
 fn two_clients_receive_a_server_side_spawn() {
     let mut server = server();
     let (mut first, first_handle) = connect(&mut server);

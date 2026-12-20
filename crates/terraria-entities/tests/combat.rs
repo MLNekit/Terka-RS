@@ -192,6 +192,38 @@ fn boss_charges_faster_than_it_hovers() {
 }
 
 #[test]
+fn king_slime_hops_toward_the_player() {
+    let mut world = World::new(40, 10).unwrap();
+    floor(&mut world, 5);
+    let mut boss = Npc::king_slime(5, 100.0, 5.0 * TILE - 98.0);
+    for _ in 0..240 {
+        boss.update_toward(DT, &world, &registry(), Some((500.0, 5.0 * TILE)));
+    }
+    assert!(boss.x() > 120.0);
+}
+
+#[test]
+fn king_slime_enters_phase_two() {
+    let world = World::new(40, 10).unwrap();
+    let mut boss = Npc::king_slime(5, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(1001);
+    boss.update_toward(DT, &world, &registry(), Some((300.0, 100.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
+fn king_slime_teleports_when_far() {
+    let mut world = World::new(200, 20).unwrap();
+    floor(&mut world, 10);
+    let mut boss = Npc::king_slime(5, 100.0, 10.0 * TILE - 98.0);
+    for _ in 0..180 {
+        boss.update_toward(DT, &world, &registry(), Some((1500.0, 10.0 * TILE)));
+    }
+    assert!((boss.x() - 1500.0).abs() < 800.0);
+}
+
+#[test]
 fn npc_dies_at_zero_life() {
     let mut npc = Npc::new(1, 0.0, 0.0, 18.0, 18.0, 20, 5);
     assert!(npc.take_damage(20));

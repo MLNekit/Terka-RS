@@ -38,6 +38,10 @@ enum Ai {
         timer: f32,
         charging: bool,
     },
+    KingSlime {
+        phase: u8,
+        timer: f32,
+    },
 }
 
 /// A hostile NPC with a hitbox, life and contact damage.
@@ -125,11 +129,26 @@ impl Npc {
         boss
     }
 
+    /// Creates a King Slime boss prototype.
+    #[must_use]
+    pub fn king_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 120.0, 98.0, 2000, 20);
+        boss.ai = Ai::KingSlime {
+            phase: 1,
+            timer: 1.5,
+        };
+        boss.loot = vec![
+            ItemStack { item: 3, stack: 10 },
+            ItemStack { item: 4, stack: 3 },
+        ];
+        boss
+    }
+
     /// Boss phase, when this NPC is a phase-driven boss.
     #[must_use]
     pub fn boss_phase(&self) -> Option<u8> {
         match self.ai {
-            Ai::EyeOfCthulhu { phase, .. } => Some(phase),
+            Ai::EyeOfCthulhu { phase, .. } | Ai::KingSlime { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -274,6 +293,7 @@ impl Npc {
             }
             Ai::Flying => self.update_flying(dt, world, registry, target),
             Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
+            Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
         }
     }
 
@@ -402,6 +422,48 @@ impl Npc {
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Slime { jump_timer };
+    }
+
+    fn update_king_slime(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::KingSlime {
+            mut phase,
+            mut timer,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        timer -= dt;
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        let dx = target_x - center_x;
+        if dx.abs() > 600.0 && timer <= 0.0 {
+            self.x = (target_x - self.width / 2.0 - 180.0).max(0.0);
+            self.y = (target_y - self.height - 80.0).max(0.0);
+            self.vx = 0.0;
+            self.vy = 0.0;
+            timer = if phase >= 2 { 1.0 } else { 2.0 };
+        }
+        if self.on_ground && timer <= 0.0 {
+            self.vy = if phase >= 2 { -480.0 } else { -400.0 };
+            let direction = if dx >= 0.0 { 1.0 } else { -1.0 };
+            self.vx = direction * if phase >= 2 { 200.0 } else { 130.0 };
+            timer = if phase >= 2 { 0.9 } else { 1.5 };
+        }
+        if self.move_x(self.vx * dt, world, registry) {
+            self.vx = 0.0;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::KingSlime { phase, timer };
     }
 
     fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {
