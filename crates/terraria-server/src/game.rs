@@ -73,6 +73,8 @@ fn enemy_table(biome: Biome, night: bool) -> &'static [NpcType] {
 #[derive(Debug, Clone)]
 struct WormState {
     head: u16,
+    /// Type spawned when the worm splits into a new head.
+    head_kind: NpcType,
     /// Segment ids ordered from the head backwards.
     segments: Vec<u16>,
     life: i32,
@@ -507,7 +509,14 @@ impl GameState {
     /// The segments share the head's health pool. Returns the head's index in
     /// the NPC list.
     pub fn add_eater_of_worlds(&mut self, x: f32, y: f32, segments: usize) -> usize {
-        let head_npc = Npc::eater_of_worlds(NpcType::EaterOfWorlds.id(), x, y);
+        self.add_worm(NpcType::EaterOfWorlds, x, y, segments)
+    }
+
+    /// Spawns a segmented boss head with `segments` shared-pool body segments.
+    ///
+    /// Returns the head's index in the NPC list.
+    pub fn add_worm(&mut self, head_kind: NpcType, x: f32, y: f32, segments: usize) -> usize {
+        let head_npc = head_kind.spawn(x, y);
         let max_life = head_npc.max_life();
         let head = self.add_npc(head_npc);
         let head_id = self.npcs[head].net_id();
@@ -515,16 +524,14 @@ impl GameState {
         let mut segment_ids = Vec::with_capacity(segments);
         let mut offset = WORM_SPACING;
         for _ in 0..segments {
-            let index = self.add_npc(Npc::worm_segment(
-                NpcType::EaterOfWorldsSegment.id(),
-                (x - offset).max(0.0),
-                y,
-            ));
+            let segment = NpcType::EaterOfWorldsSegment.spawn((x - offset).max(0.0), y);
+            let index = self.add_npc(segment);
             segment_ids.push(self.npcs[index].net_id());
             offset += WORM_SPACING;
         }
         self.worms.push(WormState {
             head: head_id,
+            head_kind,
             segments: segment_ids,
             life: max_life,
             max_life,
@@ -609,11 +616,12 @@ impl GameState {
                         .map_or((head_x, head_y), |npc| (npc.x(), npc.y()));
                     let split_life = self.worms[index].life / 2;
                     self.worms[index].life -= split_life;
-                    let new_head_index =
-                        self.add_npc(Npc::eater_of_worlds(NpcType::EaterOfWorlds.id(), x, y));
+                    let head_kind = self.worms[index].head_kind;
+                    let new_head_index = self.add_npc(head_kind.spawn(x, y));
                     let new_head = self.npcs[new_head_index].net_id();
                     self.worms.push(WormState {
                         head: new_head,
+                        head_kind,
                         segments: tail,
                         life: split_life,
                         max_life: split_life.max(1),
@@ -924,6 +932,18 @@ impl GameState {
                                     angle.cos() * 170.0,
                                     angle.sin() * 170.0,
                                     12,
+                                );
+                            }
+                        }
+                        62 => {
+                            for index in 0..8u8 {
+                                let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    angle.cos() * 200.0,
+                                    angle.sin() * 200.0,
+                                    16,
                                 );
                             }
                         }

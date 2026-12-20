@@ -3320,3 +3320,31 @@
 
 - Учитывать время суток в освещении мира.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: The Destroyer и обобщённый червь
+
+**Сделано**
+
+- `NpcType::TheDestroyer` (62) и `Npc::the_destroyer`: голова механического червя на общем burrowing-AI.
+- `WormState` хранит `head_kind`, поэтому цепочка червя больше не привязана к Eater of Worlds.
+- `GameState::add_worm(head_kind, x, y, segments)` — общий спавн сегментированного босса; `add_eater_of_worlds` делегирует в него.
+- При разделении новая голова создаётся того же вида, что и исходная.
+- Сервер: The Destroyer (62) стреляет кольцом из 8 лазеров во второй фазе.
+
+**Проверено**
+
+- `cargo test -p terraria-server --test game`: 52 теста, включая «The Destroyer разделяется на вторую голову того же типа» и «кольцо из 8 лазеров».
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Параметры прототипные; The Destroyer не спавнит слуг-проб.
+- Сегменты всех червей используют один тип (10).
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше боссов и контента.
+- Точный framing после эталонных кадров.

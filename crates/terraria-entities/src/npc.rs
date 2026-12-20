@@ -138,6 +138,8 @@ pub enum NpcType {
     DukeFishron = 60,
     /// Queen Slime boss.
     QueenSlime = 61,
+    /// The Destroyer boss head.
+    TheDestroyer = 62,
 }
 
 impl NpcType {
@@ -169,6 +171,7 @@ impl NpcType {
             50 => Self::WallOfFlesh,
             60 => Self::DukeFishron,
             61 => Self::QueenSlime,
+            62 => Self::TheDestroyer,
             _ => return None,
         })
     }
@@ -196,6 +199,7 @@ impl NpcType {
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
             Self::DukeFishron => Npc::duke_fishron(id, x, y),
             Self::QueenSlime => Npc::queen_slime(id, x, y),
+            Self::TheDestroyer => Npc::the_destroyer(id, x, y),
         }
     }
 
@@ -483,6 +487,20 @@ impl Npc {
         boss.loot = vec![
             ItemStack { item: 3, stack: 12 },
             ItemStack { item: 12, stack: 3 },
+        ];
+        boss
+    }
+
+    /// Creates a The Destroyer head prototype.
+    ///
+    /// It shares the burrowing worm-head AI; the server links its segments.
+    #[must_use]
+    pub fn the_destroyer(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 56.0, 56.0, 3000, 30);
+        boss.ai = Ai::EaterOfWorlds { phase: 1 };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 8 },
+            ItemStack { item: 12, stack: 4 },
         ];
         boss
     }

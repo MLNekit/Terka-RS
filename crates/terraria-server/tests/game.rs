@@ -4,7 +4,7 @@ use terraria_core::Tile;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::item::{ItemDefinition, ItemRegistry, ItemStack};
-use terraria_entities::npc::Npc;
+use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::Player;
 use terraria_entities::projectile::Projectile;
 use terraria_net::npc_sync::NpcSync;
@@ -35,8 +35,8 @@ fn state() -> GameState {
 }
 
 /// Returns the `index`-th worm segment (0 = closest to the head).
-fn segment_at(index: usize, game: &GameState) -> Option<(f32, f32)> {
-    let head = game.npcs().iter().find(|npc| npc.id() == 9)?;
+fn segment_at(index: usize, head_type: u16, game: &GameState) -> Option<(f32, f32)> {
+    let head = game.npcs().iter().find(|npc| npc.id() == head_type)?;
     let (head_x, head_y) = (head.x(), head.y());
     let mut segments: Vec<(f32, f32)> = game
         .npcs()
@@ -604,7 +604,7 @@ fn segment_damage_comes_from_the_shared_pool() {
     game.add_eater_of_worlds(100.0, 100.0, 3);
     game.tick(DT);
     let head_before = game.npcs().iter().find(|npc| npc.id() == 9).unwrap().life();
-    let (x, y) = segment_at(1, &game).unwrap();
+    let (x, y) = segment_at(1, 9, &game).unwrap();
     game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 500));
     game.tick(DT);
     let head_after = game.npcs().iter().find(|npc| npc.id() == 9).unwrap().life();
@@ -616,7 +616,7 @@ fn worm_splits_when_a_segment_dies() {
     let mut game = state();
     game.add_eater_of_worlds(100.0, 100.0, 3);
     game.tick(DT);
-    let (x, y) = segment_at(1, &game).unwrap();
+    let (x, y) = segment_at(1, 9, &game).unwrap();
     game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 500));
     game.tick(DT);
     assert_eq!(game.worm_count(), 2);
@@ -847,4 +847,35 @@ fn queen_slime_summons_slimes() {
         game.tick(DT);
     }
     assert!(game.npcs().iter().any(|npc| npc.id() == 2));
+}
+
+#[test]
+fn the_destroyer_splits_into_another_destroyer_head() {
+    let mut game = state();
+    game.add_worm(NpcType::TheDestroyer, 100.0, 100.0, 3);
+    game.tick(DT);
+    let (x, y) = segment_at(1, NpcType::TheDestroyer.id(), &game).unwrap();
+    game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 500));
+    game.tick(DT);
+    assert_eq!(
+        game.npcs()
+            .iter()
+            .filter(|npc| npc.id() == NpcType::TheDestroyer.id())
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn the_destroyer_fires_a_laser_ring() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::the_destroyer(62, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 1501));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 8);
 }
