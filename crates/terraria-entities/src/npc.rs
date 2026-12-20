@@ -461,6 +461,7 @@ pub struct Npc {
     on_ground: bool,
     ai: Ai,
     loot: Vec<ItemStack>,
+    knockback: f32,
 }
 
 impl Npc {
@@ -492,6 +493,7 @@ impl Npc {
             on_ground: false,
             ai: Ai::Walker,
             loot: Vec::new(),
+            knockback: 0.0,
         }
     }
 
@@ -1281,6 +1283,24 @@ impl Npc {
         false
     }
 
+    /// Remaining knockback time in seconds.
+    #[must_use]
+    pub fn knockback_timer(&self) -> f32 {
+        self.knockback
+    }
+
+    /// Pushes the NPC for a short time, interrupting its AI.
+    ///
+    /// Bosses resist knockback.
+    pub fn apply_knockback(&mut self, vx: f32, vy: f32, seconds: f32) {
+        if !self.active || self.boss_phase().is_some() {
+            return;
+        }
+        self.vx = vx;
+        self.vy = vy;
+        self.knockback = self.knockback.max(seconds.clamp(0.0, 1.0));
+    }
+
     /// Damages the player on contact, respecting the player's i-frames.
     ///
     /// A hornet also poisons a player it hits.
@@ -1314,6 +1334,15 @@ impl Npc {
             return;
         }
         let dt = dt.clamp(0.0, 0.25);
+        if self.knockback > 0.0 {
+            // Knockback interrupts the AI and decays over its short duration.
+            self.knockback = (self.knockback - dt).max(0.0);
+            self.move_x(self.vx * dt, world, registry);
+            self.move_y(self.vy * dt, world, registry);
+            self.vx *= 0.85;
+            self.vy *= 0.85;
+            return;
+        }
         match self.ai {
             Ai::Walker => self.update_walker(dt, world, registry),
             Ai::Slime { jump_timer } => {

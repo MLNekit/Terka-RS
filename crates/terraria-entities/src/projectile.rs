@@ -12,6 +12,10 @@ use crate::npc::Npc;
 const PROJECTILE_SIZE: f32 = 8.0;
 const DEFAULT_LIFE: f32 = 3.0;
 const MAX_SUBSTEP: f32 = 8.0;
+/// Push speed applied to an NPC on hit.
+const KNOCKBACK_SPEED: f32 = 140.0;
+/// Seconds an NPC is pushed before its AI resumes.
+const KNOCKBACK_SECONDS: f32 = 0.18;
 
 /// A moving projectile that damages NPCs and stops on solid tiles.
 #[derive(Debug, Clone)]
@@ -162,11 +166,19 @@ impl Projectile {
     }
 
     /// Damages `npc` if the hitboxes overlap. Returns whether it hit.
+    ///
+    /// A hit also knocks the NPC back along the projectile's direction.
     pub fn hit_npc(&mut self, npc: &mut Npc) -> bool {
         if !self.active || !npc.active() || !self.bounds().intersects(&npc.bounds()) {
             return false;
         }
         npc.take_damage(self.damage);
+        let length = (self.vx * self.vx + self.vy * self.vy).sqrt().max(1.0);
+        npc.apply_knockback(
+            self.vx / length * KNOCKBACK_SPEED,
+            self.vy / length * KNOCKBACK_SPEED,
+            KNOCKBACK_SECONDS,
+        );
         self.active = false;
         true
     }

@@ -463,6 +463,38 @@ fn pumpking_enters_phase_two_at_half_life() {
 }
 
 #[test]
+fn knockback_interrupts_the_ai() {
+    let world = World::new(60, 30).unwrap();
+    let mut slime = Npc::slime(2, 100.0, 100.0);
+    slime.apply_knockback(300.0, 0.0, 0.2);
+    let start = slime.x();
+    // Even though the target is far to the left, the push wins.
+    slime.update_toward(DT, &world, &registry(), Some((0.0, 100.0)));
+    assert!(slime.x() > start, "pushed to {}", slime.x());
+    assert!(slime.knockback_timer() > 0.0);
+    for _ in 0..30 {
+        slime.update_toward(DT, &world, &registry(), None);
+    }
+    assert_eq!(slime.knockback_timer(), 0.0);
+}
+
+#[test]
+fn bosses_resist_knockback() {
+    let mut boss = Npc::eye_of_cthulhu(4, 100.0, 100.0);
+    boss.apply_knockback(300.0, 0.0, 0.2);
+    assert_eq!(boss.knockback_timer(), 0.0);
+}
+
+#[test]
+fn projectile_hits_knock_the_npc_back() {
+    let mut npc = Npc::slime(2, 100.0, 100.0);
+    let mut projectile = Projectile::new(100.0, 100.0, 200.0, 0.0, 10);
+    assert!(projectile.hit_npc(&mut npc));
+    assert!(npc.knockback_timer() > 0.0);
+    assert!(npc.vx() > 0.0);
+}
+
+#[test]
 fn blood_moon_enemies_chase_and_carry_loot() {
     let world = World::new(40, 20).unwrap();
     let mut zombie = Npc::blood_zombie(NpcType::BloodZombie.id(), 100.0, 100.0);
