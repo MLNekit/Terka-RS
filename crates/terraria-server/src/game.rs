@@ -3,9 +3,11 @@
 use std::collections::BTreeMap;
 
 use terraria_entities::collision::TileRegistry;
+use terraria_entities::drop::ItemDrop;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
+use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
 use terraria_world::world::World;
 
@@ -16,6 +18,7 @@ pub struct GameState {
     players: BTreeMap<u8, Player>,
     npcs: Vec<Npc>,
     projectiles: Vec<Projectile>,
+    drops: Vec<ItemDrop>,
     time: f32,
 }
 
@@ -29,6 +32,7 @@ impl GameState {
             players: BTreeMap::new(),
             npcs: Vec::new(),
             projectiles: Vec::new(),
+            drops: Vec::new(),
             time: 0.0,
         }
     }
@@ -95,6 +99,35 @@ impl GameState {
         &self.projectiles
     }
 
+    /// Item drops.
+    #[must_use]
+    pub fn drops(&self) -> &[ItemDrop] {
+        &self.drops
+    }
+
+    /// Network snapshots of item drops.
+    #[must_use]
+    pub fn item_snapshots(&self) -> Vec<ItemSync> {
+        self.drops
+            .iter()
+            .enumerate()
+            .map(|(index, drop)| {
+                let item = drop.item();
+                ItemSync {
+                    item_id: index.min(i16::MAX as usize) as i16,
+                    x: drop.x(),
+                    y: drop.y(),
+                    vx: drop.vx(),
+                    vy: drop.vy(),
+                    stack: item.stack as i16,
+                    prefix: 0,
+                    no_delay: 0,
+                    net_id: item.item as i16,
+                }
+            })
+            .collect()
+    }
+
     /// Advances all server-owned entities by `dt` seconds.
     pub fn tick(&mut self, dt: f32) {
         let dt = dt.clamp(0.0, 0.25);
@@ -120,8 +153,23 @@ impl GameState {
                 projectile.hit_npc(npc);
             }
         }
+        let loot: Vec<_> = self
+            .npcs
+            .iter()
+            .filter(|npc| !npc.active())
+            .flat_map(|npc| {
+                let (x, y) = (npc.x(), npc.y());
+                npc.loot().iter().map(move |item| (*item, x, y))
+            })
+            .collect();
+        for (item, x, y) in loot {
+            self.drops.push(ItemDrop::new(item, x, y));
+        }
         self.npcs.retain(Npc::active);
         self.projectiles.retain(Projectile::active);
+        for drop in &mut self.drops {
+            drop.update(dt, &self.world, &self.tile_registry);
+        }
     }
 
     /// Network snapshots of all active NPCs.

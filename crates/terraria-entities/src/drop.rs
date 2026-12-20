@@ -74,6 +74,18 @@ impl ItemDrop {
         self.height
     }
 
+    /// Horizontal velocity.
+    #[must_use]
+    pub fn vx(&self) -> f32 {
+        self.vx
+    }
+
+    /// Vertical velocity.
+    #[must_use]
+    pub fn vy(&self) -> f32 {
+        self.vy
+    }
+
     /// Remaining stack.
     #[must_use]
     pub fn item(&self) -> ItemStack {

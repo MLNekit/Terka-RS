@@ -66,7 +66,7 @@ impl GameServer {
     /// Returns the NPC's index in the simulation.
     pub fn spawn_npc(&mut self, npc: Npc) -> Result<usize, ServerError> {
         let index = self.game.add_npc(npc);
-        self.publish_npcs()?;
+        self.publish_entities()?;
         Ok(index)
     }
 
@@ -75,14 +75,18 @@ impl GameServer {
     /// Returns the number of NPC frames published.
     pub fn tick(&mut self, dt: f32) -> Result<usize, ServerError> {
         self.game.tick(dt);
-        self.publish_npcs()
+        self.publish_entities()
     }
 
-    fn publish_npcs(&mut self) -> Result<usize, ServerError> {
-        let snapshots = self.game.npc_snapshots();
-        let count = snapshots.len();
-        for npc in snapshots {
+    fn publish_entities(&mut self) -> Result<usize, ServerError> {
+        let npcs = self.game.npc_snapshots();
+        let items = self.game.item_snapshots();
+        let count = npcs.len() + items.len();
+        for npc in npcs {
             self.net.broadcast_npc(&npc)?;
+        }
+        for item in items {
+            self.net.broadcast_item(&item)?;
         }
         Ok(count)
     }

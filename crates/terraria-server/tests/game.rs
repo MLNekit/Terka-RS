@@ -85,6 +85,31 @@ fn npc_snapshot_roundtrips() {
 }
 
 #[test]
+fn npc_death_spawns_loot() {
+    let mut game = state();
+    game.add_npc(Npc::slime(2, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 50));
+    game.tick(DT);
+    assert!(game.npcs().is_empty());
+    assert_eq!(game.drops().len(), 1);
+    assert_eq!(game.drops()[0].item().item, 3);
+    let snapshots = game.item_snapshots();
+    assert_eq!(snapshots.len(), 1);
+    assert_eq!(snapshots[0].net_id, 3);
+}
+
+#[test]
+fn boss_reaches_phase_two_after_damage() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::eye_of_cthulhu(4, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 150));
+    game.tick(DT);
+    game.tick(DT);
+    assert!(game.npcs().iter().any(|npc| npc.boss_phase() == Some(2)));
+}
+
+#[test]
 fn players_can_leave() {
     let mut game = state();
     game.add_player(3, Player::new(10.0, 10.0));

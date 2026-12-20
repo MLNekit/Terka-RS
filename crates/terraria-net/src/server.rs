@@ -319,6 +319,15 @@ impl SessionServer {
         broadcast_all(&self.broadcasts, &npc.to_frame())
     }
 
+    /// Stores and broadcasts one authoritative item snapshot.
+    pub fn broadcast_item(&mut self, item: &ItemSync) -> Result<(), ServerError> {
+        {
+            let mut entities = self.entities.lock().map_err(|_| ServerError::SessionLock)?;
+            entities.apply_item(*item);
+        }
+        broadcast_all(&self.broadcasts, &item.to_frame())
+    }
+
     /// Advances the authoritative NPC/item simulation and broadcasts changes.
     ///
     /// Returns the number of frames sent.

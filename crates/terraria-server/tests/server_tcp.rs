@@ -8,7 +8,9 @@ use terraria_core::Tile;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::Player;
+use terraria_entities::projectile::Projectile;
 use terraria_net::frame::{read_frame, write_frame};
+use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
 use terraria_net::server::{ServerConfig, ServerError};
 use terraria_net::session::{SessionRegistry, SessionRequest, SessionResponse};
@@ -84,6 +86,22 @@ fn server_tick_broadcasts_authoritative_npc_state() {
     assert_eq!(npc.npc_id, 2);
     assert!(npc.x > 100.0);
 
+    drop(client);
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn server_publishes_loot_items() {
+    let mut server = server();
+    let (mut client, handle) = connect(&mut server);
+    server.game_mut().add_npc(Npc::slime(2, 100.0, 100.0));
+    server
+        .game_mut()
+        .add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 50));
+    server.tick(1.0 / 60.0).unwrap();
+    let frame = read_frame(&mut client).unwrap().unwrap();
+    let item = ItemSync::parse(&frame).unwrap();
+    assert_eq!(item.net_id, 3);
     drop(client);
     handle.join().unwrap().unwrap();
 }

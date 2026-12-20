@@ -1249,6 +1249,35 @@
 - Item spawn/lifecycle, boss-фазы и полный серверный цикл.
 - DSP-эффекты и точный framing.
 
+## 2026-12-20 · M6: серверный loot lifecycle
+
+**Сделано**
+
+- `GameState` хранит item drops и обновляет их физикой каждый tick.
+- При смерти NPC его loot превращается в `ItemDrop`.
+- `GameState::item_snapshots` отдаёт `ItemSync` для сети.
+- `SessionServer::broadcast_item` сохраняет item в серверном snapshot-состоянии и рассылает клиентам.
+- `GameServer` публикует и NPC, и items после tick/spawn.
+- TCP-тест: сервер убивает NPC, клиент получает item-drop.
+
+**Проверено**
+
+- `cargo test -p terraria-server`: 11 тестов (8 game + 3 TCP).
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: 245 тестов,
+  0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Item pickup на сервере не реализован: drops остаются в мире.
+- Нет boss-loot-таблиц и полного серверного цикла.
+- DSP-эффекты XGS не применяются.
+
+**Дальше**
+
+- Item pickup/lifetime, boss loot и полный серверный цикл.
+- DSP-эффекты и точный framing.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**
