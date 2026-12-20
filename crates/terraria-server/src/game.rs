@@ -1100,6 +1100,12 @@ impl GameState {
                                 );
                             }
                         }
+                        72 => {
+                            // Saucer bombing run: three bombs fall below it.
+                            for offset in [-60.0f32, 0.0, 60.0] {
+                                self.push_hazard(x + offset, y, offset * 0.6, 260.0, 24);
+                            }
+                        }
                         _ => {
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let dx = target_x - x;

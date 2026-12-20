@@ -424,6 +424,35 @@ fn deerclops_walks_toward_the_target_and_leaps() {
 }
 
 #[test]
+fn martian_saucer_enters_phase_two_at_half_life() {
+    let world = World::new(50, 50).unwrap();
+    let mut boss = Npc::martian_saucer(72, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(3001);
+    boss.update_toward(DT, &world, &registry(), Some((300.0, 300.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
+fn martian_saucer_strafes_side_to_side() {
+    let world = World::new(120, 80).unwrap();
+    let mut boss = Npc::martian_saucer(72, 400.0, 200.0);
+    let target = (800.0, 600.0);
+    let mut saw_left = false;
+    let mut saw_right = false;
+    for _ in 0..600 {
+        boss.update_toward(DT, &world, &registry(), Some(target));
+        if boss.vx() > 1.0 {
+            saw_right = true;
+        }
+        if boss.vx() < -1.0 {
+            saw_left = true;
+        }
+    }
+    assert!(saw_left && saw_right);
+}
+
+#[test]
 fn eater_of_worlds_burrows_through_blocks() {
     let mut world = World::new(60, 30).unwrap();
     for y in 0..30 {

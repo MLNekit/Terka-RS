@@ -88,6 +88,11 @@ enum Ai {
         phase: u8,
         timer: f32,
     },
+    MartianSaucer {
+        phase: u8,
+        timer: f32,
+        direction: f32,
+    },
     EaterOfWorlds {
         phase: u8,
     },
@@ -201,6 +206,8 @@ pub enum NpcType {
     LunaticCultist = 70,
     /// Deerclops boss.
     Deerclops = 71,
+    /// Martian Saucer mini-boss.
+    MartianSaucer = 72,
 }
 
 impl NpcType {
@@ -242,6 +249,7 @@ impl NpcType {
             69 => Self::Spazmatism,
             70 => Self::LunaticCultist,
             71 => Self::Deerclops,
+            72 => Self::MartianSaucer,
             _ => return None,
         })
     }
@@ -279,6 +287,7 @@ impl NpcType {
             Self::Spazmatism => Npc::spazmatism(id, x, y),
             Self::LunaticCultist => Npc::lunatic_cultist(id, x, y),
             Self::Deerclops => Npc::deerclops(id, x, y),
+            Self::MartianSaucer => Npc::martian_saucer(id, x, y),
         }
     }
 
@@ -538,6 +547,24 @@ impl Npc {
         boss
     }
 
+    /// Creates a Martian Saucer mini-boss prototype.
+    ///
+    /// It never dashes: it strafes above the target and drops bombs.
+    #[must_use]
+    pub fn martian_saucer(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 120.0, 60.0, 6000, 30);
+        boss.ai = Ai::MartianSaucer {
+            phase: 1,
+            timer: 2.5,
+            direction: 1.0,
+        };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 9 },
+            ItemStack { item: 12, stack: 4 },
+        ];
+        boss
+    }
+
     /// Creates an Eater of Worlds head prototype.
     #[must_use]
     pub fn eater_of_worlds(id: u16, x: f32, y: f32) -> Self {
@@ -770,7 +797,8 @@ impl Npc {
             | Ai::Retinazer { phase, .. }
             | Ai::Spazmatism { phase, .. }
             | Ai::LunaticCultist { phase, .. }
-            | Ai::Deerclops { phase, .. } => Some(phase),
+            | Ai::Deerclops { phase, .. }
+            | Ai::MartianSaucer { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -798,7 +826,8 @@ impl Npc {
             | Ai::Retinazer { phase: current, .. }
             | Ai::Spazmatism { phase: current, .. }
             | Ai::LunaticCultist { phase: current, .. }
-            | Ai::Deerclops { phase: current, .. } => *current = phase,
+            | Ai::Deerclops { phase: current, .. }
+            | Ai::MartianSaucer { phase: current, .. } => *current = phase,
             _ => {}
         }
     }
@@ -995,6 +1024,9 @@ impl Npc {
                 self.update_lunatic_cultist(dt, world, registry, target);
             }
             Ai::Deerclops { .. } => self.update_deerclops(dt, world, registry, target),
+            Ai::MartianSaucer { .. } => {
+                self.update_martian_saucer(dt, world, registry, target);
+            }
             Ai::EaterOfWorlds { .. } => self.update_eater(dt, world, target),
             Ai::BrainOfCthulhu { .. } => self.update_brain(dt, world, registry, target),
             Ai::Harpy { attack_timer } => {
@@ -1684,6 +1716,54 @@ impl Npc {
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Deerclops { phase, timer };
+    }
+
+    fn update_martian_saucer(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::MartianSaucer {
+            mut phase,
+            mut timer,
+            mut direction,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            direction = -direction;
+            timer = if phase >= 2 { 1.6 } else { 2.5 };
+        }
+        let speed = if phase >= 2 {
+            BOSS_HOVER_SPEED * 1.6
+        } else {
+            BOSS_HOVER_SPEED * 1.1
+        };
+        // Strafe to one side of the target, easing back to a fixed altitude.
+        let goal_x = target_x + direction * 160.0;
+        let goal_y = target_y - BOSS_HOVER_HEIGHT - 40.0;
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::MartianSaucer {
+            phase,
+            timer,
+            direction,
+        };
     }
 
     fn update_eater(&mut self, dt: f32, world: &World, target: Option<(f32, f32)>) {

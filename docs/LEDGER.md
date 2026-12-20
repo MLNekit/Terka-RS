@@ -3710,3 +3710,31 @@
 
 - Следующий босс или набор предметов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: Martian Saucer
+
+**Сделано**
+
+- `NpcType::MartianSaucer = 72` и конструктор `Npc::martian_saucer` (6000 HP, contact damage 30, лут).
+- `Ai::MartianSaucer { phase, timer, direction }` — новый тип полёта без рывков: аппарат страйфит вбок от цели, разворачиваясь по таймеру, и плавно держит высоту над целью; вторая фаза с половины здоровья ускоряет страйф.
+- Фаза входит в `boss_phase`/`set_boss_phase`, поэтому передаётся по сети существующим каналом.
+- Сервер: во второй фазе бомбовый залп из 3 бомб, падающих вниз с боковым разлётом (260 px/s, урон 24).
+- `NpcType::spawn`/`from_id` поддерживают новый тип.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat martian`: переход во вторую фазу на половине здоровья; за 10 с скорость меняет знак в обе стороны (страйф).
+- `cargo test -p terraria-server --test game martian`: ровно 3 hazard-снаряда.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет фаз «щита»/десанта и марсианского события; спрайты/звуки не подключены.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов.
+- Точный framing после эталонных кадров.
