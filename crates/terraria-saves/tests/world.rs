@@ -76,6 +76,23 @@ fn roundtrips_unchanged_sections() {
 }
 
 #[test]
+fn writes_tiles_back_into_a_real_world_when_available() {
+    let Some(path) = std::env::var_os("TERRARIA_WORLD") else {
+        eprintln!(
+            "skipping writes_tiles_back_into_a_real_world_when_available: TERRARIA_WORLD not set"
+        );
+        return;
+    };
+    let bytes = std::fs::read(PathBuf::from(path)).unwrap();
+    let mut world = WorldFile::parse(&bytes).unwrap();
+    let tiles = world.tiles().unwrap();
+    world.set_tiles(&tiles).unwrap();
+    let written = world.to_bytes().unwrap();
+    let reparsed = WorldFile::parse(&written).unwrap();
+    assert_eq!(reparsed.tiles().unwrap(), tiles);
+}
+
+#[test]
 fn parses_a_real_world_when_available() {
     let Some(path) = std::env::var_os("TERRARIA_WORLD") else {
         eprintln!("skipping parses_a_real_world_when_available: TERRARIA_WORLD not set");
@@ -110,4 +127,8 @@ fn decodes_a_real_world_when_available() {
         .count();
     assert!(solid > 0);
     eprintln!("decoded {solid} non-empty tiles");
+
+    let encoded = world.encode_tiles(&tiles);
+    let redecoded = world.decode_tiles(&encoded).unwrap();
+    assert_eq!(redecoded, tiles);
 }

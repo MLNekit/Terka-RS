@@ -76,4 +76,18 @@ pub enum SaveError {
     /// Bytes remain after the last tile.
     #[error("{0} trailing bytes after the tile grid")]
     TrailingTileData(usize),
+    /// A tile grid does not match its world's dimensions.
+    #[error(
+        "tile grid is {actual_width}x{actual_height}, world is {expected_width}x{expected_height}"
+    )]
+    TileGridSizeMismatch {
+        /// Grid width.
+        actual_width: usize,
+        /// Grid height.
+        actual_height: usize,
+        /// World width.
+        expected_width: usize,
+        /// World height.
+        expected_height: usize,
+    },
 }

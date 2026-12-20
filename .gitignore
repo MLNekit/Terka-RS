@@ -6,3 +6,8 @@
 /extracted
 *.png
 *.wav
+
+# Crash logs from running the original game as a behavioural reference
+crashlog.txt
+client-crashlog.txt
+server-crashlog.txt

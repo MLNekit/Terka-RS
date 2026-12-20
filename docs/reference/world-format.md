@@ -53,9 +53,20 @@ The decoded test world has exactly 5 040 000 tiles (2 409 226 non-empty) and
 the section cursor ends exactly at the section boundary. Tiles are kept in
 column-major order to match the file and the original game's indexing.
 
+## Encoding rules
+
+The game repeats runs along Y only, so a run never crosses a column boundary.
+Blocks 423 and 520 are excluded from run-length encoding by the game's own
+saver. A section re-encoded with these rules is accepted by
+`TerrariaServer.exe` 1.4.6.2, even though the bytes differ from the original
+because the run-splitting heuristics are not identical.
+
 ## Status
 
 - Implemented: header, section table, world name/seed/dimensions, tile grid,
-  byte-identical round trip of unchanged sections.
-- Not yet: writing modified tiles, chests, signs, NPCs, tile entities, pressure
-  plates, town manager, bestiary, journey powers, footer, `.plr` players.
+  byte-identical round trip of unchanged sections, tile re-encoding
+  (`WorldFile::set_tiles`).
+- Verified: a rewritten world loads in the original 1.4.6.2 server.
+- Not yet: arbitrary tile editing API, chests, signs, NPCs, tile entities,
+  pressure plates, town manager, bestiary, journey powers, footer, `.plr`
+  players.

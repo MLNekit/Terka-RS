@@ -315,12 +315,44 @@ impl WorldFile {
     /// Decodes the tile section into a complete grid.
     pub fn tiles(&self) -> Result<TileGrid, SaveError> {
         let section = self.sections.get(1).ok_or(SaveError::MissingSection(1))?;
+        self.decode_tiles(section)
+    }
+
+    /// Decodes tile bytes using this world's dimensions and frame table.
+    pub fn decode_tiles(&self, section: &[u8]) -> Result<TileGrid, SaveError> {
         TileGrid::decode(
             section,
             self.info.max_tiles_x,
             self.info.max_tiles_y,
             &self.format_header.tile_frame_important,
         )
+    }
+
+    /// Encodes a tile grid using this world's frame-important table.
+    #[must_use]
+    pub fn encode_tiles(&self, tiles: &TileGrid) -> Vec<u8> {
+        tiles.to_bytes(&self.format_header.tile_frame_important)
+    }
+
+    /// Replaces the tile section with an encoded grid.
+    pub fn set_tiles(&mut self, tiles: &TileGrid) -> Result<(), SaveError> {
+        let expected_width = usize::try_from(self.info.max_tiles_x).unwrap_or(0);
+        let expected_height = usize::try_from(self.info.max_tiles_y).unwrap_or(0);
+        if tiles.width() != expected_width || tiles.height() != expected_height {
+            return Err(SaveError::TileGridSizeMismatch {
+                actual_width: tiles.width(),
+                actual_height: tiles.height(),
+                expected_width,
+                expected_height,
+            });
+        }
+        let encoded = self.encode_tiles(tiles);
+        let section = self
+            .sections
+            .get_mut(1)
+            .ok_or(SaveError::MissingSection(1))?;
+        *section = encoded;
+        Ok(())
     }
 }
 
