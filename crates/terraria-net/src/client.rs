@@ -18,7 +18,9 @@ use crate::item_sync::{ITEM_DROP, ItemPickup, ItemSync, ItemSyncError};
 use crate::npc_sync::{NPC_UPDATE, NpcSync, NpcSyncError};
 use crate::player_hp::{PLAYER_HP, PlayerHp, PlayerHpError};
 use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
-use crate::projectile_sync::{PROJECTILE_SPAWN, ProjectileSpawn, ProjectileSyncError};
+use crate::projectile_sync::{
+    PROJECTILE_REMOVE, PROJECTILE_SPAWN, ProjectileRemove, ProjectileSpawn, ProjectileSyncError,
+};
 use crate::session::{SessionMessageError, SessionRequest, SessionResponse};
 use crate::tcp::{TcpError, client_handshake};
 use crate::tile_edit::{TILE_EDIT, TileEdit, TileEditError};
@@ -95,6 +97,8 @@ pub enum ServerMessage {
     TileEdit(TileEdit),
     /// A projectile spawned by another client.
     Projectile(ProjectileSpawn),
+    /// A projectile removed by the server.
+    ProjectileRemove(ProjectileRemove),
     /// Authoritative inventory of one player.
     Inventory(InventorySync),
     /// Authoritative NPC state.
@@ -130,6 +134,7 @@ impl ServerMessage {
             CHEST_SYNC => Self::Chest(ChestSync::parse(&frame)?),
             TILE_EDIT => Self::TileEdit(TileEdit::parse(&frame)?),
             PROJECTILE_SPAWN => Self::Projectile(ProjectileSpawn::parse(&frame)?),
+            PROJECTILE_REMOVE => Self::ProjectileRemove(ProjectileRemove::parse(&frame)?),
             INVENTORY_SYNC => Self::Inventory(InventorySync::parse(&frame)?),
             NPC_UPDATE => Self::Npc(NpcSync::parse(&frame)?),
             ITEM_DROP => Self::Item(ItemSync::parse(&frame)?),

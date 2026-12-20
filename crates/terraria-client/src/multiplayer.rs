@@ -330,6 +330,15 @@ pub fn apply_projectile_sync(projectiles: &mut Vec<Projectile>, spawn: &Projecti
     true
 }
 
+/// Removes a remote projectile by network id.
+///
+/// Returns whether one was removed.
+pub fn apply_projectile_remove(projectiles: &mut Vec<Projectile>, id: i16) -> bool {
+    let before = projectiles.len();
+    projectiles.retain(|projectile| projectile.net_id() != Some(id));
+    projectiles.len() != before
+}
+
 /// Applies one tile edit from another client.
 ///
 /// Returns `false` outside the world or for negative coordinates.
@@ -887,6 +896,10 @@ mod tests {
         assert_eq!(projectiles[0].x(), 40.0);
         assert_eq!(projectiles[0].net_id(), Some(7));
         assert_eq!(projectiles[0].owner(), Some(1));
+
+        assert!(apply_projectile_remove(&mut projectiles, 7));
+        assert!(projectiles.is_empty());
+        assert!(!apply_projectile_remove(&mut projectiles, 7));
     }
 
     #[test]

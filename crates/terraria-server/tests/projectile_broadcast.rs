@@ -111,6 +111,21 @@ fn a_projectile_is_forwarded_to_other_clients() {
     assert_eq!(snapshot.id, received.id);
     assert!(snapshot.x > received.x, "{} <= {}", snapshot.x, received.x);
 
+    // The projectile expires after its lifetime; the server announces removal.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        for _ in 0..6 {
+            server.tick(DT).unwrap();
+        }
+        if let Ok(ServerMessage::ProjectileRemove(removal)) =
+            receiver_b.recv_timeout(Duration::from_millis(200))
+        {
+            assert_eq!(removal.id, received.id);
+            break;
+        }
+        assert!(Instant::now() < deadline, "no projectile removal");
+    }
+
     sender_a.shutdown().unwrap();
     sender_b.shutdown().unwrap();
     handle_a.join().unwrap().unwrap();

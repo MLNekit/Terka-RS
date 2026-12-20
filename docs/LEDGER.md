@@ -2833,3 +2833,40 @@
 
 - Расширить реестр и добавить ещё боссов/врагов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M6: трансляция удаления снарядов
+
+**Сделано**
+
+- `terraria-net::projectile_sync`: `PROJECTILE_REMOVE (246)` с `i16 id`,
+  парсер и тест round-trip.
+- `NetClient` разбирает удаление в `ServerMessage::ProjectileRemove`.
+- `GameServer::publish_projectiles` отслеживает опубликованные id
+  (`published_projectiles`) и перед очередным снапшотом рассылает удаления
+  для исчезнувших снарядов.
+- Клиент удаляет удалённый снаряд по net id (`apply_projectile_remove`),
+  поэтому чужие снаряды больше не висят до истечения своего времени жизни.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib projectile_sync`: 5 тестов, включая
+  round-trip удаления.
+- `cargo test -p terraria-server --test projectile_broadcast`: после спавна и
+  снапшота клиент B получает удаление с тем же id.
+- `cargo test -p terraria-client --lib multiplayer`: удаление убирает снаряд
+  по net id.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Удаления приходят только на периодическом проходе (до 0.1 с задержки).
+- Клиент не подтверждает удаления; потеря кадра оставляет снаряд до истечения
+  его времени жизни.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше контента и боссов; расширение реестра типов.
+- Точный framing после эталонных кадров.

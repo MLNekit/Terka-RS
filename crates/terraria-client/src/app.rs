@@ -48,7 +48,7 @@ use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
 use crate::multiplayer::{
     self, Interpolated, Multiplayer, apply_item_sync, apply_npc_sync, apply_player_hp,
-    apply_projectile_sync, apply_tile_edit, apply_tile_section,
+    apply_projectile_remove, apply_projectile_sync, apply_tile_edit, apply_tile_section,
 };
 use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
 
@@ -673,6 +673,9 @@ impl App {
                 }
                 ServerMessage::Projectile(spawn) => {
                     apply_projectile_sync(&mut self.projectiles, &spawn);
+                }
+                ServerMessage::ProjectileRemove(removal) => {
+                    apply_projectile_remove(&mut self.projectiles, removal.id);
                 }
                 ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
                 ServerMessage::Inventory(sync) => self.apply_server_inventory(&sync),

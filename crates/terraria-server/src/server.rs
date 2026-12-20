@@ -17,7 +17,7 @@ use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
-use terraria_net::projectile_sync::ProjectileSpawn;
+use terraria_net::projectile_sync::{ProjectileRemove, ProjectileSpawn};
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionResponse};
 use terraria_net::tile_edit::TileEdit;
@@ -42,6 +42,7 @@ pub struct GameServer {
     next_projectile_id: i16,
     projectile_snapshot_timer: f32,
     published_npcs: BTreeSet<i16>,
+    published_projectiles: BTreeSet<i16>,
 }
 
 impl GameServer {
@@ -64,6 +65,7 @@ impl GameServer {
             next_projectile_id: 1,
             projectile_snapshot_timer: 0.0,
             published_npcs: BTreeSet::new(),
+            published_projectiles: BTreeSet::new(),
         })
     }
 
@@ -323,6 +325,9 @@ impl GameServer {
     }
 
     /// Sends periodic projectile snapshots to every client except the owner.
+    ///
+    /// Projectiles that left the simulation since the last pass are removed
+    /// on clients first.
     fn publish_projectiles(&mut self) -> Result<(), ServerError> {
         let snapshots: Vec<ProjectileSpawn> = self
             .game
@@ -341,7 +346,19 @@ impl GameServer {
                 })
             })
             .collect();
+        let current: BTreeSet<i16> = snapshots.iter().map(|spawn| spawn.id).collect();
+        let removed: Vec<i16> = self
+            .published_projectiles
+            .difference(&current)
+            .copied()
+            .collect();
+        for id in removed {
+            self.net
+                .broadcast_frame(&ProjectileRemove { id }.to_frame())?;
+            self.published_projectiles.remove(&id);
+        }
         for spawn in snapshots {
+            self.published_projectiles.insert(spawn.id);
             self.net
                 .broadcast_frame_except(spawn.owner, &spawn.to_frame())?;
         }

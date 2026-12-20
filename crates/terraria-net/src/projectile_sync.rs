@@ -11,6 +11,8 @@ use crate::packet::{PacketError, PacketReader, PacketWriter};
 
 /// Message id for a projectile spawn.
 pub const PROJECTILE_SPAWN: u8 = 252;
+/// Message id for a projectile removal.
+pub const PROJECTILE_REMOVE: u8 = 246;
 
 /// Projectile message failures.
 #[derive(Debug, Error)]
@@ -86,10 +88,36 @@ impl ProjectileSpawn {
     }
 }
 
+/// A projectile that left the server simulation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProjectileRemove {
+    /// Server projectile id.
+    pub id: i16,
+}
+
+impl ProjectileRemove {
+    /// Parses the message.
+    pub fn parse(frame: &Frame) -> Result<Self, ProjectileSyncError> {
+        if frame.id != PROJECTILE_REMOVE {
+            return Err(ProjectileSyncError::UnexpectedMessage(frame.id));
+        }
+        let mut reader = PacketReader::new(&frame.payload);
+        let removal = Self { id: reader.i16()? };
+        reader.finish()?;
+        Ok(removal)
+    }
+
+    /// Serializes the message.
+    pub fn to_frame(&self) -> Frame {
+        let mut writer = PacketWriter::new();
+        writer.i16(self.id);
+        Frame::new(PROJECTILE_REMOVE, writer.into_inner())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-
     #[test]
     fn spawn_roundtrips() {
         let spawn = ProjectileSpawn {
@@ -152,5 +180,20 @@ mod tests {
     fn truncated_payload_is_rejected() {
         let frame = Frame::new(PROJECTILE_SPAWN, vec![0; 5]);
         assert!(ProjectileSpawn::parse(&frame).is_err());
+    }
+
+    #[test]
+    fn removal_roundtrips() {
+        let removal = ProjectileRemove { id: 42 };
+        assert_eq!(
+            ProjectileRemove::parse(&removal.to_frame()).unwrap(),
+            removal
+        );
+        let mut frame = removal.to_frame();
+        frame.id = 13;
+        assert!(matches!(
+            ProjectileRemove::parse(&frame),
+            Err(ProjectileSyncError::UnexpectedMessage(13))
+        ));
     }
 }
