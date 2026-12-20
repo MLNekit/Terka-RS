@@ -907,3 +907,31 @@ fn golem_fires_a_two_shot_spread() {
     }
     assert_eq!(game.hazards().len(), 2);
 }
+
+#[test]
+fn moon_lord_fires_a_twelve_way_ring() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::moon_lord(65, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 10001));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 12);
+}
+
+#[test]
+fn moon_lord_summons_true_eyes() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::moon_lord(65, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 10001));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..(60 * 4) {
+        game.tick(DT);
+    }
+    assert!(game.npcs().iter().any(|npc| npc.id() == 3));
+}

@@ -3401,3 +3401,28 @@
 
 - Больше боссов и контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: Moon Lord
+
+**Сделано**
+
+- `NpcType::MoonLord` (65) и `Npc::moon_lord`: финальный босс, парит над целью и совершает рывки; во второй фазе (полжизни) быстрее и чаще.
+- Сервер: Moon Lord стреляет кольцом из 12 снарядов с высоким уроном и призывает «истинные глаза» (demon eye) во второй фазе.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat`: 46 тестов, включая фазу 2 и скорость рывка Moon Lord.
+- `cargo test -p terraria-server --test game`: 56 тестов, включая кольцо из 12 снарядов и призыв глаз.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Параметры прототипные; настоящие лучи и три глаза не реализованы.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше механик боссов (лучи, уязвимые точки) и контент.
+- Точный framing после эталонных кадров.

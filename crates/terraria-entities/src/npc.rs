@@ -102,6 +102,11 @@ enum Ai {
         phase: u8,
         timer: f32,
     },
+    MoonLord {
+        phase: u8,
+        timer: f32,
+        charging: bool,
+    },
 }
 
 /// Known NPC type ids shared by client and server.
@@ -152,6 +157,8 @@ pub enum NpcType {
     Plantera = 63,
     /// Golem boss.
     Golem = 64,
+    /// Moon Lord boss.
+    MoonLord = 65,
 }
 
 impl NpcType {
@@ -186,6 +193,7 @@ impl NpcType {
             62 => Self::TheDestroyer,
             63 => Self::Plantera,
             64 => Self::Golem,
+            65 => Self::MoonLord,
             _ => return None,
         })
     }
@@ -216,6 +224,7 @@ impl NpcType {
             Self::TheDestroyer => Npc::the_destroyer(id, x, y),
             Self::Plantera => Npc::plantera(id, x, y),
             Self::Golem => Npc::golem(id, x, y),
+            Self::MoonLord => Npc::moon_lord(id, x, y),
         }
     }
 
@@ -551,6 +560,25 @@ impl Npc {
         boss
     }
 
+    /// Creates a Moon Lord boss prototype.
+    #[must_use]
+    pub fn moon_lord(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 160.0, 140.0, 20000, 60);
+        boss.ai = Ai::MoonLord {
+            phase: 1,
+            timer: 2.0,
+            charging: false,
+        };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 20 },
+            ItemStack {
+                item: 12,
+                stack: 20,
+            },
+        ];
+        boss
+    }
+
     /// Creates a hornet: a fast flyer that shoots stingers.
     #[must_use]
     pub fn hornet(id: u16, x: f32, y: f32) -> Self {
@@ -574,7 +602,8 @@ impl Npc {
             | Ai::DukeFishron { phase, .. }
             | Ai::QueenSlime { phase, .. }
             | Ai::Plantera { phase, .. }
-            | Ai::Golem { phase, .. } => Some(phase),
+            | Ai::Golem { phase, .. }
+            | Ai::MoonLord { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -595,7 +624,8 @@ impl Npc {
             | Ai::DukeFishron { phase: current, .. }
             | Ai::QueenSlime { phase: current, .. }
             | Ai::Plantera { phase: current, .. }
-            | Ai::Golem { phase: current, .. } => *current = phase,
+            | Ai::Golem { phase: current, .. }
+            | Ai::MoonLord { phase: current, .. } => *current = phase,
             _ => {}
         }
     }
@@ -785,6 +815,7 @@ impl Npc {
             Ai::QueenSlime { .. } => self.update_queen_slime(dt, world, registry, target),
             Ai::Plantera { .. } => self.update_plantera(dt, world, registry, target),
             Ai::Golem { .. } => self.update_golem(dt, world, registry, target),
+            Ai::MoonLord { .. } => self.update_moon_lord(dt, world, registry, target),
             Ai::Vulture { timer } => self.update_vulture(dt, world, registry, target, timer),
             Ai::Hornet { attack_timer } => {
                 self.update_hornet(dt, world, registry, target, attack_timer);
@@ -1525,6 +1556,65 @@ impl Npc {
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Golem { phase, timer };
+    }
+
+    fn update_moon_lord(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::MoonLord {
+            mut phase,
+            mut timer,
+            mut charging,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            if charging {
+                charging = false;
+                timer = if phase >= 2 { 0.6 } else { 1.2 };
+            } else {
+                charging = true;
+                timer = if phase >= 2 { 0.7 } else { 1.0 };
+            }
+        }
+        let speed = if charging {
+            if phase >= 2 {
+                BOSS_CHARGE_SPEED * 1.8
+            } else {
+                BOSS_CHARGE_SPEED * 1.3
+            }
+        } else {
+            BOSS_HOVER_SPEED * 1.2
+        };
+        let goal_y = if charging {
+            target_y
+        } else {
+            target_y - BOSS_HOVER_HEIGHT
+        };
+        let dx = target_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::MoonLord {
+            phase,
+            timer,
+            charging,
+        };
     }
 
     fn update_hornet(
