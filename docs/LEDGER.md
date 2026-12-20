@@ -3426,3 +3426,29 @@
 
 - Больше механик боссов (лучи, уязвимые точки) и контент.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: Empress of Light с дневным разъярением
+
+**Сделано**
+
+- `NpcType::EmpressOfLight` (66) и `Npc::empress_of_light`: парит над целью и совершает рывки; во второй фазе (полжизни) быстрее и чаще.
+- Сервер: паттерн зависит от времени суток — ночью 6 лучей, днём (разъярённая) 12 лучей с уроном 18. Это связывает `TIME_SYNC`/общий цикл суток с боем.
+- `set_boss_phase` понимает Empress, поэтому фаза приходит и на клиент.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat`: 48 тестов, включая фазу 2 и скорость рывка Empress.
+- `cargo test -p terraria-server --test game`: 57 тестов, включая 6 лучей ночью и 12 днём.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Параметры прототипные; нет настоящих лунных лучей и условий арены.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше механик боссов и контента.
+- Точный framing после эталонных кадров.

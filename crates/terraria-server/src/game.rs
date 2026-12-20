@@ -986,6 +986,21 @@ impl GameState {
                                 );
                             }
                         }
+                        66 => {
+                            // Enraged by daylight: twice as many rays.
+                            let rays: u8 = if self.is_night() { 6 } else { 12 };
+                            for index in 0..rays {
+                                let angle =
+                                    f32::from(index) * std::f32::consts::TAU / f32::from(rays);
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    angle.cos() * 220.0,
+                                    angle.sin() * 220.0,
+                                    18,
+                                );
+                            }
+                        }
                         _ => {
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let dx = target_x - x;

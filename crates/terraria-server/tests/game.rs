@@ -935,3 +935,24 @@ fn moon_lord_summons_true_eyes() {
     }
     assert!(game.npcs().iter().any(|npc| npc.id() == 3));
 }
+
+#[test]
+fn empress_of_light_rays_depend_on_time() {
+    let run = |time: Option<f32>| {
+        let mut game = state();
+        if let Some(time) = time {
+            game.set_time(time);
+        }
+        game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+        game.add_npc(Npc::empress_of_light(66, 100.0, 100.0));
+        game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 2501));
+        game.tick(DT);
+        game.tick(DT);
+        for _ in 0..181 {
+            game.tick(DT);
+        }
+        game.hazards().len()
+    };
+    assert_eq!(run(Some(90.0)), 6, "night rays");
+    assert_eq!(run(None), 12, "daytime enrage");
+}
