@@ -62,6 +62,20 @@ pub fn item_places(item: u16) -> Option<u16> {
     })
 }
 
+/// Wire color bit toggled by a wiring item.
+///
+/// `1` red, `2` blue, `4` green, `8` yellow; `None` for other items.
+#[must_use]
+pub fn wire_color(item: u16) -> Option<u8> {
+    Some(match item {
+        38 => 1, // red wrench
+        41 => 2, // blue wrench
+        42 => 4, // green wrench
+        43 => 8, // yellow wrench
+        _ => return None,
+    })
+}
+
 /// Accumulated pickaxe damage on one target tile.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct MiningProgress {
@@ -146,6 +160,15 @@ mod tests {
         assert_eq!(block_drop(132), Some(39));
         assert_eq!(item_places(40), Some(144));
         assert_eq!(block_drop(144), Some(40));
+    }
+
+    #[test]
+    fn wrenches_toggle_their_own_color() {
+        assert_eq!(wire_color(38), Some(1));
+        assert_eq!(wire_color(41), Some(2));
+        assert_eq!(wire_color(42), Some(4));
+        assert_eq!(wire_color(43), Some(8));
+        assert_eq!(wire_color(1), None);
     }
 
     #[test]

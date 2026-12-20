@@ -69,8 +69,6 @@ const PLACE_INTERVAL: f32 = 0.15;
 const RESPAWN_DELAY: f32 = 3.0;
 /// Minimum seconds between inventory syncs.
 const INVENTORY_SYNC_INTERVAL: f32 = 0.1;
-/// Item id of the wiring wrench.
-const WRENCH_ITEM: u16 = 38;
 
 /// Startup options for the client.
 #[derive(Debug, Clone, Default)]
@@ -393,6 +391,27 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 41,
+            name: "Blue Wrench",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 42,
+            name: "Green Wrench",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 43,
+            name: "Yellow Wrench",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -561,6 +580,22 @@ fn default_recipes() -> CraftingRegistry {
             output: stack(40, 1),
             ingredients: vec![stack(12, 5), stack(10, 5)],
             station: Some(18),
+        },
+        // Colored wrenches.
+        Recipe {
+            output: stack(41, 1),
+            ingredients: vec![stack(10, 5), stack(7, 3)],
+            station: None,
+        },
+        Recipe {
+            output: stack(42, 1),
+            ingredients: vec![stack(10, 5), stack(7, 3)],
+            station: None,
+        },
+        Recipe {
+            output: stack(43, 1),
+            ingredients: vec![stack(10, 5), stack(7, 3)],
+            station: None,
         },
     ])
 }
@@ -1395,9 +1430,9 @@ impl App {
         let Some(stack) = self.inventory.selected() else {
             return false;
         };
-        if stack.item != WRENCH_ITEM {
+        let Some(color) = interaction::wire_color(stack.item) else {
             return false;
-        }
+        };
         if self.place_timer > 0.0 {
             return true;
         }
@@ -1408,7 +1443,7 @@ impl App {
             return true;
         };
         let mut edited = tile;
-        edited.set_wire_bits(tile.wire_bits() ^ 1);
+        edited.set_wire_bits(tile.wire_bits() ^ color);
         self.world.set_tile(x, y, edited);
         self.place_timer = PLACE_INTERVAL;
         self.send_tile_edit(x, y);
@@ -1873,7 +1908,12 @@ impl App {
 
     /// Wire markers drawn while the wrench is selected.
     fn wire_overlays(&self) -> Vec<Overlay> {
-        if self.inventory.selected().map(|stack| stack.item) != Some(WRENCH_ITEM) {
+        if self
+            .inventory
+            .selected()
+            .and_then(|stack| interaction::wire_color(stack.item))
+            .is_none()
+        {
             return Vec::new();
         }
         let (viewport_width, viewport_height) = self.camera.viewport();

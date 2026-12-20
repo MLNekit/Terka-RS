@@ -39,21 +39,31 @@ pub fn timer_period(block: u16) -> Option<f32> {
 
 /// Propagates a wire signal from `start`.
 ///
-/// Connectivity is 4-neighborhood between wired tiles. Returns the connected
-/// component including `start`, in BFS order; empty when `start` is not wired.
+/// Connectivity is 4-neighborhood, and a signal only travels along the wire
+/// color it is on: red, blue, green and yellow wires cross without connecting.
+/// A tile carrying several colors does not bridge them. Returns the reached
+/// tiles including `start`, in BFS order; empty when `start` is not wired.
 #[must_use]
 pub fn signal_component(world: &World, start: (usize, usize)) -> Vec<(usize, usize)> {
-    let wired = |x: usize, y: usize| world.tile(x, y).is_some_and(is_wired);
-    if !wired(start.0, start.1) {
+    let start_wires = world.tile(start.0, start.1).map_or(0, Tile::wire_bits);
+    if start_wires == 0 {
         return Vec::new();
     }
-    let mut seen = HashSet::new();
+    let mut seen: HashSet<((usize, usize), u8)> = HashSet::new();
+    let mut reached: HashSet<(usize, usize)> = HashSet::new();
     let mut queue = VecDeque::new();
+    for color in [1u8, 2, 4, 8] {
+        if start_wires & color != 0 {
+            seen.insert((start, color));
+            queue.push_back((start, color));
+        }
+    }
     let mut component = Vec::new();
-    seen.insert(start);
-    queue.push_back(start);
-    while let Some((x, y)) = queue.pop_front() {
-        component.push((x, y));
+    while let Some((position, color)) = queue.pop_front() {
+        if reached.insert(position) {
+            component.push(position);
+        }
+        let (x, y) = position;
         let neighbors = [
             (x.wrapping_sub(1), y),
             (x + 1, y),
@@ -61,11 +71,17 @@ pub fn signal_component(world: &World, start: (usize, usize)) -> Vec<(usize, usi
             (x, y + 1),
         ];
         for next in neighbors {
-            if seen.contains(&next) || !wired(next.0, next.1) {
+            if seen.contains(&(next, color)) {
                 continue;
             }
-            seen.insert(next);
-            queue.push_back(next);
+            let Some(tile) = world.tile(next.0, next.1) else {
+                continue;
+            };
+            if tile.wire_bits() & color == 0 {
+                continue;
+            }
+            seen.insert((next, color));
+            queue.push_back((next, color));
         }
     }
     component
@@ -110,6 +126,58 @@ mod tests {
         world.set_tile(2, 3, wired_tile());
         world.set_tile(3, 4, wired_tile());
         assert_eq!(signal_component(&world, (2, 3)).len(), 1);
+    }
+
+    #[test]
+    fn different_colors_do_not_connect() {
+        let mut world = World::new(10, 10).unwrap();
+        world.set_tile(
+            2,
+            3,
+            Tile {
+                flags: Tile::RED_WIRE,
+                ..Tile::default()
+            },
+        );
+        world.set_tile(
+            3,
+            3,
+            Tile {
+                flags: Tile::BLUE_WIRE,
+                ..Tile::default()
+            },
+        );
+        assert_eq!(signal_component(&world, (2, 3)), vec![(2, 3)]);
+    }
+
+    #[test]
+    fn a_two_color_tile_does_not_bridge_colors() {
+        let mut world = World::new(10, 10).unwrap();
+        world.set_tile(
+            2,
+            3,
+            Tile {
+                flags: Tile::RED_WIRE,
+                ..Tile::default()
+            },
+        );
+        world.set_tile(
+            3,
+            3,
+            Tile {
+                flags: Tile::RED_WIRE | Tile::BLUE_WIRE,
+                ..Tile::default()
+            },
+        );
+        world.set_tile(
+            4,
+            3,
+            Tile {
+                flags: Tile::BLUE_WIRE,
+                ..Tile::default()
+            },
+        );
+        assert_eq!(signal_component(&world, (2, 3)), vec![(2, 3), (3, 3)]);
     }
 
     #[test]
