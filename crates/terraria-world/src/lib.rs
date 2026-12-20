@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod chest;
 pub mod edits;
 pub mod generation;
 pub mod lighting;

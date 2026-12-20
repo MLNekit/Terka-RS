@@ -33,6 +33,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowId};
 
 use crate::camera::{Camera, TILE_SIZE};
+use crate::chest;
 use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
 use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
@@ -183,6 +184,7 @@ struct App {
     mining: MiningProgress,
     mine_timer: f32,
     place_timer: f32,
+    open_chest: Option<(usize, usize)>,
     last_update: Instant,
     accumulator: f32,
     window: Option<Arc<Window>>,
@@ -197,7 +199,7 @@ struct App {
 
 impl App {
     fn try_new(
-        loaded: LoadedWorld,
+        mut loaded: LoadedWorld,
         install: TerrariaInstall,
         max_frames: Option<u64>,
         screenshot: Option<PathBuf>,
@@ -224,6 +226,7 @@ impl App {
         inventory.add(2, 50, &item_registry);
         inventory.add(13, 1, &item_registry);
         inventory.add(5, 50, &item_registry);
+        chest::seed_chest_loot(&mut loaded.world, &item_registry);
         let drops = vec![
             ItemDrop::new(
                 ItemStack { item: 2, stack: 10 },
@@ -258,6 +261,7 @@ impl App {
             mining: MiningProgress::default(),
             mine_timer: 0.0,
             place_timer: 0.0,
+            open_chest: None,
             last_update: Instant::now(),
             accumulator: 0.0,
             window: None,
@@ -388,7 +392,13 @@ impl App {
                 self.try_mine();
             }
             if self.mouse_right {
+                self.try_open_chest();
                 self.try_place();
+            }
+            if let Some((x, y)) = self.open_chest
+                && self.world.chest(x, y).is_none()
+            {
+                self.open_chest = None;
             }
             self.npcs.retain(Npc::active);
             self.projectiles.retain(Projectile::active);
@@ -468,12 +478,29 @@ impl App {
         let Some(removed) = edits::mine(&mut self.world, x, y) else {
             return;
         };
-        if let Some(item) = interaction::block_drop(removed.block) {
+        let center_x = x as f32 * TILE_SIZE + TILE_SIZE / 2.0;
+        let center_y = y as f32 * TILE_SIZE + TILE_SIZE / 2.0;
+        if let Some(item) = interaction::block_drop(removed.tile.block) {
             self.drops.push(ItemDrop::new(
                 ItemStack { item, stack: 1 },
-                x as f32 * TILE_SIZE + TILE_SIZE / 2.0,
-                y as f32 * TILE_SIZE + TILE_SIZE / 2.0,
+                center_x,
+                center_y,
             ));
+        }
+        if let Some(chest) = removed.chest {
+            for (index, item) in chest.items().iter().flatten().enumerate() {
+                self.drops.push(ItemDrop::new(
+                    ItemStack {
+                        item: item.item,
+                        stack: item.stack,
+                    },
+                    center_x + (index % 5) as f32 * 2.0,
+                    center_y,
+                ));
+            }
+            if self.open_chest == Some((x, y)) {
+                self.open_chest = None;
+            }
         }
         self.after_edit(x, y);
     }
@@ -506,6 +533,54 @@ impl App {
             self.place_timer = PLACE_INTERVAL;
             self.after_edit(x, y);
         }
+    }
+
+    /// Opens the chest under the cursor, if any.
+    fn try_open_chest(&mut self) {
+        let Some((x, y)) = self.cursor_tile() else {
+            return;
+        };
+        if self.world.chest(x, y).is_some() {
+            self.open_chest = Some((x, y));
+        }
+    }
+
+    /// Panel and slot rectangles of the open chest, if it still exists.
+    fn chest_layout(&self) -> Option<(Rect, Vec<Rect>)> {
+        let (x, y) = self.open_chest?;
+        let chest = self.world.chest(x, y)?;
+        let (viewport_width, viewport_height) = self.camera.viewport();
+        let (bar, _) = self.hotbar_layout();
+        let bottom_margin = viewport_height - bar.y + 4.0;
+        Some(chest::chest_layout(
+            (viewport_width, viewport_height),
+            chest.slots(),
+            bottom_margin,
+        ))
+    }
+
+    /// Handles a left click on the chest panel. Returns whether it was consumed.
+    fn click_chest_panel(&mut self) -> bool {
+        let Some(position) = self.open_chest else {
+            return false;
+        };
+        let Some((panel, slots)) = self.chest_layout() else {
+            return false;
+        };
+        let cursor = Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0);
+        if !panel.intersects(&cursor) {
+            return false;
+        }
+        if let Some(index) = slots.iter().position(|slot| slot.intersects(&cursor)) {
+            let Self {
+                world,
+                inventory,
+                item_registry,
+                ..
+            } = self;
+            chest::take_slot(world, position, index, inventory, item_registry);
+        }
+        true
     }
 
     /// Settles liquids and relights the columns affected by a tile edit.
@@ -582,6 +657,15 @@ impl App {
                 color: [1.0, 1.0, 1.0, 1.0],
             },
         ];
+        if let Some((panel, _)) = self.chest_layout() {
+            text.push(TextOverlay {
+                text: "Chest".to_string(),
+                x: panel.x + 8.0,
+                y: panel.y + 4.0,
+                scale: 0.6,
+                color: [1.0, 0.95, 0.7, 1.0],
+            });
+        }
         if self.player.is_dead() {
             text.push(TextOverlay {
                 text: format!(
@@ -658,6 +742,36 @@ impl App {
                 });
             }
         }
+        if let Some((panel, slots)) = self.chest_layout() {
+            hud.push(Overlay {
+                bounds: panel,
+                color: [0.05, 0.05, 0.08, 0.9],
+            });
+            let chest = self.open_chest.and_then(|(x, y)| self.world.chest(x, y));
+            for (index, slot) in slots.iter().enumerate() {
+                let hovered = Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0).intersects(slot);
+                hud.push(Overlay {
+                    bounds: *slot,
+                    color: if hovered {
+                        [0.26, 0.26, 0.34, 1.0]
+                    } else {
+                        [0.12, 0.12, 0.16, 1.0]
+                    },
+                });
+                if let Some(item) = chest.and_then(|chest| chest.item(index)) {
+                    let inner = slot.width * 0.55;
+                    hud.push(Overlay {
+                        bounds: Rect::new(
+                            slot.x + (slot.width - inner) / 2.0,
+                            slot.y + (slot.height - inner) / 2.0,
+                            inner,
+                            inner,
+                        ),
+                        color: item_color(item.item),
+                    });
+                }
+            }
+        }
         hud
     }
 
@@ -676,6 +790,23 @@ impl App {
                     texture_id,
                     bounds: *slot,
                 });
+            }
+        }
+        if let Some((_, slots)) = self.chest_layout() {
+            let chest = self.open_chest.and_then(|(x, y)| self.world.chest(x, y));
+            for (index, slot) in slots.iter().enumerate() {
+                let Some(item) = chest.and_then(|chest| chest.item(index)) else {
+                    continue;
+                };
+                let Some(definition) = self.item_registry.definition(item.item) else {
+                    continue;
+                };
+                if let Some(texture_id) = definition.icon {
+                    icons.push(ItemIcon {
+                        texture_id,
+                        bounds: *slot,
+                    });
+                }
             }
         }
         icons
@@ -863,7 +994,9 @@ impl ApplicationHandler for App {
                     return;
                 };
                 if event.state == ElementState::Pressed && code == KeyCode::Escape {
-                    event_loop.exit();
+                    if self.open_chest.take().is_none() {
+                        event_loop.exit();
+                    }
                     return;
                 }
                 if event.state == ElementState::Pressed {
@@ -891,7 +1024,13 @@ impl ApplicationHandler for App {
             WindowEvent::MouseInput { state, button, .. } => {
                 let pressed = state == ElementState::Pressed;
                 match button {
-                    MouseButton::Left => self.mouse_left = pressed,
+                    MouseButton::Left => {
+                        if pressed && self.click_chest_panel() {
+                            self.mouse_left = false;
+                        } else {
+                            self.mouse_left = pressed;
+                        }
+                    }
                     MouseButton::Right => self.mouse_right = pressed,
                     _ => {}
                 }

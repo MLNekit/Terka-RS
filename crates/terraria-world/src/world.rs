@@ -4,7 +4,11 @@
 //! liquid passes touch a small contiguous region instead of the whole world.
 //! Within a chunk, tiles are row-major.
 
+use std::collections::HashMap;
+
 use terraria_core::Tile;
+
+use crate::chest::Chest;
 
 /// Side length of one chunk in tiles.
 pub const CHUNK_SIZE: usize = 64;
@@ -49,6 +53,7 @@ pub struct World {
     chunks_x: usize,
     chunks_y: usize,
     chunks: Vec<Chunk>,
+    chests: HashMap<(usize, usize), Chest>,
 }
 
 impl World {
@@ -75,6 +80,7 @@ impl World {
             chunks_x,
             chunks_y,
             chunks,
+            chests: HashMap::new(),
         })
     }
 
@@ -128,6 +134,44 @@ impl World {
         };
         *slot = tile;
         true
+    }
+
+    /// Chest at `(x, y)`, if any.
+    #[must_use]
+    pub fn chest(&self, x: usize, y: usize) -> Option<&Chest> {
+        self.chests.get(&(x, y))
+    }
+
+    /// Mutable chest at `(x, y)`, if any.
+    pub fn chest_mut(&mut self, x: usize, y: usize) -> Option<&mut Chest> {
+        self.chests.get_mut(&(x, y))
+    }
+
+    /// Attaches a chest to a tile. Returns `false` outside the world.
+    pub fn set_chest(&mut self, x: usize, y: usize, chest: Chest) -> bool {
+        if x >= self.width || y >= self.height {
+            return false;
+        }
+        self.chests.insert((x, y), chest);
+        true
+    }
+
+    /// Detaches and returns the chest at `(x, y)`.
+    pub fn remove_chest(&mut self, x: usize, y: usize) -> Option<Chest> {
+        self.chests.remove(&(x, y))
+    }
+
+    /// Every chest with its tile position.
+    pub fn chests(&self) -> impl Iterator<Item = ((usize, usize), &Chest)> {
+        self.chests
+            .iter()
+            .map(|(&position, chest)| (position, chest))
+    }
+
+    /// Number of chests attached to the world.
+    #[must_use]
+    pub fn chest_count(&self) -> usize {
+        self.chests.len()
     }
 
     fn locate(&self, x: usize, y: usize) -> Option<(usize, usize)> {

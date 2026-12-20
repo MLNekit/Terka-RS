@@ -143,6 +143,17 @@ fn ruins_place_a_torch() {
 }
 
 #[test]
+fn ruins_place_chests_with_records() {
+    let generated = generate(config(41)).unwrap();
+    assert!(generated.world.chest_count() > 0);
+    for ((x, y), _) in generated.world.chests() {
+        let tile = generated.world.tile(x, y).unwrap();
+        assert!(tile.is_active());
+        assert_eq!(tile.block, 21);
+    }
+}
+
+#[test]
 fn trees_grow_on_the_surface() {
     let generated = generate(config(51)).unwrap();
     let trees = count_tiles(&generated.world, |tile| tile.is_active() && tile.block == 5);

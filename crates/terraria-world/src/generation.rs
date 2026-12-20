@@ -9,6 +9,8 @@
 
 use terraria_core::{LiquidKind, SplitMix64, Tile};
 
+use crate::chest::Chest;
+
 use crate::world::{World, WorldError};
 
 /// Inputs for generation.
@@ -296,6 +298,16 @@ fn place_ruins(world: &mut World, config: &WorldGenConfig, surfaces: &[usize]) {
                 ..Tile::default()
             },
         );
+        world.set_tile(
+            x + 1,
+            y + 3,
+            Tile {
+                active: true,
+                block: 21,
+                ..Tile::default()
+            },
+        );
+        world.set_chest(x + 1, y + 3, Chest::new());
     }
 }
 

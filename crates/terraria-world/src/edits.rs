@@ -6,24 +6,38 @@
 
 use terraria_core::Tile;
 
+use crate::chest::Chest;
 use crate::world::World;
+
+/// What a mining operation removed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MinedBlock {
+    /// The removed tile, as it was before mining.
+    pub tile: Tile,
+    /// Chest that occupied the tile, including its contents.
+    pub chest: Option<Chest>,
+}
 
 /// Removes the block at `(x, y)`, keeping wall, liquid, paint and flags.
 ///
-/// Returns the removed tile, or `None` when the position is outside the world
-/// or holds no block.
-pub fn mine(world: &mut World, x: usize, y: usize) -> Option<Tile> {
+/// A chest on the tile is detached and returned with its contents.
+/// Returns `None` when the position is outside the world or holds no block.
+pub fn mine(world: &mut World, x: usize, y: usize) -> Option<MinedBlock> {
     let removed = *world.tile(x, y)?;
     if !removed.is_active() {
         return None;
     }
+    let chest = world.remove_chest(x, y);
     let mut kept = removed;
     kept.active = false;
     kept.block = 0;
     kept.frame_x = 0;
     kept.frame_y = 0;
     world.set_tile(x, y, kept);
-    Some(removed)
+    Some(MinedBlock {
+        tile: removed,
+        chest,
+    })
 }
 
 /// Places `block` at `(x, y)` when the tile has no block and no liquid.
@@ -73,7 +87,8 @@ mod tests {
             },
         );
         let removed = mine(&mut world, 1, 2).unwrap();
-        assert_eq!(removed.block, 1);
+        assert_eq!(removed.tile.block, 1);
+        assert!(removed.chest.is_none());
         let left = world.tile(1, 2).unwrap();
         assert!(!left.is_active());
         assert_eq!(left.wall, 9);
@@ -87,6 +102,34 @@ mod tests {
         let mut world = World::new(2, 2).unwrap();
         assert!(mine(&mut world, 0, 0).is_none());
         assert!(mine(&mut world, 5, 5).is_none());
+    }
+
+    #[test]
+    fn mining_a_chest_detaches_it_with_its_contents() {
+        use crate::chest::ChestItem;
+
+        let mut world = World::new(4, 4).unwrap();
+        world.set_tile(
+            2,
+            2,
+            Tile {
+                active: true,
+                block: 21,
+                ..Tile::default()
+            },
+        );
+        let mut chest = Chest::new();
+        chest.add(ChestItem::new(2, 5));
+        chest.add(ChestItem::new(9, 1));
+        assert!(world.set_chest(2, 2, chest));
+
+        let removed = mine(&mut world, 2, 2).unwrap();
+        assert_eq!(removed.tile.block, 21);
+        let chest = removed.chest.expect("chest is detached");
+        assert_eq!(chest.items()[0], Some(ChestItem::new(2, 5)));
+        assert_eq!(chest.items()[1], Some(ChestItem::new(9, 1)));
+        assert!(world.chest(2, 2).is_none());
+        assert_eq!(world.chest_count(), 0);
     }
 
     #[test]

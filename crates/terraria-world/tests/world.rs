@@ -1,6 +1,7 @@
 //! Chunked world storage tests.
 
 use terraria_core::{LiquidKind, Tile};
+use terraria_world::chest::{Chest, ChestItem};
 use terraria_world::world::{CHUNK_SIZE, World};
 
 fn block(id: u16) -> Tile {
@@ -72,4 +73,32 @@ fn liquids_are_kept_per_tile() {
 fn zero_dimensions_are_rejected() {
     assert!(World::new(0, 10).is_err());
     assert!(World::new(10, 0).is_err());
+}
+
+#[test]
+fn chests_are_stored_per_tile() {
+    let mut world = World::new(10, 10).unwrap();
+    let mut chest = Chest::new();
+    chest.add(ChestItem::new(2, 5));
+    assert!(world.set_chest(3, 4, chest));
+    assert_eq!(world.chest_count(), 1);
+    assert!(world.chest(3, 4).is_some());
+    assert!(world.chest(4, 4).is_none());
+
+    world.chest_mut(3, 4).unwrap().add(ChestItem::new(9, 1));
+    assert_eq!(
+        world.chest(3, 4).unwrap().item(1),
+        Some(ChestItem::new(9, 1))
+    );
+
+    assert!(world.remove_chest(3, 4).is_some());
+    assert_eq!(world.chest_count(), 0);
+}
+
+#[test]
+fn chests_outside_the_world_are_rejected() {
+    let mut world = World::new(10, 10).unwrap();
+    assert!(!world.set_chest(10, 0, Chest::new()));
+    assert!(!world.set_chest(0, 10, Chest::new()));
+    assert_eq!(world.chest_count(), 0);
 }
