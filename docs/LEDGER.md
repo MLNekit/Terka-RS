@@ -2380,3 +2380,42 @@
 
 - Синхронизация инвентаря; при необходимости периодические снапшоты снарядов.
 - Больше контента и точный framing после эталонных кадров.
+
+## 2026-12-20 · M6: синхронизация инвентаря клиента на сервер
+
+**Сделано**
+
+- `terraria-net::inventory_sync`: расширение `INVENTORY_SYNC (248)` с player
+  slot, выбранным слотом и всеми слотами `(item, stack)`; лимит 100 слотов,
+  отказ для пустого/некорректного selected и стека без item.
+- `Inventory::replace`: замена всех слотов и выбранного слота с клампом.
+- `SessionServer` держит ограниченную очередь (256) инвентарей с меткой слота;
+  `GameServer::tick` заменяет инвентарь соответствующего серверного игрока.
+- Клиент отправляет полный инвентарь при изменении (сравнение с последним
+  отправленным, throttling 0.1 с).
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib inventory_sync`: 5 тестов (round-trip,
+  некорректный selected, стек без item, лимит слотов, усечённый payload).
+- `cargo test -p terraria-entities --test inventory`: `replace` меняет слоты
+  и клампит selected.
+- `cargo test -p terraria-server --test inventory_sync`: клиент подключается,
+  создаёт серверного игрока, отправляет инвентарь; `GameState` хранит его.
+- `cargo test -p terraria-client --lib multiplayer`: конверсия инвентаря
+  в сетевое сообщение и wire round-trip.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Обратной синхронизации инвентаря клиенту нет: клиент авторитетен для
+  своего инвентаря, сервер лишь хранит копию.
+- Нет сверки инвентаря при reconnect и нет анти-чит проверок.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Обратная синхронизация инвентаря и сверка при reconnect.
+- Больше контента и точный framing после эталонных кадров.

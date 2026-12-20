@@ -57,6 +57,8 @@ const MINE_INTERVAL: f32 = 0.25;
 const PLACE_INTERVAL: f32 = 0.15;
 /// Seconds between death and respawn.
 const RESPAWN_DELAY: f32 = 3.0;
+/// Minimum seconds between inventory syncs.
+const INVENTORY_SYNC_INTERVAL: f32 = 0.1;
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
 pub fn run(
@@ -245,6 +247,8 @@ struct App {
     open_crafting: bool,
     multiplayer: Option<Multiplayer>,
     remote_players: HashMap<u8, Interpolated>,
+    inventory_sync_timer: f32,
+    last_sent_inventory: Option<Vec<Option<ItemStack>>>,
     world_sync_dirty: bool,
     last_update: Instant,
     accumulator: f32,
@@ -337,6 +341,8 @@ impl App {
             open_crafting: false,
             multiplayer,
             remote_players: HashMap::new(),
+            inventory_sync_timer: 0.0,
+            last_sent_inventory: None,
             world_sync_dirty: false,
             last_update: Instant::now(),
             accumulator: 0.0,
@@ -421,6 +427,10 @@ impl App {
             if simulated {
                 self.send_player_state(input);
             }
+            self.inventory_sync_timer = (self.inventory_sync_timer - FIXED_DT).max(0.0);
+            if self.inventory_sync_timer <= 0.0 {
+                self.sync_inventory();
+            }
             let connected = self.multiplayer.is_some();
             let player_alive = !self.player.is_dead();
             let player_center = self.player.center();
@@ -504,6 +514,28 @@ impl App {
             eprintln!("multiplayer: server connection lost");
             self.multiplayer = None;
         }
+    }
+
+    /// Sends the inventory to the server when it changed, throttled.
+    fn sync_inventory(&mut self) {
+        let Some(slot) = self.multiplayer.as_ref().map(Multiplayer::slot) else {
+            return;
+        };
+        if self.last_sent_inventory.as_deref() == Some(self.inventory.slots()) {
+            return;
+        }
+        let sync = multiplayer::inventory_sync(slot, &self.inventory);
+        let failed = self
+            .multiplayer
+            .as_mut()
+            .is_some_and(|multiplayer| multiplayer.send_inventory(&sync).is_err());
+        if failed {
+            eprintln!("multiplayer: server connection lost");
+            self.multiplayer = None;
+            return;
+        }
+        self.last_sent_inventory = Some(self.inventory.slots().to_vec());
+        self.inventory_sync_timer = INVENTORY_SYNC_INTERVAL;
     }
 
     /// Routes a player snapshot: reconcile our own slot, smooth others.

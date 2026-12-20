@@ -56,6 +56,19 @@ impl Inventory {
         true
     }
 
+    /// Replaces every slot and the selection.
+    ///
+    /// Returns `false` for an empty slot list; the selection is clamped to
+    /// the new slot count.
+    pub fn replace(&mut self, slots: Vec<Option<ItemStack>>, selected: usize) -> bool {
+        if slots.is_empty() {
+            return false;
+        }
+        self.slots = slots;
+        self.selected = selected.min(self.slots.len() - 1);
+        true
+    }
+
     /// Adds items, filling existing stacks first. Returns the leftover count.
     pub fn add(&mut self, item: u16, count: u16, registry: &ItemRegistry) -> u16 {
         let Some(max_stack) = registry.max_stack(item).filter(|max| *max > 0) else {

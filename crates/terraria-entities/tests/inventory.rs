@@ -70,3 +70,20 @@ fn take_one_decrements_then_clears_the_slot() {
 fn zero_slots_are_rejected() {
     assert!(Inventory::try_new(0).is_err());
 }
+
+#[test]
+fn replace_swaps_all_slots_and_clamps_the_selection() {
+    use terraria_entities::item::ItemStack;
+
+    let mut inventory = Inventory::try_new(3).unwrap();
+    let slots = vec![
+        Some(ItemStack { item: 2, stack: 5 }),
+        None,
+        Some(ItemStack { item: 1, stack: 1 }),
+    ];
+    assert!(inventory.replace(slots.clone(), 9));
+    assert_eq!(inventory.slots(), slots.as_slice());
+    assert_eq!(inventory.selected_index(), 2);
+    assert!(!inventory.replace(Vec::new(), 0));
+    assert_eq!(inventory.slots(), slots.as_slice());
+}

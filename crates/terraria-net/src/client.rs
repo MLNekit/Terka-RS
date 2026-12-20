@@ -13,6 +13,7 @@ use thiserror::Error;
 use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::HandshakeError;
+use crate::inventory_sync::{InventorySync, InventorySyncError};
 use crate::item_sync::{ITEM_DROP, ItemPickup, ItemSync, ItemSyncError};
 use crate::npc_sync::{NPC_UPDATE, NpcSync, NpcSyncError};
 use crate::player_hp::{PLAYER_HP, PlayerHp, PlayerHpError};
@@ -69,6 +70,9 @@ pub enum ClientError {
     /// Projectile sync was invalid.
     #[error(transparent)]
     ProjectileSync(#[from] ProjectileSyncError),
+    /// Inventory sync was invalid.
+    #[error(transparent)]
+    InventorySync(#[from] InventorySyncError),
     /// The peer closed the connection.
     #[error("connection closed")]
     Closed,
@@ -210,6 +214,12 @@ impl NetClient {
         Ok(())
     }
 
+    /// Sends the local inventory.
+    pub fn send_inventory(&mut self, inventory: &InventorySync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &inventory.to_frame()?)?;
+        Ok(())
+    }
+
     /// Splits into a writer and a background reader channel.
     ///
     /// The reader thread ends when the server closes the connection or the
@@ -302,6 +312,12 @@ impl NetSender {
     /// Sends one tile edit.
     pub fn send_tile_edit(&mut self, edit: &TileEdit) -> Result<(), ClientError> {
         write_frame(&mut self.stream, &edit.to_frame())?;
+        Ok(())
+    }
+
+    /// Sends the local inventory.
+    pub fn send_inventory(&mut self, inventory: &InventorySync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &inventory.to_frame()?)?;
         Ok(())
     }
 

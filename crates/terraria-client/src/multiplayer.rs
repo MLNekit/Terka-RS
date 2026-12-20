@@ -7,11 +7,13 @@ use std::collections::VecDeque;
 use std::sync::mpsc::Receiver;
 
 use terraria_entities::drop::ItemDrop;
+use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemStack;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
 use terraria_net::chest_sync::ChestSync;
 use terraria_net::client::{ClientError, NetClient, NetSender, ServerMessage};
+use terraria_net::inventory_sync::{InventoryItem, InventorySync};
 use terraria_net::item_sync::{ItemPickup, ItemSync};
 use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
@@ -195,6 +197,11 @@ impl Multiplayer {
         self.sender.send_tile_edit(edit)
     }
 
+    /// Sends the local inventory to the server.
+    pub fn send_inventory(&mut self, inventory: &InventorySync) -> Result<(), ClientError> {
+        self.sender.send_inventory(inventory)
+    }
+
     /// Number of unacknowledged inputs.
     #[must_use]
     pub fn pending_inputs(&self) -> usize {
@@ -302,6 +309,26 @@ pub fn apply_tile_edit(world: &mut World, edit: &TileEdit) -> bool {
             ..terraria_core::Tile::default()
         },
     )
+}
+
+/// Builds the network form of `inventory` for player `slot`.
+#[must_use]
+pub fn inventory_sync(slot: u8, inventory: &Inventory) -> InventorySync {
+    InventorySync {
+        slot,
+        selected: u8::try_from(inventory.selected_index()).unwrap_or(0),
+        items: inventory
+            .slots()
+            .iter()
+            .map(|slot| match slot {
+                Some(stack) => InventoryItem {
+                    item: stack.item,
+                    stack: stack.stack,
+                },
+                None => InventoryItem::EMPTY,
+            })
+            .collect(),
+    }
 }
 
 /// Copies one received tile section into the local world.
@@ -684,6 +711,37 @@ mod tests {
         assert_eq!(tile.liquid, 60);
         assert!(!apply_tile_edit(&mut world, &TileEdit { x: 9, ..edit }));
         assert!(!apply_tile_edit(&mut world, &TileEdit { x: -1, ..edit }));
+    }
+
+    #[test]
+    fn inventory_sync_carries_every_slot() {
+        use terraria_entities::item::{ItemDefinition, ItemRegistry};
+
+        const TORCH: u16 = 2;
+        let registry = ItemRegistry::from_definitions(vec![ItemDefinition {
+            id: TORCH,
+            name: "Torch",
+            max_stack: 99,
+            icon: None,
+            weapon: None,
+        }]);
+        let mut inventory = Inventory::try_new(3).unwrap();
+        inventory.add(TORCH, 5, &registry);
+        inventory.select(2);
+        let sync = inventory_sync(4, &inventory);
+        assert_eq!(sync.slot, 4);
+        assert_eq!(sync.selected, 2);
+        assert_eq!(
+            sync.items[0],
+            InventoryItem {
+                item: TORCH,
+                stack: 5
+            }
+        );
+        assert_eq!(sync.items[1], InventoryItem::EMPTY);
+        assert_eq!(sync.items.len(), 3);
+        let parsed = InventorySync::parse(&sync.to_frame().unwrap()).unwrap();
+        assert_eq!(parsed, sync);
     }
 
     #[test]

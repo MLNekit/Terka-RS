@@ -7,6 +7,7 @@ pub mod chest_sync;
 pub mod client;
 pub mod frame;
 pub mod handshake;
+pub mod inventory_sync;
 pub mod item_sync;
 pub mod npc_sync;
 pub mod packet;

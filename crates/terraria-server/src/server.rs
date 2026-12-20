@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use terraria_core::Tile;
+use terraria_entities::item::ItemStack;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
@@ -140,6 +141,22 @@ impl GameServer {
             if self.game.world_mut().set_tile(x, y, tile_from(edit)) {
                 self.net.broadcast_frame_except(slot, &edit.to_frame())?;
             }
+        }
+        for (slot, sync) in self.net.take_pending_inventories() {
+            let Some(inventory) = self.game.inventory_mut(slot) else {
+                continue;
+            };
+            let slots = sync
+                .items
+                .iter()
+                .map(|item| {
+                    (!item.is_empty()).then_some(ItemStack {
+                        item: item.item,
+                        stack: item.stack,
+                    })
+                })
+                .collect();
+            inventory.replace(slots, usize::from(sync.selected));
         }
         self.game.tick(dt);
         let count = self.publish_entities()?;
