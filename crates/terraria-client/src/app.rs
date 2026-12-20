@@ -3,12 +3,14 @@
 // Window and world coordinates are f32; integer sources are bounded.
 #![allow(clippy::cast_precision_loss)]
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
+use terraria_assets::xnb::Xnb;
 use terraria_assets::{AssetCache, AssetCatalog, TerrariaInstall};
+use terraria_audio::{AudioEngine, Sound};
 use terraria_core::Rect;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
@@ -66,6 +68,8 @@ struct App {
     accumulator: f32,
     window: Option<Arc<Window>>,
     renderer: Option<Renderer>,
+    audio: Option<AudioEngine>,
+    sounds: HashMap<&'static str, Arc<Sound>>,
     max_frames: Option<u64>,
     frames: u64,
     screenshot: Option<PathBuf>,
@@ -154,10 +158,36 @@ impl App {
             accumulator: 0.0,
             window: None,
             renderer: None,
+            audio: None,
+            sounds: HashMap::new(),
             max_frames,
             frames: 0,
             screenshot,
         })
+    }
+
+    fn init_audio(&mut self) {
+        if self.audio.is_some() {
+            return;
+        }
+        match AudioEngine::new() {
+            Ok(engine) => {
+                for (key, file) in [("shoot", "Coin_0.xnb"), ("pickup", "Coin_1.xnb")] {
+                    if let Some(sound) = load_sound(&self.install, file) {
+                        self.sounds.insert(key, Arc::new(sound));
+                    }
+                }
+                println!("audio: {} sounds loaded", self.sounds.len());
+                self.audio = Some(engine);
+            }
+            Err(err) => eprintln!("audio unavailable: {err}"),
+        }
+    }
+
+    fn play(&self, key: &str) {
+        if let (Some(audio), Some(sound)) = (&self.audio, self.sounds.get(key)) {
+            audio.play(Arc::clone(sound), 0.5);
+        }
     }
 
     fn input(&self) -> Input {
@@ -197,9 +227,13 @@ impl App {
                 }
             }
             let player_bounds = self.player.bounds();
+            let mut picked_up = false;
             for drop in &mut self.drops {
                 drop.update(FIXED_DT, &self.world, &self.tile_registry);
-                drop.try_pickup(player_bounds, &mut self.inventory, &self.item_registry);
+                picked_up |= drop.try_pickup(player_bounds, &mut self.inventory, &self.item_registry);
+            }
+            if picked_up {
+                self.play("pickup");
             }
             self.drops.retain(ItemDrop::active);
             let loot: Vec<(ItemStack, f32, f32)> = self
@@ -250,6 +284,7 @@ impl App {
             dy / length * weapon.projectile_speed,
             weapon.damage,
         ));
+        self.play("shoot");
     }
 
     fn overlays(&self) -> Vec<Overlay> {
@@ -388,6 +423,13 @@ impl App {
     }
 }
 
+fn load_sound(install: &TerrariaInstall, file: &str) -> Option<Sound> {
+    let path = install.content_dir().join("Sounds").join(file);
+    let xnb = Xnb::from_path(path).ok()?;
+    let effect = xnb.sound_effect().ok()?;
+    Sound::from_effect(&effect).ok()
+}
+
 fn item_color(id: u16) -> [f32; 4] {
     match id {
         1 => [0.85, 0.65, 0.2, 1.0],
@@ -433,6 +475,7 @@ impl ApplicationHandler for App {
             }
         }
         self.window = Some(window);
+        self.init_audio();
 
         if let Some(path) = self.screenshot.take() {
             let overlays = self.overlays();

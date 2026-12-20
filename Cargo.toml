@@ -10,6 +10,7 @@ license = "MIT"
 
 [workspace.dependencies]
 terraria-assets = { path = "crates/terraria-assets" }
+terraria-audio = { path = "crates/terraria-audio" }
 terraria-core = { path = "crates/terraria-core" }
 terraria-entities = { path = "crates/terraria-entities" }
 terraria-saves = { path = "crates/terraria-saves" }

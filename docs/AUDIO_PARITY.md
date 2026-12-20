@@ -20,10 +20,13 @@
 - Реальные данные: `Sounds/Coin_0.xnb` → 44 100 Hz, 1 канал, 30 737 frames.
 - Ручной smoke: `cargo run -p terraria-audio --example play_coin` открыл поток,
   воспроизвёл звук и завершился без ошибок.
+- Клиент загружает `Coin_0`/`Coin_1` и проигрывает их на выстрел и подбор
+  предмета (smoke: `audio: 2 sounds loaded`).
 
 ## Не реализовано
 
 - Музыка XACT: `TerrariaMusic.xgs`, `Sound Bank.xsb`, `Wave Bank.xwb`.
+  Блокер: волны в XWB — ADPCM; см. [reference/xwb-wave-bank.md](reference/xwb-wave-bank.md).
 - Категории, вариации, loop-регионы, приоритеты и затухание XACT.
 - Пространственное позиционирование и 3D-панорама.
 - Точные громкости/питчи оригинальных звуковых событий.

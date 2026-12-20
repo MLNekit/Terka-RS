@@ -2018,6 +2018,7 @@ dependencies = [
  "png",
  "pollster",
  "terraria-assets",
+ "terraria-audio",
  "terraria-core",
  "terraria-entities",
  "terraria-saves",
