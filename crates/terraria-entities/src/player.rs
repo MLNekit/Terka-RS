@@ -7,8 +7,9 @@
 // Physics coordinates are f32; tile indices are bounded by the world size.
 #![allow(clippy::cast_precision_loss)]
 
-use terraria_core::Tile;
 use terraria_world::world::World;
+
+use crate::collision::{CollisionKind, TileRegistry, collision_kind, slope_overlaps_rect};
 
 /// Player hitbox width in pixels.
 pub const PLAYER_WIDTH: f32 = 20.0;
@@ -36,7 +37,7 @@ pub struct Input {
     pub right: bool,
     /// Jump (held or pressed).
     pub jump: bool,
-    /// Move down / drop through.
+    /// Move down / drop through a platform.
     pub down: bool,
 }
 
@@ -105,7 +106,7 @@ impl Player {
         self.height
     }
 
-    /// Whether the player stands on a solid tile.
+    /// Whether the player stands on a solid tile or platform.
     #[must_use]
     pub fn on_ground(&self) -> bool {
         self.on_ground
@@ -124,10 +125,7 @@ impl Player {
     }
 
     /// Advances the player by `dt` seconds.
-    pub fn update<F>(&mut self, dt: f32, input: Input, world: &World, is_solid: F)
-    where
-        F: Fn(&Tile) -> bool,
-    {
+    pub fn update(&mut self, dt: f32, input: Input, world: &World, registry: &TileRegistry) {
         let dt = dt.clamp(0.0, 0.25);
         if dt == 0.0 {
             return;
@@ -170,83 +168,131 @@ impl Player {
         self.on_ground = false;
         for _ in 0..steps {
             if step_x != 0.0 {
-                self.move_x(step_x, world, &is_solid);
+                self.move_x(step_x, world, registry);
             }
             if step_y != 0.0 {
-                self.move_y(step_y, world, &is_solid);
+                self.move_y(step_y, world, registry, !input.down);
             }
         }
-        if Self::collides_rect(
-            self.x,
-            self.y + self.height,
-            self.width,
-            1.0,
-            world,
-            &is_solid,
-        ) {
+        let feet = self.y + self.height;
+        let on_platform = !input.down
+            && self
+                .platform_landing(self.y - 1.0, self.y, world, registry)
+                .is_some();
+        if Self::collides_rect(self.x, feet, self.width, 1.0, world, registry) || on_platform {
             self.on_ground = true;
         }
     }
 
-    fn move_x<F>(&mut self, dx: f32, world: &World, is_solid: &F)
-    where
-        F: Fn(&Tile) -> bool,
-    {
+    fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) {
         let old = self.x;
         self.x += dx;
-        if Self::collides_rect(self.x, self.y, self.width, self.height, world, is_solid) {
+        if Self::collides_rect(self.x, self.y, self.width, self.height, world, registry) {
             self.x = old;
             self.vx = 0.0;
         }
     }
 
-    fn move_y<F>(&mut self, dy: f32, world: &World, is_solid: &F)
-    where
-        F: Fn(&Tile) -> bool,
-    {
+    fn move_y(&mut self, dy: f32, world: &World, registry: &TileRegistry, allow_platform: bool) {
         let old = self.y;
         self.y += dy;
-        if Self::collides_rect(self.x, self.y, self.width, self.height, world, is_solid) {
+        if Self::collides_rect(self.x, self.y, self.width, self.height, world, registry) {
             self.y = old;
             if dy > 0.0 {
                 self.on_ground = true;
             }
             self.vy = 0.0;
+            return;
+        }
+        if dy > 0.0
+            && allow_platform
+            && let Some(top) = self.platform_landing(old, self.y, world, registry)
+        {
+            self.y = top - self.height;
+            self.vy = 0.0;
+            self.on_ground = true;
         }
     }
 
-    fn collides_rect<F>(
+    fn platform_landing(
+        &self,
+        old_y: f32,
+        new_y: f32,
+        world: &World,
+        registry: &TileRegistry,
+    ) -> Option<f32> {
+        let old_bottom = old_y + self.height;
+        let new_bottom = new_y + self.height;
+        if new_bottom <= old_bottom {
+            return None;
+        }
+        let min_x = (self.x / TILE).floor() as i32;
+        let max_x = ((self.x + self.width - EPSILON) / TILE).floor() as i32;
+        let min_y = (old_bottom / TILE).floor() as i32;
+        let max_y = (new_bottom / TILE).floor() as i32;
+        let mut best: Option<f32> = None;
+        for ty in min_y..=max_y {
+            for tx in min_x..=max_x {
+                let (Ok(ux), Ok(uy)) = (usize::try_from(tx), usize::try_from(ty)) else {
+                    continue;
+                };
+                let Some(tile) = world.tile(ux, uy) else {
+                    continue;
+                };
+                if collision_kind(tile, registry) != CollisionKind::Platform {
+                    continue;
+                }
+                let top = ty as f32 * TILE;
+                if top + EPSILON >= old_bottom && top <= new_bottom + EPSILON {
+                    best = Some(best.map_or(top, |current: f32| current.min(top)));
+                }
+            }
+        }
+        best
+    }
+
+    fn collides_rect(
         x: f32,
         y: f32,
         width: f32,
         height: f32,
         world: &World,
-        is_solid: &F,
-    ) -> bool
-    where
-        F: Fn(&Tile) -> bool,
-    {
+        registry: &TileRegistry,
+    ) -> bool {
         let min_x = (x / TILE).floor() as i32;
         let max_x = ((x + width - EPSILON) / TILE).floor() as i32;
         let min_y = (y / TILE).floor() as i32;
         let max_y = ((y + height - EPSILON) / TILE).floor() as i32;
         for ty in min_y..=max_y {
             for tx in min_x..=max_x {
-                let solid = match (usize::try_from(tx), usize::try_from(ty)) {
-                    (Ok(tx), Ok(ty)) => world.tile(tx, ty).is_none_or(is_solid),
-                    _ => true,
+                let (kind, tile_x, tile_y) = match (usize::try_from(tx), usize::try_from(ty)) {
+                    (Ok(ux), Ok(uy)) => (
+                        world
+                            .tile(ux, uy)
+                            .map_or(CollisionKind::Solid, |tile| collision_kind(tile, registry)),
+                        ux,
+                        uy,
+                    ),
+                    _ => (CollisionKind::Solid, 0, 0),
                 };
-                if !solid {
-                    continue;
-                }
-                let tile_x = tx as f32 * TILE;
-                let tile_y = ty as f32 * TILE;
-                if x < tile_x + TILE
-                    && x + width > tile_x
-                    && y < tile_y + TILE
-                    && y + height > tile_y
-                {
-                    return true;
+                match kind {
+                    CollisionKind::None | CollisionKind::Platform => {}
+                    CollisionKind::Solid => {
+                        let tile_x = tx as f32 * TILE;
+                        let tile_y = ty as f32 * TILE;
+                        if x < tile_x + TILE
+                            && x + width > tile_x
+                            && y < tile_y + TILE
+                            && y + height > tile_y
+                        {
+                            return true;
+                        }
+                    }
+                    CollisionKind::Slope(slope) => {
+                        if slope_overlaps_rect(slope, tile_x, tile_y, x, y, width, height) {
+                            return true;
+                        }
+                    }
                 }
             }
         }

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use terraria_assets::{AssetCache, AssetCatalog, TerrariaInstall};
-use terraria_core::Tile;
+use terraria_entities::collision::TileRegistry;
 use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
@@ -38,6 +38,7 @@ struct App {
     install: TerrariaInstall,
     camera: Camera,
     player: Player,
+    tile_registry: TileRegistry,
     last_update: Instant,
     accumulator: f32,
     window: Option<Arc<Window>>,
@@ -62,6 +63,7 @@ impl App {
             install,
             camera,
             player,
+            tile_registry: loaded.tile_registry,
             last_update: Instant::now(),
             accumulator: 0.0,
             window: None,
@@ -91,7 +93,7 @@ impl App {
         let input = self.input();
         while self.accumulator >= FIXED_DT {
             self.player
-                .update(FIXED_DT, input, &self.world, |tile: &Tile| tile.block != 0);
+                .update(FIXED_DT, input, &self.world, &self.tile_registry);
             self.accumulator -= FIXED_DT;
         }
         let (center_x, center_y) = self.player.center();

@@ -4,6 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use terraria_entities::collision::TileRegistry;
 use terraria_saves::SaveError;
 use terraria_saves::world::{WorldFile, WorldInfo};
 use terraria_world::world::{World, WorldError};
@@ -34,6 +35,8 @@ pub struct LoadedWorld {
     pub world: World,
     /// Metadata from the save header.
     pub info: WorldInfo,
+    /// Collision properties derived from the save header.
+    pub tile_registry: TileRegistry,
 }
 
 /// Reads a `.wld` file and copies its tiles into a [`World`].
@@ -44,6 +47,8 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
     })?;
     let file = WorldFile::parse(&bytes)?;
     let info = file.info().clone();
+    let tile_registry =
+        TileRegistry::heuristic_from_frame_important(file.format_header().tile_frame_important());
     let grid = file.tiles()?;
     let mut world = World::new(grid.width(), grid.height())?;
     for y in 0..grid.height() {
@@ -53,7 +58,11 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
             }
         }
     }
-    Ok(LoadedWorld { world, info })
+    Ok(LoadedWorld {
+        world,
+        info,
+        tile_registry,
+    })
 }
 
 #[cfg(test)]

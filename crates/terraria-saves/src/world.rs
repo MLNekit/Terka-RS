@@ -78,6 +78,12 @@ impl FileFormatHeader {
             .get(tile_type / 8)
             .is_some_and(|byte| byte & (1 << (tile_type % 8)) != 0)
     }
+
+    /// Raw tile-frame-important bitset, least significant bit first.
+    #[must_use]
+    pub fn tile_frame_important(&self) -> &[u8] {
+        &self.tile_frame_important
+    }
 }
 
 /// Leading metadata fields of the world-header section.

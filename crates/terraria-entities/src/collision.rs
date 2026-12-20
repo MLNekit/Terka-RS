@@ -1,0 +1,318 @@
+//! Tile collision properties: solid blocks, one-way platforms and slopes.
+//!
+//! The registry is deliberately data-driven. The initial Terraria table is a
+//! heuristic built from the world's frame-important bitset plus verified
+//! platform ids; it must be extended as real tile properties are established.
+
+// Geometry is f32 in world pixels; tile indices are bounded by the world.
+#![allow(clippy::cast_precision_loss)]
+
+use std::collections::HashMap;
+
+use terraria_core::Tile;
+
+const TILE: f32 = 16.0;
+
+/// Base collision properties of a block type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TileProperties {
+    /// Blocks movement from every direction.
+    pub solid: bool,
+    /// One-way platform: only lands on from above.
+    pub platform: bool,
+}
+
+impl TileProperties {
+    /// Fully solid block.
+    pub const SOLID: Self = Self {
+        solid: true,
+        platform: false,
+    };
+    /// Pass-through block.
+    pub const NON_SOLID: Self = Self {
+        solid: false,
+        platform: false,
+    };
+    /// One-way platform.
+    pub const PLATFORM: Self = Self {
+        solid: false,
+        platform: true,
+    };
+}
+
+/// Per-block collision properties with a default for unknown ids.
+#[derive(Debug, Clone)]
+pub struct TileRegistry {
+    default_solid: bool,
+    overrides: HashMap<u16, TileProperties>,
+}
+
+impl TileRegistry {
+    /// Creates a registry with `default_solid` for every unknown block.
+    #[must_use]
+    pub fn new(default_solid: bool) -> Self {
+        Self {
+            default_solid,
+            overrides: HashMap::new(),
+        }
+    }
+
+    /// Sets properties for one block id.
+    pub fn set(&mut self, block: u16, properties: TileProperties) {
+        self.overrides.insert(block, properties);
+    }
+
+    /// Properties of a block id.
+    #[must_use]
+    pub fn properties(&self, block: u16) -> TileProperties {
+        self.overrides
+            .get(&block)
+            .copied()
+            .unwrap_or(TileProperties {
+                solid: self.default_solid,
+                platform: false,
+            })
+    }
+
+    /// Builds a first-pass table from the world's frame-important bitset.
+    ///
+    /// Frame-important tiles are mostly furniture, plants and multi-tiles, so
+    /// they default to pass-through; ordinary terrain defaults to solid. Wood
+    /// platform is seeded as a platform. This is a heuristic, not parity.
+    #[must_use]
+    pub fn heuristic_from_frame_important(bitset: &[u8]) -> Self {
+        let mut registry = Self::new(true);
+        for block in 0..bitset.len() * 8 {
+            if bitset
+                .get(block / 8)
+                .is_some_and(|byte| byte & (1 << (block % 8)) != 0)
+            {
+                registry.set(block as u16, TileProperties::NON_SOLID);
+            }
+        }
+        for block in [3, 4, 5] {
+            registry.set(block, TileProperties::NON_SOLID);
+        }
+        registry.set(19, TileProperties::PLATFORM); // wood platform
+        registry
+    }
+}
+
+/// Slope stored in a tile's flag bits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Slope {
+    /// Full square.
+    None,
+    /// Bottom and left sides solid.
+    DownLeft,
+    /// Bottom and right sides solid.
+    DownRight,
+    /// Top and left sides solid.
+    UpLeft,
+    /// Top and right sides solid.
+    UpRight,
+}
+
+impl Slope {
+    /// Decodes slope bits from the raw flag word.
+    #[must_use]
+    pub fn from_flags(flags: u32) -> Self {
+        match (flags >> 20) & 0x7 {
+            1 => Self::DownLeft,
+            2 => Self::DownRight,
+            3 => Self::UpLeft,
+            4 => Self::UpRight,
+            _ => Self::None,
+        }
+    }
+
+    /// Triangle vertices in tile-local `[0, 1]` coordinates, or `None` for a
+    /// full square.
+    fn triangle(self) -> Option<[[f32; 2]; 3]> {
+        match self {
+            Self::None => None,
+            Self::DownLeft => Some([[0.0, 0.0], [0.0, 1.0], [1.0, 1.0]]),
+            Self::DownRight => Some([[1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]),
+            Self::UpLeft => Some([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]),
+            Self::UpRight => Some([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]]),
+        }
+    }
+}
+
+/// How a tile participates in movement collision.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CollisionKind {
+    /// No collision.
+    None,
+    /// Full square.
+    Solid,
+    /// One-way platform.
+    Platform,
+    /// Solid triangle.
+    Slope(Slope),
+}
+
+/// Resolves a tile's collision kind through the registry and its slope bits.
+#[must_use]
+pub fn collision_kind(tile: &Tile, registry: &TileRegistry) -> CollisionKind {
+    if tile.block == 0 {
+        return CollisionKind::None;
+    }
+    let properties = registry.properties(tile.block);
+    if properties.solid {
+        let slope = Slope::from_flags(tile.flags);
+        if slope != Slope::None {
+            return CollisionKind::Slope(slope);
+        }
+        return CollisionKind::Solid;
+    }
+    if properties.platform {
+        return CollisionKind::Platform;
+    }
+    CollisionKind::None
+}
+
+/// Whether an axis-aligned rectangle overlaps a sloped tile's solid triangle.
+#[must_use]
+pub(crate) fn slope_overlaps_rect(
+    slope: Slope,
+    tile_x: usize,
+    tile_y: usize,
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+) -> bool {
+    let Some(triangle) = slope.triangle() else {
+        return true;
+    };
+    let origin_x = tile_x as f32 * TILE;
+    let origin_y = tile_y as f32 * TILE;
+    let triangle = triangle.map(|[vx, vy]| [origin_x + vx * TILE, origin_y + vy * TILE]);
+    let rect = [
+        [x, y],
+        [x + width, y],
+        [x + width, y + height],
+        [x, y + height],
+    ];
+    polygons_overlap(&rect, &triangle)
+}
+
+fn polygons_overlap(a: &[[f32; 2]], b: &[[f32; 2]]) -> bool {
+    for polygon in [a, b] {
+        for index in 0..polygon.len() {
+            let p1 = polygon[index];
+            let p2 = polygon[(index + 1) % polygon.len()];
+            let axis = [-(p2[1] - p1[1]), p2[0] - p1[0]];
+            if axis == [0.0, 0.0] {
+                continue;
+            }
+            let (a_min, a_max) = project(a, axis);
+            let (b_min, b_max) = project(b, axis);
+            if a_max < b_min || b_max < a_min {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn project(points: &[[f32; 2]], axis: [f32; 2]) -> (f32, f32) {
+    let mut min = f32::MAX;
+    let mut max = f32::MIN;
+    for point in points {
+        let value = point[0] * axis[0] + point[1] * axis[1];
+        min = min.min(value);
+        max = max.max(value);
+    }
+    (min, max)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn slope_bits_map_to_orientations() {
+        assert_eq!(Slope::from_flags(0), Slope::None);
+        assert_eq!(Slope::from_flags(1 << 20), Slope::DownLeft);
+        assert_eq!(Slope::from_flags(2 << 20), Slope::DownRight);
+        assert_eq!(Slope::from_flags(3 << 20), Slope::UpLeft);
+        assert_eq!(Slope::from_flags(4 << 20), Slope::UpRight);
+    }
+
+    #[test]
+    fn lower_left_slope_blocks_the_lower_left_corner() {
+        assert!(slope_overlaps_rect(
+            Slope::DownLeft,
+            0,
+            0,
+            0.0,
+            10.0,
+            6.0,
+            6.0
+        ));
+        assert!(!slope_overlaps_rect(
+            Slope::DownLeft,
+            0,
+            0,
+            10.0,
+            0.0,
+            6.0,
+            6.0
+        ));
+    }
+
+    #[test]
+    fn upper_right_slope_blocks_the_upper_right_corner() {
+        assert!(slope_overlaps_rect(
+            Slope::UpRight,
+            0,
+            0,
+            10.0,
+            0.0,
+            6.0,
+            6.0
+        ));
+        assert!(!slope_overlaps_rect(
+            Slope::UpRight,
+            0,
+            0,
+            0.0,
+            10.0,
+            6.0,
+            6.0
+        ));
+    }
+
+    #[test]
+    fn registry_overrides_defaults() {
+        let mut registry = TileRegistry::new(true);
+        registry.set(19, TileProperties::PLATFORM);
+        assert_eq!(registry.properties(19), TileProperties::PLATFORM);
+        assert_eq!(registry.properties(1), TileProperties::SOLID);
+    }
+
+    #[test]
+    fn platforms_and_slopes_are_classified() {
+        let mut registry = TileRegistry::new(true);
+        registry.set(19, TileProperties::PLATFORM);
+        let platform = Tile {
+            block: 19,
+            ..Tile::default()
+        };
+        assert_eq!(
+            collision_kind(&platform, &registry),
+            CollisionKind::Platform
+        );
+        let slope = Tile {
+            block: 1,
+            flags: 1 << 20,
+            ..Tile::default()
+        };
+        assert_eq!(
+            collision_kind(&slope, &registry),
+            CollisionKind::Slope(Slope::DownLeft)
+        );
+    }
+}

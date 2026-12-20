@@ -302,3 +302,34 @@
 
 - Реестр свойств тайлов и платформы/склоны.
 - NPC и снаряды, затем боевые системы.
+
+## 2026-12-20 · M4: реестр свойств, платформы и склоны
+
+**Сделано**
+
+- `TileProperties`/`TileRegistry`: solid, one-way platform, переопределения
+  по block id и эвристическая таблица из frame-important bitset.
+- Декодирование slope-битов (`SlopeType` 1–4) из flags.
+- Коллизия AABB с треугольником склона через SAT.
+- One-way платформы: посадка только сверху при движении вниз; `down`
+  проваливает сквозь.
+- `terraria-client` строит реестр из заголовка мира и передаёт его в физику.
+
+**Проверено**
+
+- `cargo test -p terraria-entities`: 13 тестов (физика + свойства/склоны).
+- `cargo test --workspace` с `TERRARIA_WORLD`: 81 тест, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (10 textures loaded, 0 missing, 11 draw calls)`.
+
+**Ограничения**
+
+- Свойства тайлов эвристические: точный реестр solid/platform для всех ID
+  не восстановлен; wood platform (19) и несколько non-solid ID заданы явно.
+- Нет плавного подъёма по склонам, half-block, дверей.
+- Константы движения предварительные.
+
+**Дальше**
+
+- Точные свойства тайлов и step-up по склонам.
+- NPC, снаряды, урон.
