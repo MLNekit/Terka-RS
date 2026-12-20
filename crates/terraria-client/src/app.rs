@@ -52,6 +52,7 @@ use crate::multiplayer::{
     apply_projectile_remove, apply_projectile_sync, apply_tile_edit, apply_tile_section,
 };
 use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
+use crate::sky;
 
 const FIXED_DT: f32 = 1.0 / 60.0;
 /// Seconds between pickaxe hits.
@@ -274,6 +275,7 @@ struct App {
     remote_players: HashMap<u8, Interpolated>,
     inventory_sync_timer: f32,
     last_sent_inventory: Option<Vec<Option<ItemStack>>>,
+    world_time: f32,
     world_sync_dirty: bool,
     last_update: Instant,
     accumulator: f32,
@@ -377,6 +379,7 @@ impl App {
             remote_players: HashMap::new(),
             inventory_sync_timer: 0.0,
             last_sent_inventory: None,
+            world_time: 0.0,
             world_sync_dirty: false,
             last_update: Instant::now(),
             accumulator: 0.0,
@@ -721,6 +724,7 @@ impl App {
                 }
                 ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
                 ServerMessage::Inventory(sync) => self.apply_server_inventory(&sync),
+                ServerMessage::Time(sync) => self.world_time = sync.time,
                 ServerMessage::Player(sync) => self.apply_player_sync(&sync),
                 ServerMessage::Other(_) => {}
             }
@@ -1223,6 +1227,24 @@ impl App {
                 color: [1.0, 1.0, 1.0, 1.0],
             },
         ];
+        let fraction = terraria_core::time::day_fraction(self.world_time);
+        let minutes = (fraction * 24.0 * 60.0) as u32;
+        text.push(TextOverlay {
+            text: format!(
+                "{:02}:{:02} {}",
+                (minutes / 60 + 4) % 24,
+                minutes % 60,
+                if terraria_core::time::is_night(self.world_time) {
+                    "night"
+                } else {
+                    "day"
+                }
+            ),
+            x: 12.0,
+            y: 108.0,
+            scale: 0.6,
+            color: [0.7, 0.8, 1.0, 1.0],
+        });
         if let Some((panel, _)) = self.chest_layout() {
             text.push(TextOverlay {
                 text: "Chest".to_string(),
@@ -1601,6 +1623,7 @@ impl ApplicationHandler for App {
                 let Some(renderer) = &mut self.renderer else {
                     return;
                 };
+                renderer.set_sky_color(sky::sky_color(self.world_time));
                 if let Err(err) = renderer.render(
                     &self.world,
                     &self.camera,

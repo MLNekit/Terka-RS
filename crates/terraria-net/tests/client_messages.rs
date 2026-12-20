@@ -36,3 +36,12 @@ fn unknown_frames_are_kept_as_other() {
         other => panic!("unexpected {other:?}"),
     }
 }
+
+#[test]
+fn a_time_frame_dispatches_as_time() {
+    let frame = terraria_net::time_sync::TimeSync { time: 10.0 }.to_frame();
+    assert!(matches!(
+        ServerMessage::parse(frame),
+        Ok(ServerMessage::Time(_))
+    ));
+}

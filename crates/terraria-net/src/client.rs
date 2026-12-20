@@ -27,6 +27,7 @@ use crate::tcp::{TcpError, client_handshake};
 use crate::tile_edit::{TILE_EDIT, TileEdit, TileEditError};
 use crate::tile_frames::{TILE_FRAMES, TileFrames, TileFramesError};
 use crate::tile_section::{TILE_SECTION, TileSection, TileSectionError};
+use crate::time_sync::{TIME_SYNC, TimeSync, TimeSyncError};
 use crate::world_info::{WORLD_INFO, WorldInfo, WorldInfoError};
 
 /// Client connection failures.
@@ -68,6 +69,9 @@ pub enum ClientError {
     /// The frame-important bitset was invalid.
     #[error(transparent)]
     TileFrames(#[from] TileFramesError),
+    /// World time was invalid.
+    #[error(transparent)]
+    TimeSync(#[from] TimeSyncError),
     /// Chest sync was invalid.
     #[error(transparent)]
     ChestSync(#[from] ChestSyncError),
@@ -102,6 +106,8 @@ pub enum ServerMessage {
     ProjectileRemove(ProjectileRemove),
     /// Authoritative inventory of one player.
     Inventory(InventorySync),
+    /// World time.
+    Time(TimeSync),
     /// Authoritative NPC state.
     Npc(NpcSync),
     /// Authoritative item drop.
@@ -137,6 +143,7 @@ impl ServerMessage {
             PROJECTILE_SPAWN => Self::Projectile(ProjectileSpawn::parse(&frame)?),
             PROJECTILE_REMOVE => Self::ProjectileRemove(ProjectileRemove::parse(&frame)?),
             INVENTORY_SYNC => Self::Inventory(InventorySync::parse(&frame)?),
+            TIME_SYNC => Self::Time(TimeSync::parse(&frame)?),
             NPC_UPDATE => Self::Npc(NpcSync::parse(&frame)?),
             ITEM_DROP => Self::Item(ItemSync::parse(&frame)?),
             PLAYER_HP => Self::PlayerHp(PlayerHp::parse(&frame)?),

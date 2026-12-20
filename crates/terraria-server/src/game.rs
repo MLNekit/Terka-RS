@@ -30,8 +30,6 @@ const PLAYER_RESPAWN_DELAY: f32 = 3.0;
 const TILE: f32 = 16.0;
 /// Horizontal spawn distance from the player in pixels.
 const SPAWN_DISTANCE: f32 = 24.0 * 16.0;
-/// Length of a full day/night cycle in seconds.
-const DAY_LENGTH: f32 = 120.0;
 /// Vertical search radius around the player when spawning, in tiles.
 const SPAWN_SCAN_TILES: i32 = 20;
 /// Enemies in a forest during the day.
@@ -363,7 +361,7 @@ impl GameState {
 
     /// Whether it is night in the current cycle.
     fn is_night(&self) -> bool {
-        self.time % DAY_LENGTH >= DAY_LENGTH / 2.0
+        terraria_core::time::is_night(self.time)
     }
 
     /// Finds open ground for an NPC `height` pixels tall near `x`.

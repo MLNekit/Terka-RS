@@ -9,6 +9,7 @@
 pub mod math;
 pub mod rng;
 pub mod tile;
+pub mod time;
 
 pub use math::Rect;
 pub use rng::SplitMix64;

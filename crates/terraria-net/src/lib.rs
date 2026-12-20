@@ -23,6 +23,7 @@ pub mod tile_edit;
 pub mod tile_entity;
 pub mod tile_frames;
 pub mod tile_section;
+pub mod time_sync;
 pub mod world_info;
 
 pub use frame::{Frame, read_frame, write_frame};

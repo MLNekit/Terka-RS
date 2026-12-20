@@ -232,6 +232,7 @@ pub struct Renderer {
     assets: AssetCache,
     vertex_buffer: wgpu::Buffer,
     last_draw_calls: usize,
+    sky_color: [f32; 3],
 }
 
 impl Renderer {
@@ -420,6 +421,7 @@ impl Renderer {
             assets,
             vertex_buffer,
             last_draw_calls: 0,
+            sky_color: [0.03, 0.05, 0.1],
         })
     }
 
@@ -439,6 +441,11 @@ impl Renderer {
     #[must_use]
     pub fn last_draw_calls(&self) -> usize {
         self.last_draw_calls
+    }
+
+    /// Sets the background color drawn behind the world.
+    pub fn set_sky_color(&mut self, color: [f32; 3]) {
+        self.sky_color = color;
     }
 
     /// Reconfigures the surface after a resize.
@@ -667,9 +674,9 @@ impl Renderer {
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: 0.03,
-                            g: 0.05,
-                            b: 0.1,
+                            r: f64::from(self.sky_color[0]),
+                            g: f64::from(self.sky_color[1]),
+                            b: f64::from(self.sky_color[2]),
                             a: 1.0,
                         }),
                         store: wgpu::StoreOp::Store,

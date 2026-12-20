@@ -13,3 +13,4 @@ pub mod loader;
 pub mod minimap;
 pub mod multiplayer;
 pub mod render;
+pub mod sky;

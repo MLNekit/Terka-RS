@@ -22,6 +22,7 @@ use terraria_net::projectile_sync::{ProjectileRemove, ProjectileSpawn};
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionResponse};
 use terraria_net::tile_edit::TileEdit;
+use terraria_net::time_sync::TimeSync;
 use terraria_net::world_info::WorldInfo;
 use terraria_world::chest::{Chest, ChestItem};
 
@@ -49,6 +50,7 @@ pub struct GameServer {
     published_npcs: BTreeSet<i16>,
     published_projectiles: BTreeSet<i16>,
     published_hazards: BTreeSet<i16>,
+    last_published_time: f32,
 }
 
 impl GameServer {
@@ -73,6 +75,7 @@ impl GameServer {
             published_npcs: BTreeSet::new(),
             published_projectiles: BTreeSet::new(),
             published_hazards: BTreeSet::new(),
+            last_published_time: 0.0,
         })
     }
 
@@ -231,6 +234,7 @@ impl GameServer {
         }
         self.apply_summons();
         self.game.tick(dt);
+        self.publish_time()?;
         self.projectile_snapshot_timer -= dt;
         if self.projectile_snapshot_timer <= 0.0 {
             self.projectile_snapshot_timer = PROJECTILE_SNAPSHOT_INTERVAL;
@@ -447,6 +451,16 @@ impl GameServer {
             self.net.broadcast_frame(&hazard.to_frame())?;
         }
         Ok(())
+    }
+
+    /// Sends the world time once per simulated second.
+    fn publish_time(&mut self) -> Result<(), ServerError> {
+        let time = self.game.time();
+        if (time - self.last_published_time).abs() < 1.0 {
+            return Ok(());
+        }
+        self.last_published_time = time;
+        self.net.broadcast_frame(&TimeSync { time }.to_frame())
     }
 
     fn publish_health(&mut self) -> Result<(), ServerError> {

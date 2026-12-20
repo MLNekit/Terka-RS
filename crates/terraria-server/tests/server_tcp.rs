@@ -83,8 +83,13 @@ fn server_tick_broadcasts_authoritative_npc_state() {
         server.game_mut().tick(1.0 / 60.0);
     }
     assert_eq!(server.tick(0.0).unwrap(), 1);
-    let frame = read_frame(&mut client).unwrap().unwrap();
-    let npc = NpcSync::parse(&frame).unwrap();
+    // Time may be published first; wait for the NPC frame.
+    let npc = loop {
+        let frame = read_frame(&mut client).unwrap().unwrap();
+        if let Ok(npc) = NpcSync::parse(&frame) {
+            break npc;
+        }
+    };
     assert_eq!(npc.net_id, 2);
     assert!(npc.x > 100.0);
 
@@ -282,4 +287,28 @@ fn two_clients_receive_a_server_side_spawn() {
     drop(second);
     first_handle.join().unwrap().unwrap();
     second_handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn world_time_is_published() {
+    use terraria_net::time_sync::TimeSync;
+
+    let mut server = server();
+    let (mut client, handle) = connect(&mut server);
+    // GameState clamps dt to 0.25, so accumulate past one second.
+    for _ in 0..5 {
+        server.tick(0.25).unwrap();
+    }
+    let mut found = false;
+    for _ in 0..10 {
+        let frame = read_frame(&mut client).unwrap().unwrap();
+        if let Ok(time) = TimeSync::parse(&frame) {
+            assert!(time.time >= 1.0);
+            found = true;
+            break;
+        }
+    }
+    assert!(found, "time was not published");
+    drop(client);
+    handle.join().unwrap().unwrap();
 }
