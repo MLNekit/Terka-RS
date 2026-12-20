@@ -22,6 +22,7 @@ const MAX_NPCS: usize = 100;
 struct ServerPlayer {
     player: Player,
     inventory: Inventory,
+    input: Input,
 }
 
 /// Server-owned hostile projectile from a boss attack.
@@ -103,7 +104,14 @@ impl GameState {
     pub fn add_player(&mut self, slot: u8, player: Player) -> Option<Player> {
         let inventory = Inventory::try_new(INVENTORY_SLOTS).ok()?;
         self.players
-            .insert(slot, ServerPlayer { player, inventory })
+            .insert(
+                slot,
+                ServerPlayer {
+                    player,
+                    inventory,
+                    input: Input::default(),
+                },
+            )
             .map(|old| old.player)
     }
 
@@ -121,6 +129,20 @@ impl GameState {
     /// Mutable player by slot.
     pub fn player_mut(&mut self, slot: u8) -> Option<&mut Player> {
         self.players.get_mut(&slot).map(|entry| &mut entry.player)
+    }
+
+    /// Sets the input applied to a player slot on the next tick.
+    pub fn set_player_input(&mut self, slot: u8, input: Input) {
+        if let Some(entry) = self.players.get_mut(&slot) {
+            entry.input = input;
+        }
+    }
+
+    /// Player slots with their entities, ordered by slot.
+    pub fn player_entries(&self) -> impl Iterator<Item = (u8, &Player)> {
+        self.players
+            .iter()
+            .map(|(&slot, entry)| (slot, &entry.player))
     }
 
     /// Inventory by slot.
@@ -249,7 +271,7 @@ impl GameState {
         for player in self.players.values_mut() {
             player
                 .player
-                .update(dt, Input::default(), &self.world, &self.tile_registry);
+                .update(dt, player.input, &self.world, &self.tile_registry);
         }
         let targets: Vec<(f32, f32)> = self
             .players

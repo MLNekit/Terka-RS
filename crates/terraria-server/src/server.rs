@@ -6,7 +6,9 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use terraria_entities::npc::Npc;
+use terraria_entities::player::{Input, Player};
 use terraria_net::player_hp::PlayerHp;
+use terraria_net::player_sync::{PlayerSync, with_sequence};
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionResponse};
 use terraria_net::world_info::WorldInfo;
@@ -19,6 +21,7 @@ pub struct GameServer {
     net: SessionServer,
     game: GameState,
     last_health: BTreeMap<u8, (i32, i32)>,
+    last_sequence: BTreeMap<u8, u32>,
 }
 
 impl GameServer {
@@ -34,6 +37,7 @@ impl GameServer {
             net: SessionServer::bind(address, config, sessions, release)?,
             game,
             last_health: BTreeMap::new(),
+            last_sequence: BTreeMap::new(),
         })
     }
 
@@ -86,14 +90,62 @@ impl GameServer {
         Ok(index)
     }
 
-    /// Advances the game and broadcasts NPC snapshots.
+    /// Advances the game and broadcasts NPC and player snapshots.
     ///
-    /// Returns the number of NPC frames published.
+    /// Connected session inputs are applied to the simulation first, so the
+    /// published player state is authoritative.
+    ///
+    /// Returns the number of NPC/item frames published.
     pub fn tick(&mut self, dt: f32) -> Result<usize, ServerError> {
+        self.apply_sessions()?;
         self.game.tick(dt);
         let count = self.publish_entities()?;
+        self.publish_players()?;
         self.publish_health()?;
         Ok(count)
+    }
+
+    /// Copies connected session input into the simulation.
+    ///
+    /// A slot without a simulated player is created at the last position the
+    /// client reported.
+    fn apply_sessions(&mut self) -> Result<(), ServerError> {
+        let players = {
+            let sessions = self
+                .net
+                .sessions()
+                .lock()
+                .map_err(|_| ServerError::SessionLock)?;
+            sessions.players()
+        };
+        for (slot, state) in players {
+            if self.game.player(slot).is_none() {
+                self.game.add_player(slot, Player::new(state.x, state.y));
+            }
+            self.game
+                .set_player_input(slot, Input::from_control_bits(state.control));
+            self.last_sequence.insert(slot, state.sequence);
+        }
+        Ok(())
+    }
+
+    /// Publishes one authoritative snapshot per networked player slot.
+    fn publish_players(&mut self) -> Result<(), ServerError> {
+        let slots: Vec<u8> = self.last_sequence.keys().copied().collect();
+        let mut snapshots = Vec::with_capacity(slots.len());
+        for slot in slots {
+            let sequence = self.last_sequence[&slot];
+            let Some(player) = self.game.player(slot) else {
+                continue;
+            };
+            let sync = PlayerSync::new(slot, player.x(), player.y())
+                .with_velocity(player.vx(), player.vy());
+            snapshots.push(with_sequence(sync, sequence));
+        }
+        for sync in snapshots {
+            self.net.broadcast_player(&sync)?;
+        }
+        Ok(())
     }
 
     fn publish_health(&mut self) -> Result<(), ServerError> {

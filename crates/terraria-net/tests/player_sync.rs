@@ -1,7 +1,16 @@
 //! Player sync codec tests.
 
 use terraria_net::Frame;
-use terraria_net::player_sync::{PlayerSync, PlayerSyncError};
+use terraria_net::player_sync::{PlayerSync, PlayerSyncError, sequence, with_sequence};
+
+#[test]
+fn sequence_extension_roundtrips() {
+    let sync = with_sequence(PlayerSync::new(1, 2.0, 3.0), 77);
+    let frame = sync.to_frame().unwrap();
+    let parsed = PlayerSync::parse(&frame).unwrap();
+    assert_eq!(sequence(&parsed), Some(77));
+    assert_eq!(sequence(&PlayerSync::new(1, 2.0, 3.0)), None);
+}
 
 #[test]
 fn sync_without_velocity_roundtrips() {

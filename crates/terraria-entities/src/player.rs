@@ -42,6 +42,49 @@ pub struct Input {
     pub down: bool,
 }
 
+/// Control bit for left movement in `PlayerSync.control`.
+pub const CONTROL_LEFT: u8 = 1;
+/// Control bit for right movement in `PlayerSync.control`.
+pub const CONTROL_RIGHT: u8 = 2;
+/// Control bit for the up direction in `PlayerSync.control`.
+pub const CONTROL_UP: u8 = 4;
+/// Control bit for down movement in `PlayerSync.control`.
+pub const CONTROL_DOWN: u8 = 8;
+/// Control bit for jumping in `PlayerSync.control`.
+pub const CONTROL_JUMP: u8 = 16;
+
+impl Input {
+    /// Packs movement into the player-sync control bits.
+    #[must_use]
+    pub fn to_control_bits(self) -> u8 {
+        let mut bits = 0;
+        if self.left {
+            bits |= CONTROL_LEFT;
+        }
+        if self.right {
+            bits |= CONTROL_RIGHT;
+        }
+        if self.jump {
+            bits |= CONTROL_UP | CONTROL_JUMP;
+        }
+        if self.down {
+            bits |= CONTROL_DOWN;
+        }
+        bits
+    }
+
+    /// Unpacks movement from the player-sync control bits.
+    #[must_use]
+    pub fn from_control_bits(bits: u8) -> Self {
+        Self {
+            left: bits & CONTROL_LEFT != 0,
+            right: bits & CONTROL_RIGHT != 0,
+            jump: bits & (CONTROL_UP | CONTROL_JUMP) != 0,
+            down: bits & CONTROL_DOWN != 0,
+        }
+    }
+}
+
 /// A player hitbox with velocity.
 #[derive(Debug, Clone, Copy)]
 pub struct Player {

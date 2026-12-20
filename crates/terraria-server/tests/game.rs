@@ -112,6 +112,24 @@ fn boss_reaches_phase_two_after_damage() {
 }
 
 #[test]
+fn player_input_moves_the_server_player() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.set_player_input(
+        0,
+        terraria_entities::player::Input {
+            right: true,
+            ..terraria_entities::player::Input::default()
+        },
+    );
+    let start = game.player(0).unwrap().x();
+    for _ in 0..30 {
+        game.tick(DT);
+    }
+    assert!(game.player(0).unwrap().x() > start + 10.0);
+}
+
+#[test]
 fn items_are_picked_up_by_players() {
     let mut game = state();
     game.set_item_registry(ItemRegistry::from_definitions(vec![ItemDefinition {

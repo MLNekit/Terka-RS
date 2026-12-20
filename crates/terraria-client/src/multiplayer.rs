@@ -14,7 +14,7 @@ use terraria_net::client::{ClientError, NetClient, NetSender, ServerMessage};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
-use terraria_net::player_sync::PlayerSync;
+use terraria_net::player_sync::{PlayerSync, with_sequence};
 use terraria_net::tile_section::TileSection;
 use terraria_world::chest::Chest;
 use terraria_world::world::World;
@@ -82,17 +82,40 @@ impl Prediction {
     }
 }
 
-/// Stores a prediction sequence in a player sync's trailing fields.
-#[must_use]
-pub fn with_sequence(sync: PlayerSync, sequence: u32) -> PlayerSync {
-    sync.with_remainder(sequence.to_le_bytes().to_vec())
+/// Smoothed remote position that eases toward the latest server value.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Interpolated {
+    current: (f32, f32),
+    target: (f32, f32),
 }
 
-/// Reads a prediction sequence from a player sync, if present.
-#[must_use]
-pub fn sequence(sync: &PlayerSync) -> Option<u32> {
-    let bytes: [u8; 4] = sync.remainder().get(..4)?.try_into().ok()?;
-    Some(u32::from_le_bytes(bytes))
+impl Interpolated {
+    /// Starts at `position`.
+    #[must_use]
+    pub fn new(position: (f32, f32)) -> Self {
+        Self {
+            current: position,
+            target: position,
+        }
+    }
+
+    /// Sets the latest authoritative position.
+    pub fn set_target(&mut self, position: (f32, f32)) {
+        self.target = position;
+    }
+
+    /// Current smoothed position.
+    #[must_use]
+    pub fn position(&self) -> (f32, f32) {
+        self.current
+    }
+
+    /// Eases toward the target; `rate` is the per-second convergence speed.
+    pub fn update(&mut self, dt: f32, rate: f32) {
+        let blend = 1.0 - (-rate.max(0.0) * dt.clamp(0.0, 0.25)).exp();
+        self.current.0 += (self.target.0 - self.current.0) * blend;
+        self.current.1 += (self.target.1 - self.current.1) * blend;
+    }
 }
 
 /// A live connection to a server.
@@ -137,12 +160,10 @@ impl Multiplayer {
     /// Returns the sequence number the server will acknowledge.
     pub fn send_player_input(&mut self, input: Input, player: &Player) -> Result<u32, ClientError> {
         let sequence = self.prediction.record(input);
-        let sync = with_sequence(
-            PlayerSync::new(self.sender.slot(), player.x(), player.y())
-                .with_velocity(player.vx(), player.vy()),
-            sequence,
-        );
-        self.sender.send_player(&sync)?;
+        let mut sync = PlayerSync::new(self.sender.slot(), player.x(), player.y())
+            .with_velocity(player.vx(), player.vy());
+        sync.control = input.to_control_bits();
+        self.sender.send_player(&with_sequence(sync, sequence))?;
         Ok(sequence)
     }
 
@@ -281,6 +302,7 @@ mod tests {
     use std::thread;
     use std::time::{Duration, Instant};
 
+    use terraria_net::player_sync::sequence;
     use terraria_net::server::{ServerConfig, SessionServer};
     use terraria_net::session::SessionRegistry;
 
@@ -576,6 +598,22 @@ mod tests {
     }
 
     #[test]
+    fn interpolated_position_eases_toward_the_target() {
+        let mut position = Interpolated::new((0.0, 0.0));
+        position.set_target((100.0, 50.0));
+        position.update(DT, 12.0);
+        let (x, y) = position.position();
+        assert!(x > 0.0 && x < 100.0, "no overshoot: {x}");
+        assert!(y > 0.0 && y < 50.0, "no overshoot: {y}");
+        for _ in 0..240 {
+            position.update(DT, 12.0);
+        }
+        let (x, y) = position.position();
+        assert!((x - 100.0).abs() < 1.0);
+        assert!((y - 50.0).abs() < 1.0);
+    }
+
+    #[test]
     fn sequences_roundtrip_through_player_sync() {
         let sync = with_sequence(PlayerSync::new(3, 10.0, 20.0), 42);
         assert_eq!(sequence(&sync), Some(42));
@@ -585,8 +623,12 @@ mod tests {
     #[test]
     fn prediction_converges_after_a_server_correction() {
         use terraria_entities::collision::TileRegistry;
+        use terraria_net::server::ServerConfig;
+        use terraria_net::session::SessionRegistry;
+        use terraria_server::{GameServer, GameState};
 
-        let mut server = SessionServer::bind(
+        let world = flat_world();
+        let mut server = GameServer::bind(
             "127.0.0.1:0",
             ServerConfig {
                 connection_rate: 100.0,
@@ -596,6 +638,7 @@ mod tests {
             },
             SessionRegistry::new(4, 5.0),
             RELEASE,
+            GameState::new(world.clone(), TileRegistry::new(true)),
         )
         .unwrap();
         let address = server.local_addr().unwrap().to_string();
@@ -603,30 +646,39 @@ mod tests {
         let handle = server.spawn_one(0.0).unwrap().unwrap();
         let mut client = client.join().unwrap();
 
-        let world = flat_world();
         let registry = TileRegistry::new(true);
         let input = Input {
             right: true,
             ..Input::default()
         };
         let mut player = Player::new(100.0, 10.0 * 16.0 - 42.0);
-        let mut positions = Vec::new();
-        for _ in 0..5 {
-            player.update(DT, input, &world, &registry);
-            positions.push((player.x(), player.y()));
-            client.send_player_input(input, &player).unwrap();
-        }
+        player.update(DT, input, &world, &registry);
+        client.send_player_input(input, &player).unwrap();
 
-        // The first echoed frame is the earliest authoritative state.
-        let echoes = wait_for_echoes(&mut client, 5);
-        let correction = echoes[0].clone();
-        for (echo, expected) in echoes.iter().zip(&positions) {
-            assert!((echo.x - expected.0).abs() < 0.01);
-            assert!((echo.y - expected.1).abs() < 0.01);
+        // Wait until the session holds the input, then run one server tick.
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            if server
+                .sessions()
+                .lock()
+                .unwrap()
+                .player(0)
+                .is_some_and(|state| state.sequence == 0)
+            {
+                break;
+            }
+            assert!(Instant::now() < deadline, "input not received");
+            thread::sleep(Duration::from_millis(5));
         }
+        server.tick(DT).unwrap();
 
+        // The authoritative frame carries the server position for our slot.
+        let mut echoes = wait_for_echoes(&mut client, 1);
+        let correction = echoes.remove(0);
+        assert_eq!(sequence(&correction), Some(0));
+        assert!(correction.x > player.x(), "server moves the player right");
         let pending = client.acknowledge(0).unwrap();
-        assert_eq!(pending.len(), 4);
+        assert_eq!(pending.len(), 0);
         player.set_position(correction.x, correction.y);
         if let Some((vx, vy)) = correction.velocity {
             player.set_velocity(vx, vy);
@@ -634,8 +686,7 @@ mod tests {
         for input in pending {
             player.update(DT, input, &world, &registry);
         }
-        assert!((player.x() - positions[4].0).abs() < 0.01);
-        assert!((player.y() - positions[4].1).abs() < 0.01);
+        assert!((player.x() - correction.x).abs() < 0.01);
 
         client.shutdown();
         handle.join().unwrap().unwrap();

@@ -25,7 +25,7 @@ use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_entities::weapon::WeaponUse;
 use terraria_net::client::ServerMessage;
-use terraria_net::player_sync::PlayerSync;
+use terraria_net::player_sync::{PlayerSync, sequence};
 use terraria_net::world_info::WorldInfo;
 use terraria_world::edits;
 use terraria_world::liquids::{self, TileRegion};
@@ -42,7 +42,8 @@ use crate::crafting;
 use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
 use crate::multiplayer::{
-    self, Multiplayer, apply_item_sync, apply_npc_sync, apply_player_hp, apply_tile_section,
+    self, Interpolated, Multiplayer, apply_item_sync, apply_npc_sync, apply_player_hp,
+    apply_tile_section,
 };
 use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
 
@@ -240,6 +241,7 @@ struct App {
     recipes: CraftingRegistry,
     open_crafting: bool,
     multiplayer: Option<Multiplayer>,
+    remote_players: HashMap<u8, Interpolated>,
     world_sync_dirty: bool,
     last_update: Instant,
     accumulator: f32,
@@ -331,6 +333,7 @@ impl App {
             recipes: default_recipes(),
             open_crafting: false,
             multiplayer,
+            remote_players: HashMap::new(),
             world_sync_dirty: false,
             last_update: Instant::now(),
             accumulator: 0.0,
@@ -486,6 +489,9 @@ impl App {
             self.accumulator -= FIXED_DT;
         }
         self.poll_multiplayer();
+        for remote in self.remote_players.values_mut() {
+            remote.update(dt.min(0.25), 12.0);
+        }
         let (center_x, center_y) = self.player.center();
         self.camera.center_world(center_x, center_y);
     }
@@ -502,9 +508,25 @@ impl App {
         }
     }
 
+    /// Routes a player snapshot: reconcile our own slot, smooth others.
+    fn apply_player_sync(&mut self, sync: &PlayerSync) {
+        if self
+            .multiplayer
+            .as_ref()
+            .is_some_and(|multiplayer| multiplayer.slot() == sync.slot)
+        {
+            self.reconcile_player(sync);
+        } else {
+            self.remote_players
+                .entry(sync.slot)
+                .or_insert_with(|| Interpolated::new((sync.x, sync.y)))
+                .set_target((sync.x, sync.y));
+        }
+    }
+
     /// Applies an authoritative position and replays unacknowledged inputs.
     fn reconcile_player(&mut self, sync: &PlayerSync) {
-        let Some(sequence) = multiplayer::sequence(sync) else {
+        let Some(ack) = sequence(sync) else {
             return;
         };
         let Some(multiplayer) = self.multiplayer.as_mut() else {
@@ -513,7 +535,7 @@ impl App {
         if sync.slot != multiplayer.slot() {
             return;
         }
-        let Some(pending) = multiplayer.acknowledge(sequence) else {
+        let Some(pending) = multiplayer.acknowledge(ack) else {
             return;
         };
         self.player.set_position(sync.x, sync.y);
@@ -546,7 +568,7 @@ impl App {
                 ServerMessage::Npc(sync) => apply_npc_sync(&mut self.npcs, &sync),
                 ServerMessage::Item(sync) => apply_item_sync(&mut self.drops, &sync),
                 ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
-                ServerMessage::Player(sync) => self.reconcile_player(&sync),
+                ServerMessage::Player(sync) => self.apply_player_sync(&sync),
                 ServerMessage::Other(_) => {}
             }
         }
@@ -873,6 +895,13 @@ impl App {
             bounds: self.player.bounds(),
             color: [0.95, 0.85, 0.2, 1.0],
         });
+        for remote in self.remote_players.values() {
+            let (x, y) = remote.position();
+            overlays.push(Overlay {
+                bounds: Rect::new(x, y, PLAYER_WIDTH, PLAYER_HEIGHT),
+                color: [0.3, 0.7, 1.0, 1.0],
+            });
+        }
         for npc in &self.npcs {
             overlays.push(Overlay {
                 bounds: npc.bounds(),

@@ -364,6 +364,16 @@ impl SessionServer {
         broadcast_all(&self.broadcasts, &hp.to_frame())
     }
 
+    /// Stores and broadcasts one authoritative player snapshot.
+    pub fn broadcast_player(&mut self, player: &PlayerSync) -> Result<(), ServerError> {
+        let frame = player.to_frame()?;
+        {
+            let mut entities = self.entities.lock().map_err(|_| ServerError::SessionLock)?;
+            entities.apply_player(player.slot, frame.clone());
+        }
+        broadcast_all(&self.broadcasts, &frame)
+    }
+
     /// Advances the authoritative NPC/item simulation and broadcasts changes.
     ///
     /// Returns the number of frames sent.
@@ -490,26 +500,19 @@ fn session_loop(
         match frame.id {
             UPDATE_PLAYER => {
                 let sync = PlayerSync::parse(&frame)?;
-                {
-                    let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
-                    let life = registry.player(slot).map_or(100, |player| player.life);
-                    registry.set_player(
-                        slot,
-                        PlayerState {
-                            name: format!("Player{slot}"),
-                            x: sync.x,
-                            y: sync.y,
-                            life,
-                        },
-                    );
-                }
-                {
-                    let mut entities = entities.lock().map_err(|_| ServerError::SessionLock)?;
-                    entities.apply_player(slot, frame.clone());
-                }
-                // Echo to every client, including the sender: it uses the
-                // authoritative position to reconcile its prediction.
-                broadcast_all(broadcasts, &frame)?;
+                let mut registry = sessions.lock().map_err(|_| ServerError::SessionLock)?;
+                let life = registry.player(slot).map_or(100, |player| player.life);
+                registry.set_player(
+                    slot,
+                    PlayerState {
+                        name: format!("Player{slot}"),
+                        x: sync.x,
+                        y: sync.y,
+                        life,
+                        sequence: crate::player_sync::sequence(&sync).unwrap_or(0),
+                        control: sync.control,
+                    },
+                );
             }
             NPC_UPDATE => {
                 let npc = NpcSync::parse(&frame)?;

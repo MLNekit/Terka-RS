@@ -117,6 +117,25 @@ pub struct PlayerState {
     pub y: f32,
     /// Current life.
     pub life: i32,
+    /// Last input sequence received from the client.
+    pub sequence: u32,
+    /// Last control bits received from the client.
+    pub control: u8,
+}
+
+impl PlayerState {
+    /// Creates a state with no input received yet.
+    #[must_use]
+    pub fn new(name: impl Into<String>, x: f32, y: f32, life: i32) -> Self {
+        Self {
+            name: name.into(),
+            x,
+            y,
+            life,
+            sequence: 0,
+            control: 0,
+        }
+    }
 }
 
 /// Result of acquiring a slot.
@@ -276,6 +295,21 @@ impl SessionRegistry {
             .filter_map(|(_, player)| player.as_ref().map(|player| (player.x, player.y)))
             .collect()
     }
+
+    /// Connected players with their slots and last known state.
+    #[must_use]
+    pub fn players(&self) -> Vec<(u8, PlayerState)> {
+        self.slots
+            .iter()
+            .zip(self.players.iter())
+            .enumerate()
+            .filter(|(_, (state, _))| **state == SlotState::Connected)
+            .filter_map(|(slot, (_, player))| {
+                let slot = u8::try_from(slot).ok()?;
+                player.clone().map(|player| (slot, player))
+            })
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -283,12 +317,7 @@ mod tests {
     use super::*;
 
     fn state() -> PlayerState {
-        PlayerState {
-            name: "Tester".to_owned(),
-            x: 10.0,
-            y: 20.0,
-            life: 100,
-        }
+        PlayerState::new("Tester", 10.0, 20.0, 100)
     }
 
     #[test]

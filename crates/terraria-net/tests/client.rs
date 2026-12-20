@@ -70,8 +70,6 @@ fn client_receives_the_snapshot_and_sends_player_state() {
 
     client.send_player(&PlayerSync::new(0, 42.0, 84.0)).unwrap();
     wait_for_player(&server, 0, 42.0, 84.0);
-    let echo = client.recv().unwrap().expect("echoed player frame");
-    assert!(matches!(echo, ServerMessage::Player(sync) if (sync.x, sync.y) == (42.0, 84.0)));
     drop(client);
     handle.join().unwrap().unwrap();
 }
@@ -93,8 +91,6 @@ fn split_client_receives_over_the_channel() {
     assert!(matches!(message, ServerMessage::Npc(_)));
     sender.send_player(&PlayerSync::new(0, 1.0, 2.0)).unwrap();
     wait_for_player(&server, 0, 1.0, 2.0);
-    let echo = receiver.recv_timeout(Duration::from_secs(2)).unwrap();
-    assert!(matches!(echo, ServerMessage::Player(_)));
     sender.shutdown().unwrap();
     handle.join().unwrap().unwrap();
 }

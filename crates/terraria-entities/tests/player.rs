@@ -2,7 +2,7 @@
 
 use terraria_core::Tile;
 use terraria_entities::collision::{TileProperties, TileRegistry};
-use terraria_entities::player::{Input, Player};
+use terraria_entities::player::{CONTROL_JUMP, Input, Player};
 use terraria_world::world::World;
 
 const DT: f32 = 1.0 / 60.0;
@@ -224,6 +224,19 @@ fn respawn_restores_life_position_and_immunity() {
     assert_eq!(player.life(), player.max_life());
     assert_eq!((player.x(), player.y()), (100.0, 200.0));
     assert!(player.is_invulnerable());
+}
+
+#[test]
+fn control_bits_roundtrip_every_input() {
+    for bits in 0..=31u8 {
+        let input = Input::from_control_bits(bits);
+        assert_eq!(Input::from_control_bits(input.to_control_bits()), input);
+    }
+    let jumping = Input {
+        jump: true,
+        ..Input::default()
+    };
+    assert_ne!(jumping.to_control_bits() & CONTROL_JUMP, 0);
 }
 
 #[test]

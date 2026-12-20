@@ -15,6 +15,7 @@ terraria-core = { path = "crates/terraria-core" }
 terraria-entities = { path = "crates/terraria-entities" }
 terraria-net = { path = "crates/terraria-net" }
 terraria-saves = { path = "crates/terraria-saves" }
+terraria-server = { path = "crates/terraria-server" }
 terraria-world = { path = "crates/terraria-world" }
 bytemuck = { version = "1", features = ["derive"] }
 clap = { version = "4", features = ["derive"] }

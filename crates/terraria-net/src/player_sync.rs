@@ -142,3 +142,19 @@ impl PlayerSync {
         Ok(Frame::new(UPDATE_PLAYER, writer.into_inner()))
     }
 }
+
+/// Length of the sequence extension in the trailing fields.
+pub const SEQUENCE_LEN: usize = 4;
+
+/// Stores a prediction sequence in the trailing fields.
+#[must_use]
+pub fn with_sequence(sync: PlayerSync, sequence: u32) -> PlayerSync {
+    sync.with_remainder(sequence.to_le_bytes().to_vec())
+}
+
+/// Reads a prediction sequence from the trailing fields.
+#[must_use]
+pub fn sequence(sync: &PlayerSync) -> Option<u32> {
+    let bytes: [u8; SEQUENCE_LEN] = sync.remainder().get(..SEQUENCE_LEN)?.try_into().ok()?;
+    Some(u32::from_le_bytes(bytes))
+}

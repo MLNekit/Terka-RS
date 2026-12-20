@@ -2024,6 +2024,7 @@ dependencies = [
  "terraria-entities",
  "terraria-net",
  "terraria-saves",
+ "terraria-server",
  "terraria-world",
  "thiserror 2.0.21",
  "wgpu",
