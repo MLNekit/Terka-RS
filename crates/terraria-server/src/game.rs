@@ -202,15 +202,18 @@ impl GameState {
                 npc.damage_player(&mut player.player);
             }
         }
-        let boss_position = self
+        let boss = self
             .npcs
             .iter()
             .find(|npc| npc.boss_phase() == Some(2))
-            .map(|npc| (npc.x(), npc.y()));
-        if let Some((x, y)) = boss_position {
+            .map(|npc| (npc.id(), npc.x(), npc.y()));
+        if let Some((id, x, y)) = boss {
             self.servant_timer -= dt;
             if self.servant_timer <= 0.0 && self.npcs.len() < MAX_NPCS {
-                self.npcs.push(Npc::demon_eye(3, x, y));
+                self.npcs.push(match id {
+                    5 => Npc::slime(2, x, y),
+                    _ => Npc::demon_eye(3, x, y),
+                });
                 self.servant_timer = SERVANT_INTERVAL;
             }
         } else {

@@ -131,6 +131,29 @@ fn king_slime_phase_is_published() {
 }
 
 #[test]
+fn boss_loot_is_published() {
+    let mut server = server();
+    let (mut client, handle) = connect(&mut server);
+    server
+        .spawn_npc(Npc::eye_of_cthulhu(4, 100.0, 0.0))
+        .unwrap();
+    let _spawn = read_frame(&mut client).unwrap().unwrap();
+    server
+        .game_mut()
+        .add_projectile(Projectile::new(100.0, 20.0, 0.0, 0.0, 500));
+    server.tick(1.0 / 60.0).unwrap();
+    let mut ids = Vec::new();
+    for _ in 0..2 {
+        let frame = read_frame(&mut client).unwrap().unwrap();
+        ids.push(ItemSync::parse(&frame).unwrap().net_id);
+    }
+    assert!(ids.contains(&3));
+    assert!(ids.contains(&4));
+    drop(client);
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
 fn two_clients_receive_a_server_side_spawn() {
     let mut server = server();
     let (mut first, first_handle) = connect(&mut server);

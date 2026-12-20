@@ -179,6 +179,20 @@ fn phase_two_boss_summons_servants() {
 }
 
 #[test]
+fn king_slime_summons_slimes() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::king_slime(5, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 1001));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..(60 * 4) {
+        game.tick(DT);
+    }
+    assert!(game.npcs().iter().any(|npc| npc.id() == 2));
+}
+
+#[test]
 fn players_can_leave() {
     let mut game = state();
     game.add_player(3, Player::new(10.0, 10.0));
