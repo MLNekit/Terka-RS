@@ -83,6 +83,9 @@ enum Ai {
         timer: f32,
         charging: bool,
     },
+    Vulture {
+        timer: f32,
+    },
 }
 
 /// Known NPC type ids shared by client and server.
@@ -117,6 +120,8 @@ pub enum NpcType {
     Harpy = 40,
     /// Zombie.
     Zombie = 41,
+    /// Vulture.
+    Vulture = 42,
     /// Wall of Flesh boss.
     WallOfFlesh = 50,
     /// Duke Fishron boss.
@@ -147,6 +152,7 @@ impl NpcType {
             31 => Self::Creeper,
             40 => Self::Harpy,
             41 => Self::Zombie,
+            42 => Self::Vulture,
             50 => Self::WallOfFlesh,
             60 => Self::DukeFishron,
             _ => return None,
@@ -171,6 +177,7 @@ impl NpcType {
             Self::Creeper => Npc::creeper(id, x, y),
             Self::Harpy => Npc::harpy(id, x, y),
             Self::Zombie => Npc::zombie(id, x, y),
+            Self::Vulture => Npc::vulture(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
             Self::DukeFishron => Npc::duke_fishron(id, x, y),
         }
@@ -429,6 +436,14 @@ impl Npc {
         boss
     }
 
+    /// Creates a vulture: a flyer that circles and then dives at its target.
+    #[must_use]
+    pub fn vulture(id: u16, x: f32, y: f32) -> Self {
+        let mut vulture = Self::new(id, x, y, 26.0, 20.0, 35, 10);
+        vulture.ai = Ai::Vulture { timer: 1.2 };
+        vulture
+    }
+
     /// Boss phase, when this NPC is a phase-driven boss.
     #[must_use]
     pub fn boss_phase(&self) -> Option<u8> {
@@ -627,6 +642,7 @@ impl Npc {
             }
             Ai::WallOfFlesh { .. } => self.update_wall_of_flesh(dt, world, target),
             Ai::DukeFishron { .. } => self.update_duke(dt, world, registry, target),
+            Ai::Vulture { timer } => self.update_vulture(dt, world, registry, target, timer),
             Ai::WormSegment => {}
         }
     }
@@ -1197,6 +1213,42 @@ impl Npc {
             timer,
             charging,
         };
+    }
+
+    fn update_vulture(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut timer: f32,
+    ) {
+        timer -= dt;
+        if timer <= 0.0 {
+            self.direction = -self.direction;
+            timer = 1.2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        let diving = timer < 0.5;
+        let (goal_x, goal_y) = if diving {
+            (target_x, target_y)
+        } else {
+            (
+                target_x + self.direction * 80.0,
+                (target_y - BOSS_HOVER_HEIGHT * 0.5).max(0.0),
+            )
+        };
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let speed = if diving { FLY_SPEED * 2.0 } else { FLY_SPEED };
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Vulture { timer };
     }
 
     fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {

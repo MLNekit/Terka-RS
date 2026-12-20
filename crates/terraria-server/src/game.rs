@@ -32,12 +32,42 @@ const SPAWN_DISTANCE: f32 = 24.0 * 16.0;
 const DAY_LENGTH: f32 = 120.0;
 /// Vertical search radius around the player when spawning, in tiles.
 const SPAWN_SCAN_TILES: i32 = 20;
-/// Enemies that spawn on the surface during the day.
-const SURFACE_DAY: [NpcType; 1] = [NpcType::Slime];
-/// Enemies that spawn on the surface at night.
-const SURFACE_NIGHT: [NpcType; 2] = [NpcType::Zombie, NpcType::DemonEye];
+/// Enemies in a forest during the day.
+const FOREST_DAY: [NpcType; 1] = [NpcType::Slime];
+/// Enemies in a forest at night.
+const FOREST_NIGHT: [NpcType; 2] = [NpcType::Zombie, NpcType::DemonEye];
+/// Enemies in a desert during the day.
+const DESERT_DAY: [NpcType; 2] = [NpcType::Vulture, NpcType::Slime];
+/// Enemies in a desert at night.
+const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
 /// Enemies that spawn underground.
 const UNDERGROUND: [NpcType; 2] = [NpcType::CaveBat, NpcType::Slime];
+/// Block id of sand.
+const BLOCK_SAND: u16 = 53;
+/// Block id of grass.
+const BLOCK_GRASS: u16 = 2;
+
+/// Rough biome around the first player.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Biome {
+    /// Grass and dirt.
+    Forest,
+    /// Sand.
+    Desert,
+    /// Below the surface layer.
+    Underground,
+}
+
+/// Enemy table for a biome and time of day.
+fn enemy_table(biome: Biome, night: bool) -> &'static [NpcType] {
+    match (biome, night) {
+        (Biome::Underground, _) => &UNDERGROUND,
+        (Biome::Desert, true) => &DESERT_NIGHT,
+        (Biome::Desert, false) => &DESERT_DAY,
+        (Biome::Forest, true) => &FOREST_NIGHT,
+        (Biome::Forest, false) => &FOREST_DAY,
+    }
+}
 
 /// One worm: a head, its ordered body segments and a shared health pool.
 #[derive(Debug, Clone)]
@@ -258,20 +288,56 @@ impl GameState {
 
     /// Picks an enemy for the current depth and time of day.
     fn enemy_type(&mut self) -> NpcType {
-        let underground = self.players.values().next().is_some_and(|entry| {
-            let (_, center_y) = entry.player.center();
-            let surface = u16::try_from(self.world.height() / 3).map_or(0.0, f32::from) * TILE;
-            center_y > surface
-        });
-        let table: &[NpcType] = if underground {
-            &UNDERGROUND
-        } else if self.is_night() {
-            &SURFACE_NIGHT
-        } else {
-            &SURFACE_DAY
-        };
+        let table = enemy_table(self.biome(), self.is_night());
         let roll = self.spawn_rng.next_u64() % u64::try_from(table.len()).unwrap_or(1);
         table[usize::try_from(roll).unwrap_or(0)]
+    }
+
+    /// Rough biome around the first player.
+    #[must_use]
+    pub fn biome(&self) -> Biome {
+        let Some((center_x, center_y)) = self
+            .players
+            .values()
+            .next()
+            .map(|entry| entry.player.center())
+        else {
+            return Biome::Forest;
+        };
+        let surface = u16::try_from(self.world.height() / 3).map_or(0.0, f32::from) * TILE;
+        if center_y > surface {
+            return Biome::Underground;
+        }
+        let center_x = (center_x / TILE) as i32;
+        let center_y = (center_y / TILE) as i32;
+        let mut sand = 0;
+        let mut grass = 0;
+        for dy in -4i32..=4 {
+            for dx in -4i32..=4 {
+                let (Ok(x), Ok(y)) = (
+                    usize::try_from(center_x + dx),
+                    usize::try_from(center_y + dy),
+                ) else {
+                    continue;
+                };
+                let Some(tile) = self.world.tile(x, y) else {
+                    continue;
+                };
+                if !tile.is_active() {
+                    continue;
+                }
+                match tile.block {
+                    BLOCK_SAND => sand += 1,
+                    BLOCK_GRASS => grass += 1,
+                    _ => {}
+                }
+            }
+        }
+        if sand > grass {
+            Biome::Desert
+        } else {
+            Biome::Forest
+        }
     }
 
     /// Whether it is night in the current cycle.

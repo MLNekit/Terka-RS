@@ -432,6 +432,7 @@ fn npc_types_roundtrip() {
         NpcType::Slime,
         NpcType::WallOfFlesh,
         NpcType::DukeFishron,
+        NpcType::Vulture,
         NpcType::Harpy,
         NpcType::EaterOfWorlds,
     ] {
@@ -439,4 +440,17 @@ fn npc_types_roundtrip() {
         assert_eq!(npc_type.spawn(10.0, 20.0).id(), npc_type.id());
     }
     assert_eq!(NpcType::from_id(999), None);
+}
+
+#[test]
+fn vulture_dives_faster_than_it_circles() {
+    let world = World::new(60, 40).unwrap();
+    let mut vulture = Npc::vulture(42, 100.0, 100.0);
+    let mut max_speed = 0.0f32;
+    for _ in 0..240 {
+        vulture.update_toward(DT, &world, &registry(), Some((400.0, 400.0)));
+        max_speed =
+            max_speed.max((vulture.vx() * vulture.vx() + vulture.vy() * vulture.vy()).sqrt());
+    }
+    assert!(max_speed > 150.0);
 }
