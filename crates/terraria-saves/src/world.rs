@@ -259,6 +259,12 @@ pub struct ChestItem {
 }
 
 impl ChestItem {
+    /// Creates a stored item.
+    #[must_use]
+    pub fn new(id: i32, stack: i16, prefix: u8) -> Self {
+        Self { stack, id, prefix }
+    }
+
     /// Stack size.
     #[must_use]
     pub fn stack(&self) -> i16 {
@@ -288,6 +294,22 @@ pub struct Chest {
 }
 
 impl Chest {
+    /// Creates a chest at `(x, y)`.
+    #[must_use]
+    pub fn new(x: i32, y: i32, name: impl Into<String>, items: Vec<Option<ChestItem>>) -> Self {
+        Self {
+            x,
+            y,
+            name: name.into(),
+            items,
+        }
+    }
+
+    /// Mutable item slots.
+    pub fn items_mut(&mut self) -> &mut Vec<Option<ChestItem>> {
+        &mut self.items
+    }
+
     /// Chest tile X.
     #[must_use]
     pub fn x(&self) -> i32 {
@@ -660,6 +682,38 @@ impl WorldFile {
     pub fn chests(&self) -> Result<Vec<Chest>, SaveError> {
         let section = self.sections.get(2).ok_or(SaveError::MissingSection(2))?;
         parse_chests(section)
+    }
+
+    /// Replaces the chest section.
+    pub fn set_chests(&mut self, chests: &[Chest]) -> Result<(), SaveError> {
+        let count =
+            i16::try_from(chests.len()).map_err(|_| SaveError::InvalidCollectionCount(i32::MAX))?;
+        let mut w = ByteWriter::new();
+        w.i16(count);
+        for chest in chests {
+            w.i32(chest.x);
+            w.i32(chest.y);
+            w.string(&chest.name);
+            let item_count = i32::try_from(chest.items.len())
+                .map_err(|_| SaveError::InvalidCollectionCount(i32::MAX))?;
+            w.i32(item_count);
+            for item in &chest.items {
+                match item {
+                    Some(item) => {
+                        w.i16(item.stack);
+                        w.i32(item.id);
+                        w.u8(item.prefix);
+                    }
+                    None => w.i16(0),
+                }
+            }
+        }
+        let section = self
+            .sections
+            .get_mut(2)
+            .ok_or(SaveError::MissingSection(2))?;
+        *section = w.into_inner();
+        Ok(())
     }
 
     /// Parses the sign section.

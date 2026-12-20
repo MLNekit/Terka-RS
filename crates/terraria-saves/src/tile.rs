@@ -24,6 +24,36 @@ pub struct TileGrid {
 }
 
 impl TileGrid {
+    /// Creates an empty grid of `width` by `height` tiles.
+    pub fn new(width: usize, height: usize) -> Result<Self, SaveError> {
+        if width == 0 || height == 0 {
+            return Err(SaveError::InvalidDimensions {
+                width: i32::try_from(width).unwrap_or(i32::MAX),
+                height: i32::try_from(height).unwrap_or(i32::MAX),
+            });
+        }
+        let total = width
+            .checked_mul(height)
+            .ok_or(SaveError::TooManyTiles(usize::MAX))?;
+        if total > MAX_TILES {
+            return Err(SaveError::TooManyTiles(total));
+        }
+        Ok(Self {
+            width,
+            height,
+            tiles: vec![Tile::default(); total],
+        })
+    }
+
+    /// Writes one tile, returning `false` outside the grid.
+    pub fn set_tile(&mut self, x: usize, y: usize, tile: Tile) -> bool {
+        if x >= self.width || y >= self.height {
+            return false;
+        }
+        self.tiles[x * self.height + y] = tile;
+        true
+    }
+
     /// Decodes a tile section for a world of `width` by `height` tiles.
     ///
     /// `tile_frame_important` is the bitset from the file header: one bit per

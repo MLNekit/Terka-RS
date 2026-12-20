@@ -39,6 +39,9 @@ struct Cli {
     /// Host an embedded authoritative server and connect to it.
     #[arg(long, conflicts_with = "connect")]
     host: bool,
+    /// Write the edited world (tiles and chests) to this `.wld` path on exit.
+    #[arg(long)]
+    save_edits: Option<PathBuf>,
 }
 
 fn main() -> ExitCode {
@@ -91,6 +94,7 @@ fn main() -> ExitCode {
             music_volume: cli.music_volume,
             connect: cli.connect,
             host: cli.host,
+            save_edits: cli.save_edits,
         },
     ) {
         eprintln!("client error: {err}");

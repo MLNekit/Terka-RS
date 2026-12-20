@@ -1,7 +1,7 @@
 //! World file header, section table and round-trip tests.
 
 use std::path::PathBuf;
-use terraria_saves::world::WorldFile;
+use terraria_saves::world::{ChestItem, WorldFile};
 
 fn seven_bit(mut value: u32, out: &mut Vec<u8>) {
     loop {
@@ -182,6 +182,52 @@ fn writes_tiles_back_into_a_real_world_when_available() {
     let written = world.to_bytes().unwrap();
     let reparsed = WorldFile::parse(&written).unwrap();
     assert_eq!(reparsed.tiles().unwrap(), tiles);
+}
+
+#[test]
+fn edits_tiles_and_chests_roundtrip_through_a_real_world() {
+    let Some(path) = std::env::var_os("TERRARIA_WORLD") else {
+        eprintln!(
+            "skipping edits_tiles_and_chests_roundtrip_through_a_real_world: TERRARIA_WORLD not set"
+        );
+        return;
+    };
+    let bytes = std::fs::read(PathBuf::from(path)).unwrap();
+    let mut world = WorldFile::parse(&bytes).unwrap();
+    let mut tiles = world.tiles().unwrap();
+
+    // Change the first active tile's block type.
+    let index = tiles
+        .tiles()
+        .iter()
+        .position(terraria_core::Tile::is_active)
+        .unwrap();
+    // The grid is stored column-major (x outer, y inner).
+    let height = tiles.height();
+    let (x, y) = (index / height, index % height);
+    let mut edited = *tiles.tile(x, y).unwrap();
+    edited.block = u16::from(edited.block != 1);
+    edited.active = true;
+    assert!(tiles.set_tile(x, y, edited));
+    world.set_tiles(&tiles).unwrap();
+
+    // Change one chest slot.
+    let mut chests = world.chests().unwrap();
+    assert!(!chests.is_empty());
+    let changed = ChestItem::new(2, 5, 0);
+    if let Some(slot) = chests[0].items_mut().first_mut() {
+        *slot = Some(changed);
+    } else {
+        chests[0].items_mut().push(Some(changed));
+    }
+    world.set_chests(&chests).unwrap();
+
+    let written = world.to_bytes().unwrap();
+    let reparsed = WorldFile::parse(&written).unwrap();
+    let after = reparsed.tiles().unwrap();
+    assert_eq!(after, tiles);
+    assert_eq!(after.tile(x, y), Some(&edited));
+    assert_eq!(reparsed.chests().unwrap()[0].items()[0], Some(changed));
 }
 
 #[test]

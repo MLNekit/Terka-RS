@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use terraria_core::{LiquidKind, Tile};
 use terraria_entities::collision::TileRegistry;
 use terraria_saves::SaveError;
-use terraria_saves::world::WorldFile;
+use terraria_saves::TileGrid;
+use terraria_saves::world::{Chest, ChestItem, WorldFile};
 use terraria_world::generation::{WorldGenConfig, generate};
 use terraria_world::lighting::Lighting;
 use terraria_world::world::{World, WorldError};
@@ -51,6 +52,8 @@ pub struct LoadedWorld {
     /// A server host passes this to `GameState::set_frame_important` so world
     /// sync keeps block frames.
     pub frame_important: Vec<u8>,
+    /// Save file this world came from, `None` for generated worlds.
+    pub source: Option<PathBuf>,
 }
 
 /// Reads a `.wld` file and copies its tiles into a [`World`].
@@ -81,6 +84,7 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
         tile_registry,
         lighting,
         frame_important,
+        source: Some(path.to_path_buf()),
     })
 }
 
@@ -97,7 +101,65 @@ pub fn generate_world(config: WorldGenConfig) -> Result<LoadedWorld, LoadError> 
         tile_registry,
         lighting,
         frame_important: Vec::new(),
+        source: None,
     })
+}
+
+/// Copies runtime tiles and chests into a parsed save file.
+pub fn apply_world_to_save(world: &World, file: &mut WorldFile) -> Result<(), SaveError> {
+    let mut grid = TileGrid::new(world.width(), world.height())?;
+    for y in 0..world.height() {
+        for x in 0..world.width() {
+            if let Some(tile) = world.tile(x, y) {
+                grid.set_tile(x, y, *tile);
+            }
+        }
+    }
+    file.set_tiles(&grid)?;
+    let chests: Vec<Chest> = world
+        .chests()
+        .map(|((x, y), chest)| {
+            let items = chest
+                .items()
+                .iter()
+                .map(|item| {
+                    item.map(|item| {
+                        ChestItem::new(
+                            i32::from(item.item),
+                            i16::try_from(item.stack).unwrap_or(i16::MAX),
+                            0,
+                        )
+                    })
+                })
+                .collect();
+            Chest::new(
+                i32::try_from(x).unwrap_or(i32::MAX),
+                i32::try_from(y).unwrap_or(i32::MAX),
+                chest.name(),
+                items,
+            )
+        })
+        .collect();
+    file.set_chests(&chests)?;
+    Ok(())
+}
+
+/// Re-reads `source`, applies the runtime world and writes the result to `target`.
+///
+/// The original file is never modified.
+pub fn save_edited_world(source: &Path, world: &World, target: &Path) -> Result<(), LoadError> {
+    let bytes = fs::read(source).map_err(|source_error| LoadError::Io {
+        path: source.to_path_buf(),
+        source: source_error,
+    })?;
+    let mut file = WorldFile::parse(&bytes)?;
+    apply_world_to_save(world, &mut file)?;
+    let written = file.to_bytes()?;
+    fs::write(target, written).map_err(|source_error| LoadError::Io {
+        path: target.to_path_buf(),
+        source: source_error,
+    })?;
+    Ok(())
 }
 
 fn compute_lighting(world: &World, tile_registry: &TileRegistry) -> Lighting {
@@ -156,6 +218,50 @@ mod tests {
     fn missing_file_is_an_io_error() {
         let err = load(Path::new("this world does not exist.wld")).unwrap_err();
         assert!(matches!(err, LoadError::Io { .. }));
+    }
+
+    #[test]
+    fn runtime_edits_are_written_back_to_a_world_copy() {
+        let Some(path) = std::env::var_os("TERRARIA_WORLD") else {
+            eprintln!(
+                "skipping runtime_edits_are_written_back_to_a_world_copy: TERRARIA_WORLD not set"
+            );
+            return;
+        };
+        let path = PathBuf::from(path);
+        let loaded = load(&path).unwrap();
+        let mut world = loaded.world.clone();
+
+        let (x, y) = (100, 100);
+        let mut tile = *world.tile(x, y).unwrap();
+        tile.block = u16::from(tile.block != 1);
+        tile.active = true;
+        assert!(world.set_tile(x, y, tile));
+
+        let position = world.chests().next().map(|(position, _)| position);
+        if let Some((cx, cy)) = position {
+            let mut chest = world.chest(cx, cy).unwrap().clone();
+            chest.add(terraria_world::chest::ChestItem::new(2, 5));
+            world.set_chest(cx, cy, chest);
+        }
+
+        let target = std::env::temp_dir().join("terraria_edited_world_test.wld");
+        save_edited_world(&path, &world, &target).unwrap();
+        let bytes = std::fs::read(&target).unwrap();
+        let file = WorldFile::parse(&bytes).unwrap();
+        assert_eq!(file.tiles().unwrap().tile(x, y), Some(&tile));
+        if let Some((cx, cy)) = position {
+            let chests = file.chests().unwrap();
+            let saved = chests
+                .iter()
+                .find(|chest| {
+                    chest.x() == i32::try_from(cx).unwrap()
+                        && chest.y() == i32::try_from(cy).unwrap()
+                })
+                .unwrap();
+            assert!(saved.items().iter().flatten().any(|item| item.stack() == 5));
+        }
+        std::fs::remove_file(target).unwrap();
     }
 
     #[test]

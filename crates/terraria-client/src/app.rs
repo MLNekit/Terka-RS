@@ -78,6 +78,8 @@ pub struct ClientOptions {
     pub connect: Option<String>,
     /// Host an embedded server and connect to it.
     pub host: bool,
+    /// Write the edited world (tiles and chests) to this path on exit.
+    pub save_edits: Option<PathBuf>,
 }
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
@@ -90,6 +92,7 @@ pub fn run(
     event_loop.set_control_flow(ControlFlow::Poll);
     let mut app = App::try_new(loaded, install, options)?;
     event_loop.run_app(&mut app)?;
+    app.save_on_exit();
     Ok(())
 }
 
@@ -282,6 +285,8 @@ struct App {
     frames: u64,
     screenshot: Option<PathBuf>,
     music_volume: f32,
+    source: Option<PathBuf>,
+    save_edits: Option<PathBuf>,
 }
 
 impl App {
@@ -297,6 +302,7 @@ impl App {
             music_volume,
             connect,
             host,
+            save_edits,
         } = options;
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.spawn_x, loaded.spawn_y);
@@ -382,7 +388,27 @@ impl App {
             frames: 0,
             screenshot,
             music_volume: music_volume.clamp(0.0, 1.0),
+            source: loaded.source,
+            save_edits,
         })
+    }
+
+    /// Writes the edited world to the requested path, if configured.
+    ///
+    /// The original save is never modified, and nothing is written while a
+    /// server owns the world.
+    pub fn save_on_exit(&self) {
+        let (Some(source), Some(target)) = (&self.source, &self.save_edits) else {
+            return;
+        };
+        if self.multiplayer.is_some() {
+            eprintln!("not saving: the server owns the world in multiplayer");
+            return;
+        }
+        match crate::loader::save_edited_world(source, &self.world, target) {
+            Ok(()) => println!("saved edited world to {}", target.display()),
+            Err(err) => eprintln!("failed to save edited world: {err}"),
+        }
     }
 
     /// Starts the embedded server when requested and resolves the address.

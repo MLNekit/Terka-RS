@@ -3187,3 +3187,43 @@
 
 - Больше предметов призыва и серверная валидация условий.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M2/M5: сохранение правок мира в `.wld`
+
+**Сделано**
+
+- `TileGrid::new`/`set_tile` для сборки сетки; `Chest::new`, `ChestItem::new`,
+  `Chest::items_mut`.
+- `WorldFile::set_chests` пишет секцию сундуков в том же формате, что и
+  парсер.
+- `terraria-client::loader`: `apply_world_to_save` переносит рантайм-мир
+  (тайлы + сундуки) в распарсенный `WorldFile`, `save_edited_world`
+  перечитывает исходник, применяет правки и пишет в отдельный файл
+  (оригинал не трогается).
+- `LoadedWorld` хранит исходный путь; CLI `--save-edits <path>` сохраняет
+  мир при выходе в офлайн-режиме.
+
+**Проверено**
+
+- `cargo test -p terraria-saves --test world edits_tiles`: реальный мир,
+  изменённый тайл и слот сундука переживают `to_bytes` → `parse`.
+- `cargo test -p terraria-client --lib loader`: `save_edited_world` пишет
+  копию с изменённым тайлом и предметом сундука, затем перечитывает её.
+- CLI: `--world RustTest.wld --save-edits ... --frames 5` → файл записан
+  (magic `relogic`, type 2), а `terraria-saves` тест на нём проходит
+  byte-identical round-trip.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Сундуки рантайма хранят клиентские item ids, а не Terraria-совместимые.
+- Сохранение только явным `--save-edits` и только в одиночном режиме:
+  в мультиплеере мир принадлежит серверу.
+- tile entities и прочие секции не редактируются, а переносятся как есть.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Общий item id: перенос сундуков из/в реальные сохранения.
+- Точный framing после эталонных кадров.
