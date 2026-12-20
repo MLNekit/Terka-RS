@@ -43,10 +43,11 @@ pub fn run(
     max_frames: Option<u64>,
     screenshot: Option<PathBuf>,
     zoom: Option<f32>,
+    music_volume: f32,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = App::try_new(loaded, install, max_frames, screenshot, zoom)?;
+    let mut app = App::try_new(loaded, install, max_frames, screenshot, zoom, music_volume)?;
     event_loop.run_app(&mut app)?;
     Ok(())
 }
@@ -76,6 +77,7 @@ struct App {
     max_frames: Option<u64>,
     frames: u64,
     screenshot: Option<PathBuf>,
+    music_volume: f32,
 }
 
 impl App {
@@ -85,6 +87,7 @@ impl App {
         max_frames: Option<u64>,
         screenshot: Option<PathBuf>,
         zoom: Option<f32>,
+        music_volume: f32,
     ) -> Result<Self, InventoryError> {
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.info.spawn_x(), loaded.info.spawn_y());
@@ -166,6 +169,7 @@ impl App {
             max_frames,
             frames: 0,
             screenshot,
+            music_volume: music_volume.clamp(0.0, 1.0),
         })
     }
 
@@ -180,11 +184,18 @@ impl App {
                         self.sounds.insert(key, Arc::new(sound));
                     }
                 }
-                if let Some((sound, loop_start, loop_end, label, category_volume)) =
-                    load_music(&self.install)
+                if let Some((sound, loop_start, loop_end, label, category_volume, rpc_gain)) =
+                    load_music(&self.install, self.music_volume)
                 {
-                    engine.play_looping(sound, 0.15 * category_volume, loop_start, loop_end);
-                    println!("music: {label} (category volume {category_volume:.3})");
+                    engine.play_looping(
+                        sound,
+                        0.15 * category_volume * rpc_gain,
+                        loop_start,
+                        loop_end,
+                    );
+                    println!(
+                        "music: {label} (category volume {category_volume:.3}, RPC gain {rpc_gain:.3})"
+                    );
                 }
                 println!("audio: {} sounds loaded", self.sounds.len());
                 self.audio = Some(engine);
@@ -440,7 +451,10 @@ fn load_sound(install: &TerrariaInstall, file: &str) -> Option<Sound> {
     Sound::from_effect(&effect).ok()
 }
 
-fn load_music(install: &TerrariaInstall) -> Option<(Arc<Sound>, usize, usize, String, f32)> {
+fn load_music(
+    install: &TerrariaInstall,
+    music_volume: f32,
+) -> Option<(Arc<Sound>, usize, usize, String, f32, f32)> {
     let name = "Music_1";
     let cues = CueMap::open(&install.content_dir().join("Sound Bank.xsb")).ok()?;
     let wave = cues.wave_for(name)?;
@@ -449,9 +463,14 @@ fn load_music(install: &TerrariaInstall) -> Option<(Arc<Sound>, usize, usize, St
     let sound = bank.decode(wave).ok()?;
     let loop_start = entry.loop_start as usize;
     let loop_end = loop_start + entry.loop_length as usize;
-    let category_volume = XgsSettings::open(&install.content_dir().join("TerrariaMusic.xgs"))
-        .ok()
+    let settings = XgsSettings::open(&install.content_dir().join("TerrariaMusic.xgs")).ok();
+    let category_volume = settings
+        .as_ref()
         .and_then(|settings| settings.volume("Music"))
+        .unwrap_or(1.0);
+    let rpc_gain = settings
+        .as_ref()
+        .and_then(|settings| settings.volume_rpc_gain(music_volume))
         .unwrap_or(1.0);
     Some((
         Arc::new(sound),
@@ -459,6 +478,7 @@ fn load_music(install: &TerrariaInstall) -> Option<(Arc<Sound>, usize, usize, St
         loop_end,
         format!("{name} (wave {wave})"),
         category_volume,
+        rpc_gain,
     ))
 }
 

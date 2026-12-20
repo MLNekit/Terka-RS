@@ -58,7 +58,7 @@
 
 - [~] окно, ввод, конфигурация (winit 0.30, WASD/стрелки, зум)
 - [~] wgpu-рендерер, батчинг, освещение, шейдеры (текстурный проход тайлов/стен; батчинг и освещение дальше)
-- [~] аудио и музыка (XNB-звуки, миксер, cpal, XWB/ADPCM, XSB cues/variations, loop, XGS categories/variables/RPC; DSP и runtime-применение RPC ещё нет)
+- [~] аудио и музыка (XNB-звуки, миксер, cpal, XWB/ADPCM, XSB cues/variations, loop, XGS categories/variables/RPC/DSP с runtime-оценкой; применение DSP-эффектов ещё нет)
 - [~] UI: меню, инвентарь, карта (hotbar, текстовая HUD и иконки предметов; меню/карты нет)
 - Критерий выхода: играбельный клиент на 60+ FPS.
 

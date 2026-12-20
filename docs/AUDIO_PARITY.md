@@ -36,16 +36,19 @@
   (smoke: `music: Music_1 (wave 2)`, category volume `1.001`).
 - XGS category parser: 10-байтные category entries, имена, parent, fade,
   instance limit, visibility и volume-byte → linear amplitude.
-- XGS variables (accessibility, initial/min/max) и RPC-кривые
-  (variable, parameter, точки x/y/type).
+- XGS variables (accessibility, initial/min/max), RPC-кривые
+  (variable, parameter, точки x/y/type) и DSP presets/parameters.
+- Runtime-оценка RPC с линейной интерполяцией; `Volume` RPC переводит
+  hundredths-of-dB в амплитуду и применяется к музыке через
+  `--music-volume`.
 - XSB complex cues и variations: variation-таблицы типов 0/1/3/4, вложенные
   simple sounds, несколько wave-target'ов на cue.
 
 ## Не реализовано
 
-- XGS variables/RPC разобраны, но runtime-применение кривых к параметрам
-  ещё не реализовано; DSP-параметры не подключены.
+- DSP-параметры разобраны, но не применяются к аудио-эффектам.
   См. [reference/xgs-settings.md](reference/xgs-settings.md).
+- RPC `kind` пока не интерпретируется: используется линейная интерполяция.
 - Complex sounds XSB с clip-графами пока не разрешаются в волны.
 - Точные loop-границы в samples/channels не сверены с оригиналом.
 - Пространственное позиционирование и 3D-панорама.

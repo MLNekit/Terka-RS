@@ -26,6 +26,9 @@ struct Cli {
     /// Initial camera zoom (1.0 = one world pixel per screen pixel).
     #[arg(long)]
     zoom: Option<f32>,
+    /// Music volume input (0..1) fed through the XGS Volume RPC.
+    #[arg(long, default_value_t = 1.0)]
+    music_volume: f32,
 }
 
 fn main() -> ExitCode {
@@ -52,7 +55,14 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    if let Err(err) = app::run(loaded, install, cli.frames, cli.screenshot, cli.zoom) {
+    if let Err(err) = app::run(
+        loaded,
+        install,
+        cli.frames,
+        cli.screenshot,
+        cli.zoom,
+        cli.music_volume,
+    ) {
         eprintln!("client error: {err}");
         return ExitCode::FAILURE;
     }

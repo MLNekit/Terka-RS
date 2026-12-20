@@ -21,6 +21,8 @@ fn synthetic_xgs() -> Vec<u8> {
     put_u16(&mut data, 19, 2); // categories
     put_u16(&mut data, 21, 1); // variables
     put_u16(&mut data, 27, 1); // RPCs
+    put_u16(&mut data, 29, 1); // DSP presets
+    put_u16(&mut data, 31, 1); // DSP parameters
     put_u32(&mut data, 33, 0x50); // categories
     put_u32(&mut data, 37, 0x70); // variables
     put_u32(&mut data, 41, 0); // blob1
@@ -30,8 +32,8 @@ fn synthetic_xgs() -> Vec<u8> {
     put_u32(&mut data, 57, 0x90); // category names
     put_u32(&mut data, 61, 0xb0); // variable names
     put_u32(&mut data, 65, 0xc0); // RPC
-    put_u32(&mut data, 69, u32::MAX); // DSP presets
-    put_u32(&mut data, 73, u32::MAX); // DSP params
+    put_u32(&mut data, 69, 0xe0); // DSP presets
+    put_u32(&mut data, 73, 0xf0); // DSP params
 
     data[0x50] = 10;
     put_u16(&mut data, 0x51, 100);
@@ -64,11 +66,23 @@ fn synthetic_xgs() -> Vec<u8> {
     put_u16(&mut data, 0xa4, u16::MAX);
     data[0xb0..0xb7].copy_from_slice(b"Volume\0");
     put_u16(&mut data, 0xc0, 0); // variable
-    data[0xc2] = 1; // point count
+    data[0xc2] = 2; // point count
     put_u16(&mut data, 0xc3, 4); // parameter
     put_u32(&mut data, 0xc5, 0.0f32.to_bits());
-    put_u32(&mut data, 0xc9, 1.0f32.to_bits());
+    put_u32(&mut data, 0xc9, (-2500.0f32).to_bits());
     data[0xcd] = 0; // point type
+    put_u32(&mut data, 0xce, 1.0f32.to_bits());
+    put_u32(&mut data, 0xd2, 600.0f32.to_bits());
+    data[0xd6] = 0;
+
+    data[0xe0] = 1; // DSP accessibility
+    put_u16(&mut data, 0xe1, 1); // parameter count
+    put_u16(&mut data, 0xe3, 0);
+    data[0xf0] = 1; // parameter type
+    put_u32(&mut data, 0xf1, 0.5f32.to_bits());
+    put_u32(&mut data, 0xf5, 0.0f32.to_bits());
+    put_u32(&mut data, 0xf9, 1.0f32.to_bits());
+    put_u16(&mut data, 0xfd, 0);
     data
 }
 
@@ -95,8 +109,13 @@ fn synthetic_categories_parse() {
     assert_eq!(settings.rpcs.len(), 1);
     assert_eq!(settings.rpcs[0].variable, 0);
     assert_eq!(settings.rpcs[0].parameter, 4);
-    assert_eq!(settings.rpcs[0].points.len(), 1);
-    assert_eq!(settings.rpcs[0].points[0].y, 1.0);
+    assert_eq!(settings.rpcs[0].points.len(), 2);
+    assert!((settings.evaluate_rpc(0, 0.5).unwrap() - (-950.0)).abs() < 0.01);
+    assert!((settings.volume_rpc_gain(1.0).unwrap() - 1.995).abs() < 0.01);
+    assert_eq!(settings.dsp_presets.len(), 1);
+    assert_eq!(settings.dsp_presets[0].accessibility, 1);
+    assert_eq!(settings.dsp_presets[0].parameters[0].value, 0.5);
+    assert_eq!(settings.dsp_presets[0].parameters[0].max, 1.0);
 }
 
 #[test]
@@ -141,4 +160,9 @@ fn real_music_settings_have_three_categories() {
     assert!(settings.variable("Volume").is_some());
     assert_eq!(settings.rpcs.len(), 1);
     assert_ne!(settings.rpcs[0].points, Vec::new());
+    assert_eq!(settings.dsp_presets, Vec::new());
+    let gain_at_max = settings.volume_rpc_gain(1.0).unwrap();
+    let gain_at_min = settings.volume_rpc_gain(0.0).unwrap();
+    assert!((gain_at_max - 1.995).abs() < 0.01);
+    assert!((gain_at_min - 0.0562).abs() < 0.001);
 }

@@ -1134,6 +1134,36 @@
 - DSP и runtime RPC.
 - Контент, боссы, framing, .plr/.map.
 
+## 2026-12-20 · M5: DSP-параметры и runtime RPC
+
+**Сделано**
+
+- XGS DSP presets: accessibility, parameter count; параметры
+  (type/value/min/max/unknown) отдельным блоком.
+- `evaluate_rpc`: линейная интерполяция, клампинг за диапазоном.
+- `volume_rpc_gain`: RPC переменной `Volume`, перевод hundredths-of-dB в
+  amplitude.
+- Клиент: `--music-volume` (0..1), gain применяется к музыкальному голосу.
+
+**Проверено**
+
+- `cargo test -p terraria-audio` с `TERRARIA_DIR`: 35 тестов, включая
+  synthetic DSP, RPC-интерполяцию и реальную кривую `Volume`.
+- Client smoke: `RPC gain 1.995` при music volume 1.0.
+- `cargo test --workspace`: 234 теста, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- DSP-параметры не применяются к аудио-эффектам.
+- RPC `kind` не интерпретируется.
+- Громкость не сверена с оригинальным проигрывателем.
+
+**Дальше**
+
+- DSP-эффекты и проверка громкости.
+- Контент, боссы, framing, .plr/.map.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

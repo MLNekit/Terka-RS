@@ -78,8 +78,25 @@ gain = 10 ^ (db / 2000)
   `(x f32, y f32, type u8)`.
 - В TerrariaMusic.xgs: 8 переменных и 1 RPC.
 
+## DSP
+
+- Preset: accessibility `u8`, parameter count `u16`, unknown `u16`.
+- Parameter (15 байт): type `u8`, value/min/max `f32`, unknown `u16`.
+- Параметры хранятся отдельным блоком и распределяются по preset'ам
+  последовательно.
+- В TerrariaMusic.xgs DSP preset'ов нет; layout проверен synthetic-тестом.
+
+## Runtime RPC
+
+- `evaluate_rpc(index, x)` делает линейную интерполяцию между точками и
+  клампит за диапазон.
+- `volume_rpc_gain(x)` находит RPC у переменной `Volume`, переводит
+  hundredths-of-dB в amplitude `10^(db/2000)`.
+- Наблюдённая кривая: `(0, -2500) .. (1, 600)`, gain 0.056..1.995.
+- Клиент применяет gain к музыке через `--music-volume`.
+
 ## Осталось
 
-- DSP presets/parameters XGS.
-- Runtime-применение RPC-кривых.
+- Применение DSP-параметров к эффектам.
+- Интерпретация RPC `kind` (сейчас линейная интерполяция).
 - Сверка громкости с оригинальным проигрывателем.

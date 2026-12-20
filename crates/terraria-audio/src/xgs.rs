@@ -89,6 +89,30 @@ pub struct XgsRpc {
     pub points: Vec<XgsRpcPoint>,
 }
 
+/// One DSP parameter.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct XgsDspParameter {
+    /// Parameter type.
+    pub kind: u8,
+    /// Current value.
+    pub value: f32,
+    /// Minimum value.
+    pub min: f32,
+    /// Maximum value.
+    pub max: f32,
+    /// Unknown trailing value.
+    pub unknown: u16,
+}
+
+/// One DSP preset.
+#[derive(Debug, Clone, PartialEq)]
+pub struct XgsDspPreset {
+    /// Accessibility flag.
+    pub accessibility: u8,
+    /// Parameters in file order.
+    pub parameters: Vec<XgsDspParameter>,
+}
+
 /// Parsed global settings.
 #[derive(Debug, Clone, PartialEq)]
 pub struct XgsSettings {
@@ -98,6 +122,8 @@ pub struct XgsSettings {
     pub variables: Vec<XgsVariable>,
     /// Runtime parameter controls.
     pub rpcs: Vec<XgsRpc>,
+    /// DSP presets.
+    pub dsp_presets: Vec<XgsDspPreset>,
 }
 
 impl XgsSettings {
@@ -125,24 +151,39 @@ impl XgsSettings {
         }
         let variable_count = u16_at(data, 21)?;
         let rpc_count = u16_at(data, 27)?;
-        if variable_count > MAX_CATEGORIES || rpc_count > MAX_CATEGORIES {
-            return Err(XgsError::Malformed("variable/RPC count"));
+        let dsp_preset_count = u16_at(data, 29)?;
+        let dsp_parameter_count = u16_at(data, 31)?;
+        if variable_count > MAX_CATEGORIES
+            || rpc_count > MAX_CATEGORIES
+            || dsp_preset_count > MAX_CATEGORIES
+        {
+            return Err(XgsError::Malformed("variable/RPC/DSP count"));
         }
         let category_offset = u32_at(data, 33)? as usize;
         let category_name_index = u32_at(data, 45)? as usize;
         let variable_offset = u32_at(data, 37)? as usize;
         let variable_name_index = u32_at(data, 53)? as usize;
         let rpc_offset = u32_at(data, 65)? as usize;
+        let dsp_preset_offset = u32_at(data, 69)? as usize;
+        let dsp_parameter_offset = u32_at(data, 73)? as usize;
 
         let categories =
             parse_categories(data, category_count, category_offset, category_name_index)?;
         let variables =
             parse_variables(data, variable_count, variable_offset, variable_name_index)?;
         let rpcs = parse_rpcs(data, rpc_count, rpc_offset, variables.len())?;
+        let dsp_presets = parse_dsp(
+            data,
+            dsp_preset_count,
+            dsp_parameter_count,
+            dsp_preset_offset,
+            dsp_parameter_offset,
+        )?;
         Ok(Self {
             categories,
             variables,
             rpcs,
+            dsp_presets,
         })
     }
 
@@ -162,6 +203,53 @@ impl XgsSettings {
     #[must_use]
     pub fn variable(&self, name: &str) -> Option<&XgsVariable> {
         self.variables.iter().find(|item| item.name == name)
+    }
+
+    /// Evaluates an RPC curve with linear interpolation.
+    ///
+    /// Values outside the point range clamp to the first/last point. The
+    /// point `kind` is preserved but not interpreted yet.
+    #[must_use]
+    pub fn evaluate_rpc(&self, index: usize, input: f32) -> Option<f32> {
+        let rpc = self.rpcs.get(index)?;
+        if rpc.points.is_empty() {
+            return None;
+        }
+        let mut points = rpc.points.clone();
+        points.sort_by(|a, b| a.x.total_cmp(&b.x));
+        if input <= points[0].x {
+            return Some(points[0].y);
+        }
+        for pair in points.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            if input <= b.x {
+                let span = b.x - a.x;
+                if span.abs() < f32::EPSILON {
+                    return Some(b.y);
+                }
+                let t = (input - a.x) / span;
+                return Some(a.y + (b.y - a.y) * t);
+            }
+        }
+        points.last().map(|point| point.y)
+    }
+
+    /// Linear amplitude from the RPC attached to the `Volume` variable.
+    ///
+    /// RPC output is interpreted as hundredths of a decibel, matching the
+    /// observed `-2500 .. 600` range.
+    #[must_use]
+    pub fn volume_rpc_gain(&self, input: f32) -> Option<f32> {
+        let volume_index = self
+            .variables
+            .iter()
+            .position(|variable| variable.name == "Volume")?;
+        let rpc_index = self
+            .rpcs
+            .iter()
+            .position(|rpc| rpc.variable == volume_index)?;
+        let decibel = self.evaluate_rpc(rpc_index, input)?;
+        Some(10f32.powf(decibel / 2000.0))
     }
 }
 
@@ -270,6 +358,49 @@ fn parse_rpcs(
         });
     }
     Ok(rpcs)
+}
+
+fn parse_dsp(
+    data: &[u8],
+    preset_count: u16,
+    parameter_count: u16,
+    preset_offset: usize,
+    parameter_offset: usize,
+) -> Result<Vec<XgsDspPreset>, XgsError> {
+    let mut presets = Vec::with_capacity(usize::from(preset_count));
+    let mut counts = Vec::with_capacity(usize::from(preset_count));
+    let mut cursor = preset_offset;
+    let mut total = 0usize;
+    for _ in 0..preset_count {
+        let accessibility = u8_at(data, cursor)?;
+        let count = u16_at(data, cursor + 1)?;
+        cursor += 5; // accessibility, count, unknown
+        total = total
+            .checked_add(usize::from(count))
+            .ok_or(XgsError::Malformed("DSP parameter total"))?;
+        counts.push(count);
+        presets.push(XgsDspPreset {
+            accessibility,
+            parameters: Vec::with_capacity(usize::from(count)),
+        });
+    }
+    if total != usize::from(parameter_count) {
+        return Err(XgsError::Malformed("DSP parameter count"));
+    }
+    let mut cursor = parameter_offset;
+    for (preset, count) in presets.iter_mut().zip(counts) {
+        for _ in 0..count {
+            preset.parameters.push(XgsDspParameter {
+                kind: u8_at(data, cursor)?,
+                value: f32_at(data, cursor + 1)?,
+                min: f32_at(data, cursor + 5)?,
+                max: f32_at(data, cursor + 9)?,
+                unknown: u16_at(data, cursor + 13)?,
+            });
+            cursor += 15;
+        }
+    }
+    Ok(presets)
 }
 
 fn read_name(data: &[u8], offset: usize) -> Result<String, XgsError> {
