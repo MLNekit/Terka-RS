@@ -91,6 +91,98 @@ fn spawning_respects_the_npc_cap() {
 }
 
 #[test]
+fn no_ground_means_no_spawn() {
+    let world = World::new(30, 15).unwrap();
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(200.0, 100.0));
+    game.set_spawning(true);
+    for _ in 0..(60 * 5) {
+        game.tick(DT);
+    }
+    assert!(game.npcs().is_empty());
+}
+
+#[test]
+fn spawned_enemies_are_not_inside_blocks() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.set_spawning(true);
+    for _ in 0..(60 * 5) {
+        game.tick(DT);
+    }
+    assert!(!game.npcs().is_empty());
+    for npc in game.npcs() {
+        let top = usize::try_from((npc.y() / TILE) as i32).unwrap();
+        let bottom = usize::try_from(((npc.y() + npc.height() - 1.0) / TILE) as i32).unwrap();
+        let left = usize::try_from((npc.x() / TILE) as i32).unwrap();
+        let right = usize::try_from(((npc.x() + npc.width() - 1.0) / TILE) as i32).unwrap();
+        for ty in top..=bottom {
+            for tx in left..=right {
+                assert!(
+                    !game.world().tile(tx, ty).unwrap().is_active(),
+                    "spawned inside a block at ({tx}, {ty})"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn underground_spawns_use_the_underground_table() {
+    let mut world = World::new(30, 30).unwrap();
+    for x in 0..30 {
+        world.set_tile(
+            x,
+            20,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(200.0, 20.0 * TILE - 42.0));
+    game.set_spawning(true);
+    for _ in 0..(60 * 5) {
+        game.tick(DT);
+    }
+    assert!(!game.npcs().is_empty());
+    for npc in game.npcs() {
+        assert!(matches!(npc.id(), 2 | 7), "unexpected type {}", npc.id());
+    }
+}
+
+#[test]
+fn night_spawns_night_enemies() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.set_time(90.0);
+    game.set_spawning(true);
+    for _ in 0..(60 * 5) {
+        game.tick(DT);
+    }
+    assert!(!game.npcs().is_empty());
+    for npc in game.npcs() {
+        assert!(matches!(npc.id(), 3 | 41), "unexpected type {}", npc.id());
+    }
+}
+
+#[test]
+fn day_spawns_day_enemies() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.set_spawning(true);
+    for _ in 0..(60 * 5) {
+        game.tick(DT);
+    }
+    assert!(!game.npcs().is_empty());
+    for npc in game.npcs() {
+        assert_eq!(npc.id(), 2);
+    }
+}
+
+#[test]
 fn slime_moves_toward_the_player() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));

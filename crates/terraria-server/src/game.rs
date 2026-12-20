@@ -28,13 +28,16 @@ const SPAWN_INTERVAL: f32 = 2.0;
 const TILE: f32 = 16.0;
 /// Horizontal spawn distance from the player in pixels.
 const SPAWN_DISTANCE: f32 = 24.0 * 16.0;
-/// Enemy types the natural spawner cycles through.
-const SPAWN_TYPES: [NpcType; 4] = [
-    NpcType::Slime,
-    NpcType::Zombie,
-    NpcType::DemonEye,
-    NpcType::CaveBat,
-];
+/// Length of a full day/night cycle in seconds.
+const DAY_LENGTH: f32 = 120.0;
+/// Vertical search radius around the player when spawning, in tiles.
+const SPAWN_SCAN_TILES: i32 = 20;
+/// Enemies that spawn on the surface during the day.
+const SURFACE_DAY: [NpcType; 1] = [NpcType::Slime];
+/// Enemies that spawn on the surface at night.
+const SURFACE_NIGHT: [NpcType; 2] = [NpcType::Zombie, NpcType::DemonEye];
+/// Enemies that spawn underground.
+const UNDERGROUND: [NpcType; 2] = [NpcType::CaveBat, NpcType::Slime];
 
 /// One worm: a head, its ordered body segments and a shared health pool.
 #[derive(Debug, Clone)]
@@ -100,7 +103,6 @@ pub struct GameState {
     spawning: bool,
     spawn_timer: f32,
     spawn_rng: SplitMix64,
-    spawn_cycle: usize,
     time: f32,
     frame_important: Vec<u8>,
 }
@@ -127,7 +129,6 @@ impl GameState {
             spawning: false,
             spawn_timer: SPAWN_INTERVAL,
             spawn_rng: SplitMix64::new(0x5EED_5EED_5EED_5EED),
-            spawn_cycle: 0,
             time: 0.0,
             frame_important: Vec::new(),
         }
@@ -159,6 +160,11 @@ impl GameState {
     #[must_use]
     pub fn time(&self) -> f32 {
         self.time
+    }
+
+    /// Overrides the simulation clock (time of day).
+    pub fn set_time(&mut self, time: f32) {
+        self.time = time.max(0.0);
     }
 
     /// Adds or replaces a player slot.
@@ -222,7 +228,7 @@ impl GameState {
         self.try_spawn_enemy();
     }
 
-    /// Spawns one enemy near the first player, if there is room.
+    /// Spawns one enemy near the first player, if there is room and ground.
     fn try_spawn_enemy(&mut self) {
         if self.npcs.len() >= MAX_NPCS {
             return;
@@ -235,18 +241,83 @@ impl GameState {
         else {
             return;
         };
-        let kind = SPAWN_TYPES[self.spawn_cycle % SPAWN_TYPES.len()];
-        self.spawn_cycle = self.spawn_cycle.wrapping_add(1);
+        let kind = self.enemy_type();
+        let height = kind.spawn(0.0, 0.0).height();
         let side = if self.spawn_rng.next_u64() & 1 == 0 {
             -1.0
         } else {
             1.0
         };
         let world_width = u16::try_from(self.world.width()).map_or(0.0, f32::from) * TILE;
-        let world_height = u16::try_from(self.world.height()).map_or(0.0, f32::from) * TILE;
         let x = (target_x + side * SPAWN_DISTANCE).clamp(0.0, (world_width - 32.0).max(0.0));
-        let y = (target_y - 4.0 * TILE).clamp(0.0, (world_height - 32.0).max(0.0));
+        let Some((x, y)) = self.find_spawn_spot(x, target_y, height) else {
+            return;
+        };
         self.add_npc(kind.spawn(x, y));
+    }
+
+    /// Picks an enemy for the current depth and time of day.
+    fn enemy_type(&mut self) -> NpcType {
+        let underground = self.players.values().next().is_some_and(|entry| {
+            let (_, center_y) = entry.player.center();
+            let surface = u16::try_from(self.world.height() / 3).map_or(0.0, f32::from) * TILE;
+            center_y > surface
+        });
+        let table: &[NpcType] = if underground {
+            &UNDERGROUND
+        } else if self.is_night() {
+            &SURFACE_NIGHT
+        } else {
+            &SURFACE_DAY
+        };
+        let roll = self.spawn_rng.next_u64() % u64::try_from(table.len()).unwrap_or(1);
+        table[usize::try_from(roll).unwrap_or(0)]
+    }
+
+    /// Whether it is night in the current cycle.
+    fn is_night(&self) -> bool {
+        self.time % DAY_LENGTH >= DAY_LENGTH / 2.0
+    }
+
+    /// Finds open ground for an NPC `height` pixels tall near `x`.
+    fn find_spawn_spot(&self, x: f32, target_y: f32, height: f32) -> Option<(f32, f32)> {
+        let tile_x = usize::try_from((x / TILE) as i32).ok()?;
+        if tile_x >= self.world.width() {
+            return None;
+        }
+        let center = (target_y / TILE) as i32;
+        let last = i32::try_from(self.world.height().saturating_sub(1)).ok()?;
+        let top = (center - SPAWN_SCAN_TILES).max(0);
+        let bottom = (center + SPAWN_SCAN_TILES).min(last);
+        for ty in top..=bottom {
+            let ground = usize::try_from(ty).ok()?;
+            if !self.is_solid(tile_x, ground) {
+                continue;
+            }
+            let mut clear = true;
+            for offset in 1..=3 {
+                let Some(check) = ground.checked_sub(offset) else {
+                    clear = false;
+                    break;
+                };
+                if self.is_solid(tile_x, check) {
+                    clear = false;
+                    break;
+                }
+            }
+            if clear {
+                let ground_y = u16::try_from(ground).map_or(0.0, f32::from) * TILE;
+                return Some((x, (ground_y - height).max(0.0)));
+            }
+        }
+        None
+    }
+
+    /// Whether a tile is an active solid block.
+    fn is_solid(&self, x: usize, y: usize) -> bool {
+        self.world
+            .tile(x, y)
+            .is_some_and(|tile| tile.is_active() && self.tile_registry.properties(tile.block).solid)
     }
 
     /// Player slots with their entities, ordered by slot.
