@@ -489,7 +489,7 @@ fn king_slime_fires_a_radial_burst() {
 }
 
 #[test]
-fn skeletron_prime_fires_a_radial_burst() {
+fn skeletron_prime_fires_a_ring_and_arm_lasers() {
     let mut game = state();
     game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::skeletron_prime(67, 100.0, 100.0));
@@ -499,7 +499,8 @@ fn skeletron_prime_fires_a_radial_burst() {
     for _ in 0..181 {
         game.tick(DT);
     }
-    assert_eq!(game.hazards().len(), 8);
+    // 8 rays from the head plus one aimed laser from each of the 4 arms.
+    assert_eq!(game.hazards().len(), 12);
 }
 
 #[test]

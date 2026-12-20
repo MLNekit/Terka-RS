@@ -1133,6 +1133,35 @@ impl GameState {
                                     20,
                                 );
                             }
+                            // Each surviving arm also fires an aimed laser.
+                            let arm_positions: Vec<(f32, f32)> = self
+                                .prime_arms
+                                .iter()
+                                .filter(|state| state.head == boss_id)
+                                .flat_map(|state| state.arms.iter())
+                                .filter_map(|arm| {
+                                    self.npcs
+                                        .iter()
+                                        .find(|npc| npc.net_id() == *arm && npc.active())
+                                        .map(|npc| (npc.x(), npc.y()))
+                                })
+                                .collect();
+                            for (arm_x, arm_y) in arm_positions {
+                                if let Some((target_x, target_y)) =
+                                    nearest_target(arm_x, arm_y, &targets)
+                                {
+                                    let dx = target_x - arm_x;
+                                    let dy = target_y - arm_y;
+                                    let length = (dx * dx + dy * dy).sqrt().max(1.0);
+                                    self.push_hazard(
+                                        arm_x,
+                                        arm_y,
+                                        dx / length * 280.0,
+                                        dy / length * 280.0,
+                                        16,
+                                    );
+                                }
+                            }
                         }
                         68 => {
                             // Retinazer's paired lasers.
