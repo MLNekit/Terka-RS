@@ -260,8 +260,7 @@ pub fn apply_npc_sync(npcs: &mut Vec<Npc>, sync: &NpcSync) {
         return;
     }
     if let Some(npc) = npcs.iter_mut().find(|npc| npc.net_id() == identity) {
-        npc.set_position(sync.x, sync.y);
-        npc.set_velocity(sync.vx, sync.vy);
+        apply_npc_state(npc, sync);
         return;
     }
     if npcs.len() >= MAX_REMOTE_NPCS {
@@ -270,9 +269,17 @@ pub fn apply_npc_sync(npcs: &mut Vec<Npc>, sync: &NpcSync) {
     let kind = u16::try_from(sync.net_id).unwrap_or(0);
     let mut npc = npc_for_type(kind);
     npc.set_net_id(identity);
+    apply_npc_state(&mut npc, sync);
+    npcs.push(npc);
+}
+
+/// Copies position, velocity and boss phase from a snapshot.
+fn apply_npc_state(npc: &mut Npc, sync: &NpcSync) {
     npc.set_position(sync.x, sync.y);
     npc.set_velocity(sync.vx, sync.vy);
-    npcs.push(npc);
+    if let Some(phase) = sync.ai.first() {
+        npc.set_boss_phase(phase.clamp(1.0, 2.0) as u8);
+    }
 }
 
 fn npc_for_type(kind: u16) -> Npc {
@@ -923,6 +930,15 @@ mod tests {
         assert!(!is_server_owned(&local));
         let remote = Projectile::new(0.0, 0.0, 1.0, 0.0, 1).with_net_id(5);
         assert!(is_server_owned(&remote));
+    }
+
+    #[test]
+    fn boss_phase_from_the_network_is_applied() {
+        let mut npcs = Vec::new();
+        let mut sync = NpcSync::new(1, 4, 0.0, 0.0);
+        sync.ai = vec![2.0];
+        apply_npc_sync(&mut npcs, &sync);
+        assert_eq!(npcs[0].boss_phase(), Some(2));
     }
 
     #[test]

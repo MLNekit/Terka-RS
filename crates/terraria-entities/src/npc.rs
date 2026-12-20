@@ -98,6 +98,10 @@ enum Ai {
         phase: u8,
         timer: f32,
     },
+    Golem {
+        phase: u8,
+        timer: f32,
+    },
 }
 
 /// Known NPC type ids shared by client and server.
@@ -146,6 +150,8 @@ pub enum NpcType {
     TheDestroyer = 62,
     /// Plantera boss.
     Plantera = 63,
+    /// Golem boss.
+    Golem = 64,
 }
 
 impl NpcType {
@@ -179,6 +185,7 @@ impl NpcType {
             61 => Self::QueenSlime,
             62 => Self::TheDestroyer,
             63 => Self::Plantera,
+            64 => Self::Golem,
             _ => return None,
         })
     }
@@ -208,6 +215,7 @@ impl NpcType {
             Self::QueenSlime => Npc::queen_slime(id, x, y),
             Self::TheDestroyer => Npc::the_destroyer(id, x, y),
             Self::Plantera => Npc::plantera(id, x, y),
+            Self::Golem => Npc::golem(id, x, y),
         }
     }
 
@@ -528,6 +536,21 @@ impl Npc {
         boss
     }
 
+    /// Creates a Golem boss prototype.
+    #[must_use]
+    pub fn golem(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 80.0, 110.0, 4000, 30);
+        boss.ai = Ai::Golem {
+            phase: 1,
+            timer: 1.0,
+        };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 12 },
+            ItemStack { item: 12, stack: 6 },
+        ];
+        boss
+    }
+
     /// Creates a hornet: a fast flyer that shoots stingers.
     #[must_use]
     pub fn hornet(id: u16, x: f32, y: f32) -> Self {
@@ -550,8 +573,30 @@ impl Npc {
             | Ai::WallOfFlesh { phase }
             | Ai::DukeFishron { phase, .. }
             | Ai::QueenSlime { phase, .. }
-            | Ai::Plantera { phase, .. } => Some(phase),
+            | Ai::Plantera { phase, .. }
+            | Ai::Golem { phase, .. } => Some(phase),
             _ => None,
+        }
+    }
+
+    /// Applies a boss phase received from the network.
+    ///
+    /// Non-phase AIs ignore it; phases are clamped to `1..=2`.
+    pub fn set_boss_phase(&mut self, phase: u8) {
+        let phase = phase.clamp(1, 2);
+        match &mut self.ai {
+            Ai::EyeOfCthulhu { phase: current, .. }
+            | Ai::KingSlime { phase: current, .. }
+            | Ai::QueenBee { phase: current, .. }
+            | Ai::Skeletron { phase: current, .. }
+            | Ai::EaterOfWorlds { phase: current }
+            | Ai::BrainOfCthulhu { phase: current, .. }
+            | Ai::WallOfFlesh { phase: current }
+            | Ai::DukeFishron { phase: current, .. }
+            | Ai::QueenSlime { phase: current, .. }
+            | Ai::Plantera { phase: current, .. }
+            | Ai::Golem { phase: current, .. } => *current = phase,
+            _ => {}
         }
     }
 
@@ -739,6 +784,7 @@ impl Npc {
             Ai::DukeFishron { .. } => self.update_duke(dt, world, registry, target),
             Ai::QueenSlime { .. } => self.update_queen_slime(dt, world, registry, target),
             Ai::Plantera { .. } => self.update_plantera(dt, world, registry, target),
+            Ai::Golem { .. } => self.update_golem(dt, world, registry, target),
             Ai::Vulture { timer } => self.update_vulture(dt, world, registry, target, timer),
             Ai::Hornet { attack_timer } => {
                 self.update_hornet(dt, world, registry, target, attack_timer);
@@ -1446,6 +1492,39 @@ impl Npc {
         self.move_x(self.vx * dt, world, registry);
         self.move_y(self.vy * dt, world, registry);
         self.ai = Ai::Plantera { phase, timer };
+    }
+
+    fn update_golem(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::Golem {
+            mut phase,
+            mut timer,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let (target_x, _) = target.unwrap_or((center_x, self.y));
+        self.direction = if target_x >= center_x { 1.0 } else { -1.0 };
+        timer -= dt;
+        if self.on_ground && timer <= 0.0 {
+            self.vy = if phase >= 2 { -460.0 } else { -380.0 };
+            timer = if phase >= 2 { 0.9 } else { 1.5 };
+        }
+        self.vx = self.direction * if phase >= 2 { 120.0 } else { 80.0 };
+        if self.move_x(self.vx * dt, world, registry) {
+            self.direction = -self.direction;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Golem { phase, timer };
     }
 
     fn update_hornet(

@@ -3373,3 +3373,31 @@
 
 - Больше боссов и контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: Golem и применение фазы босса из сети
+
+**Сделано**
+
+- `NpcType::Golem` (64) и `Npc::golem`: наземный босс с гравитацией, ходит к цели, периодически прыгает; во второй фазе быстрее.
+- Сервер: Golem стреляет двумя снарядами с высоким уроном.
+- `Npc::set_boss_phase`: клиент применяет фазу босса из `NpcSync.ai[0]` (кламп 1..=2), поэтому чужие боссы отображаются в правильной фазе; не-боссовые AI игнорируют.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat`: 44 теста, включая ходьбу Golem, фазу 2 и применение сетевой фазы.
+- `cargo test -p terraria-server --test game`: 54 теста, включая два снаряда Golem.
+- `cargo test -p terraria-client --lib multiplayer`: 22 теста, включая применение фазы из снапшота.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Параметры Golem прототипные; кулаки/лазерные глаза не реализованы.
+- Фаза применяется только к известным phase-driven AI.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше боссов и контента.
+- Точный framing после эталонных кадров.

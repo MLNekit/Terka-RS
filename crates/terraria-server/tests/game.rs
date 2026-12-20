@@ -893,3 +893,17 @@ fn plantera_fires_a_thorn_ring() {
     }
     assert_eq!(game.hazards().len(), 10);
 }
+
+#[test]
+fn golem_fires_a_two_shot_spread() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::golem(64, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 2001));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 2);
+}

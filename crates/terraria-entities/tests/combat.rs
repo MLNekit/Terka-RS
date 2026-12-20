@@ -523,3 +523,37 @@ fn plantera_chases_faster_after_phase_two() {
     }
     assert!(max_speed > 250.0);
 }
+
+#[test]
+fn golem_walks_toward_the_target() {
+    let mut world = World::new(40, 10).unwrap();
+    floor(&mut world, 5);
+    let mut boss = Npc::golem(64, 100.0, 5.0 * TILE - 110.0);
+    for _ in 0..240 {
+        boss.update_toward(DT, &world, &registry(), Some((500.0, 5.0 * TILE)));
+    }
+    assert!(boss.x() > 120.0);
+}
+
+#[test]
+fn golem_enters_phase_two_at_half_life() {
+    let world = World::new(40, 10).unwrap();
+    let mut boss = Npc::golem(64, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(2001);
+    boss.update_toward(DT, &world, &registry(), Some((300.0, 100.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
+fn network_phase_is_applied_to_boss_ai() {
+    let mut eye = Npc::eye_of_cthulhu(4, 0.0, 0.0);
+    assert_eq!(eye.boss_phase(), Some(1));
+    eye.set_boss_phase(2);
+    assert_eq!(eye.boss_phase(), Some(2));
+    eye.set_boss_phase(9);
+    assert_eq!(eye.boss_phase(), Some(2), "phases clamp to 2");
+    let mut slime = Npc::slime(2, 0.0, 0.0);
+    slime.set_boss_phase(2);
+    assert_eq!(slime.boss_phase(), None);
+}

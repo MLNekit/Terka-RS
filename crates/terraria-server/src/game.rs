@@ -959,6 +959,21 @@ impl GameState {
                                 );
                             }
                         }
+                        64 => {
+                            if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
+                                let base = (target_y - y).atan2(target_x - x);
+                                for spread in [-0.15f32, 0.15] {
+                                    let angle = base + spread;
+                                    self.push_hazard(
+                                        x,
+                                        y,
+                                        angle.cos() * 260.0,
+                                        angle.sin() * 260.0,
+                                        20,
+                                    );
+                                }
+                            }
+                        }
                         _ => {
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let dx = target_x - x;
