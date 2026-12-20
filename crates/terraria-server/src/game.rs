@@ -198,11 +198,20 @@ struct PrimeArms {
     angle: f32,
 }
 
+/// A pressure plate stepped on by a player.
+struct PlateTrigger {
+    slot: u8,
+    plate: (usize, usize),
+    center: (f32, f32),
+}
+
 struct ServerPlayer {
     player: Player,
     inventory: Inventory,
     input: Input,
     respawn_timer: f32,
+    /// Seconds until pressure plates can trigger again.
+    wire_timer: f32,
 }
 
 /// Server-owned hostile projectile from a boss attack.
@@ -363,6 +372,7 @@ impl GameState {
                     inventory,
                     input: Input::default(),
                     respawn_timer: 0.0,
+                    wire_timer: 0.0,
                 },
             )
             .map(|old| old.player)
@@ -667,6 +677,61 @@ impl GameState {
                 self.prime_arms.remove(index);
             } else {
                 index += 1;
+            }
+        }
+    }
+
+    /// Fires wired dart traps when a player stands on a pressure plate.
+    ///
+    /// A dart flies from each trap in the plate's wire component toward the
+    /// triggering player, and the player's plate cooldown restarts.
+    fn update_wiring(&mut self, dt: f32) {
+        for entry in self.players.values_mut() {
+            entry.wire_timer = (entry.wire_timer - dt).max(0.0);
+        }
+        let mut triggers: Vec<PlateTrigger> = Vec::new();
+        for (slot, entry) in &self.players {
+            if entry.wire_timer > 0.0 {
+                continue;
+            }
+            let bounds = entry.player.bounds();
+            let min_x = (bounds.x / TILE).floor().max(0.0) as usize;
+            let max_x = ((bounds.x + bounds.width) / TILE).floor().max(0.0) as usize;
+            let min_y = (bounds.y / TILE).floor().max(0.0) as usize;
+            let max_y = ((bounds.y + bounds.height) / TILE).floor().max(0.0) as usize;
+            for y in min_y..=max_y {
+                for x in min_x..=max_x {
+                    if self.world.tile(x, y).is_some_and(|tile| {
+                        tile.is_active() && tile.block == terraria_world::wiring::PRESSURE_PLATE
+                    }) {
+                        triggers.push(PlateTrigger {
+                            slot: *slot,
+                            plate: (x, y),
+                            center: entry.player.center(),
+                        });
+                    }
+                }
+            }
+        }
+        for trigger in triggers {
+            let slot = trigger.slot;
+            let center = trigger.center;
+            for (x, y) in terraria_world::wiring::signal_component(&self.world, trigger.plate) {
+                let Some(tile) = self.world.tile(x, y) else {
+                    continue;
+                };
+                if !tile.is_active() || tile.block != terraria_world::wiring::DART_TRAP {
+                    continue;
+                }
+                let trap_x = u16::try_from(x).map_or(0.0, f32::from) * TILE + TILE / 2.0;
+                let trap_y = u16::try_from(y).map_or(0.0, f32::from) * TILE + TILE / 2.0;
+                let dx = center.0 - trap_x;
+                let dy = center.1 - trap_y;
+                let length = (dx * dx + dy * dy).sqrt().max(1.0);
+                self.push_hazard(trap_x, trap_y, dx / length * 300.0, dy / length * 300.0, 20);
+            }
+            if let Some(entry) = self.players.get_mut(&slot) {
+                entry.wire_timer = 1.0;
             }
         }
     }
@@ -1176,6 +1241,7 @@ impl GameState {
                 }
             }
         }
+        self.update_wiring(dt);
         self.update_blood_moon();
         self.update_solar_eclipse();
         self.spawn_enemies(dt);

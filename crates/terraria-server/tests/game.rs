@@ -791,6 +791,63 @@ fn pirate_invasion_spawns_flying_dutchman_from_wave_three() {
 }
 
 #[test]
+fn a_wired_plate_fires_a_dart_trap() {
+    let mut game = state();
+    let wire = Tile {
+        flags: 1 << 17,
+        ..Tile::default()
+    };
+    game.world_mut().set_tile(
+        3,
+        4,
+        Tile {
+            active: true,
+            block: 135,
+            flags: 1 << 17,
+            ..Tile::default()
+        },
+    );
+    for x in 4..8 {
+        game.world_mut().set_tile(x, 4, wire);
+    }
+    game.world_mut().set_tile(
+        8,
+        4,
+        Tile {
+            active: true,
+            block: 137,
+            flags: 1 << 17,
+            ..Tile::default()
+        },
+    );
+    game.add_player(0, Player::new(3.0 * TILE, 5.0 * TILE - 42.0));
+    game.tick(DT);
+    assert_eq!(game.hazards().len(), 1);
+    let dart = game.hazards()[0];
+    assert!(dart.vx < 0.0, "dart flies toward the player: {}", dart.vx);
+    // The plate has a cooldown.
+    game.tick(DT);
+    assert_eq!(game.hazards().len(), 1);
+}
+
+#[test]
+fn an_unwired_plate_does_nothing() {
+    let mut game = state();
+    game.world_mut().set_tile(
+        3,
+        4,
+        Tile {
+            active: true,
+            block: 135,
+            ..Tile::default()
+        },
+    );
+    game.add_player(0, Player::new(3.0 * TILE, 5.0 * TILE - 42.0));
+    game.tick(DT);
+    assert_eq!(game.hazards().len(), 0);
+}
+
+#[test]
 fn invasion_spawns_goblins() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));

@@ -8,4 +8,5 @@ pub mod edits;
 pub mod generation;
 pub mod lighting;
 pub mod liquids;
+pub mod wiring;
 pub mod world;

@@ -1,0 +1,104 @@
+//! Wire signal propagation over world tiles.
+
+use std::collections::{HashSet, VecDeque};
+
+use terraria_core::Tile;
+
+use crate::world::World;
+
+/// Tile id of pressure plates (all colors share it).
+pub const PRESSURE_PLATE: u16 = 135;
+/// Tile id of the dart trap.
+pub const DART_TRAP: u16 = 137;
+
+/// Documented wire bits in the packed flag word: red (bit 9), blue (10),
+/// green (11) and yellow (21).
+const WIRE_MASK: u32 = (1 << 17) | (1 << 18) | (1 << 19) | (1 << 13);
+
+/// Whether the tile carries any wire.
+#[must_use]
+pub fn is_wired(tile: &Tile) -> bool {
+    tile.flags & WIRE_MASK != 0
+}
+
+/// Propagates a wire signal from `start`.
+///
+/// Connectivity is 4-neighborhood between wired tiles. Returns the connected
+/// component including `start`, in BFS order; empty when `start` is not wired.
+#[must_use]
+pub fn signal_component(world: &World, start: (usize, usize)) -> Vec<(usize, usize)> {
+    let wired = |x: usize, y: usize| world.tile(x, y).is_some_and(is_wired);
+    if !wired(start.0, start.1) {
+        return Vec::new();
+    }
+    let mut seen = HashSet::new();
+    let mut queue = VecDeque::new();
+    let mut component = Vec::new();
+    seen.insert(start);
+    queue.push_back(start);
+    while let Some((x, y)) = queue.pop_front() {
+        component.push((x, y));
+        let neighbors = [
+            (x.wrapping_sub(1), y),
+            (x + 1, y),
+            (x, y.wrapping_sub(1)),
+            (x, y + 1),
+        ];
+        for next in neighbors {
+            if seen.contains(&next) || !wired(next.0, next.1) {
+                continue;
+            }
+            seen.insert(next);
+            queue.push_back(next);
+        }
+    }
+    component
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn wired_tile() -> Tile {
+        Tile {
+            flags: 1 << 17,
+            ..Tile::default()
+        }
+    }
+
+    #[test]
+    fn a_wire_line_is_one_component() {
+        let mut world = World::new(10, 10).unwrap();
+        for x in 2..7 {
+            world.set_tile(x, 3, wired_tile());
+        }
+        let component = signal_component(&world, (2, 3));
+        assert_eq!(component.len(), 5);
+        assert!(component.contains(&(6, 3)));
+    }
+
+    #[test]
+    fn a_gap_stops_the_signal() {
+        let mut world = World::new(10, 10).unwrap();
+        for x in [2, 3, 5, 6] {
+            world.set_tile(x, 3, wired_tile());
+        }
+        let component = signal_component(&world, (2, 3));
+        assert_eq!(component.len(), 2);
+        assert!(!component.contains(&(5, 3)));
+    }
+
+    #[test]
+    fn diagonals_do_not_connect() {
+        let mut world = World::new(10, 10).unwrap();
+        world.set_tile(2, 3, wired_tile());
+        world.set_tile(3, 4, wired_tile());
+        assert_eq!(signal_component(&world, (2, 3)).len(), 1);
+    }
+
+    #[test]
+    fn unwired_starts_have_no_signal() {
+        let world = World::new(10, 10).unwrap();
+        assert_eq!(signal_component(&world, (2, 3)).len(), 0);
+    }
+}
