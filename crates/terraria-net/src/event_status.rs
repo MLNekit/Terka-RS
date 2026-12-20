@@ -24,6 +24,8 @@ pub const EVENT_PUMPKIN_MOON: u8 = 4;
 pub const EVENT_FROST_MOON: u8 = 5;
 /// Pirate Invasion.
 pub const EVENT_PIRATE_INVASION: u8 = 6;
+/// Martian Madness.
+pub const EVENT_MARTIAN_MADNESS: u8 = 7;
 /// Highest wave the protocol accepts.
 const MAX_WAVE: u8 = 20;
 
@@ -123,6 +125,17 @@ impl EventStatus {
         }
     }
 
+    /// Martian Madness status.
+    #[must_use]
+    pub fn martian_madness(wave: u8, required: u16, kills: u16) -> Self {
+        Self {
+            kind: EVENT_MARTIAN_MADNESS,
+            wave,
+            required,
+            kills,
+        }
+    }
+
     /// Parses the message, rejecting fields no known event allows.
     pub fn parse(frame: &Frame) -> Result<Self, EventStatusError> {
         if frame.id != EVENT_STATUS {
@@ -158,7 +171,8 @@ impl EventStatus {
             EVENT_GOBLIN_INVASION
             | EVENT_PUMPKIN_MOON
             | EVENT_FROST_MOON
-            | EVENT_PIRATE_INVASION => {
+            | EVENT_PIRATE_INVASION
+            | EVENT_MARTIAN_MADNESS => {
                 (1..=MAX_WAVE).contains(&self.wave) && self.kills <= self.required
             }
             _ => false,
@@ -185,6 +199,7 @@ mod tests {
             EventStatus::pumpkin_moon(3, 12, 4),
             EventStatus::frost_moon(2, 9, 9),
             EventStatus::pirate_invasion(4, 15, 1),
+            EventStatus::martian_madness(1, 5, 0),
         ] {
             assert_eq!(EventStatus::parse(&status.to_frame()).unwrap(), status);
         }

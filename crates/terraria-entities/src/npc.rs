@@ -257,6 +257,8 @@ pub enum NpcType {
     PirateCorsair = 87,
     /// Pirate Invasion boss.
     FlyingDutchman = 88,
+    /// Martian Madness flying enemy.
+    MartianDrone = 89,
 }
 
 impl NpcType {
@@ -315,6 +317,7 @@ impl NpcType {
             Self::PirateDeckhand => "Pirate Deckhand",
             Self::PirateCorsair => "Pirate Corsair",
             Self::FlyingDutchman => "Flying Dutchman",
+            Self::MartianDrone => "Martian Drone",
         }
     }
 
@@ -367,6 +370,7 @@ impl NpcType {
             86 => Self::PirateDeckhand,
             87 => Self::PirateCorsair,
             88 => Self::FlyingDutchman,
+            89 => Self::MartianDrone,
             _ => return None,
         })
     }
@@ -421,6 +425,7 @@ impl NpcType {
             Self::PirateDeckhand => Npc::pirate_deckhand(id, x, y),
             Self::PirateCorsair => Npc::pirate_corsair(id, x, y),
             Self::FlyingDutchman => Npc::flying_dutchman(id, x, y),
+            Self::MartianDrone => Npc::martian_drone(id, x, y),
         }
     }
 
@@ -660,6 +665,15 @@ impl Npc {
             ItemStack { item: 3, stack: 6 },
         ];
         boss
+    }
+
+    /// Creates a martian drone: a Martian Madness flyer.
+    #[must_use]
+    pub fn martian_drone(id: u16, x: f32, y: f32) -> Self {
+        let mut drone = Self::new(id, x, y, 22.0, 18.0, 70, 14);
+        drone.ai = Ai::Flying;
+        drone.loot = vec![ItemStack { item: 3, stack: 1 }];
+        drone
     }
 
     /// Creates a mothron: the tough solar-eclipse flyer.

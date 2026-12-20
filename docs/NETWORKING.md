@@ -213,8 +213,9 @@ item net id. Поля проверяются на точное потребле�
 
 `u8 kind, u8 wave, u16 required, u16 kills`; `kind = 0` (нет события),
 `kind = 2` (Blood Moon) и `kind = 3` (Solar Eclipse) требуют нулевых
-остальных полей, `kind = 1` (вторжение гоблинов), `kind = 4` (Pumpkin Moon) и `kind = 5`
-(Frost Moon) — волна 1..20 и `kills <= required`. Сервер шлёт статус при старте, смене волны и завершении
+остальных полей, `kind = 1` (вторжение гоблинов), `kind = 4` (Pumpkin Moon), `kind = 5`
+(Frost Moon), `kind = 6` (Pirate Invasion) и `kind = 7` (Martian Madness) —
+волна 1..20 и `kills <= required`. Сервер шлёт статус при старте, смене волны и завершении
 события; статус также входит в snapshot для новых подключений. Клиент
 показывает волну и прогресс в HUD.
 

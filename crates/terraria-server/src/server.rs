@@ -626,6 +626,9 @@ impl GameServer {
                 InvasionKind::Pirate => {
                     EventStatus::pirate_invasion(invasion.wave, invasion.required, invasion.kills)
                 }
+                InvasionKind::MartianMadness => {
+                    EventStatus::martian_madness(invasion.wave, invasion.required, invasion.kills)
+                }
             })
         } else if self.game.blood_moon() {
             Some(EventStatus::blood_moon())

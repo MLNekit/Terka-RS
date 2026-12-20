@@ -54,6 +54,8 @@ const PUMPKIN_MOON_ENEMIES: [NpcType; 3] =
 const FROST_MOON_ENEMIES: [NpcType; 2] = [NpcType::ZombieElf, NpcType::GingerbreadMan];
 /// Enemies spawned by a Pirate Invasion.
 const PIRATE_ENEMIES: [NpcType; 2] = [NpcType::PirateDeckhand, NpcType::PirateCorsair];
+/// Enemies spawned by Martian Madness.
+const MARTIAN_MADNESS_ENEMIES: [NpcType; 1] = [NpcType::MartianDrone];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
 /// Enemies that spawn underground.
@@ -120,6 +122,8 @@ pub enum InvasionKind {
     FrostMoon,
     /// Pirate Invasion.
     Pirate,
+    /// Martian Madness.
+    MartianMadness,
 }
 
 impl InvasionKind {
@@ -127,7 +131,7 @@ impl InvasionKind {
     fn waves(self) -> u8 {
         match self {
             Self::Goblin => 3,
-            Self::PumpkinMoon | Self::Pirate => 5,
+            Self::PumpkinMoon | Self::Pirate | Self::MartianMadness => 5,
             Self::FrostMoon => 6,
         }
     }
@@ -136,7 +140,7 @@ impl InvasionKind {
     fn first_required(self) -> u16 {
         match self {
             Self::Goblin => 4,
-            Self::PumpkinMoon | Self::Pirate => 5,
+            Self::PumpkinMoon | Self::Pirate | Self::MartianMadness => 5,
             Self::FrostMoon => 6,
         }
     }
@@ -145,7 +149,7 @@ impl InvasionKind {
     fn required_step(self) -> u16 {
         match self {
             Self::Goblin => 3,
-            Self::PumpkinMoon | Self::Pirate => 4,
+            Self::PumpkinMoon | Self::Pirate | Self::MartianMadness => 4,
             Self::FrostMoon => 5,
         }
     }
@@ -157,6 +161,7 @@ impl InvasionKind {
             Self::PumpkinMoon => &PUMPKIN_MOON_ENEMIES,
             Self::FrostMoon => &FROST_MOON_ENEMIES,
             Self::Pirate => &PIRATE_ENEMIES,
+            Self::MartianMadness => &MARTIAN_MADNESS_ENEMIES,
         }
     }
 
@@ -167,6 +172,7 @@ impl InvasionKind {
             Self::PumpkinMoon => Some(NpcType::Pumpking),
             Self::FrostMoon => Some(NpcType::IceQueen),
             Self::Pirate => Some(NpcType::FlyingDutchman),
+            Self::MartianMadness => Some(NpcType::MartianSaucer),
         }
     }
 
@@ -825,6 +831,11 @@ impl GameState {
     /// Starts a Pirate Invasion at wave one.
     pub fn start_pirate_invasion(&mut self) {
         self.start_wave_event(InvasionKind::Pirate);
+    }
+
+    /// Starts Martian Madness at wave one.
+    pub fn start_martian_madness(&mut self) {
+        self.start_wave_event(InvasionKind::MartianMadness);
     }
 
     fn start_wave_event(&mut self, kind: InvasionKind) {

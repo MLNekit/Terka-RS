@@ -13,8 +13,8 @@ use terraria_entities::projectile::Projectile;
 use terraria_net::buff_sync::{BUFF_SYNC, BuffSync};
 use terraria_net::equip_sync::EquipSync;
 use terraria_net::event_status::{
-    EVENT_BLOOD_MOON, EVENT_FROST_MOON, EVENT_GOBLIN_INVASION, EVENT_PIRATE_INVASION,
-    EVENT_PUMPKIN_MOON, EVENT_SOLAR_ECLIPSE, EVENT_STATUS, EventStatus,
+    EVENT_BLOOD_MOON, EVENT_FROST_MOON, EVENT_GOBLIN_INVASION, EVENT_MARTIAN_MADNESS,
+    EVENT_PIRATE_INVASION, EVENT_PUMPKIN_MOON, EVENT_SOLAR_ECLIPSE, EVENT_STATUS, EventStatus,
 };
 use terraria_net::frame::{read_frame, write_frame};
 use terraria_net::item_sync::ItemSync;
@@ -395,6 +395,29 @@ fn equipped_armor_is_applied_by_the_server() {
     assert_eq!(player.armor()[0].map(|item| item.item), Some(26));
     assert_eq!(player.armor()[1], None);
     assert_eq!(player.accessories()[0], None);
+    drop(client);
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn martian_madness_status_is_published() {
+    let mut server = server();
+    let (mut client, handle) = connect(&mut server);
+    server.tick(0.0).unwrap(); // baseline: no event
+    server.game_mut().start_martian_madness();
+    server.tick(0.0).unwrap();
+    let mut found = false;
+    for _ in 0..20 {
+        let frame = read_frame(&mut client).unwrap().unwrap();
+        if frame.id == EVENT_STATUS {
+            let status = EventStatus::parse(&frame).unwrap();
+            assert_eq!(status.kind, EVENT_MARTIAN_MADNESS);
+            assert_eq!((status.wave, status.kills), (1, 0));
+            found = true;
+            break;
+        }
+    }
+    assert!(found);
     drop(client);
     handle.join().unwrap().unwrap();
 }

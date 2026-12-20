@@ -1866,11 +1866,13 @@ impl App {
             terraria_net::event_status::EVENT_GOBLIN_INVASION
             | terraria_net::event_status::EVENT_PUMPKIN_MOON
             | terraria_net::event_status::EVENT_FROST_MOON
-            | terraria_net::event_status::EVENT_PIRATE_INVASION => {
+            | terraria_net::event_status::EVENT_PIRATE_INVASION
+            | terraria_net::event_status::EVENT_MARTIAN_MADNESS => {
                 let name = match event.kind {
                     terraria_net::event_status::EVENT_GOBLIN_INVASION => "Goblin Invasion",
                     terraria_net::event_status::EVENT_PUMPKIN_MOON => "Pumpkin Moon",
                     terraria_net::event_status::EVENT_PIRATE_INVASION => "Pirate Invasion",
+                    terraria_net::event_status::EVENT_MARTIAN_MADNESS => "Martian Madness",
                     _ => "Frost Moon",
                 };
                 format!(

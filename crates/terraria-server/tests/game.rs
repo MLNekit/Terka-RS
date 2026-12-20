@@ -925,6 +925,34 @@ fn an_unwired_plate_does_nothing() {
 }
 
 #[test]
+fn martian_madness_spawns_the_saucer_from_wave_three() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.start_martian_madness();
+    let mut guard = 0;
+    while game.invasion().map_or(0, |invasion| invasion.wave) < 3 {
+        guard += 1;
+        assert!(guard < 20, "Martian Madness did not advance");
+        let invasion = game.invasion().unwrap();
+        let remaining = invasion.required - invasion.kills;
+        for index in 0..remaining {
+            let x = 100.0 + f32::from(index) * 40.0;
+            game.add_npc(Npc::martian_drone(NpcType::MartianDrone.id(), x, 20.0));
+            game.add_projectile(Projectile::new(x, 20.0, 0.0, 0.0, 100_000));
+        }
+        game.tick(DT);
+    }
+    for _ in 0..120 {
+        game.tick(DT);
+    }
+    assert!(
+        game.npcs()
+            .iter()
+            .any(|npc| npc.id() == NpcType::MartianSaucer.id())
+    );
+}
+
+#[test]
 fn invasion_spawns_goblins() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));

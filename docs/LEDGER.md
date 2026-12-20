@@ -4568,3 +4568,32 @@
 
 - Больше механизмов (ловушки разных типов); следующий босс или событие.
 - Точный framing после эталонных кадров.
+
+## 2026-12-21 · M4/M6: Martian Madness
+
+**Сделано**
+
+- `InvasionKind::MartianMadness` (5 волн) и `start_martian_madness()`.
+- Новый враг `NpcType::MartianDrone = 89` (`Npc::martian_drone`, 70 HP, летающий преследователь, 14 урона, дроп gel).
+- Босс события — уже существующий Martian Saucer: появляется с 3-й волны и использует свой спиральный/страйф-залп.
+- `Event Status (241)` получил `kind = 7` (Martian Madness); HUD показывает «Martian Madness wave N: kills/required».
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib event_status`: round-trip Martian Madness и валидации.
+- `cargo test -p terraria-server --test game martian_madness`: волны продвигаются убийствами Martian Drone, на 3-й волне появляется Martian Saucer.
+- `cargo test -p terraria-server --test server_tcp martian`: статус Martian Madness (wave 1) уходит клиенту по TCP.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет предмета-триггера Martian Madness (только API), уникальных дропов и звуков; спрайты не подключены.
+- Удалённые броня/баффы других игроков по-прежнему не отрисовываются (нет спрайтов удалённых игроков).
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Триггер Martian Madness и больше мультиплеерных визуалов; следующий контент.
+- Точный framing после эталонных кадров.
