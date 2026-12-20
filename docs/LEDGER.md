@@ -1223,6 +1223,32 @@
 - Спавн контента и многоклиентный серверный цикл.
 - DSP-эффекты и точный framing.
 
+## 2026-12-20 · M6: серверный спавн и multi-client NPC
+
+**Сделано**
+
+- `GameServer::spawn_npc`: добавляет NPC в `GameState` и сразу публикует его всем клиентам.
+- Публикация NPC вынесена в общий `publish_npcs`, используется tick и spawn.
+- TCP-тест с двумя клиентами: оба получают серверный spawn и последующий tick-update.
+
+**Проверено**
+
+- `cargo test -p terraria-server`: 8 тестов.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: 242 теста,
+  0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Спавн только NPC; item spawn и удаление сущностей на сервере ещё нет.
+- Нет boss-фаз, loot и полного серверного цикла.
+- DSP-эффекты XGS не применяются.
+
+**Дальше**
+
+- Item spawn/lifecycle, boss-фазы и полный серверный цикл.
+- DSP-эффекты и точный framing.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

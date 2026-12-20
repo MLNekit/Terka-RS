@@ -1,6 +1,7 @@
 //! TCP integration: `GameState` tick published through `SessionServer`.
 
 use std::net::TcpStream;
+use std::thread::JoinHandle;
 use std::time::Duration;
 
 use terraria_core::Tile;
@@ -9,7 +10,7 @@ use terraria_entities::npc::Npc;
 use terraria_entities::player::Player;
 use terraria_net::frame::{read_frame, write_frame};
 use terraria_net::npc_sync::NpcSync;
-use terraria_net::server::ServerConfig;
+use terraria_net::server::{ServerConfig, ServerError};
 use terraria_net::session::{SessionRegistry, SessionRequest, SessionResponse};
 use terraria_net::tcp::client_handshake;
 use terraria_server::{GameServer, GameState};
@@ -17,8 +18,9 @@ use terraria_world::world::World;
 
 const TILE: f32 = 16.0;
 
-#[test]
-fn server_tick_broadcasts_authoritative_npc_state() {
+type ClientHandle = JoinHandle<Result<SessionResponse, ServerError>>;
+
+fn game() -> GameState {
     let mut world = World::new(30, 15).unwrap();
     for x in 0..world.width() {
         world.set_tile(
@@ -30,11 +32,11 @@ fn server_tick_broadcasts_authoritative_npc_state() {
             },
         );
     }
-    let mut game = GameState::new(world, TileRegistry::new(true));
-    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
-    game.add_npc(Npc::slime(2, 100.0, 5.0 * TILE - 18.0));
+    GameState::new(world, TileRegistry::new(true))
+}
 
-    let mut server = GameServer::bind(
+fn server() -> GameServer {
+    GameServer::bind(
         "127.0.0.1:0",
         ServerConfig {
             connection_rate: 100.0,
@@ -44,12 +46,13 @@ fn server_tick_broadcasts_authoritative_npc_state() {
         },
         SessionRegistry::new(4, 5.0),
         329,
-        game,
+        game(),
     )
-    .unwrap();
-    let address = server.local_addr().unwrap();
+    .unwrap()
+}
 
-    let mut client = TcpStream::connect(address).unwrap();
+fn connect(server: &mut GameServer) -> (TcpStream, ClientHandle) {
+    let mut client = TcpStream::connect(server.local_addr().unwrap()).unwrap();
     client
         .set_read_timeout(Some(Duration::from_secs(5)))
         .unwrap();
@@ -58,6 +61,19 @@ fn server_tick_broadcasts_authoritative_npc_state() {
     write_frame(&mut client, &SessionRequest { token: None }.to_frame()).unwrap();
     let response = read_frame(&mut client).unwrap().unwrap();
     let _response = SessionResponse::parse(&response).unwrap();
+    (client, handle)
+}
+
+#[test]
+fn server_tick_broadcasts_authoritative_npc_state() {
+    let mut server = server();
+    server
+        .game_mut()
+        .add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    server
+        .game_mut()
+        .add_npc(Npc::slime(2, 100.0, 5.0 * TILE - 18.0));
+    let (mut client, handle) = connect(&mut server);
 
     for _ in 0..120 {
         server.game_mut().tick(1.0 / 60.0);
@@ -70,4 +86,31 @@ fn server_tick_broadcasts_authoritative_npc_state() {
 
     drop(client);
     handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn two_clients_receive_a_server_side_spawn() {
+    let mut server = server();
+    let (mut first, first_handle) = connect(&mut server);
+    let (mut second, second_handle) = connect(&mut server);
+
+    server
+        .spawn_npc(Npc::slime(2, 100.0, 5.0 * TILE - 18.0))
+        .unwrap();
+    for client in [&mut first, &mut second] {
+        let frame = read_frame(client).unwrap().unwrap();
+        let npc = NpcSync::parse(&frame).unwrap();
+        assert_eq!(npc.npc_id, 2);
+    }
+
+    server.tick(0.1).unwrap();
+    for client in [&mut first, &mut second] {
+        let frame = read_frame(client).unwrap().unwrap();
+        assert_eq!(NpcSync::parse(&frame).unwrap().npc_id, 2);
+    }
+
+    drop(first);
+    drop(second);
+    first_handle.join().unwrap().unwrap();
+    second_handle.join().unwrap().unwrap();
 }

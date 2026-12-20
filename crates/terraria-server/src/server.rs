@@ -4,6 +4,7 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
+use terraria_entities::npc::Npc;
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionResponse};
 
@@ -60,11 +61,24 @@ impl GameServer {
         self.net.spawn_one(now)
     }
 
+    /// Adds a server-owned NPC and publishes it immediately.
+    ///
+    /// Returns the NPC's index in the simulation.
+    pub fn spawn_npc(&mut self, npc: Npc) -> Result<usize, ServerError> {
+        let index = self.game.add_npc(npc);
+        self.publish_npcs()?;
+        Ok(index)
+    }
+
     /// Advances the game and broadcasts NPC snapshots.
     ///
     /// Returns the number of NPC frames published.
     pub fn tick(&mut self, dt: f32) -> Result<usize, ServerError> {
         self.game.tick(dt);
+        self.publish_npcs()
+    }
+
+    fn publish_npcs(&mut self) -> Result<usize, ServerError> {
         let snapshots = self.game.npc_snapshots();
         let count = snapshots.len();
         for npc in snapshots {
