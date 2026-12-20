@@ -644,6 +644,7 @@ struct App {
     multiplayer: Option<Multiplayer>,
     embedded: Option<EmbeddedServer>,
     remote_players: HashMap<u8, Interpolated>,
+    remote_buffs: HashMap<u8, Vec<terraria_net::buff_sync::BuffEntry>>,
     inventory_sync_timer: f32,
     last_sent_inventory: Option<Vec<Option<ItemStack>>>,
     world_time: f32,
@@ -750,6 +751,7 @@ impl App {
             multiplayer,
             embedded,
             remote_players: HashMap::new(),
+            remote_buffs: HashMap::new(),
             inventory_sync_timer: 0.0,
             last_sent_inventory: None,
             world_time: 0.0,
@@ -1098,7 +1100,16 @@ impl App {
                     apply_projectile_remove(&mut self.projectiles, removal.id);
                 }
                 ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
-                ServerMessage::Buffs(sync) => apply_buff_sync(&mut self.player, slot, &sync),
+                ServerMessage::Buffs(sync) => {
+                    apply_buff_sync(&mut self.player, slot, &sync);
+                    if sync.slot != slot {
+                        if sync.buffs.is_empty() {
+                            self.remote_buffs.remove(&sync.slot);
+                        } else {
+                            self.remote_buffs.insert(sync.slot, sync.buffs.clone());
+                        }
+                    }
+                }
                 ServerMessage::Inventory(sync) => self.apply_server_inventory(&sync),
                 ServerMessage::Time(sync) => self.world_time = sync.time,
                 ServerMessage::Event(status) => {
@@ -1830,11 +1841,16 @@ impl App {
             bounds: self.player.bounds(),
             color: [0.95, 0.85, 0.2, 1.0],
         });
-        for remote in self.remote_players.values() {
+        for (slot, remote) in &self.remote_players {
             let (x, y) = remote.position();
+            let kinds: Vec<u8> = self
+                .remote_buffs
+                .get(slot)
+                .map(|buffs| buffs.iter().map(|buff| buff.kind).collect())
+                .unwrap_or_default();
             overlays.push(Overlay {
                 bounds: Rect::new(x, y, PLAYER_WIDTH, PLAYER_HEIGHT),
-                color: [0.3, 0.7, 1.0, 1.0],
+                color: multiplayer::buff_tint(&kinds),
             });
         }
         for npc in &self.npcs {
@@ -1916,6 +1932,30 @@ impl App {
             scale: 0.6,
             color: [1.0, 0.7, 0.5, 1.0],
         })
+    }
+
+    /// Buff labels above remote players.
+    fn remote_text(&self) -> Vec<TextOverlay> {
+        let mut text = Vec::new();
+        for (slot, remote) in &self.remote_players {
+            let Some(buffs) = self.remote_buffs.get(slot) else {
+                continue;
+            };
+            let kinds: Vec<u8> = buffs.iter().map(|buff| buff.kind).collect();
+            let Some(label) = multiplayer::buff_label(&kinds) else {
+                continue;
+            };
+            let (x, y) = remote.position();
+            let (screen_x, screen_y) = self.camera.world_to_screen(x, y - 18.0);
+            text.push(TextOverlay {
+                text: format!("P{slot}: {label}"),
+                x: screen_x,
+                y: screen_y,
+                scale: 0.45,
+                color: [1.0, 1.0, 1.0, 1.0],
+            });
+        }
+        text
     }
 
     /// Boss health bar labels.
@@ -2103,6 +2143,7 @@ impl App {
         text.extend(self.buff_text());
         text.extend(self.equipment_text());
         text.extend(self.boss_text());
+        text.extend(self.remote_text());
         if let Some((panel, _)) = self.chest_layout() {
             text.push(TextOverlay {
                 text: "Chest".to_string(),

@@ -368,6 +368,38 @@ pub fn apply_buff_sync(player: &mut Player, slot: u8, sync: &BuffSync) {
     }
 }
 
+/// Marker color for a remote player, by their strongest buff.
+///
+/// Debuffs win over buffs so danger is visible first.
+#[must_use]
+pub fn buff_tint(kinds: &[u8]) -> [f32; 4] {
+    let has = |kind: BuffKind| kinds.iter().any(|id| BuffKind::from_id(*id) == Some(kind));
+    if has(BuffKind::OnFire) {
+        [1.0, 0.4, 0.1, 1.0]
+    } else if has(BuffKind::Poisoned) {
+        [0.4, 0.9, 0.2, 1.0]
+    } else if has(BuffKind::Regeneration) {
+        [0.3, 0.8, 1.0, 1.0]
+    } else {
+        [0.3, 0.7, 1.0, 1.0]
+    }
+}
+
+/// Short buff names for a remote player, or `None` without known buffs.
+#[must_use]
+pub fn buff_label(kinds: &[u8]) -> Option<String> {
+    let names: Vec<&str> = kinds
+        .iter()
+        .filter_map(|id| BuffKind::from_id(*id))
+        .map(|kind| match kind {
+            BuffKind::OnFire => "On Fire",
+            BuffKind::Poisoned => "Poisoned",
+            BuffKind::Regeneration => "Regeneration",
+        })
+        .collect();
+    (!names.is_empty()).then(|| names.join(", "))
+}
+
 /// Applies one projectile snapshot.
 ///
 /// Updates the remote projectile with the same id or spawns it. Returns
@@ -548,6 +580,34 @@ mod tests {
         apply_npc_sync(&mut npcs, &npc_sync(30.0));
         assert_eq!(npcs.len(), 1);
         assert_eq!(npcs[0].x(), 30.0);
+    }
+
+    #[test]
+    fn remote_buff_tints_prioritize_danger() {
+        assert_eq!(buff_tint(&[]), [0.3, 0.7, 1.0, 1.0]);
+        assert_eq!(
+            buff_tint(&[BuffKind::Regeneration.id()]),
+            [0.3, 0.8, 1.0, 1.0]
+        );
+        // A debuff wins over a buff.
+        assert_eq!(
+            buff_tint(&[
+                BuffKind::Regeneration.id(),
+                BuffKind::OnFire.id(),
+                BuffKind::Poisoned.id()
+            ]),
+            [1.0, 0.4, 0.1, 1.0]
+        );
+    }
+
+    #[test]
+    fn remote_buff_labels_name_known_buffs() {
+        assert_eq!(buff_label(&[]), None);
+        assert_eq!(buff_label(&[99]), None);
+        assert_eq!(
+            buff_label(&[BuffKind::Poisoned.id(), BuffKind::Regeneration.id()]),
+            Some("Poisoned, Regeneration".to_string())
+        );
     }
 
     #[test]
