@@ -22,6 +22,21 @@ pub fn sky_color(time: f32) -> [f32; 3] {
     ]
 }
 
+/// Zenith (top) and horizon (bottom) colors for the sky.
+///
+/// The horizon is the flat [`sky_color`]; the zenith is a darker, bluer
+/// version of it.
+#[must_use]
+pub fn sky_gradient(time: f32) -> ([f32; 3], [f32; 3]) {
+    let horizon = sky_color(time);
+    let zenith = [
+        (horizon[0] * 0.55).clamp(0.0, 1.0),
+        (horizon[1] * 0.6).clamp(0.0, 1.0),
+        (horizon[2] * 0.8).clamp(0.0, 1.0),
+    ];
+    (zenith, horizon)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -43,6 +58,16 @@ mod tests {
                 assert!((0.0..=1.0).contains(&channel), "{channel}");
             }
         }
+    }
+
+    #[test]
+    fn the_zenith_is_darker_than_the_horizon() {
+        let time = DAY_LENGTH * 0.25;
+        let (zenith, horizon) = sky_gradient(time);
+        for (top, bottom) in zenith.iter().zip(horizon) {
+            assert!(top < &bottom, "{zenith:?} vs {horizon:?}");
+        }
+        assert_eq!(horizon, sky_color(time));
     }
 
     #[test]

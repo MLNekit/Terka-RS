@@ -2554,6 +2554,8 @@ impl ApplicationHandler for App {
                 event_loop.exit();
                 return;
             };
+            renderer.set_sky_color(sky::sky_color(self.world_time));
+            renderer.set_sky_gradient(sky::sky_gradient(self.world_time));
             match renderer.screenshot(
                 &self.world,
                 &self.camera,
@@ -2610,6 +2612,7 @@ impl ApplicationHandler for App {
                     return;
                 };
                 renderer.set_sky_color(sky::sky_color(self.world_time));
+                renderer.set_sky_gradient(sky::sky_gradient(self.world_time));
                 if let Err(err) = renderer.render(
                     &self.world,
                     &self.camera,

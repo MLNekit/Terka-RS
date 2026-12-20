@@ -238,6 +238,7 @@ pub struct Renderer {
     vertex_buffer: wgpu::Buffer,
     last_draw_calls: usize,
     sky_color: [f32; 3],
+    sky_gradient: ([f32; 4], [f32; 4]),
 }
 
 impl Renderer {
@@ -428,6 +429,7 @@ impl Renderer {
             vertex_buffer,
             last_draw_calls: 0,
             sky_color: [0.03, 0.05, 0.1],
+            sky_gradient: ([0.02, 0.03, 0.08, 1.0], [0.03, 0.05, 0.1, 1.0]),
         })
     }
 
@@ -452,6 +454,14 @@ impl Renderer {
     /// Sets the background color drawn behind the world.
     pub fn set_sky_color(&mut self, color: [f32; 3]) {
         self.sky_color = color;
+    }
+
+    /// Sets the zenith and horizon colors of the sky gradient.
+    pub fn set_sky_gradient(&mut self, (zenith, horizon): ([f32; 3], [f32; 3])) {
+        self.sky_gradient = (
+            [zenith[0], zenith[1], zenith[2], 1.0],
+            [horizon[0], horizon[1], horizon[2], 1.0],
+        );
     }
 
     /// Reconfigures the surface after a resize.
@@ -542,7 +552,18 @@ impl Renderer {
         self.ensure_item_textures(icons);
         let infos = self.texture_infos(world, camera);
         let groups = build_grouped_vertices(world, camera, &infos, Some(lighting), carried_light);
+        // The sky gradient is drawn first, under the world, in screen space.
         let mut vertices = Vec::new();
+        push_gradient(
+            &mut vertices,
+            0.0,
+            0.0,
+            self.config.width as f32,
+            self.config.height as f32,
+            self.sky_gradient.0,
+            self.sky_gradient.1,
+        );
+        let background_range = 0..vertices.len() as u32;
         let mut draws = Vec::new();
         for (key, mut group) in groups {
             let start = vertices.len() as u32;
@@ -710,8 +731,11 @@ impl Renderer {
                 multiview_mask: None,
             });
             pass.set_pipeline(&self.pipeline);
-            pass.set_bind_group(0, &self.camera_bind_group, &[]);
             pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
+            pass.set_bind_group(0, &self.ui_camera_bind_group, &[]);
+            pass.set_bind_group(1, &self.fallback.bind_group, &[]);
+            pass.draw(background_range, 0..1);
+            pass.set_bind_group(0, &self.camera_bind_group, &[]);
             for (key, range) in draws {
                 let bind_group = self
                     .textures
@@ -1396,6 +1420,36 @@ fn fit_rect(bounds: Rect, texture_width: f32, texture_height: f32) -> Rect {
         width,
         height,
     )
+}
+
+/// Pushes a screen-space quad whose top and bottom edges have their own
+/// colors, sampling the top-left pixel of the texture.
+fn push_gradient(
+    out: &mut Vec<Vertex>,
+    x0: f32,
+    y0: f32,
+    x1: f32,
+    y1: f32,
+    top: [f32; 4],
+    bottom: [f32; 4],
+) {
+    let vertex = |position, color| Vertex {
+        position,
+        uv: [0.0, 0.0],
+        color,
+    };
+    let top_left = vertex([x0, y0], top);
+    let top_right = vertex([x1, y0], top);
+    let bottom_left = vertex([x0, y1], bottom);
+    let bottom_right = vertex([x1, y1], bottom);
+    out.extend_from_slice(&[
+        top_left,
+        bottom_left,
+        top_right,
+        top_right,
+        bottom_left,
+        bottom_right,
+    ]);
 }
 
 fn push_quad(
