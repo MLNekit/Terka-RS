@@ -310,7 +310,8 @@ impl Renderer {
             &ui_camera_buffer,
             0,
             bytemuck::bytes_of(&CameraUniform {
-                offset: [0.0, 0.0],
+                // UI coordinates start at the top-left corner.
+                offset: [width as f32 / 2.0, height as f32 / 2.0],
                 scale: [2.0 / width as f32, -2.0 / height as f32],
             }),
         );
@@ -460,7 +461,8 @@ impl Renderer {
             &self.ui_camera_buffer,
             0,
             bytemuck::bytes_of(&CameraUniform {
-                offset: [0.0, 0.0],
+                // UI coordinates start at the top-left corner.
+                offset: [width as f32 / 2.0, height as f32 / 2.0],
                 scale: [2.0 / width as f32, -2.0 / height as f32],
             }),
         );
@@ -653,8 +655,11 @@ impl Renderer {
                 .write_buffer(&self.vertex_buffer, 0, bytemuck::cast_slice(&vertices));
         }
         let world_view = camera.world_view();
+        let (center_x, center_y) = camera.center();
         let uniform = CameraUniform {
-            offset: [world_view.x, world_view.y],
+            // The shader maps `offset` to the screen center, so it must be
+            // the camera center, not the corner of its world view.
+            offset: [center_x, center_y],
             scale: [2.0 / world_view.width, -2.0 / world_view.height],
         };
         self.queue
