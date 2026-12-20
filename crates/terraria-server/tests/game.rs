@@ -33,6 +33,24 @@ fn state() -> GameState {
     GameState::new(world_with_floor(), TileRegistry::new(true))
 }
 
+/// Returns the `index`-th worm segment (0 = closest to the head).
+fn segment_at(index: usize, game: &GameState) -> Option<(f32, f32)> {
+    let head = game.npcs().iter().find(|npc| npc.id() == 9)?;
+    let (head_x, head_y) = (head.x(), head.y());
+    let mut segments: Vec<(f32, f32)> = game
+        .npcs()
+        .iter()
+        .filter(|npc| npc.id() == 10)
+        .map(|npc| (npc.x(), npc.y()))
+        .collect();
+    segments.sort_by(|a, b| {
+        let da = (a.0 - head_x).powi(2) + (a.1 - head_y).powi(2);
+        let db = (b.0 - head_x).powi(2) + (b.1 - head_y).powi(2);
+        da.total_cmp(&db)
+    });
+    segments.get(index).copied()
+}
+
 #[test]
 fn slime_moves_toward_the_player() {
     let mut game = state();
@@ -333,18 +351,25 @@ fn worm_segments_trail_behind_the_head() {
         game.tick(DT);
     }
     let head = game.npcs().iter().find(|npc| npc.id() == 9).unwrap();
-    let segments: Vec<&Npc> = game
+    let (head_x, head_y) = (head.x(), head.y());
+    let mut distances: Vec<f32> = game
         .npcs()
         .iter()
-        .filter(|npc| (10..13).contains(&npc.id()))
+        .filter(|npc| npc.id() == 10)
+        .map(|npc| {
+            let dx = npc.x() - head_x;
+            let dy = npc.y() - head_y;
+            (dx * dx + dy * dy).sqrt()
+        })
         .collect();
-    assert_eq!(segments.len(), 3);
-    let mut previous = (head.x(), head.y());
-    for segment in segments {
-        let dx = segment.x() - previous.0;
-        let dy = segment.y() - previous.1;
-        assert!(((dx * dx + dy * dy).sqrt() - 20.0).abs() < 0.1);
-        previous = (segment.x(), segment.y());
+    assert_eq!(distances.len(), 3);
+    distances.sort_by(f32::total_cmp);
+    for (index, distance) in distances.iter().enumerate() {
+        let expected = f32::from(u8::try_from(index + 1).unwrap()) * 20.0;
+        assert!(
+            (distance - expected).abs() < 0.1,
+            "{distance} != {expected}"
+        );
     }
 }
 
@@ -369,7 +394,7 @@ fn worm_segments_die_with_the_head() {
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 5000));
     game.tick(DT);
     game.tick(DT);
-    assert!(!game.npcs().iter().any(|npc| npc.id() >= 10));
+    assert!(!game.npcs().iter().any(|npc| npc.id() == 10));
 }
 
 #[test]
@@ -378,12 +403,7 @@ fn segment_damage_comes_from_the_shared_pool() {
     game.add_eater_of_worlds(100.0, 100.0, 3);
     game.tick(DT);
     let head_before = game.npcs().iter().find(|npc| npc.id() == 9).unwrap().life();
-    let (x, y) = game
-        .npcs()
-        .iter()
-        .find(|npc| npc.id() == 11)
-        .map(|npc| (npc.x(), npc.y()))
-        .unwrap();
+    let (x, y) = segment_at(1, &game).unwrap();
     game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 500));
     game.tick(DT);
     let head_after = game.npcs().iter().find(|npc| npc.id() == 9).unwrap().life();
@@ -395,12 +415,7 @@ fn worm_splits_when_a_segment_dies() {
     let mut game = state();
     game.add_eater_of_worlds(100.0, 100.0, 3);
     game.tick(DT);
-    let (x, y) = game
-        .npcs()
-        .iter()
-        .find(|npc| npc.id() == 11)
-        .map(|npc| (npc.x(), npc.y()))
-        .unwrap();
+    let (x, y) = segment_at(1, &game).unwrap();
     game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 500));
     game.tick(DT);
     assert_eq!(game.worm_count(), 2);
@@ -424,7 +439,7 @@ fn worm_dies_when_the_shared_pool_is_empty() {
         !game
             .npcs()
             .iter()
-            .any(|npc| npc.id() == 9 || npc.id() >= 10)
+            .any(|npc| npc.id() == 9 || npc.id() == 10)
     );
 }
 
@@ -453,7 +468,7 @@ fn brain_of_cthulhu_summons_creepers() {
     for _ in 0..(60 * 4) {
         game.tick(DT);
     }
-    assert!(game.npcs().iter().any(|npc| npc.id() >= 500));
+    assert!(game.npcs().iter().any(|npc| npc.id() == 31));
 }
 
 #[test]
@@ -510,7 +525,7 @@ fn creeper_damage_hits_the_brain() {
     let creeper = game
         .npcs()
         .iter()
-        .find(|npc| npc.id() >= 500)
+        .find(|npc| npc.id() == 31)
         .map(|npc| (npc.x() + 6.0, npc.y() + 6.0))
         .expect("creeper");
     let brain_before = game
@@ -544,7 +559,7 @@ fn creepers_die_with_the_brain() {
     for _ in 0..(60 * 4) {
         game.tick(DT);
     }
-    assert!(game.npcs().iter().any(|npc| npc.id() >= 500));
+    assert!(game.npcs().iter().any(|npc| npc.id() == 31));
     let (x, y) = game
         .npcs()
         .iter()
@@ -553,7 +568,13 @@ fn creepers_die_with_the_brain() {
         .unwrap();
     game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 5000));
     game.tick(DT);
-    assert!(!game.npcs().iter().any(|npc| npc.id() >= 500));
+    let remaining: Vec<(u16, i32, bool)> = game
+        .npcs()
+        .iter()
+        .filter(|npc| npc.id() == 31)
+        .map(|npc| (npc.net_id(), npc.life(), npc.active()))
+        .collect();
+    assert!(remaining.is_empty(), "{remaining:?}");
 }
 
 #[test]

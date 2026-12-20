@@ -7,7 +7,7 @@ use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemRegistry;
-use terraria_entities::npc::Npc;
+use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_net::item_sync::ItemSync;
@@ -22,10 +22,6 @@ const MAX_NPCS: usize = 100;
 const WORM_SPACING: f32 = 20.0;
 /// Maximum body segments spawned with one worm.
 const MAX_WORM_SEGMENTS: u16 = 10;
-/// First NPC id used for heads created by splitting.
-const FIRST_SPLIT_HEAD_ID: u16 = 100;
-/// First NPC id used for uniquely identified servants.
-const FIRST_SERVANT_ID: u16 = 500;
 
 /// One worm: a head, its ordered body segments and a shared health pool.
 #[derive(Debug, Clone)]
@@ -85,9 +81,7 @@ pub struct GameState {
     drop_lifetime: f32,
     next_drop_id: i16,
     worms: Vec<WormState>,
-    next_worm_id: u16,
     creeper_owner: BTreeMap<u16, u16>,
-    next_servant_id: u16,
     next_npc_id: u16,
     servant_timer: f32,
     time: f32,
@@ -110,9 +104,7 @@ impl GameState {
             drop_lifetime: DEFAULT_DROP_LIFETIME,
             next_drop_id: 1,
             worms: Vec::new(),
-            next_worm_id: FIRST_SPLIT_HEAD_ID,
             creeper_owner: BTreeMap::new(),
-            next_servant_id: FIRST_SERVANT_ID,
             next_npc_id: 1,
             servant_timer: SERVANT_INTERVAL,
             time: 0.0,
@@ -274,20 +266,24 @@ impl GameState {
     /// The segments share the head's health pool. Returns the head's index in
     /// the NPC list.
     pub fn add_eater_of_worlds(&mut self, x: f32, y: f32, segments: usize) -> usize {
-        let head_npc = Npc::eater_of_worlds(9, x, y);
+        let head_npc = Npc::eater_of_worlds(NpcType::EaterOfWorlds.id(), x, y);
         let max_life = head_npc.max_life();
         let head = self.add_npc(head_npc);
+        let head_id = self.npcs[head].net_id();
         let segments = segments.min(usize::from(MAX_WORM_SEGMENTS));
         let mut segment_ids = Vec::with_capacity(segments);
         let mut offset = WORM_SPACING;
-        for index in 0..segments {
-            let id = 10 + u16::try_from(index).unwrap_or(0);
-            self.add_npc(Npc::worm_segment(id, (x - offset).max(0.0), y));
-            segment_ids.push(id);
+        for _ in 0..segments {
+            let index = self.add_npc(Npc::worm_segment(
+                NpcType::EaterOfWorldsSegment.id(),
+                (x - offset).max(0.0),
+                y,
+            ));
+            segment_ids.push(self.npcs[index].net_id());
             offset += WORM_SPACING;
         }
         self.worms.push(WormState {
-            head: 9,
+            head: head_id,
             segments: segment_ids,
             life: max_life,
             max_life,
@@ -344,7 +340,7 @@ impl GameState {
             let head = self
                 .npcs
                 .iter()
-                .find(|npc| npc.id() == head_id && npc.active())
+                .find(|npc| npc.net_id() == head_id && npc.active())
                 .map(|npc| (npc.x(), npc.y()));
             let Some((head_x, head_y)) = head else {
                 self.kill_worm(index);
@@ -356,26 +352,25 @@ impl GameState {
             }
 
             let segments = self.worms[index].segments.clone();
-            if let Some(position) = segments
-                .iter()
-                .position(|&id| !self.npcs.iter().any(|npc| npc.id() == id && npc.active()))
-            {
+            if let Some(position) = segments.iter().position(|&id| {
+                !self
+                    .npcs
+                    .iter()
+                    .any(|npc| npc.net_id() == id && npc.active())
+            }) {
                 let tail: Vec<u16> = segments[position + 1..].to_vec();
                 self.worms[index].segments.truncate(position);
                 if !tail.is_empty() {
                     let (x, y) = self
                         .npcs
                         .iter()
-                        .find(|npc| npc.id() == tail[0])
+                        .find(|npc| npc.net_id() == tail[0])
                         .map_or((head_x, head_y), |npc| (npc.x(), npc.y()));
                     let split_life = self.worms[index].life / 2;
                     self.worms[index].life -= split_life;
-                    let new_head = self.next_worm_id;
-                    self.next_worm_id = self
-                        .next_worm_id
-                        .checked_add(1)
-                        .unwrap_or(FIRST_SPLIT_HEAD_ID);
-                    self.npcs.push(Npc::eater_of_worlds(new_head, x, y));
+                    let new_head_index =
+                        self.add_npc(Npc::eater_of_worlds(NpcType::EaterOfWorlds.id(), x, y));
+                    let new_head = self.npcs[new_head_index].net_id();
                     self.worms.push(WormState {
                         head: new_head,
                         segments: tail,
@@ -386,13 +381,13 @@ impl GameState {
             }
 
             let (life, max_life) = (self.worms[index].life, self.worms[index].max_life);
-            if let Some(head) = self.npcs.iter_mut().find(|npc| npc.id() == head_id) {
+            if let Some(head) = self.npcs.iter_mut().find(|npc| npc.net_id() == head_id) {
                 head.sync_health(life, max_life);
             }
             let mut previous_x = head_x;
             let mut previous_y = head_y;
             for segment in self.worms[index].segments.clone() {
-                let Some(npc) = self.npcs.iter_mut().find(|npc| npc.id() == segment) else {
+                let Some(npc) = self.npcs.iter_mut().find(|npc| npc.net_id() == segment) else {
                     continue;
                 };
                 let (x, y) = (npc.x(), npc.y());
@@ -420,7 +415,7 @@ impl GameState {
         let head = self.worms[index].head;
         let segments = self.worms[index].segments.clone();
         for npc in &mut self.npcs {
-            if npc.id() == head || segments.contains(&npc.id()) {
+            if npc.net_id() == head || segments.contains(&npc.net_id()) {
                 npc.take_damage(i32::MAX);
             }
         }
@@ -433,7 +428,7 @@ impl GameState {
             .npcs
             .iter()
             .filter(|npc| npc.active())
-            .map(Npc::id)
+            .map(Npc::net_id)
             .collect();
         let mut orphaned = Vec::new();
         self.creeper_owner.retain(|&creeper, brain| {
@@ -445,7 +440,7 @@ impl GameState {
             creeper_alive && brain_alive
         });
         for creeper in orphaned {
-            if let Some(npc) = self.npcs.iter_mut().find(|npc| npc.id() == creeper) {
+            if let Some(npc) = self.npcs.iter_mut().find(|npc| npc.net_id() == creeper) {
                 npc.take_damage(i32::MAX);
             }
         }
@@ -532,8 +527,8 @@ impl GameState {
             .npcs
             .iter()
             .find(|npc| npc.boss_phase() == Some(2))
-            .map(|npc| (npc.id(), npc.x(), npc.y()));
-        if let Some((id, x, y)) = boss {
+            .map(|npc| (npc.id(), npc.net_id(), npc.x(), npc.y()));
+        if let Some((id, boss_id, x, y)) = boss {
             self.servant_timer -= dt;
             if self.servant_timer <= 0.0 {
                 let servant = match id {
@@ -545,15 +540,14 @@ impl GameState {
                 if let Some(servant) = servant
                     && self.npcs.len() < MAX_NPCS
                 {
-                    self.npcs.push(servant);
+                    self.add_npc(servant);
                 }
-                if id == 30 && self.npcs.len() < MAX_NPCS {
+                if id == NpcType::BrainOfCthulhu.id() && self.npcs.len() < MAX_NPCS {
                     // Creepers are extensions of the Brain's health pool, so
-                    // each gets a unique id that the pool can own.
-                    let creeper_id = self.next_servant_id;
-                    self.next_servant_id = self.next_servant_id.saturating_add(1);
-                    self.npcs.push(Npc::creeper(creeper_id, x, y));
-                    self.creeper_owner.insert(creeper_id, id);
+                    // the pool owns their network identities.
+                    let index = self.add_npc(Npc::creeper(NpcType::Creeper.id(), x, y));
+                    let creeper_id = self.npcs[index].net_id();
+                    self.creeper_owner.insert(creeper_id, boss_id);
                 }
                 if !targets.is_empty() {
                     match id {
@@ -707,13 +701,13 @@ impl GameState {
                 if !self.npcs[index].active() {
                     continue;
                 }
-                let npc_id = self.npcs[index].id();
+                let npc_id = self.npcs[index].net_id();
                 // Creepers are hit through their Brain's health pool.
                 let target = match creeper_owner.get(&npc_id) {
                     Some(&brain) => self
                         .npcs
                         .iter()
-                        .position(|npc| npc.id() == brain && npc.active()),
+                        .position(|npc| npc.net_id() == brain && npc.active()),
                     None => Some(index),
                 };
                 let Some(target) = target else {
@@ -723,7 +717,7 @@ impl GameState {
                 projectile.hit_npc(&mut self.npcs[target]);
                 let lost = before - self.npcs[target].life();
                 if lost > 0
-                    && let Some(&worm) = worm_of.get(&self.npcs[target].id())
+                    && let Some(&worm) = worm_of.get(&self.npcs[target].net_id())
                 {
                     self.worms[worm].life = (self.worms[worm].life - lost).max(0);
                 }

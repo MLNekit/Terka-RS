@@ -107,6 +107,8 @@ pub enum NpcType {
     Skeletron = 8,
     /// Eater of Worlds head.
     EaterOfWorlds = 9,
+    /// Eater of Worlds body segment.
+    EaterOfWorldsSegment = 10,
     /// Brain of Cthulhu boss.
     BrainOfCthulhu = 30,
     /// Brain of Cthulhu minion.
@@ -140,6 +142,7 @@ impl NpcType {
             7 => Self::CaveBat,
             8 => Self::Skeletron,
             9 => Self::EaterOfWorlds,
+            10 => Self::EaterOfWorldsSegment,
             30 => Self::BrainOfCthulhu,
             31 => Self::Creeper,
             40 => Self::Harpy,
@@ -163,6 +166,7 @@ impl NpcType {
             Self::CaveBat => Npc::cave_bat(id, x, y),
             Self::Skeletron => Npc::skeletron(id, x, y),
             Self::EaterOfWorlds => Npc::eater_of_worlds(id, x, y),
+            Self::EaterOfWorldsSegment => Npc::worm_segment(id, x, y),
             Self::BrainOfCthulhu => Npc::brain_of_cthulhu(id, x, y),
             Self::Creeper => Npc::creeper(id, x, y),
             Self::Harpy => Npc::harpy(id, x, y),
