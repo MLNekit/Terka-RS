@@ -20,10 +20,11 @@ use terraria_entities::crafting::{CraftingRegistry, Recipe};
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{ItemDefinition, ItemRegistry, ItemStack, WeaponStats};
-use terraria_entities::npc::Npc;
+use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_entities::weapon::WeaponUse;
+use terraria_net::boss_summon::BossSummon;
 use terraria_net::client::ServerMessage;
 use terraria_net::inventory_sync::InventorySync;
 use terraria_net::item_sync::ItemPickup;
@@ -198,6 +199,13 @@ fn default_item_registry() -> ItemRegistry {
             icon: Some(36),
             weapon: None,
         },
+        ItemDefinition {
+            id: 15,
+            name: "Slime Crown",
+            max_stack: 20,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -221,6 +229,12 @@ fn default_recipes() -> CraftingRegistry {
             output: stack(1, 1),
             ingredients: vec![stack(7, 10)],
             station: Some(18),
+        },
+        // A Slime Crown summons King Slime.
+        Recipe {
+            output: stack(15, 1),
+            ingredients: vec![stack(3, 10), stack(12, 1)],
+            station: None,
         },
     ])
 }
@@ -530,7 +544,7 @@ impl App {
             self.weapon_use.update(FIXED_DT);
             self.mine_timer = (self.mine_timer - FIXED_DT).max(0.0);
             self.place_timer = (self.place_timer - FIXED_DT).max(0.0);
-            if self.mouse_left {
+            if self.mouse_left && !self.try_summon() {
                 self.shoot();
                 self.try_mine();
             }
@@ -724,6 +738,37 @@ impl App {
             |tile| light_opaque(tile, tile_registry),
             light_emission,
         );
+    }
+
+    /// Uses a boss summon item. Returns whether the click was used.
+    fn try_summon(&mut self) -> bool {
+        let Some(stack) = self.inventory.selected() else {
+            return false;
+        };
+        let Some(kind) = NpcType::from_summon_item(stack.item) else {
+            return false;
+        };
+        if self.place_timer > 0.0 {
+            return true;
+        }
+        let (x, y) = self.player.center();
+        if let Some(multiplayer) = self.multiplayer.as_mut() {
+            let summon = BossSummon {
+                item: stack.item,
+                x,
+                y,
+            };
+            if multiplayer.send_summon(&summon).is_err() {
+                eprintln!("multiplayer: server connection lost");
+                self.multiplayer = None;
+                return true;
+            }
+        } else {
+            self.npcs.push(kind.spawn(x, y));
+        }
+        self.inventory.take_one(self.inventory.selected_index());
+        self.place_timer = 1.0;
+        true
     }
 
     fn shoot(&mut self) {

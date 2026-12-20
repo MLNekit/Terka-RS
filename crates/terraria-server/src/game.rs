@@ -477,6 +477,16 @@ impl GameState {
         self.npcs.len() - 1
     }
 
+    /// Adds an NPC if the population cap allows it.
+    ///
+    /// Returns the index, or `None` at the cap.
+    pub fn try_add_npc(&mut self, npc: Npc) -> Option<usize> {
+        if self.npcs.len() >= MAX_NPCS {
+            return None;
+        }
+        Some(self.add_npc(npc))
+    }
+
     /// Spawns an Eater of Worlds head with `segments` body segments.
     ///
     /// The segments share the head's health pool. Returns the head's index in

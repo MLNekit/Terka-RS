@@ -3149,3 +3149,41 @@
 
 - Отдельные типы атак для разных врагов и больше боссов/контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: предметы призыва боссов
+
+**Сделано**
+
+- `NpcType::from_summon_item`: центральная таблица «item id → босс»
+  (Slime Crown, item 15 → King Slime).
+- `terraria-net::boss_summon`: расширение `BOSS_SUMMON (245)` с item и
+  позицией; парсер отвергает нулевой item и неконечные координаты.
+- `GameState::try_add_npc` уважает лимит NPC при призыве.
+- `SessionServer` держит ограниченную очередь (64) запросов с меткой слота;
+  `GameServer` клампит позицию по миру и спавнит босса.
+- Клиент: новый предмет Slime Crown, рецепт (10 геля + 1 золотая руда),
+  при использовании предмета в мультиплеере отправляется запрос, офлайн
+  босс спавнится локально; предмет расходуется.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib boss_summon`: 4 теста (round-trip,
+  нулевой item, неконечные координаты, усечённый payload).
+- `cargo test -p terraria-entities --test combat`: 37 тестов, включая
+  таблицу призыва.
+- `cargo test -p terraria-server --test boss_summon`: клиент присылает
+  запрос, сервер спавнит King Slime и публикует NPC по TCP.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Один предмет призыва; нет проверки условий (арена, время, биом).
+- Клиент расходует предмет даже если сервер отказал (лимит NPC).
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше предметов призыва и серверная валидация условий.
+- Точный framing после эталонных кадров.

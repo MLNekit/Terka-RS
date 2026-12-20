@@ -9,6 +9,7 @@ use std::thread::JoinHandle;
 
 use thiserror::Error;
 
+use crate::boss_summon::{BOSS_SUMMON, BossSummon, BossSummonError};
 use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::{HandshakeError, ServerHandshake};
@@ -34,6 +35,8 @@ const MAX_PENDING_CHESTS: usize = 1024;
 const MAX_PENDING_TILE_EDITS: usize = 4096;
 /// Upper bound on queued inventory messages from clients.
 const MAX_PENDING_INVENTORIES: usize = 256;
+/// Upper bound on queued boss summons from clients.
+const MAX_PENDING_SUMMONS: usize = 64;
 
 /// Limits for one server instance.
 #[derive(Debug, Clone, Copy)]
@@ -128,6 +131,9 @@ pub enum ServerError {
     /// Inventory sync was invalid.
     #[error(transparent)]
     InventorySync(#[from] InventorySyncError),
+    /// Boss summon was invalid.
+    #[error(transparent)]
+    BossSummon(#[from] BossSummonError),
     /// The shared session registry was poisoned.
     #[error("session registry lock poisoned")]
     SessionLock,
@@ -295,6 +301,7 @@ pub struct SessionServer {
     pending_chests: Arc<Mutex<Vec<(u8, ChestSync)>>>,
     pending_tile_edits: Arc<Mutex<Vec<(u8, TileEdit)>>>,
     pending_inventories: Arc<Mutex<Vec<(u8, InventorySync)>>>,
+    pending_summons: Arc<Mutex<Vec<(u8, BossSummon)>>>,
     simulation: SimulationConfig,
     release: i32,
 }
@@ -318,6 +325,7 @@ impl SessionServer {
             pending_chests: Arc::new(Mutex::new(Vec::new())),
             pending_tile_edits: Arc::new(Mutex::new(Vec::new())),
             pending_inventories: Arc::new(Mutex::new(Vec::new())),
+            pending_summons: Arc::new(Mutex::new(Vec::new())),
             simulation: SimulationConfig::default(),
             release,
         })
@@ -384,6 +392,14 @@ impl SessionServer {
             .unwrap_or_default()
     }
 
+    /// Drains boss summon requests queued by connected clients, tagged with slot.
+    pub fn take_pending_summons(&mut self) -> Vec<(u8, BossSummon)> {
+        self.pending_summons
+            .lock()
+            .map(|mut queue| std::mem::take(&mut *queue))
+            .unwrap_or_default()
+    }
+
     /// Sends one frame to every connected client except `slot`.
     pub fn broadcast_frame_except(&mut self, slot: u8, frame: &Frame) -> Result<(), ServerError> {
         let hub = self
@@ -436,6 +452,7 @@ impl SessionServer {
         let pending_chests = Arc::clone(&self.pending_chests);
         let pending_tile_edits = Arc::clone(&self.pending_tile_edits);
         let pending_inventories = Arc::clone(&self.pending_inventories);
+        let pending_summons = Arc::clone(&self.pending_summons);
         let release = self.release;
         Ok(Some(std::thread::spawn(move || {
             serve_session(
@@ -452,6 +469,7 @@ impl SessionServer {
                     pending_chests: &pending_chests,
                     pending_tile_edits: &pending_tile_edits,
                     pending_inventories: &pending_inventories,
+                    pending_summons: &pending_summons,
                     now,
                 },
             )
@@ -527,6 +545,7 @@ struct SessionContext<'a> {
     pending_chests: &'a Arc<Mutex<Vec<(u8, ChestSync)>>>,
     pending_tile_edits: &'a Arc<Mutex<Vec<(u8, TileEdit)>>>,
     pending_inventories: &'a Arc<Mutex<Vec<(u8, InventorySync)>>>,
+    pending_summons: &'a Arc<Mutex<Vec<(u8, BossSummon)>>>,
     now: f64,
 }
 
@@ -546,6 +565,7 @@ fn serve_session(
         pending_chests,
         pending_tile_edits,
         pending_inventories,
+        pending_summons,
         now,
     } = context;
     Server::serve_handshake(&mut stream, &mut packets, 0, release)?;
@@ -618,6 +638,7 @@ fn serve_session(
             chests: pending_chests,
             tile_edits: pending_tile_edits,
             inventories: pending_inventories,
+            summons: pending_summons,
         },
         connected.slot,
     );
@@ -641,6 +662,7 @@ struct ClientQueues<'a> {
     chests: &'a Arc<Mutex<Vec<(u8, ChestSync)>>>,
     tile_edits: &'a Arc<Mutex<Vec<(u8, TileEdit)>>>,
     inventories: &'a Arc<Mutex<Vec<(u8, InventorySync)>>>,
+    summons: &'a Arc<Mutex<Vec<(u8, BossSummon)>>>,
 }
 
 fn session_loop(
@@ -730,6 +752,16 @@ fn session_loop(
                     .map_err(|_| ServerError::SessionLock)?;
                 if queue.len() < MAX_PENDING_INVENTORIES {
                     queue.push((slot, sync));
+                }
+            }
+            BOSS_SUMMON => {
+                let summon = BossSummon::parse(&frame)?;
+                let mut queue = queues
+                    .summons
+                    .lock()
+                    .map_err(|_| ServerError::SessionLock)?;
+                if queue.len() < MAX_PENDING_SUMMONS {
+                    queue.push((slot, summon));
                 }
             }
             _ => {}

@@ -12,6 +12,7 @@ use terraria_entities::item::ItemStack;
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
+use terraria_net::boss_summon::BossSummon;
 use terraria_net::chest_sync::ChestSync;
 use terraria_net::client::{ClientError, NetClient, NetSender, ServerMessage};
 use terraria_net::inventory_sync::{InventoryItem, InventorySync};
@@ -198,6 +199,11 @@ impl Multiplayer {
     /// Sends one tile edit to the server.
     pub fn send_tile_edit(&mut self, edit: &TileEdit) -> Result<(), ClientError> {
         self.sender.send_tile_edit(edit)
+    }
+
+    /// Requests a boss summon from the server.
+    pub fn send_summon(&mut self, summon: &BossSummon) -> Result<(), ClientError> {
+        self.sender.send_summon(summon)
     }
 
     /// Sends the local inventory with the next sequence number.

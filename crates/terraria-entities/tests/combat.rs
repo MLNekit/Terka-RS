@@ -443,6 +443,12 @@ fn npc_types_roundtrip() {
 }
 
 #[test]
+fn summon_items_map_to_bosses() {
+    assert_eq!(NpcType::from_summon_item(15), Some(NpcType::KingSlime));
+    assert_eq!(NpcType::from_summon_item(2), None);
+}
+
+#[test]
 fn vulture_dives_faster_than_it_circles() {
     let world = World::new(60, 40).unwrap();
     let mut vulture = Npc::vulture(42, 100.0, 100.0);

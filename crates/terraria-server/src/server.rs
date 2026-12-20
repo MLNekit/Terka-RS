@@ -9,7 +9,7 @@ use terraria_core::Tile;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemStack;
-use terraria_entities::npc::Npc;
+use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REMOVE, CHEST_REQUEST, ChestSlot, ChestSync};
@@ -229,6 +229,7 @@ impl GameServer {
                 self.inventory_sequence.insert(slot, sync.sequence);
             }
         }
+        self.apply_summons();
         self.game.tick(dt);
         self.projectile_snapshot_timer -= dt;
         if self.projectile_snapshot_timer <= 0.0 {
@@ -352,6 +353,22 @@ impl GameServer {
             }
         }
         Ok(())
+    }
+
+    /// Spawns bosses requested by clients, clamped to the world.
+    fn apply_summons(&mut self) {
+        for (_slot, summon) in self.net.take_pending_summons() {
+            let Some(kind) = NpcType::from_summon_item(summon.item) else {
+                continue;
+            };
+            let world_width =
+                u16::try_from(self.game.world().width()).map_or(0.0, f32::from) * TILE;
+            let world_height =
+                u16::try_from(self.game.world().height()).map_or(0.0, f32::from) * TILE;
+            let x = summon.x.clamp(0.0, (world_width - 64.0).max(0.0));
+            let y = summon.y.clamp(0.0, (world_height - 64.0).max(0.0));
+            self.game.try_add_npc(kind.spawn(x, y));
+        }
     }
 
     fn allocate_projectile_id(&mut self) -> i16 {

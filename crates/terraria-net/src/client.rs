@@ -10,6 +10,7 @@ use std::sync::mpsc::{self, Receiver};
 
 use thiserror::Error;
 
+use crate::boss_summon::BossSummon;
 use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::HandshakeError;
@@ -258,6 +259,12 @@ impl NetClient {
         Ok(())
     }
 
+    /// Requests a boss summon.
+    pub fn send_summon(&mut self, summon: &BossSummon) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &summon.to_frame())?;
+        Ok(())
+    }
+
     /// Splits into a writer and a background reader channel.
     ///
     /// The reader thread ends when the server closes the connection or the
@@ -368,6 +375,12 @@ impl NetSender {
     /// Sends the local inventory.
     pub fn send_inventory(&mut self, inventory: &InventorySync) -> Result<(), ClientError> {
         write_frame(&mut self.stream, &inventory.to_frame()?)?;
+        Ok(())
+    }
+
+    /// Requests a boss summon.
+    pub fn send_summon(&mut self, summon: &BossSummon) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &summon.to_frame())?;
         Ok(())
     }
 

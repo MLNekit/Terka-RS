@@ -189,6 +189,17 @@ impl NpcType {
             Self::DukeFishron => Npc::duke_fishron(id, x, y),
         }
     }
+
+    /// Boss summoned by an item id, if any.
+    ///
+    /// Item ids follow the client item registry (15 = Slime Crown).
+    #[must_use]
+    pub fn from_summon_item(item: u16) -> Option<Self> {
+        match item {
+            15 => Some(Self::KingSlime),
+            _ => None,
+        }
+    }
 }
 
 /// A hostile NPC with a hitbox, life and contact damage.
