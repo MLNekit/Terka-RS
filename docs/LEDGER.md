@@ -511,6 +511,37 @@
 
 - Иконки/текст предметов и полный UI, затем точный framing и больше AI.
 
+## 2026-12-20 · M5: offscreen screenshot и parity-конвейер
+
+**Сделано**
+
+- `terraria-client --screenshot <png>`: рендер в offscreen-текстуру, readback
+  через `copy_texture_to_buffer`, распаковка строк с padding 256 и запись PNG.
+- Общий `draw` для оконного и offscreen-путей.
+- `--zoom` для воспроизводимых кадров.
+- Проверка конвейера: собственные кадры → `terraria-tools parity image`.
+
+**Проверено**
+
+- `--screenshot shot1.png --zoom 1.0`: `1280x720`, 13 draw calls.
+- `--screenshot shot2.png --zoom 2.0`: 11 draw calls.
+- `parity image shot1 shot1` → `0/921600` различий.
+- `parity image shot1 shot2 --diff diff.png` →
+  `19264/921600 (2.09%)`, mean 2.313, max 249, diff-карта записана.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 126 тестов, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Блокер**
+
+- Эталонный кадр оригинальной Terraria 1.4.6.2 не захвачен. Нужен управляемый
+  запуск оригинального клиента с фиксированным миром/камерой и ручной
+  screenshot; после этого parity-прогон станет содержательным.
+
+**Дальше**
+
+- Захватить эталонные кадры (ручной шаг) и сравнить framing/lighting.
+- Продолжать независимые подсистемы: UI, AI, контент.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

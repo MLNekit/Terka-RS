@@ -186,6 +186,15 @@ pub enum RenderError {
     /// The HUD font could not be loaded.
     #[error("font error: {0}")]
     Font(String),
+    /// GPU readback failed.
+    #[error("readback failed: {0}")]
+    Readback(String),
+    /// The screenshot could not be written.
+    #[error("screenshot save failed: {0}")]
+    Save(String),
+    /// The surface format cannot be converted to RGBA8.
+    #[error("unsupported surface format {0:?}")]
+    UnsupportedFormat(wgpu::TextureFormat),
 }
 
 /// wgpu state for one window.
@@ -427,9 +436,7 @@ impl Renderer {
         );
     }
 
-    /// Draws one frame.
-    // The frame is one ordered resource-acquisition and submission sequence.
-    #[allow(clippy::too_many_lines)]
+    /// Draws one frame to the window surface.
     pub fn render(
         &mut self,
         world: &World,
@@ -439,7 +446,6 @@ impl Renderer {
         text: &[TextOverlay],
         lighting: &Lighting,
     ) -> Result<(), RenderError> {
-        self.ensure_visible_textures(world, camera);
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame)
             | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => frame,
@@ -463,7 +469,24 @@ impl Renderer {
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
+        self.draw(&view, world, camera, overlays, ui, text, lighting)?;
+        self.queue.present(frame);
+        Ok(())
+    }
 
+    // One ordered draw sequence shared by the window and screenshot paths.
+    #[allow(clippy::too_many_lines, clippy::too_many_arguments)]
+    fn draw(
+        &mut self,
+        view: &wgpu::TextureView,
+        world: &World,
+        camera: &Camera,
+        overlays: &[Overlay],
+        ui: &[Overlay],
+        text: &[TextOverlay],
+        lighting: &Lighting,
+    ) -> Result<(), RenderError> {
+        self.ensure_visible_textures(world, camera);
         let infos = self.texture_infos(world, camera);
         let groups = build_grouped_vertices(world, camera, &infos, Some(lighting));
         let mut vertices = Vec::new();
@@ -580,7 +603,7 @@ impl Renderer {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("tile pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
+                    view,
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
@@ -624,8 +647,108 @@ impl Renderer {
             }
         }
         self.queue.submit(Some(encoder.finish()));
-        self.queue.present(frame);
         Ok(())
+    }
+
+    /// Renders one frame offscreen and writes it as a PNG.
+    #[allow(clippy::too_many_arguments)]
+    pub fn screenshot(
+        &mut self,
+        world: &World,
+        camera: &Camera,
+        overlays: &[Overlay],
+        ui: &[Overlay],
+        text: &[TextOverlay],
+        lighting: &Lighting,
+        path: &Path,
+    ) -> Result<(), RenderError> {
+        let width = self.config.width;
+        let height = self.config.height;
+        let size = wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        };
+        let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("screenshot color"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: self.config.format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        self.draw(&view, world, camera, overlays, ui, text, lighting)?;
+
+        let unpadded = width as usize * 4;
+        let padded = unpadded.div_ceil(256) * 256;
+        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("screenshot readback"),
+            size: (padded * height as usize) as wgpu::BufferAddress,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("screenshot encoder"),
+            });
+        encoder.copy_texture_to_buffer(
+            wgpu::TexelCopyTextureInfo {
+                texture: &texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &buffer,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(padded as u32),
+                    rows_per_image: Some(height),
+                },
+            },
+            size,
+        );
+        self.queue.submit(Some(encoder.finish()));
+
+        let slice = buffer.slice(..);
+        let (sender, receiver) = std::sync::mpsc::channel();
+        slice.map_async(wgpu::MapMode::Read, move |result| {
+            let _ = sender.send(result);
+        });
+        self.device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .map_err(|err| RenderError::Readback(err.to_string()))?;
+        receiver
+            .recv()
+            .map_err(|err| RenderError::Readback(err.to_string()))?
+            .map_err(|err| RenderError::Readback(err.to_string()))?;
+        let mapped = slice
+            .get_mapped_range()
+            .map_err(|err| RenderError::Readback(err.to_string()))?;
+        let mut rgba = Vec::with_capacity(unpadded * height as usize);
+        for row in 0..height as usize {
+            let start = row * padded;
+            let row_data = &mapped[start..start + unpadded];
+            match self.config.format {
+                wgpu::TextureFormat::Rgba8Unorm | wgpu::TextureFormat::Rgba8UnormSrgb => {
+                    rgba.extend_from_slice(row_data);
+                }
+                wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb => {
+                    for pixel in row_data.as_chunks::<4>().0 {
+                        rgba.extend_from_slice(&[pixel[2], pixel[1], pixel[0], pixel[3]]);
+                    }
+                }
+                other => return Err(RenderError::UnsupportedFormat(other)),
+            }
+        }
+        drop(mapped);
+        buffer.unmap();
+        write_screenshot(path, width, height, &rgba)
     }
 
     fn ensure_visible_textures(&mut self, world: &World, camera: &Camera) {
@@ -1084,6 +1207,28 @@ fn hsv_to_rgb(h: f32, s: f32, v: f32) -> [f32; 3] {
         4 => [t, p, v],
         _ => [v, p, q],
     }
+}
+
+fn write_screenshot(path: &Path, width: u32, height: u32, rgba: &[u8]) -> Result<(), RenderError> {
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        std::fs::create_dir_all(parent)
+            .map_err(|err| RenderError::Save(format!("{}: {err}", parent.display())))?;
+    }
+    let file = std::fs::File::create(path)
+        .map_err(|err| RenderError::Save(format!("{}: {err}", path.display())))?;
+    let writer = std::io::BufWriter::new(file);
+    let mut encoder = png::Encoder::new(writer, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut png = encoder
+        .write_header()
+        .map_err(|err| RenderError::Save(err.to_string()))?;
+    png.write_image_data(rgba)
+        .map_err(|err| RenderError::Save(err.to_string()))?;
+    Ok(())
 }
 
 #[cfg(test)]

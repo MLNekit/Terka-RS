@@ -1864,6 +1864,7 @@ version = "0.1.0"
 dependencies = [
  "bytemuck",
  "clap",
+ "png",
  "pollster",
  "terraria-assets",
  "terraria-core",

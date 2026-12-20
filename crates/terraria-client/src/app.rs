@@ -4,6 +4,7 @@
 #![allow(clippy::cast_precision_loss)]
 
 use std::collections::HashSet;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -35,10 +36,12 @@ pub fn run(
     loaded: LoadedWorld,
     install: TerrariaInstall,
     max_frames: Option<u64>,
+    screenshot: Option<PathBuf>,
+    zoom: Option<f32>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = App::try_new(loaded, install, max_frames)?;
+    let mut app = App::try_new(loaded, install, max_frames, screenshot, zoom)?;
     event_loop.run_app(&mut app)?;
     Ok(())
 }
@@ -65,6 +68,7 @@ struct App {
     renderer: Option<Renderer>,
     max_frames: Option<u64>,
     frames: u64,
+    screenshot: Option<PathBuf>,
 }
 
 impl App {
@@ -72,9 +76,14 @@ impl App {
         loaded: LoadedWorld,
         install: TerrariaInstall,
         max_frames: Option<u64>,
+        screenshot: Option<PathBuf>,
+        zoom: Option<f32>,
     ) -> Result<Self, InventoryError> {
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.info.spawn_x(), loaded.info.spawn_y());
+        if let Some(zoom) = zoom {
+            camera.set_zoom(zoom);
+        }
         let spawn_x = loaded.info.spawn_x() as f32 * TILE_SIZE;
         let spawn_y = loaded.info.spawn_y() as f32 * TILE_SIZE;
         let player = Player::new(spawn_x - PLAYER_WIDTH / 2.0, spawn_y - PLAYER_HEIGHT);
@@ -143,6 +152,7 @@ impl App {
             renderer: None,
             max_frames,
             frames: 0,
+            screenshot,
         })
     }
 
@@ -355,7 +365,8 @@ impl ApplicationHandler for App {
         }
         let attributes = Window::default_attributes()
             .with_title("Terraria-RS")
-            .with_inner_size(LogicalSize::new(1280.0, 720.0));
+            .with_inner_size(LogicalSize::new(1280.0, 720.0))
+            .with_visible(self.screenshot.is_none());
         let window = match event_loop.create_window(attributes) {
             Ok(window) => Arc::new(window),
             Err(err) => {
@@ -383,6 +394,33 @@ impl ApplicationHandler for App {
             }
         }
         self.window = Some(window);
+
+        if let Some(path) = self.screenshot.take() {
+            let overlays = self.overlays();
+            let ui = self.hud();
+            let text = self.hud_text();
+            let Some(renderer) = &mut self.renderer else {
+                event_loop.exit();
+                return;
+            };
+            match renderer.screenshot(
+                &self.world,
+                &self.camera,
+                &overlays,
+                &ui,
+                &text,
+                &self.lighting,
+                &path,
+            ) {
+                Ok(()) => println!(
+                    "screenshot: {} ({} draw calls)",
+                    path.display(),
+                    renderer.last_draw_calls()
+                ),
+                Err(err) => eprintln!("screenshot failed: {err}"),
+            }
+            event_loop.exit();
+        }
     }
 
     fn window_event(

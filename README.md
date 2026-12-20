@@ -56,6 +56,9 @@ cargo run -p terraria-tools -- parity image expected.png actual.png --diff diff.
 # Открыть сохранённый мир в клиенте (окно 1280×720, WASD/стрелки, колесо — зум)
 # Установка берётся из --install или TERRARIA_DIR
 cargo run -p terraria-client -- --world "E:\path\to\world.wld" --install $env:TERRARIA_DIR
+
+# Один offscreen-кадр в PNG для parity-сравнения
+cargo run -p terraria-client -- --world "E:\path\to\world.wld" --install $env:TERRARIA_DIR --screenshot shot.png
 ```
 
 ## Структура репозитория

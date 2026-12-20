@@ -20,6 +20,12 @@ struct Cli {
     /// Exit after this many rendered frames (useful for smoke tests).
     #[arg(long)]
     frames: Option<u64>,
+    /// Render one offscreen frame to this PNG instead of showing a window.
+    #[arg(long)]
+    screenshot: Option<PathBuf>,
+    /// Initial camera zoom (1.0 = one world pixel per screen pixel).
+    #[arg(long)]
+    zoom: Option<f32>,
 }
 
 fn main() -> ExitCode {
@@ -46,7 +52,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    if let Err(err) = app::run(loaded, install, cli.frames) {
+    if let Err(err) = app::run(loaded, install, cli.frames, cli.screenshot, cli.zoom) {
         eprintln!("client error: {err}");
         return ExitCode::FAILURE;
     }

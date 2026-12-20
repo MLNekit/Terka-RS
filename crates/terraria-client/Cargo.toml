@@ -22,6 +22,7 @@ terraria-saves.workspace = true
 terraria-world.workspace = true
 bytemuck.workspace = true
 clap.workspace = true
+png.workspace = true
 pollster.workspace = true
 thiserror.workspace = true
 wgpu.workspace = true
