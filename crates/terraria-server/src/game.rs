@@ -58,12 +58,26 @@ const PIRATE_ENEMIES: [NpcType; 2] = [NpcType::PirateDeckhand, NpcType::PirateCo
 const MARTIAN_MADNESS_ENEMIES: [NpcType; 1] = [NpcType::MartianDrone];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
+/// Enemies in a snow biome during the day.
+const SNOW_DAY: [NpcType; 2] = [NpcType::IceSlime, NpcType::Slime];
+/// Enemies in a snow biome at night.
+const SNOW_NIGHT: [NpcType; 2] = [NpcType::Zombie, NpcType::DemonEye];
+/// Enemies in a jungle during the day.
+const JUNGLE_DAY: [NpcType; 2] = [NpcType::Hornet, NpcType::Slime];
+/// Enemies in a jungle at night.
+const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 const UNDERGROUND: [NpcType; 3] = [NpcType::CaveBat, NpcType::Slime, NpcType::Hornet];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
 /// Block id of grass.
 const BLOCK_GRASS: u16 = 2;
+/// Block id of snow.
+const BLOCK_SNOW: u16 = 147;
+/// Block id of ice.
+const BLOCK_ICE: u16 = 161;
+/// Block id of jungle grass.
+const BLOCK_JUNGLE_GRASS: u16 = 60;
 
 /// Rough biome around the first player.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,6 +86,10 @@ pub enum Biome {
     Forest,
     /// Sand.
     Desert,
+    /// Snow and ice.
+    Snow,
+    /// Jungle grass.
+    Jungle,
     /// Below the surface layer.
     Underground,
 }
@@ -82,6 +100,10 @@ fn enemy_table(biome: Biome, night: bool) -> &'static [NpcType] {
         (Biome::Underground, _) => &UNDERGROUND,
         (Biome::Desert, true) => &DESERT_NIGHT,
         (Biome::Desert, false) => &DESERT_DAY,
+        (Biome::Snow, true) => &SNOW_NIGHT,
+        (Biome::Snow, false) => &SNOW_DAY,
+        (Biome::Jungle, true) => &JUNGLE_NIGHT,
+        (Biome::Jungle, false) => &JUNGLE_DAY,
         (Biome::Forest, true) => &FOREST_NIGHT,
         (Biome::Forest, false) => &FOREST_DAY,
     }
@@ -504,6 +526,8 @@ impl GameState {
         let center_y = (center_y / TILE) as i32;
         let mut sand = 0;
         let mut grass = 0;
+        let mut snow = 0;
+        let mut jungle = 0;
         for dy in -4i32..=4 {
             for dx in -4i32..=4 {
                 let (Ok(x), Ok(y)) = (
@@ -521,11 +545,17 @@ impl GameState {
                 match tile.block {
                     BLOCK_SAND => sand += 1,
                     BLOCK_GRASS => grass += 1,
+                    BLOCK_SNOW | BLOCK_ICE => snow += 1,
+                    BLOCK_JUNGLE_GRASS => jungle += 1,
                     _ => {}
                 }
             }
         }
-        if sand > grass {
+        if jungle > snow && jungle > sand && jungle > grass {
+            Biome::Jungle
+        } else if snow > sand && snow > grass {
+            Biome::Snow
+        } else if sand > grass {
             Biome::Desert
         } else {
             Biome::Forest

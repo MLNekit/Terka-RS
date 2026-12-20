@@ -1,6 +1,7 @@
 //! TCP integration: `GameState` tick published through `SessionServer`.
 
 use std::net::TcpStream;
+use std::thread;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -11,6 +12,7 @@ use terraria_entities::npc::Npc;
 use terraria_entities::player::Player;
 use terraria_entities::projectile::Projectile;
 use terraria_net::buff_sync::{BUFF_SYNC, BuffSync};
+use terraria_net::client::{NetClient, ServerMessage};
 use terraria_net::equip_sync::EquipSync;
 use terraria_net::event_status::{
     EVENT_BLOOD_MOON, EVENT_FROST_MOON, EVENT_GOBLIN_INVASION, EVENT_MARTIAN_MADNESS,
@@ -21,7 +23,7 @@ use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::projectile_sync::ProjectileSpawn;
-use terraria_net::remote_equip::{REMOTE_EQUIP, RemoteEquip};
+
 use terraria_net::server::{ServerConfig, ServerError};
 use terraria_net::session::{SessionRegistry, SessionRequest, SessionResponse};
 use terraria_net::tcp::client_handshake;
@@ -30,6 +32,7 @@ use terraria_world::world::World;
 
 const TILE: f32 = 16.0;
 const DT: f32 = 1.0 / 60.0;
+const RELEASE: i32 = 329;
 
 type ClientHandle = JoinHandle<Result<SessionResponse, ServerError>>;
 
@@ -230,11 +233,21 @@ fn equipment_is_relayed_to_other_clients() {
     server
         .game_mut()
         .add_player(0, Player::new(100.0, 5.0 * TILE - 42.0));
-    let (mut client_a, handle_a) = connect(&mut server);
-    let (mut client_b, handle_b) = connect(&mut server);
-    client_b
-        .set_read_timeout(Some(Duration::from_millis(50)))
-        .unwrap();
+    let address = server.local_addr().unwrap().to_string();
+    let client_a = {
+        let address = address.clone();
+        thread::spawn(move || NetClient::connect(&address, RELEASE).unwrap())
+    };
+    let handle_a = server.spawn_one(0.0).unwrap().unwrap();
+    let client_b = thread::spawn(move || NetClient::connect(&address, RELEASE).unwrap());
+    let handle_b = server.spawn_one(0.0).unwrap().unwrap();
+    let client_a = client_a.join().unwrap();
+    let client_b = client_b.join().unwrap();
+    // Background readers hand over whole frames, so a slow tick can never
+    // leave a half-read frame on the stream.
+    let (mut sender_a, _receiver_a) = client_a.into_split().unwrap();
+    let (sender_b, receiver_b) = client_b.into_split().unwrap();
+
     let sync = EquipSync {
         head: 26,
         chest: 27,
@@ -242,31 +255,25 @@ fn equipment_is_relayed_to_other_clients() {
         accessory1: 36,
         ..EquipSync::default()
     };
-    write_frame(&mut client_a, &sync.to_frame()).unwrap();
+    sender_a.send_equip(&sync).unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(2);
     let mut found = false;
-    for _ in 0..40 {
+    while !found {
         server.tick(DT).unwrap();
-        loop {
-            match read_frame(&mut client_b) {
-                Ok(Some(frame)) if frame.id == REMOTE_EQUIP => {
-                    let equip = RemoteEquip::parse(&frame).unwrap();
-                    assert_eq!(equip.slot, 0);
-                    assert_eq!(equip.head, 26);
-                    assert_eq!(equip.accessory1, 36);
-                    found = true;
-                    break;
-                }
-                Ok(Some(_)) => {}
-                Ok(None) | Err(_) => break,
+        while let Ok(message) = receiver_b.recv_timeout(Duration::from_millis(20)) {
+            if let ServerMessage::RemoteEquip(equip) = message {
+                assert_eq!(equip.slot, 0);
+                assert_eq!(equip.head, 26);
+                assert_eq!(equip.accessory1, 36);
+                found = true;
+                break;
             }
         }
-        if found {
-            break;
-        }
+        assert!(Instant::now() < deadline, "equipment was not relayed");
     }
-    assert!(found, "equipment was not relayed");
-    drop(client_a);
-    drop(client_b);
+    sender_a.shutdown().unwrap();
+    sender_b.shutdown().unwrap();
     handle_a.join().unwrap().unwrap();
     handle_b.join().unwrap().unwrap();
 }

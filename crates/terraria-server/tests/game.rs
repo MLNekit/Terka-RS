@@ -234,6 +234,70 @@ fn desert_spawns_desert_enemies() {
 }
 
 #[test]
+fn snow_biome_is_detected_from_snow() {
+    let mut world = World::new(30, 15).unwrap();
+    for x in 0..30 {
+        world.set_tile(
+            x,
+            5,
+            Tile {
+                active: true,
+                block: 147,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    assert_eq!(game.biome(), Biome::Snow);
+}
+
+#[test]
+fn jungle_biome_is_detected_from_jungle_grass() {
+    let mut world = World::new(30, 15).unwrap();
+    for x in 0..30 {
+        world.set_tile(
+            x,
+            5,
+            Tile {
+                active: true,
+                block: 60,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    assert_eq!(game.biome(), Biome::Jungle);
+}
+
+#[test]
+fn snow_spawns_snow_enemies() {
+    let mut world = World::new(30, 15).unwrap();
+    for x in 0..30 {
+        world.set_tile(
+            x,
+            5,
+            Tile {
+                active: true,
+                block: 147,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.set_spawning(true);
+    for _ in 0..(60 * 5) {
+        game.tick(DT);
+    }
+    assert!(!game.npcs().is_empty());
+    for npc in game.npcs() {
+        assert!(matches!(npc.id(), 2 | 91), "unexpected type {}", npc.id());
+    }
+}
+
+#[test]
 fn depth_overrides_the_desert_biome() {
     let mut world = World::new(30, 30).unwrap();
     for x in 0..30 {

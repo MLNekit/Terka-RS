@@ -265,6 +265,8 @@ pub enum NpcType {
     MartianDrone = 89,
     /// Frost Moon boss.
     Everscream = 90,
+    /// Snow biome slime.
+    IceSlime = 91,
 }
 
 impl NpcType {
@@ -325,6 +327,7 @@ impl NpcType {
             Self::FlyingDutchman => "Flying Dutchman",
             Self::MartianDrone => "Martian Drone",
             Self::Everscream => "Everscream",
+            Self::IceSlime => "Ice Slime",
         }
     }
 
@@ -379,6 +382,7 @@ impl NpcType {
             88 => Self::FlyingDutchman,
             89 => Self::MartianDrone,
             90 => Self::Everscream,
+            91 => Self::IceSlime,
             _ => return None,
         })
     }
@@ -435,6 +439,7 @@ impl NpcType {
             Self::FlyingDutchman => Npc::flying_dutchman(id, x, y),
             Self::MartianDrone => Npc::martian_drone(id, x, y),
             Self::Everscream => Npc::everscream(id, x, y),
+            Self::IceSlime => Npc::ice_slime(id, x, y),
         }
     }
 
@@ -700,6 +705,15 @@ impl Npc {
             ItemStack { item: 3, stack: 5 },
         ];
         boss
+    }
+
+    /// Creates an ice slime: a snow biome slime.
+    #[must_use]
+    pub fn ice_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 26.0, 20.0, 40, 9);
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime.loot = vec![ItemStack { item: 3, stack: 1 }];
+        slime
     }
 
     /// Creates a mothron: the tough solar-eclipse flyer.
