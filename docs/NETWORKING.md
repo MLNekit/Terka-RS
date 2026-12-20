@@ -53,10 +53,16 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
 - Читается header: compressed flag, start X/Y, width/height.
 - Размеры проверяются; произведение ограничено 32M тайлов.
 - Payload при `compressed` распаковывается zlib-декодером с лимитом 64 MiB.
+- Tile stream декодируется построчно с RLE:
+  - 1–3 flag-байта;
+  - block id (`u8` или `u16`), frame X/Y для frame-important блоков;
+  - wall id (`u8` + опциональный старший байт), paint;
+  - жидкость (water/lava/honey), wires, slope/half-block, actuator.
+- Chests и signs разбираются в типизированные записи.
+- Tile entities: читается count, остальные байты сохраняются как raw до
+  появления entity-кодеков.
 - Исходные stored bytes сохраняются, поэтому запись не зависит от повторного
   сжатия.
-- Семантика тайлов, сундуков, табличек и tile entities внутри секции пока не
-  интерпретируется: это следующий слой.
 
 ## Безопасность
 
@@ -79,7 +85,7 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
 
 ## Не реализовано
 
-- Интерпретация тайлов внутри section, chest/sign/tile-entity списки.
+- Семантика tile entities (сохраняются raw).
 - Player sync и остальные сообщения.
 - Переподключение, rate limiting, защита от медленных клиентов.
 - Steam P2P и совместимость с оригинальным сервером.

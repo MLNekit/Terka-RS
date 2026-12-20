@@ -1,12 +1,17 @@
 //! Tile section message (id 10).
 //!
-//! This slice parses the section header, validates dimensions, decompresses
-//! the tile payload when requested and preserves the original stored bytes for
-//! lossless writing. Interpreting the tiles (and the chest/sign/entity lists
-//! that follow them) is the next layer.
+//! Layout: `bool compressed`, `i32 startX`, `i32 startY`, `i16 width`,
+//! `i16 height`, then a tile stream (deflate-compressed when requested),
+//! chests, signs and tile entities. The tile stream uses run-length encoding
+//! over rows; each run carries two or three flag bytes, block/frame/wall/
+//! liquid data and a repeat count.
+//!
+//! Tile entities are kept as raw bytes for now; their count is parsed.
+//! The original stored payload is retained so writing is byte-exact.
 
 use std::io::Read;
 
+use terraria_core::{LiquidKind, Tile};
 use thiserror::Error;
 
 use crate::frame::Frame;
@@ -18,6 +23,8 @@ pub const TILE_SECTION: u8 = 10;
 const MAX_TILES: usize = 32_000_000;
 /// Upper bound on the decompressed tile payload.
 const MAX_DECOMPRESSED: usize = 64 << 20;
+/// Upper bound on chests or signs in one section.
+const MAX_RECORDS: i16 = 10_000;
 
 /// Tile section parsing failures.
 #[derive(Debug, Error)]
@@ -42,9 +49,101 @@ pub enum TileSectionError {
     /// The section exceeds a safety limit.
     #[error("tile section of {0} exceeds the safety limit")]
     TooLarge(usize),
+    /// A run repeats past the end of the section.
+    #[error("tile run at {decoded} of {total} repeats {run} times")]
+    RunOverflow {
+        /// Tiles already decoded.
+        decoded: usize,
+        /// Run length.
+        run: usize,
+        /// Expected total.
+        total: usize,
+    },
+    /// A negative RLE count.
+    #[error("negative tile run {0}")]
+    NegativeRun(i16),
+    /// A chest/sign count is negative or implausible.
+    #[error("invalid record count {0}")]
+    InvalidRecordCount(i16),
 }
 
-/// A tile section with its header and decompressed tile bytes.
+/// One decoded network tile.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SectionTile {
+    /// Block id, zero when inactive.
+    pub block: u16,
+    /// Wall id, zero when absent.
+    pub wall: u16,
+    /// Frame X for frame-important blocks.
+    pub frame_x: i16,
+    /// Frame Y for frame-important blocks.
+    pub frame_y: i16,
+    /// Liquid amount.
+    pub liquid: u8,
+    /// Liquid type.
+    pub liquid_kind: LiquidKind,
+    /// Block paint.
+    pub block_color: u8,
+    /// Wall paint.
+    pub wall_color: u8,
+    /// Wire bits: 1 red, 2 blue, 4 green, 8 yellow.
+    pub wires: u8,
+    /// Slope type 1–4; zero for solid.
+    pub slope: u8,
+    /// Half block.
+    pub half_block: bool,
+    /// Actuator present.
+    pub actuator: bool,
+    /// Actuated (inactive) block.
+    pub inactive: bool,
+}
+
+impl SectionTile {
+    /// Core tile view with the fields shared by the world model.
+    #[must_use]
+    pub fn as_tile(&self) -> Tile {
+        Tile {
+            block: self.block,
+            wall: self.wall,
+            frame_x: self.frame_x,
+            frame_y: self.frame_y,
+            liquid: self.liquid,
+            liquid_kind: self.liquid_kind,
+            block_paint: self.block_color,
+            wall_paint: self.wall_color,
+            wall_extra: 0,
+            flags: 0,
+        }
+    }
+}
+
+/// Chest reference carried by a tile section.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SectionChest {
+    /// Chest id.
+    pub id: i16,
+    /// Tile X.
+    pub x: i16,
+    /// Tile Y.
+    pub y: i16,
+    /// Chest name.
+    pub name: String,
+}
+
+/// Sign reference carried by a tile section.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SectionSign {
+    /// Sign id.
+    pub id: i16,
+    /// Tile X.
+    pub x: i16,
+    /// Tile Y.
+    pub y: i16,
+    /// Sign text.
+    pub text: String,
+}
+
+/// A parsed tile section.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TileSection {
     /// Whether the stored payload was zlib-compressed.
@@ -57,19 +156,36 @@ pub struct TileSection {
     pub width: i16,
     /// Section height in tiles.
     pub height: i16,
-    tile_data: Vec<u8>,
+    /// Decoded tiles in row-major order.
+    pub tiles: Vec<SectionTile>,
+    /// Chests referenced by the section.
+    pub chests: Vec<SectionChest>,
+    /// Signs referenced by the section.
+    pub signs: Vec<SectionSign>,
+    /// Number of tile entities that follow.
+    pub tile_entity_count: i16,
+    tile_entity_data: Vec<u8>,
     stored_payload: Vec<u8>,
 }
 
 impl TileSection {
-    /// Decompressed tile bytes (or the raw bytes when not compressed).
+    /// Raw tile-entity bytes after the count.
     #[must_use]
-    pub fn tile_data(&self) -> &[u8] {
-        &self.tile_data
+    pub fn tile_entity_data(&self) -> &[u8] {
+        &self.tile_entity_data
+    }
+
+    /// Original stored payload (compressed or not).
+    #[must_use]
+    pub fn stored_payload(&self) -> &[u8] {
+        &self.stored_payload
     }
 
     /// Parses message 10.
-    pub fn parse(frame: &Frame) -> Result<Self, TileSectionError> {
+    ///
+    /// `frame_important` is the block bitset (LSB first) used to know which
+    /// block types carry frame coordinates.
+    pub fn parse(frame: &Frame, frame_important: &[u8]) -> Result<Self, TileSectionError> {
         if frame.id != TILE_SECTION {
             return Err(TileSectionError::UnexpectedMessage(frame.id));
         }
@@ -82,25 +198,80 @@ impl TileSection {
         if width <= 0 || height <= 0 {
             return Err(TileSectionError::InvalidDimensions { width, height });
         }
-        let tiles = (width as usize)
+        let total = (width as usize)
             .checked_mul(height as usize)
             .ok_or(TileSectionError::TooLarge(usize::MAX))?;
-        if tiles > MAX_TILES {
-            return Err(TileSectionError::TooLarge(tiles));
+        if total > MAX_TILES {
+            return Err(TileSectionError::TooLarge(total));
         }
         let stored_payload = reader.take(reader.remaining())?.to_vec();
-        let tile_data = if compressed {
+        let data = if compressed {
             decompress(&stored_payload)?
         } else {
             stored_payload.clone()
         };
+        let mut tiles_reader = PacketReader::new(&data);
+        let mut tiles = Vec::with_capacity(total);
+        while tiles.len() < total {
+            let tile = read_tile(&mut tiles_reader, frame_important)?;
+            let repeats = match tile.flags_rle {
+                0x40 => usize::from(tiles_reader.u8()?),
+                0x80 => {
+                    let count = tiles_reader.i16()?;
+                    if count < 0 {
+                        return Err(TileSectionError::NegativeRun(count));
+                    }
+                    count as usize
+                }
+                _ => 0,
+            };
+            let run = repeats + 1;
+            if tiles.len().saturating_add(run) > total {
+                return Err(TileSectionError::RunOverflow {
+                    decoded: tiles.len(),
+                    run,
+                    total,
+                });
+            }
+            tiles.extend(std::iter::repeat_n(tile.tile, run));
+        }
+
+        let chest_count = read_record_count(&mut tiles_reader)?;
+        let mut chests = Vec::with_capacity(chest_count);
+        for _ in 0..chest_count {
+            chests.push(SectionChest {
+                id: tiles_reader.i16()?,
+                x: tiles_reader.i16()?,
+                y: tiles_reader.i16()?,
+                name: tiles_reader.string()?,
+            });
+        }
+        let sign_count = read_record_count(&mut tiles_reader)?;
+        let mut signs = Vec::with_capacity(sign_count);
+        for _ in 0..sign_count {
+            signs.push(SectionSign {
+                id: tiles_reader.i16()?,
+                x: tiles_reader.i16()?,
+                y: tiles_reader.i16()?,
+                text: tiles_reader.string()?,
+            });
+        }
+        let tile_entity_count = tiles_reader.i16()?;
+        if tile_entity_count < 0 {
+            return Err(TileSectionError::InvalidRecordCount(tile_entity_count));
+        }
+        let tile_entity_data = tiles_reader.take(tiles_reader.remaining())?.to_vec();
         Ok(Self {
             compressed,
             start_x,
             start_y,
             width,
             height,
-            tile_data,
+            tiles,
+            chests,
+            signs,
+            tile_entity_count,
+            tile_entity_data,
             stored_payload,
         })
     }
@@ -116,6 +287,90 @@ impl TileSection {
         writer.bytes(&self.stored_payload);
         Ok(Frame::new(TILE_SECTION, writer.into_inner()))
     }
+}
+
+struct DecodedTile {
+    tile: SectionTile,
+    flags_rle: u8,
+}
+
+fn read_tile(
+    reader: &mut PacketReader<'_>,
+    frame_important: &[u8],
+) -> Result<DecodedTile, TileSectionError> {
+    let b1 = reader.u8()?;
+    let mut b2 = 0u8;
+    let mut b3 = 0u8;
+    if b1 & 1 != 0 {
+        b2 = reader.u8()?;
+        if b2 & 1 != 0 {
+            b3 = reader.u8()?;
+        }
+    }
+    let mut tile = SectionTile::default();
+    if b1 & 2 != 0 {
+        let low = reader.u8()?;
+        tile.block = if b1 & 32 != 0 {
+            u16::from(low) | (u16::from(reader.u8()?) << 8)
+        } else {
+            u16::from(low)
+        };
+        if is_frame_important(frame_important, tile.block) {
+            tile.frame_x = reader.i16()?;
+            tile.frame_y = reader.i16()?;
+        }
+        if b3 & 8 != 0 {
+            tile.block_color = reader.u8()?;
+        }
+    }
+    if b1 & 4 != 0 {
+        tile.wall = u16::from(reader.u8()?);
+        if b3 & 16 != 0 {
+            tile.wall_color = reader.u8()?;
+        }
+    }
+    tile.liquid_kind = match (b1 & 0b1_1000) >> 3 {
+        1 => LiquidKind::Water,
+        2 => LiquidKind::Lava,
+        3 => LiquidKind::Honey,
+        _ => LiquidKind::None,
+    };
+    if tile.liquid_kind != LiquidKind::None {
+        tile.liquid = reader.u8()?;
+    }
+    if b3 & 64 != 0 {
+        tile.wall |= u16::from(reader.u8()?) << 8;
+    }
+    tile.actuator = b3 & 2 != 0;
+    tile.inactive = b3 & 4 != 0;
+    tile.wires = (b2 & 0b1110) >> 1;
+    if b3 & 32 != 0 {
+        tile.wires |= 8;
+    }
+    let slope = (b2 & 0x70) >> 4;
+    if slope == 1 {
+        tile.half_block = true;
+    } else if slope > 1 {
+        tile.slope = slope - 1;
+    }
+    Ok(DecodedTile {
+        tile,
+        flags_rle: b1 & 0xc0,
+    })
+}
+
+fn read_record_count(reader: &mut PacketReader<'_>) -> Result<usize, TileSectionError> {
+    let count = reader.i16()?;
+    if !(0..=MAX_RECORDS).contains(&count) {
+        return Err(TileSectionError::InvalidRecordCount(count));
+    }
+    Ok(count as usize)
+}
+
+fn is_frame_important(bitset: &[u8], block: u16) -> bool {
+    bitset
+        .get(usize::from(block) / 8)
+        .is_some_and(|byte| byte & (1 << (block % 8)) != 0)
 }
 
 fn decompress(stored: &[u8]) -> Result<Vec<u8>, TileSectionError> {

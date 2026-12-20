@@ -64,45 +64,155 @@ fn world_info_rejects_a_truncated_name() {
     assert!(WorldInfo::parse(&frame).is_err());
 }
 
-fn tile_section_frame(compressed: bool, tile_data: &[u8]) -> Frame {
-    let stored = if compressed {
-        let mut encoder =
-            flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
-        std::io::Write::write_all(&mut encoder, tile_data).unwrap();
-        encoder.finish().unwrap()
-    } else {
-        tile_data.to_vec()
-    };
+fn zlib(data: &[u8]) -> Vec<u8> {
+    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    std::io::Write::write_all(&mut encoder, data).unwrap();
+    encoder.finish().unwrap()
+}
+
+fn tile_stream() -> Vec<u8> {
+    let mut stream = PacketWriter::new();
+    stream.u8(0x02 | 0x40); // active + one-byte RLE
+    stream.u8(1); // block
+    stream.u8(1); // one extra repeat -> two tiles
+    stream.u8(0x02); // active
+    stream.u8(2);
+    stream.u8(0x04); // wall
+    stream.u8(5);
+    // chests
+    stream.i16(1);
+    stream.i16(0);
+    stream.i16(1);
+    stream.i16(2);
+    stream.string("c");
+    // signs
+    stream.i16(1);
+    stream.i16(0);
+    stream.i16(2);
+    stream.i16(3);
+    stream.string("s");
+    // tile entities
+    stream.i16(1);
+    stream.bytes(&[0xaa, 0xbb]);
+    stream.into_inner()
+}
+
+fn tile_section_frame(compressed: bool) -> Frame {
+    let data = tile_stream();
+    let stored = if compressed { zlib(&data) } else { data };
     let mut payload = PacketWriter::new();
     payload.u8(u8::from(compressed));
     payload.i32(100);
     payload.i32(200);
-    payload.i16(3);
+    payload.i16(2);
     payload.i16(2);
     payload.bytes(&stored);
     Frame::new(10, payload.into_inner())
 }
 
-#[test]
-fn uncompressed_tile_section_roundtrips() {
-    let data = [1u8, 2, 3, 4, 5];
-    let frame = tile_section_frame(false, &data);
-    let section = TileSection::parse(&frame).unwrap();
-    assert!(!section.compressed);
+fn assert_decoded(section: &TileSection) {
     assert_eq!((section.start_x, section.start_y), (100, 200));
-    assert_eq!((section.width, section.height), (3, 2));
-    assert_eq!(section.tile_data(), data);
+    assert_eq!((section.width, section.height), (2, 2));
+    assert_eq!(section.tiles.len(), 4);
+    assert_eq!(section.tiles[0].block, 1);
+    assert_eq!(section.tiles[1].block, 1);
+    assert_eq!(section.tiles[2].block, 2);
+    assert_eq!(section.tiles[3].wall, 5);
+    assert_eq!(section.chests[0].name, "c");
+    assert_eq!(section.signs[0].text, "s");
+    assert_eq!(section.tile_entity_count, 1);
+    assert_eq!(section.tile_entity_data(), [0xaa, 0xbb]);
+}
+
+#[test]
+fn uncompressed_tile_section_decodes() {
+    let frame = tile_section_frame(false);
+    let section = TileSection::parse(&frame, &[]).unwrap();
+    assert!(!section.compressed);
+    assert_decoded(&section);
     assert_eq!(section.to_frame().unwrap(), frame);
 }
 
 #[test]
-fn compressed_tile_section_is_decompressed_and_preserved() {
-    let data = vec![7u8; 1000];
-    let frame = tile_section_frame(true, &data);
-    let section = TileSection::parse(&frame).unwrap();
+fn compressed_tile_section_decodes_and_is_preserved() {
+    let frame = tile_section_frame(true);
+    let section = TileSection::parse(&frame, &[]).unwrap();
     assert!(section.compressed);
-    assert_eq!(section.tile_data(), data);
+    assert_decoded(&section);
     assert_eq!(section.to_frame().unwrap(), frame);
+}
+
+#[test]
+fn frame_important_block_reads_its_frame() {
+    let mut stream = PacketWriter::new();
+    stream.u8(0x02); // active
+    stream.u8(3); // block
+    stream.i16(18);
+    stream.i16(36);
+    stream.i16(0); // chests
+    stream.i16(0); // signs
+    stream.i16(0); // entities
+    let mut payload = PacketWriter::new();
+    payload.u8(0);
+    payload.i32(0);
+    payload.i32(0);
+    payload.i16(1);
+    payload.i16(1);
+    payload.bytes(&stream.into_inner());
+    let frame = Frame::new(10, payload.into_inner());
+    let section = TileSection::parse(&frame, &[0b0000_1000]).unwrap();
+    assert_eq!(section.tiles[0].block, 3);
+    assert_eq!(section.tiles[0].frame_x, 18);
+    assert_eq!(section.tiles[0].frame_y, 36);
+}
+
+#[test]
+fn run_overflow_is_rejected() {
+    let mut stream = PacketWriter::new();
+    stream.u8(0x02 | 0x40); // active + RLE
+    stream.u8(1);
+    stream.u8(5); // six tiles for a 1x1 section
+    let mut payload = PacketWriter::new();
+    payload.u8(0);
+    payload.i32(0);
+    payload.i32(0);
+    payload.i16(1);
+    payload.i16(1);
+    payload.bytes(&stream.into_inner());
+    let frame = Frame::new(10, payload.into_inner());
+    assert!(TileSection::parse(&frame, &[]).is_err());
+}
+
+#[test]
+fn truncated_tile_stream_is_rejected() {
+    let mut stream = PacketWriter::new();
+    stream.u8(0x02);
+    stream.u8(1); // one tile, but the section claims two
+    let mut payload = PacketWriter::new();
+    payload.u8(0);
+    payload.i32(0);
+    payload.i32(0);
+    payload.i16(2);
+    payload.i16(1);
+    payload.bytes(&stream.into_inner());
+    let frame = Frame::new(10, payload.into_inner());
+    assert!(TileSection::parse(&frame, &[]).is_err());
+}
+
+#[test]
+fn negative_chest_count_is_rejected() {
+    let mut stream = PacketWriter::new();
+    stream.u8(0x00); // empty tile
+    stream.i16(-1);
+    let mut payload = PacketWriter::new();
+    payload.u8(0);
+    payload.i32(0);
+    payload.i32(0);
+    payload.i16(1);
+    payload.i16(1);
+    payload.bytes(&stream.into_inner());
+    let frame = Frame::new(10, payload.into_inner());
+    assert!(TileSection::parse(&frame, &[]).is_err());
 }
 
 #[test]
@@ -115,13 +225,13 @@ fn invalid_zlib_is_rejected() {
     payload.i16(1);
     payload.bytes(&[0xde, 0xad]);
     let frame = Frame::new(10, payload.into_inner());
-    assert!(TileSection::parse(&frame).is_err());
+    assert!(TileSection::parse(&frame, &[]).is_err());
 }
 
 #[test]
 fn truncated_tile_section_header_is_rejected() {
     let frame = Frame::new(10, vec![0, 1, 2]);
-    assert!(TileSection::parse(&frame).is_err());
+    assert!(TileSection::parse(&frame, &[]).is_err());
 }
 
 #[test]
@@ -133,5 +243,5 @@ fn invalid_dimensions_are_rejected() {
     payload.i16(0);
     payload.i16(1);
     let frame = Frame::new(10, payload.into_inner());
-    assert!(TileSection::parse(&frame).is_err());
+    assert!(TileSection::parse(&frame, &[]).is_err());
 }

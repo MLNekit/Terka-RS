@@ -634,6 +634,40 @@
 - Tile decoder и chest/sign/tile-entity секции.
 - Rate limiting и fuzz сетевых парсеров.
 
+## 2026-12-20 · M6: Tile Section decoder
+
+**Сделано**
+
+- Полный декодер сетевого tile stream: RLE по строкам, 1–3 flag-байта,
+  block/wall id, frame-important координаты, paint, жидкости, wires,
+  slope/half-block, actuator/inactive.
+- `SectionTile` с полями сетевого формата и конвертацией в `terraria_core::Tile`.
+- Chests и signs разбираются в типизированные записи; tile-entity count
+  читается, данные сохраняются raw.
+- `TileSection::parse(frame, frame_important)` учитывает bitset
+  frame-important блоков.
+- Исходный stored payload сохраняется для точной обратной записи.
+
+**Проверено**
+
+- `cargo test -p terraria-net`: 24 теста, включая uncompressed/compressed
+  section round-trip, frame-important кадр, RLE overflow, усечённый tile stream,
+  отрицательный chest count, битый zlib, усечённый header и неверные размеры.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 151 тест, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Tile entity payload сохраняется raw, без типизированного разбора.
+- Точная совместимость с живым сервером 1.4.6.2 не проверена.
+- Обратная запись использует исходный payload; пересборка из изменённых
+  тайлов ещё не реализована.
+
+**Дальше**
+
+- Tile entity codecs и пересборка section из модели.
+- Fuzz сетевых парсеров и rate limiting.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**
