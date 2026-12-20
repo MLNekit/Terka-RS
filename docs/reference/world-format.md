@@ -67,12 +67,23 @@ saver. A section re-encoded with these rules is accepted by
 `TerrariaServer.exe` 1.4.6.2, even though the bytes differ from the original
 because the run-splitting heuristics are not identical.
 
+## Other sections
+
+- **Chests (2):** `i16` chest count; per chest `i32 x`, `i32 y`, `String name`,
+  `i32 maxItems` (version ≥ 294), then `maxItems` slots. A slot is `i16 stack`;
+  when non-zero it is followed by `i32 item id` and `u8 prefix`. The test world
+  has 174 chests and the section is consumed exactly.
+- **Signs (3):** `i16` count; per sign `String text`, `i32 x`, `i32 y`. Empty in
+  the test world.
+- **Footer (last):** `bool signoff1`, `String signoff2`, `i32 signoff3`.
+  The test world has `(true, "RustTest", <number>)`.
+
 ## Status
 
 - Implemented: header, section table, complete world-header field consumption
   (key fields modelled), tile grid, byte-identical round trip of unchanged
   sections, tile re-encoding (`WorldFile::set_tiles`).
 - Verified: a rewritten world loads in the original 1.4.6.2 server.
-- Not yet: arbitrary tile editing API, chests, signs, NPCs, tile entities,
-  pressure plates, town manager, bestiary, journey powers, footer, `.plr`
-  players.
+- Implemented: chests, signs and footer parsing.
+- Not yet: arbitrary tile editing API, NPCs, tile entities, pressure plates,
+  town manager, bestiary, journey powers, `.plr` players.

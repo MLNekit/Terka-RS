@@ -244,6 +244,125 @@ impl WorldInfo {
     }
 }
 
+/// One item stack stored in a chest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChestItem {
+    stack: i16,
+    id: i32,
+    prefix: u8,
+}
+
+impl ChestItem {
+    /// Stack size.
+    #[must_use]
+    pub fn stack(&self) -> i16 {
+        self.stack
+    }
+
+    /// Item type id.
+    #[must_use]
+    pub fn id(&self) -> i32 {
+        self.id
+    }
+
+    /// Modifier prefix.
+    #[must_use]
+    pub fn prefix(&self) -> u8 {
+        self.prefix
+    }
+}
+
+/// A chest and its item slots.
+#[derive(Debug, Clone)]
+pub struct Chest {
+    x: i32,
+    y: i32,
+    name: String,
+    items: Vec<Option<ChestItem>>,
+}
+
+impl Chest {
+    /// Chest tile X.
+    #[must_use]
+    pub fn x(&self) -> i32 {
+        self.x
+    }
+
+    /// Chest tile Y.
+    #[must_use]
+    pub fn y(&self) -> i32 {
+        self.y
+    }
+
+    /// Player-given chest name (empty when unnamed).
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Item slots; `None` is an empty slot.
+    #[must_use]
+    pub fn items(&self) -> &[Option<ChestItem>] {
+        &self.items
+    }
+}
+
+/// A sign and its text.
+#[derive(Debug, Clone)]
+pub struct Sign {
+    text: String,
+    x: i32,
+    y: i32,
+}
+
+impl Sign {
+    /// Sign text.
+    #[must_use]
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// Sign tile X.
+    #[must_use]
+    pub fn x(&self) -> i32 {
+        self.x
+    }
+
+    /// Sign tile Y.
+    #[must_use]
+    pub fn y(&self) -> i32 {
+        self.y
+    }
+}
+
+/// The final section of a world file.
+#[derive(Debug, Clone)]
+pub struct Footer {
+    signoff1: bool,
+    signoff2: String,
+    signoff3: i32,
+}
+
+impl Footer {
+    /// First sign-off field (true in generated worlds).
+    #[must_use]
+    pub fn signoff1(&self) -> bool {
+        self.signoff1
+    }
+
+    /// World name stored in the footer.
+    #[must_use]
+    pub fn signoff2(&self) -> &str {
+        &self.signoff2
+    }
+
+    /// Numeric sign-off field.
+    #[must_use]
+    pub fn signoff3(&self) -> i32 {
+        self.signoff3
+    }
+}
+
 /// A parsed world file with every section preserved.
 #[derive(Debug, Clone)]
 pub struct WorldFile {
@@ -430,6 +549,24 @@ impl WorldFile {
             .ok_or(SaveError::MissingSection(1))?;
         *section = encoded;
         Ok(())
+    }
+
+    /// Parses the chest section.
+    pub fn chests(&self) -> Result<Vec<Chest>, SaveError> {
+        let section = self.sections.get(2).ok_or(SaveError::MissingSection(2))?;
+        parse_chests(section)
+    }
+
+    /// Parses the sign section.
+    pub fn signs(&self) -> Result<Vec<Sign>, SaveError> {
+        let section = self.sections.get(3).ok_or(SaveError::MissingSection(3))?;
+        parse_signs(section)
+    }
+
+    /// Parses the footer section.
+    pub fn footer(&self) -> Result<Footer, SaveError> {
+        let section = self.sections.last().ok_or(SaveError::MissingSection(10))?;
+        parse_footer(section)
     }
 }
 
@@ -646,4 +783,68 @@ fn skip_string_list(r: &mut ByteReader<'_>) -> Result<(), SaveError> {
         r.string()?;
     }
     Ok(())
+}
+
+fn ensure_section_end(r: &ByteReader<'_>, section: usize) -> Result<(), SaveError> {
+    if r.remaining() != 0 {
+        return Err(SaveError::TrailingSectionData {
+            section,
+            bytes: r.remaining(),
+        });
+    }
+    Ok(())
+}
+
+fn parse_chests(section: &[u8]) -> Result<Vec<Chest>, SaveError> {
+    let mut r = ByteReader::new(section);
+    let total = checked_count(i32::from(r.i16()?), 1, r.remaining())?;
+    let mut chests = Vec::with_capacity(total);
+    for _ in 0..total {
+        let x = r.i32()?;
+        let y = r.i32()?;
+        let name = r.string()?;
+        let max_items = checked_count(r.i32()?, 2, r.remaining())?;
+        let mut items = Vec::with_capacity(max_items);
+        for _ in 0..max_items {
+            let stack = r.i16()?;
+            if stack == 0 {
+                items.push(None);
+            } else {
+                items.push(Some(ChestItem {
+                    stack,
+                    id: r.i32()?,
+                    prefix: r.u8()?,
+                }));
+            }
+        }
+        chests.push(Chest { x, y, name, items });
+    }
+    ensure_section_end(&r, 2)?;
+    Ok(chests)
+}
+
+fn parse_signs(section: &[u8]) -> Result<Vec<Sign>, SaveError> {
+    let mut r = ByteReader::new(section);
+    let count = checked_count(i32::from(r.i16()?), 1, r.remaining())?;
+    let mut signs = Vec::with_capacity(count);
+    for _ in 0..count {
+        signs.push(Sign {
+            text: r.string()?,
+            x: r.i32()?,
+            y: r.i32()?,
+        });
+    }
+    ensure_section_end(&r, 3)?;
+    Ok(signs)
+}
+
+fn parse_footer(section: &[u8]) -> Result<Footer, SaveError> {
+    let mut r = ByteReader::new(section);
+    let footer = Footer {
+        signoff1: r.bool()?,
+        signoff2: r.string()?,
+        signoff3: r.i32()?,
+    };
+    ensure_section_end(&r, 10)?;
+    Ok(footer)
 }

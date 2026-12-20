@@ -144,3 +144,21 @@
 
 - Секции chests/signs/NPCs/entities/town/bestiary/powers/footer.
 - `.plr` и `.map`.
+
+## 2026-12-20 · M2: chests, signs, footer
+
+**Сделано**
+
+- Разобраны секции сундуков (174 сундука, слоты предметов с stack/id/prefix),
+  табличек (0 в тестовом мире) и footer.
+- Каждая секция проверяется на точное потребление байтов.
+
+**Проверено**
+
+- Реальный мир 1.4.6.2: `chests=174 signs=0 footer=(true, "RustTest", …)`.
+- `cargo test -p terraria-saves` с `TERRARIA_WORLD`: все тесты зелёные.
+
+**Дальше**
+
+- NPCs/tile entities/town/bestiary/journey powers.
+- Затем игровая модель мира и клиент.

@@ -63,6 +63,14 @@ pub enum SaveError {
     /// A collection count is negative or cannot fit in the remaining bytes.
     #[error("invalid collection count {0}")]
     InvalidCollectionCount(i32),
+    /// Bytes remain after parsing a section.
+    #[error("{bytes} trailing bytes in section {section}")]
+    TrailingSectionData {
+        /// Section index.
+        section: usize,
+        /// Bytes left.
+        bytes: usize,
+    },
     /// A run-length encoded tile count is negative.
     #[error("negative tile run length {0}")]
     InvalidTileRun(i16),

@@ -108,6 +108,32 @@ fn parses_a_real_world_header_when_available() {
 }
 
 #[test]
+fn parses_chests_signs_and_footer_when_available() {
+    let Some(path) = std::env::var_os("TERRARIA_WORLD") else {
+        eprintln!("skipping parses_chests_signs_and_footer_when_available: TERRARIA_WORLD not set");
+        return;
+    };
+    let bytes = std::fs::read(PathBuf::from(path)).unwrap();
+    let world = WorldFile::parse(&bytes).unwrap();
+    let chests = world.chests().unwrap();
+    assert!(!chests.is_empty());
+    assert!(chests.iter().all(|chest| !chest.items().is_empty()));
+    let signs = world.signs().unwrap();
+    assert!(signs.is_empty());
+    let footer = world.footer().unwrap();
+    assert!(footer.signoff1());
+    assert_eq!(footer.signoff2(), "RustTest");
+    eprintln!(
+        "chests={} signs={} footer=({}, {:?}, {})",
+        chests.len(),
+        signs.len(),
+        footer.signoff1(),
+        footer.signoff2(),
+        footer.signoff3()
+    );
+}
+
+#[test]
 fn writes_tiles_back_into_a_real_world_when_available() {
     let Some(path) = std::env::var_os("TERRARIA_WORLD") else {
         eprintln!(
