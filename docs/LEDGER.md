@@ -699,6 +699,34 @@
 - Tile entity codecs.
 - Подключить rate limiting к серверному циклу и добавить reconnect.
 
+## 2026-12-20 · M6: tile entity codecs и rate-limited server loop
+
+**Сделано**
+
+- `tile_entity`: полный набор кодеков 1.4 (TrainingDummy, ItemFrame,
+  LogicSensor, DisplayDoll, WeaponsRack, HatRack, FoodPlatter, Pylon,
+  DeadCellsDisplayJar, KiteAnchor, CritterAnchor), version-gated поля.
+- `TileSection::tile_entities(version)` разбирает сохранённый tail по запросу.
+- `Server`: bind/accept/serve_handshake с connection-bucket и отдельным
+  packet-bucket на соединение; каждый handshake-пакет расходует токен.
+
+**Проверено**
+
+- `cargo test -p terraria-net`: 43 теста, включая round-trip всех entity types,
+  DisplayDoll/HatRack, unknown/truncated entity, connection burst, packet limit
+  в handshake и успешный handshake через `Server` на localhost.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 170 тестов, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Reconnect и многоклиентный серверный цикл не реализованы.
+- Совместимость с живым сервером Terraria 1.4.6.2 не проверена.
+
+**Дальше**
+
+- Reconnect, player sync и больше сообщений протокола.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

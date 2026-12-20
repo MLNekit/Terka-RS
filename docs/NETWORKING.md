@@ -59,8 +59,8 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
   - wall id (`u8` + опциональный старший байт), paint;
   - жидкость (water/lava/honey), wires, slope/half-block, actuator.
 - Chests и signs разбираются в типизированные записи.
-- Tile entities: читается count, остальные байты сохраняются как raw до
-  появления entity-кодеков.
+- Tile entities: count и payload сохраняются в секции; типизированный разбор
+  доступен через `TileSection::tile_entities(version)`.
 - Исходные stored bytes сохраняются, поэтому запись не зависит от повторного
   сжатия.
 - `TileSection::rebuild` пересобирает payload из модели:
@@ -77,7 +77,22 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
 - Мутационные тесты перемешивают валидные frame/Tile Section и требуют, чтобы
   разбор завершался `Ok` или типизированной ошибкой.
 - `TokenBucket` (packet rate limiting): burst, пополнение по времени, отказ при
-  cost больше burst. В server loop пока не подключён.
+  cost больше burst.
+- `Server` loop: `bind`, `accept`, `serve_handshake`.
+  - connection bucket ограничивает новые подключения;
+  - на каждое соединение выдаётся отдельный packet bucket;
+  - handshake читает и пишет по одному пакету, каждый расходует токен.
+
+## Tile entities
+
+`tile_entity::TileEntity` кодирует и декодирует все типы формата 1.4:
+
+- TrainingDummy, ItemFrame, LogicSensor;
+- DisplayDoll (items/dyes/misc, pose, extra slots по версии);
+- WeaponsRack, HatRack, FoodPlatter, Pylon;
+- DeadCellsDisplayJar, KiteAnchor, CritterAnchor.
+
+Неизвестный тип и усечённый payload возвращают типизированную ошибку.
 
 ## Безопасность
 
@@ -100,9 +115,9 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
 
 ## Не реализовано
 
-- Семантика tile entities (сохраняются raw).
-- Подключение rate limiter к реальному server loop.
+- Reconnect и полноценный серверный цикл с несколькими клиентами.
 - Player sync и остальные сообщения.
+- Совместимость с живым сервером 1.4.6.2.
 - Переподключение, rate limiting, защита от медленных клиентов.
 - Steam P2P и совместимость с оригинальным сервером.
 - Точная версия протокола для 1.4.6.2.

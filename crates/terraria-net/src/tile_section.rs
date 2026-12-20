@@ -16,6 +16,7 @@ use thiserror::Error;
 
 use crate::frame::Frame;
 use crate::packet::{PacketError, PacketReader, PacketWriter};
+use crate::tile_entity::{TileEntity, TileEntityError};
 
 /// Message id.
 pub const TILE_SECTION: u8 = 10;
@@ -183,6 +184,11 @@ impl TileSection {
     #[must_use]
     pub fn stored_payload(&self) -> &[u8] {
         &self.stored_payload
+    }
+
+    /// Parses the tile-entity tail with the world format version.
+    pub fn tile_entities(&self, version: i32) -> Result<Vec<TileEntity>, TileEntityError> {
+        TileEntity::parse_all(&self.tile_entity_data, self.tile_entity_count, version)
     }
 
     /// Parses message 10.
