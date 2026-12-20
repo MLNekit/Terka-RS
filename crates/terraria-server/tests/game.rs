@@ -606,6 +606,8 @@ fn invasion_waves_advance_with_kills() {
         }
         game.tick(DT);
     }
+    // Finishing the invasion drops its reward near the player.
+    assert!(game.drops().iter().any(|drop| drop.item().item == 12));
 }
 
 #[test]

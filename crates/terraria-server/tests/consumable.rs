@@ -35,9 +35,13 @@ fn server() -> GameServer {
     let mut player = Player::new(100.0, 5.0 * 16.0 - 42.0);
     player.take_damage(60);
     game.add_player(0, player);
-    game.inventory_mut(0)
-        .unwrap()
-        .replace(vec![Some(ItemStack { item: 16, stack: 2 })], 0);
+    game.inventory_mut(0).unwrap().replace(
+        vec![
+            Some(ItemStack { item: 16, stack: 2 }),
+            Some(ItemStack { item: 18, stack: 1 }),
+        ],
+        0,
+    );
     GameServer::bind(
         "127.0.0.1:0",
         ServerConfig {
@@ -94,6 +98,30 @@ fn a_consumable_use_heals_the_server_player() {
     );
 
     while receiver.recv_timeout(Duration::from_millis(100)).is_ok() {}
+    sender.shutdown().unwrap();
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn a_goblin_standard_starts_an_invasion() {
+    let mut server = server();
+    server.tick(0.0).unwrap();
+    let address = server.local_addr().unwrap().to_string();
+    let client = thread::spawn(move || NetClient::connect(&address, RELEASE).unwrap());
+    let handle = server.spawn_one(0.0).unwrap().unwrap();
+    let client = client.join().unwrap();
+    let (mut sender, _receiver) = client.into_split().unwrap();
+
+    sender.send_consumable(&ConsumableUse { item: 18 }).unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while server.game().invasion().is_none() {
+        server.tick(DT).unwrap();
+        assert!(Instant::now() < deadline, "invasion did not start");
+    }
+    assert_eq!(server.game().invasion().unwrap().wave, 1);
+    assert_eq!(server.game().inventory(0).unwrap().count(18), 0);
+
     sender.shutdown().unwrap();
     handle.join().unwrap().unwrap();
 }

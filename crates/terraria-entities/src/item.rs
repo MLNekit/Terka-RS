@@ -41,10 +41,14 @@ pub enum Consumable {
         /// Buff duration in seconds.
         seconds: f32,
     },
+    /// Starts a goblin invasion; owned by the world simulation, not a player.
+    GoblinBattleStandard,
 }
 
 impl Consumable {
-    /// Applies the effect to a player.
+    /// Applies the player-facing part of the effect.
+    ///
+    /// World effects such as an invasion are handled by the server.
     pub fn apply(self, player: &mut Player) {
         match self {
             Self::Potion {
@@ -55,6 +59,7 @@ impl Consumable {
                 player.heal(heal);
                 player.buffs_mut().apply(buff, seconds);
             }
+            Self::GoblinBattleStandard => {}
         }
     }
 }
@@ -76,6 +81,7 @@ pub fn consumable_effect(item: u16) -> Option<Consumable> {
             buff: BuffKind::Regeneration,
             seconds: 8.0,
         }),
+        18 => Some(Consumable::GoblinBattleStandard),
         _ => None,
     }
 }
@@ -132,5 +138,14 @@ mod tests {
     fn unknown_items_have_no_effect() {
         assert_eq!(consumable_effect(0), None);
         assert_eq!(consumable_effect(15), None);
+    }
+
+    #[test]
+    fn the_goblin_standard_has_no_player_effect() {
+        let mut player = Player::new(0.0, 0.0);
+        let before = player.life();
+        consumable_effect(18).unwrap().apply(&mut player);
+        assert_eq!(player.life(), before);
+        assert_eq!(player.buffs().entries().len(), 0);
     }
 }

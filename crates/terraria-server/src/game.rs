@@ -7,7 +7,7 @@ use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
-use terraria_entities::item::ItemRegistry;
+use terraria_entities::item::{ItemRegistry, ItemStack};
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
@@ -645,6 +645,7 @@ impl GameState {
         while invasion.kills >= invasion.required {
             if invasion.wave >= INVASION_WAVES {
                 self.invasion = None;
+                self.spawn_invasion_reward();
                 return;
             }
             invasion.kills -= invasion.required;
@@ -652,6 +653,26 @@ impl GameState {
             invasion.required = invasion.required.saturating_add(INVASION_REQUIRED_STEP);
         }
         self.invasion = Some(invasion);
+    }
+
+    /// Drops the invasion reward near the first player.
+    fn spawn_invasion_reward(&mut self) {
+        let Some((x, y)) = self
+            .players
+            .values()
+            .next()
+            .map(|entry| entry.player.center())
+        else {
+            return;
+        };
+        for (item, stack) in [(12u16, 5u16), (3, 10)] {
+            let id = self.allocate_drop_id();
+            self.drops.push(
+                ItemDrop::new(ItemStack { item, stack }, x, y)
+                    .with_lifetime(self.drop_lifetime)
+                    .with_net_id(id),
+            );
+        }
     }
 
     /// Connected player count.

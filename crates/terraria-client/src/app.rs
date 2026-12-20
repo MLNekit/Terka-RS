@@ -228,6 +228,13 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 18,
+            name: "Goblin Battle Standard",
+            max_stack: 20,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -268,6 +275,12 @@ fn default_recipes() -> CraftingRegistry {
         Recipe {
             output: stack(17, 1),
             ingredients: vec![stack(3, 2), stack(4, 2)],
+            station: None,
+        },
+        // The Goblin Battle Standard starts an invasion.
+        Recipe {
+            output: stack(18, 1),
+            ingredients: vec![stack(7, 10), stack(12, 5)],
             station: None,
         },
     ])
@@ -857,6 +870,16 @@ impl App {
             if multiplayer.send_consumable(&request).is_err() {
                 eprintln!("multiplayer: server connection lost");
                 self.multiplayer = None;
+            }
+        } else if effect == terraria_entities::item::Consumable::GoblinBattleStandard {
+            // Offline has no event simulation: release a goblin squad.
+            let (player_x, player_y) = self.player.center();
+            for index in 0..4u8 {
+                let angle = f32::from(index) * std::f32::consts::FRAC_PI_2;
+                self.npcs.push(NpcType::Goblin.spawn(
+                    player_x + angle.cos() * 60.0,
+                    player_y - 32.0 + angle.sin() * 60.0,
+                ));
             }
         }
         true

@@ -8,7 +8,7 @@ use std::thread::JoinHandle;
 use terraria_core::Tile;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
-use terraria_entities::item::{ItemStack, consumable_effect};
+use terraria_entities::item::{Consumable, ItemStack, consumable_effect};
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
@@ -389,8 +389,13 @@ impl GameServer {
             if inventory.take_one(index).is_none() {
                 continue;
             }
-            if let Some(player) = self.game.player_mut(slot) {
-                effect.apply(player);
+            match effect {
+                Consumable::Potion { .. } => {
+                    if let Some(player) = self.game.player_mut(slot) {
+                        effect.apply(player);
+                    }
+                }
+                Consumable::GoblinBattleStandard => self.game.start_invasion(),
             }
         }
     }
