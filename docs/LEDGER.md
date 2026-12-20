@@ -1884,3 +1884,45 @@
 
 - Подключить клиент к серверу (сетевая игра), затем больше AI/боссов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M6: клиент подключается к серверу
+
+**Сделано**
+
+- `terraria-net::client`: `NetClient` выполняет TCP-handshake и запрашивает
+  сессию, `recv`/`send_player`/`send_npc`/`send_item`, `into_split` с фоновым
+  reader-потоком и `NetSender` для записи; `ServerMessage` разбирает
+  NPC/item/HP/player-сообщения.
+- `terraria-client::multiplayer`: `Multiplayer`-сессия (connect/poll/send),
+  слияние авторитетных NPC-снапшотов по серверному slot id без дублей,
+  обновление item-дропов по net id, применение HP только к своему слоту.
+- Клиент получил `--connect host:port`: отправляет PlayerSync каждый
+  фиксированный тик, применяет NPC/item/HP от сервера, отключает локальный
+  AI и локальный лут у серверных NPC; при обрыве возвращается в офлайн.
+- При подключении локальная демо-сцена NPC очищается, чтобы id не
+  пересекались с серверными слотами.
+
+**Проверено**
+
+- `cargo test -p terraria-net --test client`: 2 in-process TCP теста
+  (snapshot NPC приходит клиенту, PlayerSync доходит до SessionRegistry;
+  split-клиент принимает сообщения через канал).
+- `cargo test -p terraria-client --lib`: 41 тест, включая слияние NPC/item,
+  HP только для своего слота и полную TCP-сессию с `SessionServer`.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke без `--connect`: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+- `--connect 127.0.0.1:1` завершается понятной ошибкой соединения.
+
+**Ограничения**
+
+- Синхронизации тайлов мира (World Info/Tile Section) в клиент-серверном
+  цикле пока нет: клиент загружает мир локально.
+- Предсказания нет: физика игрока локальная, позиция отправляется на сервер.
+- Подбор предметов и выстрелы клиента не публикуются на сервер.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Синхронизация мира при подключении и предсказание движения.
+- Больше AI/боссов и точный framing после эталонных кадров.

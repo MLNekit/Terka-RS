@@ -1,0 +1,232 @@
+//! Client-side TCP connection to a [`crate::server::SessionServer`].
+//!
+//! The connection performs the version handshake, requests a session slot and
+//! then exchanges game messages. [`NetClient::into_split`] moves reading to a
+//! background thread so a game loop can poll messages without blocking.
+
+use std::io;
+use std::net::{Shutdown, TcpStream};
+use std::sync::mpsc::{self, Receiver};
+
+use thiserror::Error;
+
+use crate::frame::{Frame, FrameError, read_frame, write_frame};
+use crate::handshake::HandshakeError;
+use crate::item_sync::{ITEM_DROP, ItemSync, ItemSyncError};
+use crate::npc_sync::{NPC_UPDATE, NpcSync, NpcSyncError};
+use crate::player_hp::{PLAYER_HP, PlayerHp, PlayerHpError};
+use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
+use crate::session::{SessionMessageError, SessionRequest, SessionResponse};
+use crate::tcp::{TcpError, client_handshake};
+
+/// Client connection failures.
+#[derive(Debug, Error)]
+pub enum ClientError {
+    /// Socket I/O failed.
+    #[error(transparent)]
+    Io(#[from] io::Error),
+    /// Frame decoding failed.
+    #[error(transparent)]
+    Frame(#[from] FrameError),
+    /// The handshake was invalid.
+    #[error(transparent)]
+    Handshake(#[from] HandshakeError),
+    /// The transport handshake failed.
+    #[error(transparent)]
+    Tcp(#[from] TcpError),
+    /// Session messages were invalid.
+    #[error(transparent)]
+    Session(#[from] SessionMessageError),
+    /// Player sync was invalid.
+    #[error(transparent)]
+    PlayerSync(#[from] PlayerSyncError),
+    /// NPC sync was invalid.
+    #[error(transparent)]
+    NpcSync(#[from] NpcSyncError),
+    /// Item sync was invalid.
+    #[error(transparent)]
+    ItemSync(#[from] ItemSyncError),
+    /// Player health was invalid.
+    #[error(transparent)]
+    PlayerHp(#[from] PlayerHpError),
+    /// The peer closed the connection.
+    #[error("connection closed")]
+    Closed,
+}
+
+/// One message received from the server.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ServerMessage {
+    /// Authoritative NPC state.
+    Npc(NpcSync),
+    /// Authoritative item drop.
+    Item(ItemSync),
+    /// Player health.
+    PlayerHp(PlayerHp),
+    /// Player position/state.
+    Player(PlayerSync),
+    /// A message this client does not model yet.
+    Other(Frame),
+}
+
+impl ServerMessage {
+    /// Decodes a frame into a message.
+    pub fn parse(frame: Frame) -> Result<Self, ClientError> {
+        Ok(match frame.id {
+            NPC_UPDATE => Self::Npc(NpcSync::parse(&frame)?),
+            ITEM_DROP => Self::Item(ItemSync::parse(&frame)?),
+            PLAYER_HP => Self::PlayerHp(PlayerHp::parse(&frame)?),
+            UPDATE_PLAYER => Self::Player(PlayerSync::parse(&frame)?),
+            _ => Self::Other(frame),
+        })
+    }
+}
+
+/// Handshake plus session negotiation over one TCP stream.
+#[derive(Debug)]
+pub struct NetClient {
+    stream: TcpStream,
+    session: SessionResponse,
+}
+
+impl NetClient {
+    /// Connects to `address` and requests a fresh session.
+    pub fn connect(address: &str, release: i32) -> Result<Self, ClientError> {
+        Self::connect_with_token(address, release, None)
+    }
+
+    /// Connects to `address`, asking to restore `token` when given.
+    pub fn connect_with_token(
+        address: &str,
+        release: i32,
+        token: Option<u64>,
+    ) -> Result<Self, ClientError> {
+        let mut stream = TcpStream::connect(address)?;
+        stream.set_nodelay(true)?;
+        client_handshake(&mut stream, release)?;
+        write_frame(&mut stream, &SessionRequest { token }.to_frame())?;
+        let response = read_frame(&mut stream)?.ok_or(ClientError::Closed)?;
+        let session = SessionResponse::parse(&response)?;
+        Ok(Self { stream, session })
+    }
+
+    /// Negotiated session.
+    #[must_use]
+    pub fn session(&self) -> SessionResponse {
+        self.session
+    }
+
+    /// Assigned player slot.
+    #[must_use]
+    pub fn slot(&self) -> u8 {
+        self.session.slot
+    }
+
+    /// Reconnect token for this session.
+    #[must_use]
+    pub fn token(&self) -> u64 {
+        self.session.token
+    }
+
+    /// Blocks until the next server message, or `None` at end of stream.
+    pub fn recv(&mut self) -> Result<Option<ServerMessage>, ClientError> {
+        let Some(frame) = read_frame(&mut self.stream)? else {
+            return Ok(None);
+        };
+        Ok(Some(ServerMessage::parse(frame)?))
+    }
+
+    /// Sends the local player's state.
+    pub fn send_player(&mut self, sync: &PlayerSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &sync.to_frame()?)?;
+        Ok(())
+    }
+
+    /// Sends an NPC update.
+    pub fn send_npc(&mut self, sync: &NpcSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &sync.to_frame())?;
+        Ok(())
+    }
+
+    /// Sends an item drop.
+    pub fn send_item(&mut self, sync: &ItemSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &sync.to_frame())?;
+        Ok(())
+    }
+
+    /// Splits into a writer and a background reader channel.
+    ///
+    /// The reader thread ends when the server closes the connection or the
+    /// receiver is dropped.
+    pub fn into_split(self) -> Result<(NetSender, Receiver<ServerMessage>), ClientError> {
+        let mut read_stream = self.stream.try_clone()?;
+        let (sender, receiver) = mpsc::channel();
+        std::thread::spawn(move || {
+            while let Ok(Some(frame)) = read_frame(&mut read_stream) {
+                let Ok(message) = ServerMessage::parse(frame) else {
+                    break;
+                };
+                if sender.send(message).is_err() {
+                    break;
+                }
+            }
+        });
+        Ok((
+            NetSender {
+                stream: self.stream,
+                session: self.session,
+            },
+            receiver,
+        ))
+    }
+}
+
+/// Write half of a split client connection.
+#[derive(Debug)]
+pub struct NetSender {
+    stream: TcpStream,
+    session: SessionResponse,
+}
+
+impl NetSender {
+    /// Negotiated session.
+    #[must_use]
+    pub fn session(&self) -> SessionResponse {
+        self.session
+    }
+
+    /// Assigned player slot.
+    #[must_use]
+    pub fn slot(&self) -> u8 {
+        self.session.slot
+    }
+
+    /// Reconnect token for this session.
+    #[must_use]
+    pub fn token(&self) -> u64 {
+        self.session.token
+    }
+
+    /// Sends the local player's state.
+    pub fn send_player(&mut self, sync: &PlayerSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &sync.to_frame()?)?;
+        Ok(())
+    }
+
+    /// Sends an NPC update.
+    pub fn send_npc(&mut self, sync: &NpcSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &sync.to_frame())?;
+        Ok(())
+    }
+
+    /// Sends an item drop.
+    pub fn send_item(&mut self, sync: &ItemSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &sync.to_frame())?;
+        Ok(())
+    }
+
+    /// Closes the connection in both directions.
+    pub fn shutdown(self) -> io::Result<()> {
+        self.stream.shutdown(Shutdown::Both)
+    }
+}

@@ -300,6 +300,12 @@ impl Npc {
         self.vy = vy;
     }
 
+    /// Moves the hitbox (used by network sync, teleports and tests).
+    pub fn set_position(&mut self, x: f32, y: f32) {
+        self.x = x;
+        self.y = y;
+    }
+
     /// Applies damage. Returns `true` when this hit killed the NPC.
     pub fn take_damage(&mut self, amount: i32) -> bool {
         if !self.active || amount <= 0 {

@@ -143,6 +143,17 @@ impl Player {
         self.invulnerability > 0.0
     }
 
+    /// Applies authoritative health from the network.
+    ///
+    /// A positive `max_life` replaces the maximum; life is clamped to
+    /// `0..=max_life`.
+    pub fn sync_health(&mut self, life: i32, max_life: i32) {
+        if max_life > 0 {
+            self.max_life = max_life;
+        }
+        self.life = life.clamp(0, self.max_life);
+    }
+
     /// Applies damage unless invulnerable. Returns whether it landed.
     pub fn take_damage(&mut self, amount: i32) -> bool {
         if amount <= 0 || self.invulnerability > 0.0 {

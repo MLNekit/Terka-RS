@@ -66,7 +66,7 @@
 
 - [~] протокол Terraria (сообщения, сериализация) (framing, 7-bit строки, handshake, World Info, Tile Section, rate limiter готовы)
 - [~] выделенный сервер (авторитетный `GameState::tick`, спавн NPC, loot drops и multi-client публикация; полного серверного цикла ещё нет)
-- [~] клиент-серверная синхронизация, предсказание (PlayerSync, reconnect-сессии и multi-client session loop; предсказание ещё нет)
+- [~] клиент-серверная синхронизация, предсказание (PlayerSync, reconnect-сессии, multi-client session loop; клиент подключается через `--connect` и применяет NPC/item/HP, предсказание ещё нет)
 - [ ] Steam P2P (опционально)
 - Критерий выхода: совместная игра без рассинхронизации, fuzz-устойчивость.
 

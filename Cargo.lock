@@ -2022,6 +2022,7 @@ dependencies = [
  "terraria-audio",
  "terraria-core",
  "terraria-entities",
+ "terraria-net",
  "terraria-saves",
  "terraria-world",
  "thiserror 2.0.21",

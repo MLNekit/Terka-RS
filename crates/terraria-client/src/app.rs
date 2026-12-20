@@ -18,12 +18,14 @@ use terraria_core::Rect;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::crafting::{CraftingRegistry, Recipe};
 use terraria_entities::drop::ItemDrop;
-use terraria_entities::inventory::{Inventory, InventoryError};
+use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{ItemDefinition, ItemRegistry, ItemStack, WeaponStats};
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_entities::weapon::WeaponUse;
+use terraria_net::client::ServerMessage;
+use terraria_net::player_sync::PlayerSync;
 use terraria_world::edits;
 use terraria_world::liquids::{self, TileRegion};
 use winit::application::ApplicationHandler;
@@ -38,6 +40,7 @@ use crate::chest;
 use crate::crafting;
 use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
+use crate::multiplayer::{self, Multiplayer, apply_item_sync, apply_npc_sync, apply_player_hp};
 use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
 
 const FIXED_DT: f32 = 1.0 / 60.0;
@@ -56,10 +59,19 @@ pub fn run(
     screenshot: Option<PathBuf>,
     zoom: Option<f32>,
     music_volume: f32,
+    connect: Option<String>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = App::try_new(loaded, install, max_frames, screenshot, zoom, music_volume)?;
+    let mut app = App::try_new(
+        loaded,
+        install,
+        max_frames,
+        screenshot,
+        zoom,
+        music_volume,
+        connect,
+    )?;
     event_loop.run_app(&mut app)?;
     Ok(())
 }
@@ -222,6 +234,7 @@ struct App {
     open_chest: Option<(usize, usize)>,
     recipes: CraftingRegistry,
     open_crafting: bool,
+    multiplayer: Option<Multiplayer>,
     last_update: Instant,
     accumulator: f32,
     window: Option<Arc<Window>>,
@@ -242,7 +255,8 @@ impl App {
         screenshot: Option<PathBuf>,
         zoom: Option<f32>,
         music_volume: f32,
-    ) -> Result<Self, InventoryError> {
+        connect: Option<String>,
+    ) -> Result<Self, Box<dyn std::error::Error>> {
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.spawn_x, loaded.spawn_y);
         if let Some(zoom) = zoom {
@@ -252,11 +266,20 @@ impl App {
         let spawn_y = loaded.spawn_y as f32 * TILE_SIZE;
         let spawn_point = (spawn_x - PLAYER_WIDTH / 2.0, spawn_y - PLAYER_HEIGHT);
         let player = Player::new(spawn_point.0, spawn_point.1);
-        let npcs = vec![
+        let mut npcs = vec![
             Npc::slime(2, spawn_x + 8.0 * TILE_SIZE, spawn_y - 40.0),
             Npc::demon_eye(3, spawn_x + 12.0 * TILE_SIZE, spawn_y - 8.0 * TILE_SIZE),
             Npc::eye_of_cthulhu(4, spawn_x + 20.0 * TILE_SIZE, spawn_y - 10.0 * TILE_SIZE),
         ];
+        let multiplayer = match connect {
+            Some(address) => {
+                let connection = Multiplayer::connect(&address, multiplayer::RELEASE)?;
+                println!("connected to {address} as slot {}", connection.slot());
+                npcs.clear();
+                Some(connection)
+            }
+            None => None,
+        };
         let item_registry = default_item_registry();
         let mut inventory = Inventory::try_new(10)?;
         inventory.add(1, 1, &item_registry);
@@ -301,6 +324,7 @@ impl App {
             open_chest: None,
             recipes: default_recipes(),
             open_crafting: false,
+            multiplayer,
             last_update: Instant::now(),
             accumulator: 0.0,
             window: None,
@@ -379,9 +403,14 @@ impl App {
                 self.player
                     .update(FIXED_DT, input, &self.world, &self.tile_registry);
             }
+            self.send_player_state();
+            let connected = self.multiplayer.is_some();
             let player_alive = !self.player.is_dead();
             let player_center = self.player.center();
             for npc in &mut self.npcs {
+                if connected {
+                    continue;
+                }
                 npc.update_toward(
                     FIXED_DT,
                     &self.world,
@@ -409,19 +438,21 @@ impl App {
                 self.play("pickup");
             }
             self.drops.retain(ItemDrop::active);
-            let loot: Vec<(ItemStack, f32, f32)> = self
-                .npcs
-                .iter()
-                .filter(|npc| !npc.active())
-                .flat_map(|npc| {
-                    npc.loot()
-                        .iter()
-                        .map(|item| (*item, npc.x(), npc.y()))
-                        .collect::<Vec<_>>()
-                })
-                .collect();
-            for (item, x, y) in loot {
-                self.drops.push(ItemDrop::new(item, x, y));
+            if !connected {
+                let loot: Vec<(ItemStack, f32, f32)> = self
+                    .npcs
+                    .iter()
+                    .filter(|npc| !npc.active())
+                    .flat_map(|npc| {
+                        npc.loot()
+                            .iter()
+                            .map(|item| (*item, npc.x(), npc.y()))
+                            .collect::<Vec<_>>()
+                    })
+                    .collect();
+                for (item, x, y) in loot {
+                    self.drops.push(ItemDrop::new(item, x, y));
+                }
             }
             self.weapon_use.update(FIXED_DT);
             self.mine_timer = (self.mine_timer - FIXED_DT).max(0.0);
@@ -443,8 +474,40 @@ impl App {
             self.projectiles.retain(Projectile::active);
             self.accumulator -= FIXED_DT;
         }
+        self.poll_multiplayer();
         let (center_x, center_y) = self.player.center();
         self.camera.center_world(center_x, center_y);
+    }
+
+    /// Sends the local player state to the server, if connected.
+    fn send_player_state(&mut self) {
+        let Some(multiplayer) = self.multiplayer.as_mut() else {
+            return;
+        };
+        let sync = PlayerSync::new(multiplayer.slot(), self.player.x(), self.player.y())
+            .with_velocity(self.player.vx(), self.player.vy());
+        let failed = multiplayer.send_player(&sync).is_err();
+        if failed {
+            eprintln!("multiplayer: server connection lost");
+            self.multiplayer = None;
+        }
+    }
+
+    /// Merges pending authoritative server messages into local state.
+    fn poll_multiplayer(&mut self) {
+        let Some(multiplayer) = self.multiplayer.as_mut() else {
+            return;
+        };
+        let slot = multiplayer.slot();
+        let messages = multiplayer.poll();
+        for message in messages {
+            match message {
+                ServerMessage::Npc(sync) => apply_npc_sync(&mut self.npcs, &sync),
+                ServerMessage::Item(sync) => apply_item_sync(&mut self.drops, &sync),
+                ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
+                ServerMessage::Player(_) | ServerMessage::Other(_) => {}
+            }
+        }
     }
 
     fn shoot(&mut self) {

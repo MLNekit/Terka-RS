@@ -33,6 +33,9 @@ struct Cli {
     /// Music volume input (0..1) fed through the XGS Volume RPC.
     #[arg(long, default_value_t = 1.0)]
     music_volume: f32,
+    /// Connect to a Terraria-RS server (host:port) and mirror its state.
+    #[arg(long)]
+    connect: Option<String>,
 }
 
 fn main() -> ExitCode {
@@ -82,6 +85,7 @@ fn main() -> ExitCode {
         cli.screenshot,
         cli.zoom,
         cli.music_volume,
+        cli.connect,
     ) {
         eprintln!("client error: {err}");
         return ExitCode::FAILURE;

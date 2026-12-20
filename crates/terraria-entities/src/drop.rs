@@ -32,6 +32,7 @@ pub struct ItemDrop {
     pickup_delay: f32,
     remaining: Option<f32>,
     active: bool,
+    net_id: Option<i16>,
 }
 
 impl ItemDrop {
@@ -49,6 +50,7 @@ impl ItemDrop {
             pickup_delay: PICKUP_DELAY,
             remaining: None,
             active: true,
+            net_id: None,
         }
     }
 
@@ -57,6 +59,19 @@ impl ItemDrop {
     pub fn with_lifetime(mut self, seconds: f32) -> Self {
         self.remaining = Some(seconds.max(0.0));
         self
+    }
+
+    /// Tags the drop with the server's item id.
+    #[must_use]
+    pub fn with_net_id(mut self, net_id: i16) -> Self {
+        self.net_id = Some(net_id);
+        self
+    }
+
+    /// Server item id, when this drop comes from the network.
+    #[must_use]
+    pub fn net_id(&self) -> Option<i16> {
+        self.net_id
     }
 
     /// Remaining lifetime, if finite.
@@ -123,6 +138,12 @@ impl ItemDrop {
     pub fn set_velocity(&mut self, vx: f32, vy: f32) {
         self.vx = vx;
         self.vy = vy;
+    }
+
+    /// Moves the drop (used by network sync).
+    pub fn set_position(&mut self, x: f32, y: f32) {
+        self.x = x;
+        self.y = y;
     }
 
     /// Advances gravity, movement and the pickup delay.

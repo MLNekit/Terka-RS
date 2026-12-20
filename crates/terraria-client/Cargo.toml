@@ -19,6 +19,7 @@ terraria-assets.workspace = true
 terraria-audio.workspace = true
 terraria-core.workspace = true
 terraria-entities.workspace = true
+terraria-net.workspace = true
 terraria-saves.workspace = true
 terraria-world.workspace = true
 bytemuck.workspace = true
