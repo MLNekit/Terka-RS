@@ -4,9 +4,11 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use terraria_core::LiquidKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_saves::SaveError;
 use terraria_saves::world::{WorldFile, WorldInfo};
+use terraria_world::lighting::Lighting;
 use terraria_world::world::{World, WorldError};
 
 /// Anything that can go wrong while loading a saved world.
@@ -37,6 +39,8 @@ pub struct LoadedWorld {
     pub info: WorldInfo,
     /// Collision properties derived from the save header.
     pub tile_registry: TileRegistry,
+    /// Computed tile lighting.
+    pub lighting: Lighting,
 }
 
 /// Reads a `.wld` file and copies its tiles into a [`World`].
@@ -58,10 +62,24 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
             }
         }
     }
+    let lighting = Lighting::compute(
+        &world,
+        |tile| tile_registry.properties(tile.block).solid,
+        |tile| {
+            if tile.block == 4 {
+                Some([255, 180, 80])
+            } else if tile.liquid > 0 && tile.liquid_kind == LiquidKind::Lava {
+                Some([255, 80, 20])
+            } else {
+                None
+            }
+        },
+    );
     Ok(LoadedWorld {
         world,
         info,
         tile_registry,
+        lighting,
     })
 }
 
@@ -82,6 +100,7 @@ mod tests {
         let spawn_x = loaded.info.spawn_x() as usize;
         let spawn_y = loaded.info.spawn_y() as usize;
         assert!(loaded.world.tile(spawn_x, spawn_y).is_some());
+        assert!(loaded.lighting.at(spawn_x, spawn_y).is_some());
     }
 
     #[test]

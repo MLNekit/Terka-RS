@@ -23,7 +23,7 @@
 | XACT-банки (музыка и звуковые банки) | в работе |
 | `terraria-saves`: `.wld` v329 (header, секции, тайлы) | в работе |
 | `terraria-core`: общие типы тайлов | готово |
-| `terraria-world`: chunk-хранилище 64×64 | в работе |
+| `terraria-world`: chunk-хранилище 64×64, освещение | в работе |
 | `terraria-entities`: физика, платформы/склоны, NPC, снаряды, урон, инвентарь | в работе |
 | `terraria-client`: окно, камера, текстурный рендер мира | в работе |
 | Остальные крейты (сеть, аудио, UI) | запланированы |
@@ -49,6 +49,9 @@ $env:TERRARIA_DIR = "D:\SteamLibrary\steamapps\common\Terraria"
 cargo test -p terraria-assets -- --nocapture
 cargo run -p terraria-tools -- assets verify --install $env:TERRARIA_DIR
 cargo run -p terraria-tools -- assets check --install $env:TERRARIA_DIR --all
+
+# Сравнить скриншоты (нулевой код при совпадении)
+cargo run -p terraria-tools -- parity image expected.png actual.png --diff diff.png
 
 # Открыть сохранённый мир в клиенте (окно 1280×720, WASD/стрелки, колесо — зум)
 # Установка берётся из --install или TERRARIA_DIR

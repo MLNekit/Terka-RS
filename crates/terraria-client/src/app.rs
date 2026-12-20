@@ -47,6 +47,7 @@ struct App {
     camera: Camera,
     player: Player,
     tile_registry: TileRegistry,
+    lighting: terraria_world::lighting::Lighting,
     npcs: Vec<Npc>,
     projectiles: Vec<Projectile>,
     keys: HashSet<KeyCode>,
@@ -102,6 +103,7 @@ impl App {
             camera,
             player,
             tile_registry: loaded.tile_registry,
+            lighting: loaded.lighting,
             npcs,
             projectiles: Vec::new(),
             keys: HashSet::new(),
@@ -276,7 +278,9 @@ impl ApplicationHandler for App {
                 let Some(renderer) = &mut self.renderer else {
                     return;
                 };
-                if let Err(err) = renderer.render(&self.world, &self.camera, &overlays) {
+                if let Err(err) =
+                    renderer.render(&self.world, &self.camera, &overlays, &self.lighting)
+                {
                     eprintln!("render error: {err}");
                     event_loop.exit();
                     return;

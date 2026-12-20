@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use terraria_assets::{Asset, AssetCache};
 use terraria_core::{Rect, Tile};
+use terraria_world::lighting::Lighting;
 use terraria_world::world::World;
 use winit::window::Window;
 
@@ -347,6 +348,7 @@ impl Renderer {
         world: &World,
         camera: &Camera,
         overlays: &[Overlay],
+        lighting: &Lighting,
     ) -> Result<(), RenderError> {
         self.ensure_visible_textures(world, camera);
         let frame = match self.surface.get_current_texture() {
@@ -374,7 +376,7 @@ impl Renderer {
             .create_view(&wgpu::TextureViewDescriptor::default());
 
         let infos = self.texture_infos(world, camera);
-        let groups = build_grouped_vertices(world, camera, &infos);
+        let groups = build_grouped_vertices(world, camera, &infos, Some(lighting));
         let mut vertices = Vec::new();
         let mut draws = Vec::new();
         for (key, mut group) in groups {
@@ -609,6 +611,7 @@ fn build_grouped_vertices(
     world: &World,
     camera: &Camera,
     infos: &HashMap<TextureKey, TextureInfo>,
+    lighting: Option<&Lighting>,
 ) -> BTreeMap<TextureKey, Vec<Vertex>> {
     let range = camera.visible_tiles(world.width(), world.height());
     let mut groups: BTreeMap<TextureKey, Vec<Vertex>> = BTreeMap::new();
@@ -617,23 +620,39 @@ fn build_grouped_vertices(
             let Some(tile) = world.tile(x, y) else {
                 continue;
             };
+            let light = lighting.map_or([1.0; 4], |lighting| lighting.tint(x, y));
             if tile.wall != 0 {
                 let key = TextureKey::Wall(tile.wall);
                 if let Some(info) = infos.get(&key) {
                     let (sx, sy) = wall_source(tile, world, x, y);
-                    push_quad(groups.entry(key).or_default(), x, y, info, sx, sy);
+                    let lit = lit_info(info, light);
+                    push_quad(groups.entry(key).or_default(), x, y, &lit, sx, sy);
                 }
             }
             if tile.block != 0 {
                 let key = TextureKey::Block(tile.block);
                 if let Some(info) = infos.get(&key) {
                     let (sx, sy) = block_source(tile, world, x, y);
-                    push_quad(groups.entry(key).or_default(), x, y, info, sx, sy);
+                    let lit = lit_info(info, light);
+                    push_quad(groups.entry(key).or_default(), x, y, &lit, sx, sy);
                 }
             }
         }
     }
     groups
+}
+
+fn lit_info(info: &TextureInfo, light: [f32; 4]) -> TextureInfo {
+    TextureInfo {
+        width: info.width,
+        height: info.height,
+        tint: [
+            info.tint[0] * light[0],
+            info.tint[1] * light[1],
+            info.tint[2] * light[2],
+            info.tint[3] * light[3],
+        ],
+    }
 }
 
 fn block_source(tile: &Tile, world: &World, x: usize, y: usize) -> (f32, f32) {
@@ -825,7 +844,7 @@ mod tests {
         let camera = Camera::new(64, 64);
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(1), info(288, 270));
-        let groups = build_grouped_vertices(&world, &camera, &infos);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None);
         let vertices = groups.get(&TextureKey::Block(1)).unwrap();
         assert_eq!(vertices.len(), 6);
         assert!((vertices[0].uv[0] - 16.0 / 288.0).abs() < 0.0001);
@@ -848,7 +867,7 @@ mod tests {
         let camera = Camera::new(64, 64);
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(1), info(288, 270));
-        let groups = build_grouped_vertices(&world, &camera, &infos);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None);
         let first = groups[&TextureKey::Block(1)][0];
         assert!((first.uv[0] - 36.0 / 288.0).abs() < 0.0001);
         assert!((first.uv[1] - 18.0 / 270.0).abs() < 0.0001);
@@ -870,7 +889,7 @@ mod tests {
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(3), info(288, 270));
         infos.insert(TextureKey::Wall(2), info(468, 180));
-        let groups = build_grouped_vertices(&world, &camera, &infos);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None);
         let keys: Vec<_> = groups.keys().copied().collect();
         assert_eq!(keys, [TextureKey::Wall(2), TextureKey::Block(3)]);
     }
@@ -879,7 +898,7 @@ mod tests {
     fn empty_air_is_not_emitted() {
         let world = World::new(2, 2).unwrap();
         let camera = Camera::new(64, 64);
-        let groups = build_grouped_vertices(&world, &camera, &HashMap::new());
+        let groups = build_grouped_vertices(&world, &camera, &HashMap::new(), None);
         assert!(groups.is_empty());
     }
 }

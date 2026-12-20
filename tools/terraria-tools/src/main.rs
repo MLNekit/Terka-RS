@@ -29,6 +29,28 @@ enum Command {
         #[command(subcommand)]
         command: AssetsCommand,
     },
+    /// Compare implementation output with reference captures.
+    Parity {
+        #[command(subcommand)]
+        command: ParityCommand,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum ParityCommand {
+    /// Compare two screenshots pixel by pixel.
+    Image {
+        /// Reference screenshot from the original game.
+        expected: PathBuf,
+        /// Screenshot produced by terraria-client.
+        actual: PathBuf,
+        /// Optional diff image to write.
+        #[arg(long)]
+        diff: Option<PathBuf>,
+        /// Per-channel tolerance, 0-255.
+        #[arg(long, default_value_t = 0)]
+        tolerance: u8,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -127,6 +149,14 @@ fn run(cli: Cli) -> Result<()> {
             AssetsCommand::Sound { file, out } => sound(&file, &out),
             AssetsCommand::Font { file, out } => font(&file, &out),
             AssetsCommand::Effect { file, out } => effect(&file, &out),
+        },
+        Command::Parity { command } => match command {
+            ParityCommand::Image {
+                expected,
+                actual,
+                diff,
+                tolerance,
+            } => compare_images(&expected, &actual, diff.as_deref(), tolerance),
         },
     }
 }
@@ -479,6 +509,169 @@ fn effect(file: &Path, out: &Path) -> Result<()> {
     Ok(())
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct ImageDiff {
+    pixels: usize,
+    differing: usize,
+    mean: f64,
+    max: u8,
+}
+
+fn read_rgba(path: &Path) -> Result<(u32, u32, Vec<u8>)> {
+    let file = std::fs::File::open(path)?;
+    let decoder = png::Decoder::new(file);
+    let mut reader = decoder.read_info()?;
+    let mut buffer = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut buffer)?;
+    if info.bit_depth != png::BitDepth::Eight {
+        return Err(format!(
+            "unsupported bit depth {:?} in {}",
+            info.bit_depth,
+            path.display()
+        )
+        .into());
+    }
+    let data = &buffer[..info.buffer_size()];
+    let rgba = match info.color_type {
+        png::ColorType::Rgba => data.to_vec(),
+        png::ColorType::Rgb => data
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .flat_map(|[r, g, b]| [*r, *g, *b, 255])
+            .collect(),
+        other => {
+            return Err(format!("unsupported color type {other:?} in {}", path.display()).into());
+        }
+    };
+    Ok((info.width, info.height, rgba))
+}
+
+// Image metrics intentionally convert integer counters to floating point.
+#[allow(clippy::cast_precision_loss)]
+fn diff_rgba(expected: &[u8], actual: &[u8], tolerance: u8) -> Option<ImageDiff> {
+    if expected.len() != actual.len() || !expected.len().is_multiple_of(4) {
+        return None;
+    }
+    let pixels = expected.len() / 4;
+    let mut differing = 0usize;
+    let mut sum = 0u64;
+    let mut max = 0u8;
+    for (expected, actual) in expected
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(actual.as_chunks::<4>().0)
+    {
+        let delta = (0..4)
+            .map(|channel| expected[channel].abs_diff(actual[channel]))
+            .max()
+            .unwrap_or(0);
+        if delta > tolerance {
+            differing += 1;
+        }
+        sum += u64::from(delta);
+        max = max.max(delta);
+    }
+    Some(ImageDiff {
+        pixels,
+        differing,
+        mean: if pixels == 0 {
+            0.0
+        } else {
+            sum as f64 / pixels as f64
+        },
+        max,
+    })
+}
+
+// Percentage and mean are display metrics, not game state.
+#[allow(clippy::cast_precision_loss)]
+fn compare_images(
+    expected_path: &Path,
+    actual_path: &Path,
+    diff_path: Option<&Path>,
+    tolerance: u8,
+) -> Result<()> {
+    let (expected_width, expected_height, expected) = read_rgba(expected_path)?;
+    let (actual_width, actual_height, actual) = read_rgba(actual_path)?;
+    if (expected_width, expected_height) != (actual_width, actual_height) {
+        return Err(format!(
+            "size mismatch: {} is {}x{}, {} is {}x{}",
+            expected_path.display(),
+            expected_width,
+            expected_height,
+            actual_path.display(),
+            actual_width,
+            actual_height
+        )
+        .into());
+    }
+    let diff =
+        diff_rgba(&expected, &actual, tolerance).ok_or("pixel buffers have different lengths")?;
+    println!(
+        "{}x{}: {}/{} pixels differ ({:.2}%), mean={:.3}, max={}",
+        expected_width,
+        expected_height,
+        diff.differing,
+        diff.pixels,
+        if diff.pixels == 0 {
+            0.0
+        } else {
+            diff.differing as f64 * 100.0 / diff.pixels as f64
+        },
+        diff.mean,
+        diff.max
+    );
+    if let Some(path) = diff_path {
+        write_diff(
+            path,
+            expected_width,
+            expected_height,
+            &expected,
+            &actual,
+            tolerance,
+        )?;
+        println!("diff image: {}", path.display());
+    }
+    if diff.differing > 0 {
+        return Err(format!("{} pixels differ", diff.differing).into());
+    }
+    Ok(())
+}
+
+fn write_diff(
+    path: &Path,
+    width: u32,
+    height: u32,
+    expected: &[u8],
+    actual: &[u8],
+    tolerance: u8,
+) -> Result<()> {
+    let mut out = vec![0u8; expected.len()];
+    for ((slot, expected), actual) in out
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(expected.as_chunks::<4>().0)
+        .zip(actual.as_chunks::<4>().0)
+    {
+        let delta = (0..4)
+            .map(|channel| expected[channel].abs_diff(actual[channel]))
+            .max()
+            .unwrap_or(0);
+        if delta > tolerance {
+            slot.copy_from_slice(&[255, 0, 0, 255]);
+        } else {
+            let luminance =
+                (u16::from(expected[0]) + u16::from(expected[1]) + u16::from(expected[2])) / 3;
+            let value = (luminance / 4) as u8;
+            slot.copy_from_slice(&[value, value, value, 255]);
+        }
+    }
+    write_png(path, width, height, &out)
+}
+
 fn ensure_parent(path: &Path) -> Result<()> {
     if let Some(parent) = path
         .parent()
@@ -519,6 +712,29 @@ fn human_bytes(bytes: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn identical_images_have_no_differences() {
+        let pixels = [1u8, 2, 3, 255, 4, 5, 6, 255];
+        let diff = diff_rgba(&pixels, &pixels, 0).unwrap();
+        assert_eq!(diff.differing, 0);
+        assert_eq!(diff.max, 0);
+    }
+
+    #[test]
+    fn one_changed_pixel_is_counted() {
+        let expected = [1u8, 2, 3, 255, 4, 5, 6, 255];
+        let actual = [1u8, 2, 3, 255, 4, 5, 9, 255];
+        let diff = diff_rgba(&expected, &actual, 0).unwrap();
+        assert_eq!(diff.differing, 1);
+        assert_eq!(diff.max, 3);
+        assert_eq!(diff_rgba(&expected, &actual, 3).unwrap().differing, 0);
+    }
+
+    #[test]
+    fn different_lengths_are_rejected() {
+        assert!(diff_rgba(&[0; 4], &[0; 8], 0).is_none());
+    }
 
     #[test]
     fn written_png_decodes_to_the_same_pixels() {
