@@ -70,6 +70,7 @@ fn a_tile_edit_is_applied_and_forwarded() {
         wall: 0,
         liquid: 0,
         liquid_kind: LiquidKind::None,
+        wire: 1,
     };
     sender_a.send_tile_edit(&edit).unwrap();
 
@@ -88,6 +89,7 @@ fn a_tile_edit_is_applied_and_forwarded() {
     let tile = server.game().world().tile(4, 5).unwrap();
     assert!(tile.is_active());
     assert_eq!(tile.block, 2);
+    assert_eq!(tile.wire_bits(), 1);
 
     // A chest record disappears with its tile and spills its contents.
     let mut chest = terraria_world::chest::Chest::new();
@@ -102,6 +104,7 @@ fn a_tile_edit_is_applied_and_forwarded() {
             wall: 0,
             liquid: 0,
             liquid_kind: LiquidKind::None,
+            wire: 0,
         })
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(2);

@@ -406,18 +406,16 @@ pub fn apply_tile_edit(world: &mut World, edit: &TileEdit) -> bool {
     let (Ok(x), Ok(y)) = (usize::try_from(edit.x), usize::try_from(edit.y)) else {
         return false;
     };
-    world.set_tile(
-        x,
-        y,
-        terraria_core::Tile {
-            active: edit.active,
-            block: edit.block,
-            wall: edit.wall,
-            liquid: edit.liquid,
-            liquid_kind: edit.liquid_kind,
-            ..terraria_core::Tile::default()
-        },
-    )
+    let mut tile = terraria_core::Tile {
+        active: edit.active,
+        block: edit.block,
+        wall: edit.wall,
+        liquid: edit.liquid,
+        liquid_kind: edit.liquid_kind,
+        ..terraria_core::Tile::default()
+    };
+    tile.set_wire_bits(edit.wire);
+    world.set_tile(x, y, tile)
 }
 
 /// Builds the network form of `inventory` for player `slot` at `sequence`.
@@ -913,6 +911,7 @@ mod tests {
             wall: 1,
             liquid: 60,
             liquid_kind: terraria_core::LiquidKind::Water,
+            wire: 0b0101,
         };
         let mut world = World::new(4, 4).unwrap();
         assert!(apply_tile_edit(&mut world, &edit));
@@ -921,6 +920,7 @@ mod tests {
         assert_eq!(tile.block, 5);
         assert_eq!(tile.wall, 1);
         assert_eq!(tile.liquid, 60);
+        assert_eq!(tile.wire_bits(), 0b0101);
         assert!(!apply_tile_edit(&mut world, &TileEdit { x: 9, ..edit }));
         assert!(!apply_tile_edit(&mut world, &TileEdit { x: -1, ..edit }));
     }

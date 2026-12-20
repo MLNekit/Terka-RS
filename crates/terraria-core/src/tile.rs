@@ -47,6 +47,52 @@ pub struct Tile {
 }
 
 impl Tile {
+    /// Packed-flag bit for red wire (documented flag bit 9).
+    pub const RED_WIRE: u32 = 1 << 17;
+    /// Packed-flag bit for blue wire (documented flag bit 10).
+    pub const BLUE_WIRE: u32 = 1 << 18;
+    /// Packed-flag bit for green wire (documented flag bit 11).
+    pub const GREEN_WIRE: u32 = 1 << 19;
+    /// Packed-flag bit for yellow wire (documented flag bit 21).
+    pub const YELLOW_WIRE: u32 = 1 << 13;
+
+    /// Wire bits as `1` red, `2` blue, `4` green, `8` yellow.
+    #[must_use]
+    pub fn wire_bits(&self) -> u8 {
+        let mut wires = 0;
+        if self.flags & Self::RED_WIRE != 0 {
+            wires |= 1;
+        }
+        if self.flags & Self::BLUE_WIRE != 0 {
+            wires |= 2;
+        }
+        if self.flags & Self::GREEN_WIRE != 0 {
+            wires |= 4;
+        }
+        if self.flags & Self::YELLOW_WIRE != 0 {
+            wires |= 8;
+        }
+        wires
+    }
+
+    /// Replaces the wire bits (`1` red, `2` blue, `4` green, `8` yellow).
+    pub fn set_wire_bits(&mut self, wires: u8) {
+        let mask = Self::RED_WIRE | Self::BLUE_WIRE | Self::GREEN_WIRE | Self::YELLOW_WIRE;
+        self.flags &= !mask;
+        if wires & 1 != 0 {
+            self.flags |= Self::RED_WIRE;
+        }
+        if wires & 2 != 0 {
+            self.flags |= Self::BLUE_WIRE;
+        }
+        if wires & 4 != 0 {
+            self.flags |= Self::GREEN_WIRE;
+        }
+        if wires & 8 != 0 {
+            self.flags |= Self::YELLOW_WIRE;
+        }
+    }
+
     /// Whether a block is present.
     ///
     /// `active` is authoritative, but a non-zero block also implies activity
@@ -84,6 +130,16 @@ mod tests {
             ..Tile::default()
         };
         assert!(!tile.is_empty());
+    }
+
+    #[test]
+    fn wire_bits_roundtrip() {
+        let mut tile = Tile::default();
+        assert_eq!(tile.wire_bits(), 0);
+        tile.set_wire_bits(0b1011);
+        assert_eq!(tile.wire_bits(), 0b1011);
+        tile.set_wire_bits(0);
+        assert_eq!(tile.wire_bits(), 0);
     }
 
     #[test]

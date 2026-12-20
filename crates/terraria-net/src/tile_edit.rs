@@ -31,6 +31,9 @@ pub enum TileEditError {
     /// A block is present without the active flag.
     #[error("block {0} is set but the tile is not active")]
     InactiveBlock(u16),
+    /// Unknown wire bits.
+    #[error("invalid wire bits {0}")]
+    InvalidWire(u8),
 }
 
 /// Final state of one edited tile.
@@ -50,6 +53,8 @@ pub struct TileEdit {
     pub liquid: u8,
     /// Liquid type.
     pub liquid_kind: LiquidKind,
+    /// Wire bits: `1` red, `2` blue, `4` green, `8` yellow.
+    pub wire: u8,
 }
 
 fn liquid_byte(kind: LiquidKind) -> u8 {
@@ -87,9 +92,13 @@ impl TileEdit {
         let wall = reader.u16()?;
         let liquid = reader.u8()?;
         let liquid_kind = liquid_from(reader.u8()?)?;
+        let wire = reader.u8()?;
         reader.finish()?;
         if x < 0 || y < 0 {
             return Err(TileEditError::InvalidPosition(x, y));
+        }
+        if wire & !0b1111 != 0 {
+            return Err(TileEditError::InvalidWire(wire));
         }
         let active = flags & 1 != 0;
         if !active && block != 0 {
@@ -103,6 +112,7 @@ impl TileEdit {
             wall,
             liquid,
             liquid_kind,
+            wire,
         })
     }
 
@@ -116,6 +126,7 @@ impl TileEdit {
         writer.u16(self.wall);
         writer.u8(self.liquid);
         writer.u8(liquid_byte(self.liquid_kind));
+        writer.u8(self.wire);
         Frame::new(TILE_EDIT, writer.into_inner())
     }
 }
@@ -133,6 +144,7 @@ mod tests {
             wall: 7,
             liquid: 120,
             liquid_kind: LiquidKind::Water,
+            wire: 0b0101,
         }
     }
 
@@ -184,10 +196,22 @@ mod tests {
     #[test]
     fn unknown_liquid_kinds_are_rejected() {
         let mut frame = edit().to_frame();
-        *frame.payload.last_mut().unwrap() = 9;
+        // The liquid kind byte sits before the final wire byte.
+        let index = frame.payload.len() - 2;
+        frame.payload[index] = 9;
         assert!(matches!(
             TileEdit::parse(&frame),
             Err(TileEditError::InvalidLiquidKind(9))
+        ));
+    }
+
+    #[test]
+    fn unknown_wire_bits_are_rejected() {
+        let mut frame = edit().to_frame();
+        *frame.payload.last_mut().unwrap() = 0b1_0000;
+        assert!(matches!(
+            TileEdit::parse(&frame),
+            Err(TileEditError::InvalidWire(0b1_0000))
         ));
     }
 

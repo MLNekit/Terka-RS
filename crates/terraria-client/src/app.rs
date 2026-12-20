@@ -69,6 +69,8 @@ const PLACE_INTERVAL: f32 = 0.15;
 const RESPAWN_DELAY: f32 = 3.0;
 /// Minimum seconds between inventory syncs.
 const INVENTORY_SYNC_INTERVAL: f32 = 0.1;
+/// Item id of the wiring wrench.
+const WRENCH_ITEM: u16 = 38;
 
 /// Startup options for the client.
 #[derive(Debug, Clone, Default)]
@@ -370,6 +372,13 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 38,
+            name: "Red Wrench",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -521,6 +530,12 @@ fn default_recipes() -> CraftingRegistry {
             output: stack(37, 1),
             ingredients: vec![stack(7, 10), stack(12, 5)],
             station: Some(18),
+        },
+        // The wrench lays red wire.
+        Recipe {
+            output: stack(38, 1),
+            ingredients: vec![stack(10, 5), stack(7, 3)],
+            station: None,
         },
     ])
 }
@@ -864,7 +879,7 @@ impl App {
                 self.shoot();
                 self.try_mine();
             }
-            if self.mouse_right {
+            if self.mouse_right && !self.try_wire() {
                 self.try_open_chest();
                 self.try_place();
             }
@@ -1348,6 +1363,33 @@ impl App {
         self.send_tile_edit(x, y);
     }
 
+    /// Toggles a red wire on the cursor tile when the wrench is selected.
+    ///
+    /// Returns whether the wrench handled the click.
+    fn try_wire(&mut self) -> bool {
+        let Some(stack) = self.inventory.selected() else {
+            return false;
+        };
+        if stack.item != WRENCH_ITEM {
+            return false;
+        }
+        if self.place_timer > 0.0 {
+            return true;
+        }
+        let Some((x, y)) = self.cursor_tile() else {
+            return true;
+        };
+        let Some(tile) = self.world.tile(x, y).copied() else {
+            return true;
+        };
+        let mut edited = tile;
+        edited.set_wire_bits(tile.wire_bits() ^ 1);
+        self.world.set_tile(x, y, edited);
+        self.place_timer = PLACE_INTERVAL;
+        self.send_tile_edit(x, y);
+        true
+    }
+
     /// Places the selected block at the cursor when the tile is free.
     fn try_place(&mut self) {
         if self.place_timer > 0.0 {
@@ -1395,6 +1437,7 @@ impl App {
             wall: tile.wall,
             liquid: tile.liquid,
             liquid_kind: tile.liquid_kind,
+            wire: tile.wire_bits(),
         };
         if let Some(multiplayer) = self.multiplayer.as_mut() {
             let _ = multiplayer.send_tile_edit(&edit);
@@ -1775,6 +1818,57 @@ impl App {
             .collect()
     }
 
+    /// Wire markers drawn while the wrench is selected.
+    fn wire_overlays(&self) -> Vec<Overlay> {
+        if self.inventory.selected().map(|stack| stack.item) != Some(WRENCH_ITEM) {
+            return Vec::new();
+        }
+        let (viewport_width, viewport_height) = self.camera.viewport();
+        let (start_x, start_y) = self.camera.screen_to_world(0.0, 0.0);
+        let (end_x, end_y) = self.camera.screen_to_world(viewport_width, viewport_height);
+        let min_x = (start_x / TILE_SIZE).floor().max(0.0) as usize;
+        let min_y = (start_y / TILE_SIZE).floor().max(0.0) as usize;
+        let max_x = (end_x / TILE_SIZE).ceil().max(0.0) as usize;
+        let max_y = (end_y / TILE_SIZE).ceil().max(0.0) as usize;
+        let mut overlays = Vec::new();
+        for y in min_y..=max_y {
+            for x in min_x..=max_x {
+                let Some(tile) = self.world.tile(x, y) else {
+                    continue;
+                };
+                let wires = tile.wire_bits();
+                if wires == 0 {
+                    continue;
+                }
+                let (x0, y0) = self
+                    .camera
+                    .world_to_screen(x as f32 * TILE_SIZE, y as f32 * TILE_SIZE);
+                let (x1, y1) = self
+                    .camera
+                    .world_to_screen((x as f32 + 1.0) * TILE_SIZE, (y as f32 + 1.0) * TILE_SIZE);
+                let color = if wires & 1 != 0 {
+                    [1.0, 0.2, 0.2, 0.8]
+                } else if wires & 2 != 0 {
+                    [0.2, 0.4, 1.0, 0.8]
+                } else if wires & 4 != 0 {
+                    [0.2, 1.0, 0.3, 0.8]
+                } else {
+                    [1.0, 1.0, 0.2, 0.8]
+                };
+                overlays.push(Overlay {
+                    bounds: Rect::new(
+                        x0 + 3.0,
+                        y0 + 3.0,
+                        (x1 - x0 - 6.0).max(1.0),
+                        (y1 - y0 - 6.0).max(1.0),
+                    ),
+                    color,
+                });
+            }
+        }
+        overlays
+    }
+
     /// Boss health bar backgrounds and fills.
     fn boss_overlays(&self) -> Vec<Overlay> {
         let (viewport_width, viewport_height) = self.camera.viewport();
@@ -2046,6 +2140,7 @@ impl App {
             hud.extend(self.panel_overlays(panel, rows));
         }
         hud.extend(self.boss_overlays());
+        hud.extend(self.wire_overlays());
         hud
     }
 

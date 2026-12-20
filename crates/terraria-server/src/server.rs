@@ -677,14 +677,16 @@ fn chest_from_slots(slots: &[ChestSlot]) -> Chest {
 }
 
 fn tile_from(edit: TileEdit) -> Tile {
-    Tile {
+    let mut tile = Tile {
         active: edit.active,
         block: edit.block,
         wall: edit.wall,
         liquid: edit.liquid,
         liquid_kind: edit.liquid_kind,
         ..Tile::default()
-    }
+    };
+    tile.set_wire_bits(edit.wire);
+    tile
 }
 
 fn inventory_message(slot: u8, sequence: u32, inventory: &Inventory) -> InventorySync {
