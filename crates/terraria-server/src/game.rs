@@ -24,6 +24,8 @@ const WORM_SPACING: f32 = 20.0;
 const MAX_WORM_SEGMENTS: u16 = 10;
 /// First NPC id used for heads created by splitting.
 const FIRST_SPLIT_HEAD_ID: u16 = 100;
+/// First NPC id used for uniquely identified servants.
+const FIRST_SERVANT_ID: u16 = 500;
 
 /// One worm: a head, its ordered body segments and a shared health pool.
 #[derive(Debug, Clone)]
@@ -84,6 +86,8 @@ pub struct GameState {
     next_drop_id: i16,
     worms: Vec<WormState>,
     next_worm_id: u16,
+    creeper_owner: BTreeMap<u16, u16>,
+    next_servant_id: u16,
     servant_timer: f32,
     time: f32,
 }
@@ -105,6 +109,8 @@ impl GameState {
             next_drop_id: 1,
             worms: Vec::new(),
             next_worm_id: FIRST_SPLIT_HEAD_ID,
+            creeper_owner: BTreeMap::new(),
+            next_servant_id: FIRST_SERVANT_ID,
             servant_timer: SERVANT_INTERVAL,
             time: 0.0,
         }
@@ -402,6 +408,30 @@ impl GameState {
         self.worms.remove(index);
     }
 
+    /// Drops creeper links whose owner died and kills orphaned creepers.
+    fn update_brains(&mut self) {
+        let alive: Vec<u16> = self
+            .npcs
+            .iter()
+            .filter(|npc| npc.active())
+            .map(Npc::id)
+            .collect();
+        let mut orphaned = Vec::new();
+        self.creeper_owner.retain(|&creeper, brain| {
+            let creeper_alive = alive.contains(&creeper);
+            let brain_alive = alive.contains(&*brain);
+            if creeper_alive && !brain_alive {
+                orphaned.push(creeper);
+            }
+            creeper_alive && brain_alive
+        });
+        for creeper in orphaned {
+            if let Some(npc) = self.npcs.iter_mut().find(|npc| npc.id() == creeper) {
+                npc.take_damage(i32::MAX);
+            }
+        }
+    }
+
     /// Current `(slot, life, max_life)` for every player.
     #[must_use]
     pub fn player_health(&self) -> Vec<(u8, i32, i32)> {
@@ -472,13 +502,20 @@ impl GameState {
                     4 => Some(Npc::demon_eye(3, x, y)),
                     5 => Some(Npc::slime(2, x, y)),
                     6 => Some(Npc::cave_bat(7, x, y)),
-                    30 => Some(Npc::creeper(31, x, y)),
                     _ => None,
                 };
                 if let Some(servant) = servant
                     && self.npcs.len() < MAX_NPCS
                 {
                     self.npcs.push(servant);
+                }
+                if id == 30 && self.npcs.len() < MAX_NPCS {
+                    // Creepers are extensions of the Brain's health pool, so
+                    // each gets a unique id that the pool can own.
+                    let creeper_id = self.next_servant_id;
+                    self.next_servant_id = self.next_servant_id.saturating_add(1);
+                    self.npcs.push(Npc::creeper(creeper_id, x, y));
+                    self.creeper_owner.insert(creeper_id, id);
                 }
                 if !targets.is_empty() {
                     match id {
@@ -595,17 +632,30 @@ impl GameState {
                     .map(move |id| (id, index))
             })
             .collect();
+        let creeper_owner = self.creeper_owner.clone();
         for projectile in &mut self.projectiles {
             projectile.update(dt, &self.world, &self.tile_registry);
             for index in 0..self.npcs.len() {
                 if !self.npcs[index].active() {
                     continue;
                 }
-                let before = self.npcs[index].life();
-                projectile.hit_npc(&mut self.npcs[index]);
-                let lost = before - self.npcs[index].life();
+                let npc_id = self.npcs[index].id();
+                // Creepers are hit through their Brain's health pool.
+                let target = match creeper_owner.get(&npc_id) {
+                    Some(&brain) => self
+                        .npcs
+                        .iter()
+                        .position(|npc| npc.id() == brain && npc.active()),
+                    None => Some(index),
+                };
+                let Some(target) = target else {
+                    continue;
+                };
+                let before = self.npcs[target].life();
+                projectile.hit_npc(&mut self.npcs[target]);
+                let lost = before - self.npcs[target].life();
                 if lost > 0
-                    && let Some(&worm) = worm_of.get(&self.npcs[index].id())
+                    && let Some(&worm) = worm_of.get(&self.npcs[target].id())
                 {
                     self.worms[worm].life = (self.worms[worm].life - lost).max(0);
                 }
@@ -629,6 +679,7 @@ impl GameState {
         }
         self.hazards.retain(|hazard| hazard.life > 0.0);
         self.update_worms();
+        self.update_brains();
 
         let loot: Vec<_> = self
             .npcs

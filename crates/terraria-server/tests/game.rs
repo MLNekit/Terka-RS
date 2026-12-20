@@ -440,7 +440,67 @@ fn brain_of_cthulhu_summons_creepers() {
     for _ in 0..(60 * 4) {
         game.tick(DT);
     }
-    assert!(game.npcs().iter().any(|npc| npc.id() == 31));
+    assert!(game.npcs().iter().any(|npc| npc.id() >= 500));
+}
+
+#[test]
+fn creeper_damage_hits_the_brain() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::brain_of_cthulhu(30, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 501));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..(60 * 4) {
+        game.tick(DT);
+    }
+    let creeper = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.id() >= 500)
+        .map(|npc| (npc.x() + 6.0, npc.y() + 6.0))
+        .expect("creeper");
+    let brain_before = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.id() == 30)
+        .unwrap()
+        .life();
+    game.add_projectile(Projectile::new(creeper.0, creeper.1, 0.0, 0.0, 20));
+    game.tick(DT);
+    let brain_after = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.id() == 30)
+        .unwrap()
+        .life();
+    assert!(
+        brain_after < brain_before,
+        "{brain_after} !< {brain_before}"
+    );
+}
+
+#[test]
+fn creepers_die_with_the_brain() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::brain_of_cthulhu(30, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 501));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..(60 * 4) {
+        game.tick(DT);
+    }
+    assert!(game.npcs().iter().any(|npc| npc.id() >= 500));
+    let (x, y) = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.id() == 30)
+        .map(|npc| (npc.x(), npc.y()))
+        .unwrap();
+    game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 5000));
+    game.tick(DT);
+    assert!(!game.npcs().iter().any(|npc| npc.id() >= 500));
 }
 
 #[test]
