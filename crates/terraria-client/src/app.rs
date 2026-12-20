@@ -572,6 +572,15 @@ impl App {
                     apply_tile_edit(&mut self.world, &edit);
                     self.world_sync_dirty = true;
                 }
+                ServerMessage::Projectile(spawn) => {
+                    self.projectiles.push(Projectile::new(
+                        spawn.x,
+                        spawn.y,
+                        spawn.vx,
+                        spawn.vy,
+                        spawn.damage,
+                    ));
+                }
                 ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
                 ServerMessage::Player(sync) => self.apply_player_sync(&sync),
                 ServerMessage::Other(_) => {}

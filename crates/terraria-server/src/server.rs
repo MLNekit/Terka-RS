@@ -104,7 +104,8 @@ impl GameServer {
     /// Returns the number of NPC/item frames published.
     pub fn tick(&mut self, dt: f32) -> Result<usize, ServerError> {
         self.apply_sessions()?;
-        for spawn in self.net.take_pending_projectiles() {
+        for (slot, mut spawn) in self.net.take_pending_projectiles() {
+            spawn.owner = slot;
             self.game.add_projectile(Projectile::new(
                 spawn.x,
                 spawn.y,
@@ -112,6 +113,7 @@ impl GameServer {
                 spawn.vy,
                 spawn.damage,
             ));
+            self.net.broadcast_frame_except(slot, &spawn.to_frame())?;
         }
         for net_id in self.net.take_pending_pickups() {
             if self.game.remove_drop(net_id) {

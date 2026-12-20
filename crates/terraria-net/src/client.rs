@@ -17,7 +17,7 @@ use crate::item_sync::{ITEM_DROP, ItemPickup, ItemSync, ItemSyncError};
 use crate::npc_sync::{NPC_UPDATE, NpcSync, NpcSyncError};
 use crate::player_hp::{PLAYER_HP, PlayerHp, PlayerHpError};
 use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
-use crate::projectile_sync::ProjectileSpawn;
+use crate::projectile_sync::{PROJECTILE_SPAWN, ProjectileSpawn, ProjectileSyncError};
 use crate::session::{SessionMessageError, SessionRequest, SessionResponse};
 use crate::tcp::{TcpError, client_handshake};
 use crate::tile_edit::{TILE_EDIT, TileEdit, TileEditError};
@@ -66,6 +66,9 @@ pub enum ClientError {
     /// Tile edit was invalid.
     #[error(transparent)]
     TileEdit(#[from] TileEditError),
+    /// Projectile sync was invalid.
+    #[error(transparent)]
+    ProjectileSync(#[from] ProjectileSyncError),
     /// The peer closed the connection.
     #[error("connection closed")]
     Closed,
@@ -82,6 +85,8 @@ pub enum ServerMessage {
     Chest(ChestSync),
     /// A tile edited by another client.
     TileEdit(TileEdit),
+    /// A projectile spawned by another client.
+    Projectile(ProjectileSpawn),
     /// Authoritative NPC state.
     Npc(NpcSync),
     /// Authoritative item drop.
@@ -105,6 +110,7 @@ impl ServerMessage {
             TILE_SECTION => Self::TileSection(TileSection::parse(&frame, &[])?),
             CHEST_SYNC => Self::Chest(ChestSync::parse(&frame)?),
             TILE_EDIT => Self::TileEdit(TileEdit::parse(&frame)?),
+            PROJECTILE_SPAWN => Self::Projectile(ProjectileSpawn::parse(&frame)?),
             NPC_UPDATE => Self::Npc(NpcSync::parse(&frame)?),
             ITEM_DROP => Self::Item(ItemSync::parse(&frame)?),
             PLAYER_HP => Self::PlayerHp(PlayerHp::parse(&frame)?),

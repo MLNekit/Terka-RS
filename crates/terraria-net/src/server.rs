@@ -284,7 +284,7 @@ pub struct SessionServer {
     broadcasts: Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
     entities: Arc<Mutex<ServerEntities>>,
     initial_frames: Arc<Vec<Frame>>,
-    pending_projectiles: Arc<Mutex<Vec<ProjectileSpawn>>>,
+    pending_projectiles: Arc<Mutex<Vec<(u8, ProjectileSpawn)>>>,
     pending_pickups: Arc<Mutex<Vec<i16>>>,
     pending_chests: Arc<Mutex<Vec<(u8, ChestSync)>>>,
     pending_tile_edits: Arc<Mutex<Vec<(u8, TileEdit)>>>,
@@ -334,10 +334,10 @@ impl SessionServer {
         self.initial_frames = Arc::new(frames);
     }
 
-    /// Drains projectile spawns queued by connected clients.
+    /// Drains projectile spawns queued by connected clients, tagged with slot.
     ///
     /// The owning server applies them to its simulation.
-    pub fn take_pending_projectiles(&mut self) -> Vec<ProjectileSpawn> {
+    pub fn take_pending_projectiles(&mut self) -> Vec<(u8, ProjectileSpawn)> {
         self.pending_projectiles
             .lock()
             .map(|mut queue| std::mem::take(&mut *queue))
@@ -503,7 +503,7 @@ struct SessionContext<'a> {
     broadcasts: &'a Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
     entities: &'a Arc<Mutex<ServerEntities>>,
     initial_frames: &'a Arc<Vec<Frame>>,
-    pending_projectiles: &'a Arc<Mutex<Vec<ProjectileSpawn>>>,
+    pending_projectiles: &'a Arc<Mutex<Vec<(u8, ProjectileSpawn)>>>,
     pending_pickups: &'a Arc<Mutex<Vec<i16>>>,
     pending_chests: &'a Arc<Mutex<Vec<(u8, ChestSync)>>>,
     pending_tile_edits: &'a Arc<Mutex<Vec<(u8, TileEdit)>>>,
@@ -614,7 +614,7 @@ fn serve_session(
 /// Queues filled by session threads and drained by the owning server.
 #[derive(Clone, Copy)]
 struct ClientQueues<'a> {
-    projectiles: &'a Arc<Mutex<Vec<ProjectileSpawn>>>,
+    projectiles: &'a Arc<Mutex<Vec<(u8, ProjectileSpawn)>>>,
     pickups: &'a Arc<Mutex<Vec<i16>>>,
     chests: &'a Arc<Mutex<Vec<(u8, ChestSync)>>>,
     tile_edits: &'a Arc<Mutex<Vec<(u8, TileEdit)>>>,
@@ -669,7 +669,7 @@ fn session_loop(
                     .lock()
                     .map_err(|_| ServerError::SessionLock)?;
                 if queue.len() < MAX_PENDING_PROJECTILES {
-                    queue.push(spawn);
+                    queue.push((slot, spawn));
                 }
             }
             ITEM_PICKUP => {
