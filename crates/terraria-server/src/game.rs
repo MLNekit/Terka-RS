@@ -45,6 +45,11 @@ const DESERT_DAY: [NpcType; 2] = [NpcType::Vulture, NpcType::Slime];
 const BLOOD_MOON: [NpcType; 3] = [NpcType::BloodZombie, NpcType::Drippler, NpcType::DemonEye];
 /// Enemies during a solar eclipse, regardless of biome.
 const SOLAR_ECLIPSE: [NpcType; 3] = [NpcType::Mothron, NpcType::Vampire, NpcType::Vampire];
+/// Enemies spawned by a goblin invasion.
+const GOBLIN_ENEMIES: [NpcType; 1] = [NpcType::Goblin];
+/// Enemies spawned by a Pumpkin Moon.
+const PUMPKIN_MOON_ENEMIES: [NpcType; 3] =
+    [NpcType::Scarecrow, NpcType::Hellhound, NpcType::Poltergeist];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
 /// Enemies that spawn underground.
@@ -134,20 +139,18 @@ impl InvasionKind {
         }
     }
 
-    /// Enemy spawned for a wave.
-    fn enemy(self) -> NpcType {
+    /// Enemies spawned during the event.
+    fn enemies(self) -> &'static [NpcType] {
         match self {
-            Self::Goblin => NpcType::Goblin,
-            Self::PumpkinMoon => NpcType::Scarecrow,
+            Self::Goblin => &GOBLIN_ENEMIES,
+            Self::PumpkinMoon => &PUMPKIN_MOON_ENEMIES,
         }
     }
 
     /// Whether a dying NPC counts toward the event.
     fn counts_death(self, id: u16) -> bool {
-        match self {
-            Self::Goblin => id == NpcType::Goblin.id(),
-            Self::PumpkinMoon => id == NpcType::Scarecrow.id() || id == NpcType::Pumpking.id(),
-        }
+        (self == Self::PumpkinMoon && id == NpcType::Pumpking.id())
+            || self.enemies().iter().any(|kind| kind.id() == id)
     }
 }
 
@@ -736,7 +739,10 @@ impl GameState {
             self.spawn_event_enemy(NpcType::Pumpking);
             return;
         }
-        self.spawn_event_enemy(invasion.kind.enemy());
+        let table = invasion.kind.enemies();
+        let roll = self.spawn_rng.next_u64() % u64::try_from(table.len()).unwrap_or(1);
+        let enemy = table[usize::try_from(roll).unwrap_or(0)];
+        self.spawn_event_enemy(enemy);
     }
 
     /// Spawns one event enemy near the first player.

@@ -231,6 +231,10 @@ pub enum NpcType {
     Pumpking = 79,
     /// Pumpkin Moon enemy.
     Scarecrow = 80,
+    /// Pumpkin Moon fast ground enemy.
+    Hellhound = 81,
+    /// Pumpkin Moon flying enemy.
+    Poltergeist = 82,
 }
 
 impl NpcType {
@@ -281,6 +285,8 @@ impl NpcType {
             78 => Self::Vampire,
             79 => Self::Pumpking,
             80 => Self::Scarecrow,
+            81 => Self::Hellhound,
+            82 => Self::Poltergeist,
             _ => return None,
         })
     }
@@ -327,6 +333,8 @@ impl NpcType {
             Self::Vampire => Npc::vampire(id, x, y),
             Self::Pumpking => Npc::pumpking(id, x, y),
             Self::Scarecrow => Npc::scarecrow(id, x, y),
+            Self::Hellhound => Npc::hellhound(id, x, y),
+            Self::Poltergeist => Npc::poltergeist(id, x, y),
         }
     }
 
@@ -478,6 +486,24 @@ impl Npc {
         scarecrow.ai = Ai::Zombie { jump_timer: 0.0 };
         scarecrow.loot = vec![ItemStack { item: 3, stack: 1 }];
         scarecrow
+    }
+
+    /// Creates a hellhound: a fast Pumpkin Moon ground chaser.
+    #[must_use]
+    pub fn hellhound(id: u16, x: f32, y: f32) -> Self {
+        let mut hound = Self::new(id, x, y, 26.0, 26.0, 160, 16);
+        hound.ai = Ai::Zombie { jump_timer: 0.0 };
+        hound.loot = vec![ItemStack { item: 12, stack: 1 }];
+        hound
+    }
+
+    /// Creates a poltergeist: a flying Pumpkin Moon enemy.
+    #[must_use]
+    pub fn poltergeist(id: u16, x: f32, y: f32) -> Self {
+        let mut ghost = Self::new(id, x, y, 24.0, 28.0, 120, 14);
+        ghost.ai = Ai::Flying;
+        ghost.loot = vec![ItemStack { item: 3, stack: 1 }];
+        ghost
     }
 
     /// Creates a mothron: the tough solar-eclipse flyer.

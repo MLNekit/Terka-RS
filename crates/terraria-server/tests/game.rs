@@ -716,6 +716,25 @@ fn pumpkin_moon_spawns_pumpking_from_wave_three() {
 }
 
 #[test]
+fn pumpkin_moon_spawns_its_enemy_set() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.start_pumpkin_moon();
+    for _ in 0..(12 * 60) {
+        game.tick(DT);
+    }
+    let allowed = [
+        NpcType::Scarecrow.id(),
+        NpcType::Hellhound.id(),
+        NpcType::Poltergeist.id(),
+        NpcType::Pumpking.id(),
+    ];
+    let ids: Vec<u16> = game.npcs().iter().map(Npc::id).collect();
+    assert_ne!(ids.len(), 0);
+    assert!(ids.iter().all(|id| allowed.contains(id)), "{ids:?}");
+}
+
+#[test]
 fn invasion_spawns_goblins() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));

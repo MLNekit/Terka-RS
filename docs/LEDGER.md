@@ -4067,3 +4067,28 @@
 
 - Больше врагов и награды событий; следующий босс или набор предметов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: враги Pumpkin Moon
+
+**Сделано**
+
+- `NpcType::Hellhound = 81` (быстрый наземный преследователь, 160 HP, 16 урона, дроп gold ore) и `NpcType::Poltergeist = 82` (летающий, 120 HP, 14 урона, дроп gel).
+- Спавн волновых событий использует таблицу врагов на вид события: у Pumpkin Moon это Scarecrow/Hellhound/Poltergeist со случайным выбором, у вторжения гоблинов — прежний гоблин.
+- Убийства любого врага события (и Pumpking для Pumpkin Moon) считаются в прогресс волны.
+
+**Проверено**
+
+- `cargo test -p terraria-server --test game pumpkin`: все появившиеся NPC принадлежат набору Pumpkin Moon; волны по-прежнему продвигаются, на 3-й волне появляется Pumpking; спиральный залп смещается.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- У новых врагов нет уникального AI (наземный/летающий преследователь), спрайтов и звуков.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов.
+- Точный framing после эталонных кадров.
