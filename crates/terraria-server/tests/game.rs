@@ -609,6 +609,30 @@ fn blood_moon_spawns_more_enemies() {
 }
 
 #[test]
+fn blood_moon_spawns_its_own_enemies() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.set_time(90.0);
+    game.set_spawning(true);
+    game.start_blood_moon();
+    for _ in 0..(12 * 60) {
+        game.tick(DT);
+    }
+    let allowed = [
+        NpcType::BloodZombie.id(),
+        NpcType::Drippler.id(),
+        NpcType::DemonEye.id(),
+    ];
+    let ids: Vec<u16> = game.npcs().iter().map(Npc::id).collect();
+    assert_ne!(ids.len(), 0);
+    assert!(ids.iter().all(|id| allowed.contains(id)), "{ids:?}");
+    assert!(
+        ids.contains(&NpcType::BloodZombie.id()) || ids.contains(&NpcType::Drippler.id()),
+        "{ids:?}"
+    );
+}
+
+#[test]
 fn invasion_spawns_goblins() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));

@@ -3905,3 +3905,29 @@
 
 - Уникальные враги/награды событий и следующий контент.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: враги Blood Moon
+
+**Сделано**
+
+- `NpcType::BloodZombie = 75` (`Npc::blood_zombie`, 120 HP, 16 урона, дроп gold ore) и `NpcType::Drippler = 76` (`Npc::drippler`, 60 HP, летающий преследователь, дроп gel).
+- Таблица спавна Blood Moon заменена на `[BloodZombie, Drippler, DemonEye]`, поэтому событие теперь приводит своих врагов, а не только ночных.
+- `from_id`/`spawn` поддерживают оба типа.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat blood_moon`: Blood Zombie идёт к цели и несёт gold ore в луте, Drippler летит к цели.
+- `cargo test -p terraria-server --test game blood_moon`: событие заканчивается на рассвете, спавнит больше врагов, и все появившиеся NPC принадлежат таблице Blood Moon, среди них есть новые типы.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет уникальных механик Blood Moon (кровавая вода, особые дропы-редкости), спрайтов и звуков.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов.
+- Точный framing после эталонных кадров.

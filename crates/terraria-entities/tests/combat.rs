@@ -453,6 +453,25 @@ fn martian_saucer_strafes_side_to_side() {
 }
 
 #[test]
+fn blood_moon_enemies_chase_and_carry_loot() {
+    let world = World::new(40, 20).unwrap();
+    let mut zombie = Npc::blood_zombie(NpcType::BloodZombie.id(), 100.0, 100.0);
+    let start = zombie.x();
+    for _ in 0..120 {
+        zombie.update_toward(DT, &world, &registry(), Some((500.0, 100.0)));
+    }
+    assert!(zombie.x() > start);
+    assert_eq!(zombie.loot()[0].item, 12);
+
+    let mut drippler = Npc::drippler(NpcType::Drippler.id(), 100.0, 100.0);
+    let start = drippler.x();
+    for _ in 0..120 {
+        drippler.update_toward(DT, &world, &registry(), Some((500.0, 300.0)));
+    }
+    assert!(drippler.x() > start);
+}
+
+#[test]
 fn eater_of_worlds_burrows_through_blocks() {
     let mut world = World::new(60, 30).unwrap();
     for y in 0..30 {

@@ -48,7 +48,7 @@ const FOREST_NIGHT: [NpcType; 2] = [NpcType::Zombie, NpcType::DemonEye];
 /// Enemies in a desert during the day.
 const DESERT_DAY: [NpcType; 2] = [NpcType::Vulture, NpcType::Slime];
 /// Enemies during a blood moon, regardless of biome.
-const BLOOD_MOON: [NpcType; 3] = [NpcType::Zombie, NpcType::DemonEye, NpcType::DemonEye];
+const BLOOD_MOON: [NpcType; 3] = [NpcType::BloodZombie, NpcType::Drippler, NpcType::DemonEye];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
 /// Enemies that spawn underground.

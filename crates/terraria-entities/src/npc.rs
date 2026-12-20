@@ -214,6 +214,10 @@ pub enum NpcType {
     PrimeArm = 73,
     /// Goblin invasion enemy.
     Goblin = 74,
+    /// Blood Moon zombie.
+    BloodZombie = 75,
+    /// Blood Moon flying enemy.
+    Drippler = 76,
 }
 
 impl NpcType {
@@ -258,6 +262,8 @@ impl NpcType {
             72 => Self::MartianSaucer,
             73 => Self::PrimeArm,
             74 => Self::Goblin,
+            75 => Self::BloodZombie,
+            76 => Self::Drippler,
             _ => return None,
         })
     }
@@ -298,6 +304,8 @@ impl NpcType {
             Self::MartianSaucer => Npc::martian_saucer(id, x, y),
             Self::PrimeArm => Npc::prime_arm(id, x, y),
             Self::Goblin => Npc::goblin(id, x, y),
+            Self::BloodZombie => Npc::blood_zombie(id, x, y),
+            Self::Drippler => Npc::drippler(id, x, y),
         }
     }
 
@@ -399,6 +407,25 @@ impl Npc {
         goblin.ai = Ai::Zombie { jump_timer: 0.0 };
         goblin.loot = vec![ItemStack { item: 3, stack: 1 }];
         goblin
+    }
+
+    /// Creates a blood zombie: a tougher zombie that only appears during a
+    /// blood moon and drops gold ore.
+    #[must_use]
+    pub fn blood_zombie(id: u16, x: f32, y: f32) -> Self {
+        let mut zombie = Self::new(id, x, y, 20.0, 44.0, 120, 16);
+        zombie.ai = Ai::Zombie { jump_timer: 0.0 };
+        zombie.loot = vec![ItemStack { item: 12, stack: 1 }];
+        zombie
+    }
+
+    /// Creates a drippler: a flying blood-moon enemy.
+    #[must_use]
+    pub fn drippler(id: u16, x: f32, y: f32) -> Self {
+        let mut drippler = Self::new(id, x, y, 18.0, 18.0, 60, 12);
+        drippler.ai = Ai::Flying;
+        drippler.loot = vec![ItemStack { item: 3, stack: 1 }];
+        drippler
     }
 
     /// Creates a cave bat: an erratic flyer.
