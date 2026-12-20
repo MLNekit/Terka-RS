@@ -9,6 +9,7 @@ license.workspace = true
 [dependencies]
 terraria-core.workspace = true
 terraria-world.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true

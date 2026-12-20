@@ -9,9 +9,12 @@ use std::time::Instant;
 
 use terraria_assets::{AssetCache, AssetCatalog, TerrariaInstall};
 use terraria_entities::collision::TileRegistry;
+use terraria_entities::inventory::{Inventory, InventoryError};
+use terraria_entities::item::{ItemDefinition, ItemRegistry, WeaponStats};
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
 use terraria_entities::projectile::Projectile;
+use terraria_entities::weapon::WeaponUse;
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
@@ -24,9 +27,6 @@ use crate::loader::LoadedWorld;
 use crate::render::{Overlay, Renderer};
 
 const FIXED_DT: f32 = 1.0 / 60.0;
-const PROJECTILE_SPEED: f32 = 500.0;
-const PROJECTILE_DAMAGE: i32 = 25;
-const SHOOT_COOLDOWN: f32 = 0.2;
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
 pub fn run(
@@ -36,7 +36,7 @@ pub fn run(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = App::new(loaded, install, max_frames);
+    let mut app = App::try_new(loaded, install, max_frames)?;
     event_loop.run_app(&mut app)?;
     Ok(())
 }
@@ -52,7 +52,9 @@ struct App {
     keys: HashSet<KeyCode>,
     mouse_left: bool,
     cursor: (f32, f32),
-    shoot_cooldown: f32,
+    inventory: Inventory,
+    item_registry: ItemRegistry,
+    weapon_use: WeaponUse,
     last_update: Instant,
     accumulator: f32,
     window: Option<Arc<Window>>,
@@ -62,14 +64,39 @@ struct App {
 }
 
 impl App {
-    fn new(loaded: LoadedWorld, install: TerrariaInstall, max_frames: Option<u64>) -> Self {
+    fn try_new(
+        loaded: LoadedWorld,
+        install: TerrariaInstall,
+        max_frames: Option<u64>,
+    ) -> Result<Self, InventoryError> {
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.info.spawn_x(), loaded.info.spawn_y());
         let spawn_x = loaded.info.spawn_x() as f32 * TILE_SIZE;
         let spawn_y = loaded.info.spawn_y() as f32 * TILE_SIZE;
         let player = Player::new(spawn_x - PLAYER_WIDTH / 2.0, spawn_y - PLAYER_HEIGHT);
         let npcs = vec![Npc::slime(2, spawn_x + 8.0 * TILE_SIZE, spawn_y - 40.0)];
-        Self {
+        let item_registry = ItemRegistry::from_definitions(vec![
+            ItemDefinition {
+                id: 1,
+                name: "Training Bow",
+                max_stack: 1,
+                weapon: Some(WeaponStats {
+                    damage: 25,
+                    use_time: 0.2,
+                    projectile_speed: 500.0,
+                }),
+            },
+            ItemDefinition {
+                id: 2,
+                name: "Torch",
+                max_stack: 99,
+                weapon: None,
+            },
+        ]);
+        let mut inventory = Inventory::try_new(10)?;
+        inventory.add(1, 1, &item_registry);
+        inventory.add(2, 50, &item_registry);
+        Ok(Self {
             world: loaded.world,
             install,
             camera,
@@ -80,14 +107,16 @@ impl App {
             keys: HashSet::new(),
             mouse_left: false,
             cursor: (640.0, 360.0),
-            shoot_cooldown: 0.0,
+            inventory,
+            item_registry,
+            weapon_use: WeaponUse::new(),
             last_update: Instant::now(),
             accumulator: 0.0,
             window: None,
             renderer: None,
             max_frames,
             frames: 0,
-        }
+        })
     }
 
     fn input(&self) -> Input {
@@ -126,8 +155,8 @@ impl App {
                     projectile.hit_npc(npc);
                 }
             }
-            self.shoot_cooldown = (self.shoot_cooldown - FIXED_DT).max(0.0);
-            if self.mouse_left && self.shoot_cooldown <= 0.0 {
+            self.weapon_use.update(FIXED_DT);
+            if self.mouse_left {
                 self.shoot();
             }
             self.npcs.retain(Npc::active);
@@ -139,7 +168,15 @@ impl App {
     }
 
     fn shoot(&mut self) {
-        self.shoot_cooldown = SHOOT_COOLDOWN;
+        let Some(stack) = self.inventory.selected() else {
+            return;
+        };
+        let Some(definition) = self.item_registry.definition(stack.item) else {
+            return;
+        };
+        let Some(weapon) = self.weapon_use.try_use(definition) else {
+            return;
+        };
         let (player_x, player_y) = self.player.center();
         let (target_x, target_y) = self.camera.screen_to_world(self.cursor.0, self.cursor.1);
         let dx = target_x - player_x;
@@ -148,9 +185,9 @@ impl App {
         self.projectiles.push(Projectile::new(
             player_x - 4.0,
             player_y - 4.0,
-            dx / length * PROJECTILE_SPEED,
-            dy / length * PROJECTILE_SPEED,
-            PROJECTILE_DAMAGE,
+            dx / length * weapon.projectile_speed,
+            dy / length * weapon.projectile_speed,
+            weapon.damage,
         ));
     }
 
@@ -266,6 +303,22 @@ impl ApplicationHandler for App {
                     return;
                 }
                 if event.state == ElementState::Pressed {
+                    let slot = match code {
+                        KeyCode::Digit1 => Some(0),
+                        KeyCode::Digit2 => Some(1),
+                        KeyCode::Digit3 => Some(2),
+                        KeyCode::Digit4 => Some(3),
+                        KeyCode::Digit5 => Some(4),
+                        KeyCode::Digit6 => Some(5),
+                        KeyCode::Digit7 => Some(6),
+                        KeyCode::Digit8 => Some(7),
+                        KeyCode::Digit9 => Some(8),
+                        KeyCode::Digit0 => Some(9),
+                        _ => None,
+                    };
+                    if let Some(slot) = slot {
+                        self.inventory.select(slot);
+                    }
                     self.keys.insert(code);
                 } else {
                     self.keys.remove(&code);

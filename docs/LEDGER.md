@@ -395,3 +395,33 @@
 
 - Инвентарь и оружие.
 - Больше AI NPC и точные свойства тайлов.
+
+## 2026-12-20 · M4: инвентарь и использование оружия
+
+**Сделано**
+
+- `ItemDefinition`/`ItemRegistry`/`ItemStack`: стабильные id, max stack,
+  weapon stats (`damage`, `use_time`, `projectile_speed`).
+- `Inventory`: фиксированные слоты, стекование, переполнение, выбор слота,
+  взятие одного предмета.
+- `WeaponUse`: cooldown по `use_time`, запрет использования не-оружия.
+- Клиент: стартовый лук и факелы в инвентаре, выбор слотов клавишами 1–0,
+  выстрел создаёт снаряд с параметрами выбранного оружия.
+
+**Проверено**
+
+- `cargo test -p terraria-entities`: 33 теста, включая стекование,
+  переполнение, выбор, cooldown и non-weapon.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 104 теста, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (10 textures loaded, 0 missing, 11 draw calls)`.
+
+**Ограничения**
+
+- Item ID и статы предварительные; оригинальные предметы ещё не перенесены.
+- Нет HUD, подбора, выпадения, крафта и баффов.
+
+**Дальше**
+
+- HUD/hotbar и подбор предметов.
+- Больше AI NPC, точные свойства тайлов и framing.
