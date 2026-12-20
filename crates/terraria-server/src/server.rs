@@ -396,6 +396,7 @@ impl GameServer {
                     }
                 }
                 Consumable::GoblinBattleStandard => self.game.start_invasion(),
+                Consumable::PumpkinMoonMedallion => self.game.start_pumpkin_moon(),
             }
         }
     }

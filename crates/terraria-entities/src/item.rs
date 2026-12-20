@@ -43,6 +43,8 @@ pub enum Consumable {
     },
     /// Starts a goblin invasion; owned by the world simulation, not a player.
     GoblinBattleStandard,
+    /// Starts a Pumpkin Moon; owned by the world simulation, not a player.
+    PumpkinMoonMedallion,
 }
 
 impl Consumable {
@@ -59,7 +61,7 @@ impl Consumable {
                 player.heal(heal);
                 player.buffs_mut().apply(buff, seconds);
             }
-            Self::GoblinBattleStandard => {}
+            Self::GoblinBattleStandard | Self::PumpkinMoonMedallion => {}
         }
     }
 }
@@ -82,6 +84,7 @@ pub fn consumable_effect(item: u16) -> Option<Consumable> {
             seconds: 8.0,
         }),
         18 => Some(Consumable::GoblinBattleStandard),
+        23 => Some(Consumable::PumpkinMoonMedallion),
         _ => None,
     }
 }
@@ -141,10 +144,11 @@ mod tests {
     }
 
     #[test]
-    fn the_goblin_standard_has_no_player_effect() {
+    fn event_items_have_no_player_effect() {
         let mut player = Player::new(0.0, 0.0);
         let before = player.life();
         consumable_effect(18).unwrap().apply(&mut player);
+        consumable_effect(23).unwrap().apply(&mut player);
         assert_eq!(player.life(), before);
         assert_eq!(player.buffs().entries().len(), 0);
     }

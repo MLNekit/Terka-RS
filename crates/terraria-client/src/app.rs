@@ -263,6 +263,13 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 23,
+            name: "Pumpkin Moon Medallion",
+            max_stack: 20,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -330,6 +337,12 @@ fn default_recipes() -> CraftingRegistry {
         Recipe {
             output: stack(22, 1),
             ingredients: vec![stack(10, 10), stack(12, 10)],
+            station: None,
+        },
+        // The Pumpkin Moon Medallion starts the Pumpkin Moon.
+        Recipe {
+            output: stack(23, 1),
+            ingredients: vec![stack(7, 10), stack(12, 5), stack(3, 5)],
             station: None,
         },
     ])
@@ -930,6 +943,18 @@ impl App {
                     player_y - 32.0 + angle.sin() * 60.0,
                 ));
             }
+        } else if effect == terraria_entities::item::Consumable::PumpkinMoonMedallion {
+            // Offline stand-in for the Pumpkin Moon wave event.
+            let (player_x, player_y) = self.player.center();
+            for index in 0..3u8 {
+                let angle = f32::from(index) * std::f32::consts::TAU / 3.0;
+                self.npcs.push(NpcType::Scarecrow.spawn(
+                    player_x + angle.cos() * 70.0,
+                    player_y - 32.0 + angle.sin() * 70.0,
+                ));
+            }
+            self.npcs
+                .push(NpcType::Pumpking.spawn(player_x + 100.0, player_y - 120.0));
         }
         true
     }

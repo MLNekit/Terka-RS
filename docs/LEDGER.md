@@ -4041,3 +4041,29 @@
 
 - Триггер Pumpkin Moon (предмет/ночь) и больше врагов события.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: триггер Pumpkin Moon
+
+**Сделано**
+
+- `Consumable::PumpkinMoonMedallion` и эффект предмета 23 в общей таблице; сервер по запросу `Consumable Use` списывает медальон и запускает Pumpkin Moon.
+- Предмет 23 «Pumpkin Moon Medallion» в клиентском реестре и рецепт (wood 10 + gold ore 5 + gel 5).
+- Офлайн-клиент выпускает 3 Scarecrow и Pumpking как упрощённую замену волновому событию.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --lib item`: предметы событий не меняют жизнь/баффы игрока.
+- `cargo test -p terraria-server --test consumable`: по TCP медальон запускает `InvasionKind::PumpkinMoon` (wave 1) и списывается из авторитетного инвентаря; зелье и знамя работают как раньше.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Офлайн-медальон даёт только отряд врагов без волн и HUD; предметы без иконок и звуков.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше врагов и награды событий; следующий босс или набор предметов.
+- Точный framing после эталонных кадров.
