@@ -54,9 +54,9 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
 - Размеры проверяются; произведение ограничено 32M тайлов.
 - Payload при `compressed` распаковывается zlib-декодером с лимитом 64 MiB.
 - Tile stream декодируется построчно с RLE:
-  - 1–3 flag-байта;
+  - 1–4 flag-байта;
   - block id (`u8` или `u16`), frame X/Y для frame-important блоков;
-  - wall id (`u8` + опциональный старший байт), paint;
+  - wall id (`u8` + опциональный старший байт), paint, coating;
   - жидкость (water/lava/honey), wires, slope/half-block, actuator.
 - Chests и signs разбираются в типизированные записи.
 - Tile entities: count и payload сохраняются в секции; типизированный разбор
@@ -66,8 +66,8 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
 - `TileSection::rebuild` пересобирает payload из модели:
   - RLE-раны разбиваются по пределу `i16` (до 32 768 тайлов);
   - one-byte/two-byte RLE выбирается по длине;
-  - flags, block/wall, frame, paint, liquid, wires, slope, actuator кодируются
-    обратно;
+  - flags, block/wall, frame, paint, coating, liquid, wires, slope, actuator
+    кодируются обратно;
   - chests/signs и tile-entity tail пишутся из модели;
   - при `compressed` данные снова сжимаются zlib.
 - `TileSection::new` собирает секцию из модели тайлов, после чего `rebuild`
@@ -85,8 +85,10 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
   сущностей;
 - клиент (`--connect`) применяет секции к локальному миру и один раз
   пересчитывает освещение после серии секций;
-- провода/склоны/actuator/half-block из packed flags пока не маппятся в
-  протокол;
+- провода (red/blue/green/yellow), форма блока (half-block/склоны), actuator,
+  actuated, paint и coating (echo/illuminant блока и стены) маппятся из
+  packed flags в поля Tile Section и обратно
+  (`SectionTile::from_tile`/`as_tile`); coating едет в четвёртом flag-байте;
 - `TILE_FRAMES (247, расширение)`: `u16 count` + bitset; сервер отправляет его
   перед секциями, если знает bitset, а reader клиента применяет его к
   последующим Tile Section, поэтому frame-координаты блоков переживают передачу;

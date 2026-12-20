@@ -3,7 +3,7 @@
 //! Layout: `bool compressed`, `i32 startX`, `i32 startY`, `i16 width`,
 //! `i16 height`, then a tile stream (deflate-compressed when requested),
 //! chests, signs and tile entities. The tile stream uses run-length encoding
-//! over rows; each run carries two or three flag bytes, block/frame/wall/
+//! over rows; each run carries two to four flag bytes, block/frame/wall/
 //! liquid data and a repeat count.
 //!
 //! Tile entities are kept as raw bytes for now; their count is parsed.
@@ -102,6 +102,10 @@ pub struct SectionTile {
     pub block_color: u8,
     /// Wall paint.
     pub wall_color: u8,
+    /// Block coating bits: [`COATING_ECHO`], [`COATING_ILLUMINANT`].
+    pub block_coating: u8,
+    /// Wall coating bits: [`COATING_ECHO`], [`COATING_ILLUMINANT`].
+    pub wall_coating: u8,
     /// Wire bits: 1 red, 2 blue, 4 green, 8 yellow.
     pub wires: u8,
     /// Slope type 1–4; zero for solid.
@@ -121,8 +125,8 @@ impl SectionTile {
         self.active || self.block != 0
     }
 
-    /// Builds a network tile from a world tile, preserving wires, block
-    /// shape, actuator and actuated state.
+    /// Builds a network tile from a world tile, preserving paint, coating,
+    /// wires, block shape, actuator and actuated state.
     #[must_use]
     pub fn from_tile(tile: &Tile) -> Self {
         let shape = ((tile.flags >> BLOCK_SHAPE_SHIFT) & 0x7) as u8;
@@ -141,6 +145,8 @@ impl SectionTile {
             liquid_kind: tile.liquid_kind,
             block_color: tile.block_paint,
             wall_color: tile.wall_paint,
+            block_coating: coating_bits(tile.flags, BLOCK_ECHO_BIT, BLOCK_ILLUMINANT_BIT),
+            wall_coating: coating_bits(tile.flags, WALL_ECHO_BIT, WALL_ILLUMINANT_BIT),
             wires: wire_bits(tile.flags),
             slope,
             half_block,
@@ -151,8 +157,8 @@ impl SectionTile {
 
     /// Core tile view with the fields shared by the world model.
     ///
-    /// Wires, block shape, actuator and actuated state are packed back into
-    /// the save flag word.
+    /// Paint, coating, wires, block shape, actuator and actuated state are
+    /// packed back into the save flag word.
     #[must_use]
     pub fn as_tile(&self) -> Tile {
         let shape = if self.half_block {
@@ -180,6 +186,18 @@ impl SectionTile {
         }
         if self.inactive {
             flags |= ACTUATED_BIT;
+        }
+        if self.block_coating & COATING_ECHO != 0 {
+            flags |= BLOCK_ECHO_BIT;
+        }
+        if self.wall_coating & COATING_ECHO != 0 {
+            flags |= WALL_ECHO_BIT;
+        }
+        if self.block_coating & COATING_ILLUMINANT != 0 {
+            flags |= BLOCK_ILLUMINANT_BIT;
+        }
+        if self.wall_coating & COATING_ILLUMINANT != 0 {
+            flags |= WALL_ILLUMINANT_BIT;
         }
         Tile {
             active: self.is_active(),
@@ -214,6 +232,32 @@ const ACTUATOR_BIT: u32 = 1 << 9;
 const ACTUATED_BIT: u32 = 1 << 10;
 /// First of the three block-shape bits (documented bits 12-14).
 const BLOCK_SHAPE_SHIFT: u32 = 20;
+// Coating lives in the fourth flag byte (documented bits 25-28), which is the
+// low byte of the stored word.
+/// Block has echo coating (documented bit 25).
+const BLOCK_ECHO_BIT: u32 = 1 << 1;
+/// Wall has echo coating (documented bit 26).
+const WALL_ECHO_BIT: u32 = 1 << 2;
+/// Block has illuminant coating (documented bit 27).
+const BLOCK_ILLUMINANT_BIT: u32 = 1 << 3;
+/// Wall has illuminant coating (documented bit 28).
+const WALL_ILLUMINANT_BIT: u32 = 1 << 4;
+
+/// Coating bit: echo (invisible) coating.
+pub const COATING_ECHO: u8 = 1;
+/// Coating bit: illuminant (fullbright) coating.
+pub const COATING_ILLUMINANT: u8 = 2;
+
+fn coating_bits(flags: u32, echo: u32, illuminant: u32) -> u8 {
+    let mut bits = 0;
+    if flags & echo != 0 {
+        bits |= COATING_ECHO;
+    }
+    if flags & illuminant != 0 {
+        bits |= COATING_ILLUMINANT;
+    }
+    bits
+}
 
 fn wire_bits(flags: u32) -> u8 {
     let mut wires = 0;
@@ -518,10 +562,14 @@ fn read_tile(
     let b1 = reader.u8()?;
     let mut b2 = 0u8;
     let mut b3 = 0u8;
+    let mut b4 = 0u8;
     if b1 & 1 != 0 {
         b2 = reader.u8()?;
         if b2 & 1 != 0 {
             b3 = reader.u8()?;
+            if b3 & 1 != 0 {
+                b4 = reader.u8()?;
+            }
         }
     }
     let mut tile = SectionTile::default();
@@ -559,6 +607,18 @@ fn read_tile(
     if b3 & 64 != 0 {
         tile.wall |= u16::from(reader.u8()?) << 8;
     }
+    if b4 & 2 != 0 {
+        tile.block_coating |= COATING_ECHO;
+    }
+    if b4 & 4 != 0 {
+        tile.wall_coating |= COATING_ECHO;
+    }
+    if b4 & 8 != 0 {
+        tile.block_coating |= COATING_ILLUMINANT;
+    }
+    if b4 & 16 != 0 {
+        tile.wall_coating |= COATING_ILLUMINANT;
+    }
     tile.actuator = b3 & 2 != 0;
     tile.inactive = b3 & 4 != 0;
     tile.wires = (b2 & 0b1110) >> 1;
@@ -577,16 +637,12 @@ fn read_tile(
     })
 }
 
-fn write_tile_run(
-    writer: &mut PacketWriter,
-    tile: &SectionTile,
-    run: usize,
-    frame_important: &[u8],
-) {
-    let repeats = run - 1;
+/// Packs one tile's flag bytes, including the "next byte present" chain.
+fn tile_flag_bytes(tile: &SectionTile, repeats: usize) -> (u8, u8, u8, u8) {
     let mut b1 = 0u8;
     let mut b2 = 0u8;
     let mut b3 = 0u8;
+    let mut b4 = 0u8;
 
     if tile.is_active() {
         b1 |= 2;
@@ -627,6 +683,18 @@ fn write_tile_run(
     if tile.wall_color != 0 {
         b3 |= 16;
     }
+    if tile.block_coating & COATING_ECHO != 0 {
+        b4 |= 2;
+    }
+    if tile.wall_coating & COATING_ECHO != 0 {
+        b4 |= 4;
+    }
+    if tile.block_coating & COATING_ILLUMINANT != 0 {
+        b4 |= 8;
+    }
+    if tile.wall_coating & COATING_ILLUMINANT != 0 {
+        b4 |= 16;
+    }
     if repeats > 0 {
         if repeats <= 255 {
             b1 |= 0x40;
@@ -634,18 +702,35 @@ fn write_tile_run(
             b1 |= 0x80;
         }
     }
+    if b4 != 0 {
+        b3 |= 1;
+    }
     if b3 != 0 {
         b2 |= 1;
     }
     if b2 != 0 {
         b1 |= 1;
     }
+    (b1, b2, b3, b4)
+}
+
+fn write_tile_run(
+    writer: &mut PacketWriter,
+    tile: &SectionTile,
+    run: usize,
+    frame_important: &[u8],
+) {
+    let repeats = run - 1;
+    let (b1, b2, b3, b4) = tile_flag_bytes(tile, repeats);
 
     writer.u8(b1);
     if b1 & 1 != 0 {
         writer.u8(b2);
         if b2 & 1 != 0 {
             writer.u8(b3);
+            if b3 & 1 != 0 {
+                writer.u8(b4);
+            }
         }
     }
     if tile.is_active() {
@@ -741,6 +826,10 @@ mod tests {
                 active: true,
                 block: 300,
                 block_color: 2,
+                block_coating: COATING_ECHO | COATING_ILLUMINANT,
+                wall: 5,
+                wall_color: 7,
+                wall_coating: COATING_ILLUMINANT,
                 ..SectionTile::default()
             },
         ];
@@ -797,6 +886,23 @@ mod state_tests {
         assert_eq!(back.flags, tile.flags);
         assert_eq!(back.block, tile.block);
         assert_eq!(back.liquid, tile.liquid);
+    }
+
+    #[test]
+    fn coatings_survive_the_wire_mapping() {
+        // Documented bits 25-28: block echo, wall echo, block illuminant,
+        // wall illuminant.
+        let tile = Tile {
+            active: true,
+            block: 1,
+            wall: 3,
+            flags: (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4),
+            ..Tile::default()
+        };
+        let section = SectionTile::from_tile(&tile);
+        assert_eq!(section.block_coating, COATING_ECHO | COATING_ILLUMINANT);
+        assert_eq!(section.wall_coating, COATING_ECHO | COATING_ILLUMINANT);
+        assert_eq!(section.as_tile().flags, tile.flags);
     }
 
     #[test]

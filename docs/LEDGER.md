@@ -3541,3 +3541,31 @@
 
 - Иконки/эффекты баффов и больше контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M6: paint и coating в Tile Section
+
+**Сделано**
+
+- `SectionTile` получил `block_coating`/`wall_coating` (биты `COATING_ECHO`, `COATING_ILLUMINANT`).
+- Кодек Tile Section читает и пишет четвёртый flag-байт с цепочкой присутствия (`b3` bit 0 → `b4`), по документированным битам полного flag-слова: 19/20 paint, 25/26 echo coating блока/стены, 27/28 illuminant coating.
+- `SectionTile::from_tile`/`as_tile` переносят coating в обе стороны вместе с paint; `world_sync` автоматически передаёт его.
+- Упаковка flag-байтов вынесена в `tile_flag_bytes`, чтобы `write_tile_run` оставался коротким.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib tile_section`: 5 тестов, включая codec round-trip с paint+coating и маппинг всех четырёх coating-битов через `from_tile`/`as_tile`.
+- `cargo test -p terraria-server --test world_sync`: TCP-передача сохраняет flags тайла с проводом, склоном и coating.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Shiny coating в документированных битах не описан и не переносится.
+- `wall_extra` (доп. байт расширенного wall id) не восстанавливается из Tile Section.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- `wall_extra` и wall-id high byte в Tile Section.
+- Точный framing после эталонных кадров.

@@ -60,7 +60,8 @@ fn game() -> GameState {
         Tile {
             active: true,
             block: 1,
-            flags: (1 << 17) | (3 << 20),
+            // Red wire, slope 2 and both block-echo/wall-illuminant coatings.
+            flags: (1 << 17) | (3 << 20) | (1 << 1) | (1 << 4),
             ..Tile::default()
         },
     );
@@ -159,7 +160,7 @@ fn a_connecting_client_receives_the_world() {
     assert_eq!(
         world.tile(30, 40).unwrap().flags,
         source.tile(30, 40).unwrap().flags,
-        "wire and slope survive"
+        "wire, slope and coating survive"
     );
 }
 
