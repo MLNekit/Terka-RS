@@ -52,6 +52,45 @@ fn segment_at(index: usize, game: &GameState) -> Option<(f32, f32)> {
 }
 
 #[test]
+fn spawning_is_off_by_default() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    for _ in 0..(60 * 10) {
+        game.tick(DT);
+    }
+    assert!(game.npcs().is_empty());
+}
+
+#[test]
+fn spawning_adds_enemies_near_the_player() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.set_spawning(true);
+    for _ in 0..(60 * 5) {
+        game.tick(DT);
+    }
+    assert!(!game.npcs().is_empty());
+    for npc in game.npcs() {
+        assert!(npc.x() >= 0.0);
+        assert!(npc.y() >= 0.0);
+    }
+}
+
+#[test]
+fn spawning_respects_the_npc_cap() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    for _ in 0..100 {
+        game.add_npc(Npc::slime(2, 10.0, 10.0));
+    }
+    game.set_spawning(true);
+    for _ in 0..(60 * 5) {
+        game.tick(DT);
+    }
+    assert_eq!(game.npcs().len(), 100);
+}
+
+#[test]
 fn slime_moves_toward_the_player() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));

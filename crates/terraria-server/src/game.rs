@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use terraria_core::Rect;
+use terraria_core::{Rect, SplitMix64};
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
@@ -22,6 +22,19 @@ const MAX_NPCS: usize = 100;
 const WORM_SPACING: f32 = 20.0;
 /// Maximum body segments spawned with one worm.
 const MAX_WORM_SEGMENTS: u16 = 10;
+/// Seconds between natural enemy spawns.
+const SPAWN_INTERVAL: f32 = 2.0;
+/// Tile size in world pixels.
+const TILE: f32 = 16.0;
+/// Horizontal spawn distance from the player in pixels.
+const SPAWN_DISTANCE: f32 = 24.0 * 16.0;
+/// Enemy types the natural spawner cycles through.
+const SPAWN_TYPES: [NpcType; 4] = [
+    NpcType::Slime,
+    NpcType::Zombie,
+    NpcType::DemonEye,
+    NpcType::CaveBat,
+];
 
 /// One worm: a head, its ordered body segments and a shared health pool.
 #[derive(Debug, Clone)]
@@ -84,6 +97,10 @@ pub struct GameState {
     creeper_owner: BTreeMap<u16, u16>,
     next_npc_id: u16,
     servant_timer: f32,
+    spawning: bool,
+    spawn_timer: f32,
+    spawn_rng: SplitMix64,
+    spawn_cycle: usize,
     time: f32,
     frame_important: Vec<u8>,
 }
@@ -107,6 +124,10 @@ impl GameState {
             creeper_owner: BTreeMap::new(),
             next_npc_id: 1,
             servant_timer: SERVANT_INTERVAL,
+            spawning: false,
+            spawn_timer: SPAWN_INTERVAL,
+            spawn_rng: SplitMix64::new(0x5EED_5EED_5EED_5EED),
+            spawn_cycle: 0,
             time: 0.0,
             frame_important: Vec::new(),
         }
@@ -176,6 +197,56 @@ impl GameState {
         if let Some(entry) = self.players.get_mut(&slot) {
             entry.input = input;
         }
+    }
+
+    /// Enables or disables natural enemy spawning.
+    pub fn set_spawning(&mut self, spawning: bool) {
+        self.spawning = spawning;
+    }
+
+    /// Whether natural enemy spawning is enabled.
+    #[must_use]
+    pub fn spawning(&self) -> bool {
+        self.spawning
+    }
+
+    fn spawn_enemies(&mut self, dt: f32) {
+        if !self.spawning {
+            return;
+        }
+        self.spawn_timer -= dt;
+        if self.spawn_timer > 0.0 {
+            return;
+        }
+        self.spawn_timer = SPAWN_INTERVAL;
+        self.try_spawn_enemy();
+    }
+
+    /// Spawns one enemy near the first player, if there is room.
+    fn try_spawn_enemy(&mut self) {
+        if self.npcs.len() >= MAX_NPCS {
+            return;
+        }
+        let Some((target_x, target_y)) = self
+            .players
+            .values()
+            .next()
+            .map(|entry| entry.player.center())
+        else {
+            return;
+        };
+        let kind = SPAWN_TYPES[self.spawn_cycle % SPAWN_TYPES.len()];
+        self.spawn_cycle = self.spawn_cycle.wrapping_add(1);
+        let side = if self.spawn_rng.next_u64() & 1 == 0 {
+            -1.0
+        } else {
+            1.0
+        };
+        let world_width = u16::try_from(self.world.width()).map_or(0.0, f32::from) * TILE;
+        let world_height = u16::try_from(self.world.height()).map_or(0.0, f32::from) * TILE;
+        let x = (target_x + side * SPAWN_DISTANCE).clamp(0.0, (world_width - 32.0).max(0.0));
+        let y = (target_y - 4.0 * TILE).clamp(0.0, (world_height - 32.0).max(0.0));
+        self.add_npc(kind.spawn(x, y));
     }
 
     /// Player slots with their entities, ordered by slot.
@@ -491,6 +562,7 @@ impl GameState {
                 .player
                 .update(dt, player.input, &self.world, &self.tile_registry);
         }
+        self.spawn_enemies(dt);
         let targets: Vec<(f32, f32)> = self
             .players
             .values()

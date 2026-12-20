@@ -54,6 +54,7 @@ impl EmbeddedServer {
         info: &WorldInfo,
     ) -> Result<Self, HostError> {
         let mut game = GameState::new(world.clone(), tile_registry.clone());
+        game.set_spawning(true);
         game.set_frame_important(frame_important.to_vec());
         let mut server = GameServer::bind(
             "127.0.0.1:0",
