@@ -7,7 +7,9 @@
 #![warn(missing_docs)]
 
 pub mod math;
+pub mod rng;
 pub mod tile;
 
 pub use math::Rect;
+pub use rng::SplitMix64;
 pub use tile::{LiquidKind, Tile};

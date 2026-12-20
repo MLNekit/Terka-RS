@@ -23,7 +23,7 @@
 | XACT-банки (музыка и звуковые банки) | в работе |
 | `terraria-saves`: `.wld` v329 (header, секции, тайлы) | в работе |
 | `terraria-core`: общие типы тайлов | готово |
-| `terraria-world`: chunk-хранилище 64×64, освещение | в работе |
+| `terraria-world`: chunk-хранилище, освещение, генерация | в работе |
 | `terraria-net`: framing, handshake, TCP | в работе |
 | `terraria-server`: авторитетный tick мира/сущностей | в работе |
 | `terraria-entities`: физика, NPC, снаряды, урон, инвентарь, подбор | в работе |
