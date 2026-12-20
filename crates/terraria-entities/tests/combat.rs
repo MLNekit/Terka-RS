@@ -478,3 +478,25 @@ fn hornet_chases_and_shoots() {
     assert!(hornet.take_ranged_attack());
     assert!(!hornet.take_ranged_attack());
 }
+
+#[test]
+fn queen_slime_enters_phase_two_at_half_life() {
+    let world = World::new(50, 50).unwrap();
+    let mut boss = Npc::queen_slime(61, 100.0, 100.0);
+    assert_eq!(boss.boss_phase(), Some(1));
+    boss.take_damage(751);
+    boss.update_toward(DT, &world, &registry(), Some((300.0, 300.0)));
+    assert_eq!(boss.boss_phase(), Some(2));
+}
+
+#[test]
+fn queen_slime_dives_faster_than_it_hovers() {
+    let world = World::new(80, 80).unwrap();
+    let mut boss = Npc::queen_slime(61, 100.0, 300.0);
+    let mut max_speed = 0.0f32;
+    for _ in 0..300 {
+        boss.update_toward(DT, &world, &registry(), Some((500.0, 500.0)));
+        max_speed = max_speed.max((boss.vx() * boss.vx() + boss.vy() * boss.vy()).sqrt());
+    }
+    assert!(max_speed > 200.0);
+}

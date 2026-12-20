@@ -820,3 +820,31 @@ fn a_dead_player_does_not_move() {
     game.tick(DT);
     assert_eq!(game.player(0).unwrap().x(), x);
 }
+
+#[test]
+fn queen_slime_fires_a_five_way_burst() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::queen_slime(61, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 751));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 5);
+}
+
+#[test]
+fn queen_slime_summons_slimes() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::queen_slime(61, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 751));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..(60 * 4) {
+        game.tick(DT);
+    }
+    assert!(game.npcs().iter().any(|npc| npc.id() == 2));
+}

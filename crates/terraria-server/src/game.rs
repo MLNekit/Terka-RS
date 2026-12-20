@@ -788,7 +788,7 @@ impl GameState {
             if self.servant_timer <= 0.0 {
                 let servant = match id {
                     4 => Some(Npc::demon_eye(3, x, y)),
-                    5 => Some(Npc::slime(2, x, y)),
+                    5 | 61 => Some(Npc::slime(2, x, y)),
                     6 => Some(Npc::cave_bat(7, x, y)),
                     _ => None,
                 };
@@ -915,6 +915,18 @@ impl GameState {
                                         15,
                                     );
                                 }
+                            }
+                        }
+                        61 => {
+                            for index in 0..5u8 {
+                                let angle = f32::from(index) * std::f32::consts::TAU / 5.0;
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    angle.cos() * 170.0,
+                                    angle.sin() * 170.0,
+                                    12,
+                                );
                             }
                         }
                         _ => {
