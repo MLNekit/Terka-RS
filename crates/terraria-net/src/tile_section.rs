@@ -72,9 +72,13 @@ pub enum TileSectionError {
 }
 
 /// One decoded network tile.
+// Independent tile flags, not states of one machine.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct SectionTile {
-    /// Block id, zero when inactive.
+    /// Whether a block occupies the tile. Tile type 0 (Dirt) is active.
+    pub active: bool,
+    /// Block id.
     pub block: u16,
     /// Wall id, zero when absent.
     pub wall: u16,
@@ -103,10 +107,17 @@ pub struct SectionTile {
 }
 
 impl SectionTile {
+    /// Whether a block is present.
+    #[must_use]
+    pub fn is_active(&self) -> bool {
+        self.active || self.block != 0
+    }
+
     /// Core tile view with the fields shared by the world model.
     #[must_use]
     pub fn as_tile(&self) -> Tile {
         Tile {
+            active: self.is_active(),
             block: self.block,
             wall: self.wall,
             frame_x: self.frame_x,
@@ -369,6 +380,7 @@ fn read_tile(
     }
     let mut tile = SectionTile::default();
     if b1 & 2 != 0 {
+        tile.active = true;
         let low = reader.u8()?;
         tile.block = if b1 & 32 != 0 {
             u16::from(low) | (u16::from(reader.u8()?) << 8)
@@ -430,7 +442,7 @@ fn write_tile_run(
     let mut b2 = 0u8;
     let mut b3 = 0u8;
 
-    if tile.block != 0 {
+    if tile.is_active() {
         b1 |= 2;
         if tile.block > 255 {
             b1 |= 32;
@@ -490,7 +502,7 @@ fn write_tile_run(
             writer.u8(b3);
         }
     }
-    if tile.block != 0 {
+    if tile.is_active() {
         writer.u8(tile.block as u8);
         if tile.block > 255 {
             writer.u8((tile.block >> 8) as u8);

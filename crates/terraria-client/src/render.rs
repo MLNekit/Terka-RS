@@ -1068,7 +1068,7 @@ fn visible_keys(world: &World, camera: &Camera) -> BTreeSet<TextureKey> {
             let Some(tile) = world.tile(x, y) else {
                 continue;
             };
-            if tile.block != 0 {
+            if tile.is_active() {
                 keys.insert(TextureKey::Block(tile.block));
             }
             if tile.wall != 0 {
@@ -1101,7 +1101,7 @@ fn build_grouped_vertices(
                     push_quad(groups.entry(key).or_default(), x, y, &lit, sx, sy);
                 }
             }
-            if tile.block != 0 {
+            if tile.is_active() {
                 let key = TextureKey::Block(tile.block);
                 if let Some(info) = infos.get(&key) {
                     let (sx, sy) = block_source(tile, world, x, y);
@@ -1274,7 +1274,7 @@ fn push_sprite(
 /// Debug color for a tile, or `None` for empty air.
 #[must_use]
 pub fn tile_color(tile: &Tile) -> Option<[f32; 4]> {
-    if tile.block != 0 {
+    if tile.is_active() {
         return Some(block_color(tile.block));
     }
     if tile.wall != 0 {

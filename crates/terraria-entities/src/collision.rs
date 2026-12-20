@@ -161,7 +161,7 @@ pub enum CollisionKind {
 /// Resolves a tile's collision kind through the registry and its slope bits.
 #[must_use]
 pub fn collision_kind(tile: &Tile, registry: &TileRegistry) -> CollisionKind {
-    if tile.block == 0 {
+    if !tile.is_active() {
         return CollisionKind::None;
     }
     let properties = registry.properties(tile.block);

@@ -24,7 +24,9 @@ pub enum LiquidKind {
 /// decode.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Tile {
-    /// Block (tile type) id, zero when inactive.
+    /// Whether a block occupies the tile. Tile type 0 (Dirt) is still active.
+    pub active: bool,
+    /// Block (tile type) id.
     pub block: u16,
     /// Wall id, zero when absent.
     pub wall: u16,
@@ -47,10 +49,19 @@ pub struct Tile {
 }
 
 impl Tile {
+    /// Whether a block is present.
+    ///
+    /// `active` is authoritative, but a non-zero block also implies activity
+    /// so existing constructors and saves stay valid.
+    #[must_use]
+    pub fn is_active(&self) -> bool {
+        self.active || self.block != 0
+    }
+
     /// Whether the tile has no block, wall, liquid or framing data.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.block == 0
+        !self.is_active()
             && self.wall == 0
             && self.liquid == 0
             && self.frame_x == 0
@@ -74,6 +85,17 @@ mod tests {
             block: 1,
             ..Tile::default()
         };
+        assert!(!tile.is_empty());
+    }
+
+    #[test]
+    fn dirt_is_active_even_though_its_type_is_zero() {
+        let tile = Tile {
+            active: true,
+            block: 0,
+            ..Tile::default()
+        };
+        assert!(tile.is_active());
         assert!(!tile.is_empty());
     }
 }

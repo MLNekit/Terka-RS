@@ -67,6 +67,7 @@ impl TileGrid {
             };
 
             if b1 & 0x02 != 0 {
+                tile.active = true;
                 tile.block = if b1 & 0x20 != 0 {
                     r.u16()?
                 } else {
@@ -197,7 +198,7 @@ fn write_tile(w: &mut ByteWriter, tile: &Tile, run: usize, tile_frame_important:
     let mut b3 = ((tile.flags >> 8) & 0xff) as u8 & !0x01;
     let b4 = (tile.flags & 0xff) as u8;
 
-    if tile.block != 0 {
+    if tile.is_active() {
         b1 |= 0x02;
         if tile.block > 255 {
             b1 |= 0x20;
@@ -257,7 +258,7 @@ fn write_tile(w: &mut ByteWriter, tile: &Tile, run: usize, tile_frame_important:
         }
     }
 
-    if tile.block != 0 {
+    if tile.is_active() {
         if tile.block > 255 {
             w.u16(tile.block);
         } else {

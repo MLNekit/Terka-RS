@@ -212,9 +212,15 @@ fn decodes_a_real_world_when_available() {
     assert_eq!(tiles.width(), 4200);
     assert_eq!(tiles.height(), 1200);
     assert_eq!(tiles.tiles().len(), 4200 * 1200);
-    let solid = tiles.tiles().iter().filter(|tile| tile.block != 0).count();
+    let solid = tiles.tiles().iter().filter(|tile| tile.is_active()).count();
     assert!(solid > 0);
-    eprintln!("decoded {solid} non-empty tiles");
+    let dirt = tiles
+        .tiles()
+        .iter()
+        .filter(|tile| tile.is_active() && tile.block == 0)
+        .count();
+    assert!(dirt > 0, "tile type 0 (Dirt) must decode as active");
+    eprintln!("decoded {solid} non-empty tiles, {dirt} dirt");
 
     let encoded = world.encode_tiles(&tiles);
     let redecoded = world.decode_tiles(&encoded).unwrap();

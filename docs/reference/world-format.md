@@ -43,6 +43,10 @@ exactly at the section boundary (zero unparsed bytes).
 Tiles are stored column-major (`x * height + y`). A tile starts with flag byte
 1; bit 0 means flag byte 2 exists, and so on for bytes 3 and 4.
 
+The active bit is separate from the tile type: type `0` is Dirt, not air. Air is
+the absence of an active block. The Rust model stores `active` explicitly and
+`is_active()` also treats a non-zero type as active for compatibility.
+
 - flag 1 bits: has flag 2, has block, has wall, liquid bit 1, liquid bit 2,
   extended block id, RLE one-byte form, RLE two-byte form.
 - block id: `u8`, or `u16` when the extended bit is set.
