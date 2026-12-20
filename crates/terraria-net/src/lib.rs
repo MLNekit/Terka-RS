@@ -1,0 +1,11 @@
+//! Terraria TCP framing and protocol messages.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+pub mod frame;
+pub mod handshake;
+pub mod packet;
+pub mod tcp;
+
+pub use frame::{Frame, read_frame, write_frame};

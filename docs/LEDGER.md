@@ -572,6 +572,39 @@
 - Полный item registry с иконками и стеками.
 - Атласный батчинг UI и точный framing после эталонных кадров.
 
+## 2026-12-20 · M6: terraria-net framing и handshake
+
+**Сделано**
+
+- Новый крейт `terraria-net`.
+- Terraria frame: `u16` длина всей рамки, `u8` message id, payload;
+  границы 3..=65535, чистое EOF, отказ при переполнении.
+- Payload primitives: little-endian числа, `.NET 7BitEncodedInt`, UTF-8 строки
+  с 7-bit длиной, bounds-checked чтение.
+- Handshake: `ConnectRequest(Terraria<release>)` → `ContinueConnecting(slot,
+  server flags)`.
+- Blocking TCP-транспорт и локальный сервер/клиент handshake.
+
+**Проверено**
+
+- `cargo test -p terraria-net`: 12 тестов, включая round-trip, все усечения
+  валидной рамки, короткие длины, переполнение, неверную версию/id, хвостовые
+  байты и реальный TCP handshake на `127.0.0.1:0`.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 139 тестов, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Только начальный handshake; world info, tile sections и player sync не
+  реализованы.
+- Точный release-номер протокола 1.4.6.2 пока параметр (в тестах 329).
+- Нет rate limiting, reconnect и Steam P2P.
+
+**Дальше**
+
+- World Info и tile section messages.
+- Rate limiting и защита от медленных/злонамеренных клиентов.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

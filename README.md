@@ -24,6 +24,7 @@
 | `terraria-saves`: `.wld` v329 (header, секции, тайлы) | в работе |
 | `terraria-core`: общие типы тайлов | готово |
 | `terraria-world`: chunk-хранилище 64×64, освещение | в работе |
+| `terraria-net`: framing, handshake, TCP | в работе |
 | `terraria-entities`: физика, NPC, снаряды, урон, инвентарь, подбор | в работе |
 | `terraria-client`: окно, камера, рендер мира, HUD | в работе |
 | Остальные крейты (сеть, аудио, UI) | запланированы |
@@ -70,6 +71,7 @@ crates/terraria-assets/       конвейер ассетов: лицензия 
 crates/terraria-saves/        сохранения: .wld v329 (header, секции, тайлы)
 crates/terraria-world/        игровая модель мира: chunked tile storage
 crates/terraria-entities/     игрок: AABB-физика, коллизии
+crates/terraria-net/          протокол: framing, пакеты, handshake
 crates/terraria-client/       клиент: winit + wgpu, камера, рендер тайлов
 tools/terraria-tools/         CLI: verify, scan, check, decompress, texture, sound…
 ```
