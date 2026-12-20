@@ -1195,6 +1195,34 @@
 - Подключить `GameState` к `SessionServer`, добавить спавн контента.
 - DSP-эффекты и точный framing.
 
+## 2026-12-20 · M6: GameServer связывает симуляцию и сеть
+
+**Сделано**
+
+- `terraria-net::SessionServer::broadcast_npc`: сохранение NPC в серверном snapshot-состоянии и рассылка клиентам.
+- `terraria-server::GameServer`: владеет `SessionServer` и `GameState`, делегирует accept-loop и публикует NPC-снапшоты после каждого tick.
+- `GameServer::tick`: шаг симуляции → `npc_snapshots` → broadcast.
+- TCP-тест: клиент подключается, сервер тикает мир, клиент получает авторитетное NPC-состояние по сети.
+
+**Проверено**
+
+- `cargo test -p terraria-server`: 7 тестов, включая TCP-публикацию.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: 241 тест,
+  0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Полного серверного цикла с несколькими игроками, reconnect и спавном контента
+  ещё нет.
+- Нет серверной симуляции boss-фаз и item lifecycle.
+- DSP-эффекты не применяются.
+
+**Дальше**
+
+- Спавн контента и многоклиентный серверный цикл.
+- DSP-эффекты и точный framing.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

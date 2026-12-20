@@ -4,5 +4,7 @@
 #![warn(missing_docs)]
 
 pub mod game;
+pub mod server;
 
 pub use game::GameState;
+pub use server::GameServer;

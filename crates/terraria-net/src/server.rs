@@ -310,6 +310,15 @@ impl SessionServer {
         })))
     }
 
+    /// Stores and broadcasts one authoritative NPC snapshot.
+    pub fn broadcast_npc(&mut self, npc: &NpcSync) -> Result<(), ServerError> {
+        {
+            let mut entities = self.entities.lock().map_err(|_| ServerError::SessionLock)?;
+            entities.apply_npc(npc.clone());
+        }
+        broadcast_all(&self.broadcasts, &npc.to_frame())
+    }
+
     /// Advances the authoritative NPC/item simulation and broadcasts changes.
     ///
     /// Returns the number of frames sent.

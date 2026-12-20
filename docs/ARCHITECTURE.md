@@ -58,7 +58,7 @@
 | `terraria-audio` | XACT-банки, микширование, музыка | M5: XNB sound decode, mixer, cpal; XACT music pending |
 | `terraria-ui` | интерфейс, меню, инвентарь | план (M5) |
 | `terraria-client` | сборка приложения, сцены, ввод | M5-прототип: winit+wgpu, камера, текстурные quad'ы тайлов/стен |
-| `terraria-server` | выделенный сервер | M6: авторитетный `GameState::tick` |
+| `terraria-server` | выделенный сервер | M6: `GameState::tick` + TCP-публикация NPC через `SessionServer` |
 | `terraria-modloader` | совместимость с tModLoader (`.tmod`, мост C#) | план (M9) |
 | `terraria-tools` | CLI: проверка установки, распаковка, конвертация, parity | M1 + image diff |
 
