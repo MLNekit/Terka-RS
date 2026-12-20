@@ -193,6 +193,24 @@ fn king_slime_summons_slimes() {
 }
 
 #[test]
+fn boss_hazard_damages_the_player() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::eye_of_cthulhu(4, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 150));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    let hazard = *game.hazards().first().unwrap();
+    game.player_mut(0).unwrap().set_position(hazard.x, hazard.y);
+    let before = game.player(0).unwrap().life();
+    game.tick(DT);
+    assert!(game.player(0).unwrap().life() < before);
+}
+
+#[test]
 fn players_can_leave() {
     let mut game = state();
     game.add_player(3, Player::new(10.0, 10.0));

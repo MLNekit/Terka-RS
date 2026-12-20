@@ -95,6 +95,12 @@ selected item, позиция `f32` и опциональная скорость
 установленным AI-битам, net id, опциональные multiplayer-difficulty поля,
 strength multiplier и life (1/2/4 байта). Хвост payload сохраняется lossless.
 
+### Player HP (16)
+
+`u8 slot`, `i16 hp`, `i16 maxHp`. Сервер публикует сообщение при изменении
+здоровья игрока; значение также сохраняется в snapshot-состоянии для новых
+подключений.
+
 ### Item Drop (21)
 
 Разбираются: item slot, позиция/скорость, stack, prefix, no-delay flag и

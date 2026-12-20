@@ -13,6 +13,7 @@ use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::{HandshakeError, ServerHandshake};
 use crate::item_sync::{ITEM_DROP, ItemSync, ItemSyncError};
 use crate::npc_sync::{NPC_UPDATE, NpcSync, NpcSyncError};
+use crate::player_hp::PlayerHp;
 use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
 use crate::rate_limit::{RateLimitError, TokenBucket};
 use crate::session::{
@@ -179,6 +180,7 @@ impl Server {
 struct ServerEntities {
     npcs: BTreeMap<i16, NpcSync>,
     items: BTreeMap<i16, ItemSync>,
+    player_hp: BTreeMap<u8, PlayerHp>,
 }
 
 impl ServerEntities {
@@ -190,11 +192,16 @@ impl ServerEntities {
         self.items.insert(item.item_id, item);
     }
 
+    fn apply_player_hp(&mut self, hp: PlayerHp) {
+        self.player_hp.insert(hp.slot, hp);
+    }
+
     fn snapshot(&self) -> Vec<Frame> {
         self.npcs
             .values()
             .map(NpcSync::to_frame)
             .chain(self.items.values().map(ItemSync::to_frame))
+            .chain(self.player_hp.values().map(PlayerHp::to_frame))
             .collect()
     }
 
@@ -326,6 +333,15 @@ impl SessionServer {
             entities.apply_item(*item);
         }
         broadcast_all(&self.broadcasts, &item.to_frame())
+    }
+
+    /// Stores and broadcasts one authoritative player HP update.
+    pub fn broadcast_player_hp(&mut self, hp: &PlayerHp) -> Result<(), ServerError> {
+        {
+            let mut entities = self.entities.lock().map_err(|_| ServerError::SessionLock)?;
+            entities.apply_player_hp(*hp);
+        }
+        broadcast_all(&self.broadcasts, &hp.to_frame())
     }
 
     /// Advances the authoritative NPC/item simulation and broadcasts changes.

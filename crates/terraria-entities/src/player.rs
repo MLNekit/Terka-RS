@@ -165,6 +165,12 @@ impl Player {
         self.vy = vy;
     }
 
+    /// Moves the hitbox (used by respawn, teleport and tests).
+    pub fn set_position(&mut self, x: f32, y: f32) {
+        self.x = x;
+        self.y = y;
+    }
+
     /// Advances the player by `dt` seconds.
     pub fn update(&mut self, dt: f32, input: Input, world: &World, registry: &TileRegistry) {
         let dt = dt.clamp(0.0, 0.25);

@@ -1,10 +1,12 @@
 //! Networked server loop that owns a [`GameState`].
 
+use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use terraria_entities::npc::Npc;
+use terraria_net::player_hp::PlayerHp;
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionResponse};
 
@@ -14,6 +16,7 @@ use crate::game::GameState;
 pub struct GameServer {
     net: SessionServer,
     game: GameState,
+    last_health: BTreeMap<u8, (i32, i32)>,
 }
 
 impl GameServer {
@@ -28,6 +31,7 @@ impl GameServer {
         Ok(Self {
             net: SessionServer::bind(address, config, sessions, release)?,
             game,
+            last_health: BTreeMap::new(),
         })
     }
 
@@ -75,7 +79,30 @@ impl GameServer {
     /// Returns the number of NPC frames published.
     pub fn tick(&mut self, dt: f32) -> Result<usize, ServerError> {
         self.game.tick(dt);
-        self.publish_entities()
+        let count = self.publish_entities()?;
+        self.publish_health()?;
+        Ok(count)
+    }
+
+    fn publish_health(&mut self) -> Result<(), ServerError> {
+        for (slot, life, max_life) in self.game.player_health() {
+            let current = (life, max_life);
+            match self.last_health.get(&slot) {
+                None => {
+                    self.last_health.insert(slot, current);
+                }
+                Some(previous) if *previous != current => {
+                    self.last_health.insert(slot, current);
+                    self.net.broadcast_player_hp(&PlayerHp {
+                        slot,
+                        hp: life as i16,
+                        max_hp: max_life as i16,
+                    })?;
+                }
+                Some(_) => {}
+            }
+        }
+        Ok(())
     }
 
     fn publish_entities(&mut self) -> Result<usize, ServerError> {

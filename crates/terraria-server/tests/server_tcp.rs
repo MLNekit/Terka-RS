@@ -12,6 +12,7 @@ use terraria_entities::projectile::Projectile;
 use terraria_net::frame::{read_frame, write_frame};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
+use terraria_net::player_hp::PlayerHp;
 use terraria_net::server::{ServerConfig, ServerError};
 use terraria_net::session::{SessionRegistry, SessionRequest, SessionResponse};
 use terraria_net::tcp::client_handshake;
@@ -149,6 +150,28 @@ fn boss_loot_is_published() {
     }
     assert!(ids.contains(&3));
     assert!(ids.contains(&4));
+    drop(client);
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn player_hp_is_published_after_damage() {
+    let mut server = server();
+    server.game_mut().add_player(0, Player::new(100.0, 0.0));
+    let (mut client, handle) = connect(&mut server);
+    server.tick(0.0).unwrap(); // establish the baseline without sending
+    server.game_mut().player_mut(0).unwrap().take_damage(10);
+    server.tick(0.0).unwrap();
+    let frame = read_frame(&mut client).unwrap().unwrap();
+    let hp = PlayerHp::parse(&frame).unwrap();
+    assert_eq!(
+        hp,
+        PlayerHp {
+            slot: 0,
+            hp: 90,
+            max_hp: 100
+        }
+    );
     drop(client);
     handle.join().unwrap().unwrap();
 }

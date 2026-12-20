@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use terraria_core::Rect;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
@@ -23,6 +24,35 @@ struct ServerPlayer {
     inventory: Inventory,
 }
 
+/// Server-owned hostile projectile from a boss attack.
+#[derive(Debug, Clone, Copy)]
+pub struct Hazard {
+    /// Left edge.
+    pub x: f32,
+    /// Top edge.
+    pub y: f32,
+    /// Horizontal velocity.
+    pub vx: f32,
+    /// Vertical velocity.
+    pub vy: f32,
+    /// Hitbox width.
+    pub width: f32,
+    /// Hitbox height.
+    pub height: f32,
+    /// Damage on contact.
+    pub damage: i32,
+    /// Remaining lifetime.
+    pub life: f32,
+}
+
+impl Hazard {
+    /// Hitbox.
+    #[must_use]
+    pub fn bounds(&self) -> Rect {
+        Rect::new(self.x, self.y, self.width, self.height)
+    }
+}
+
 /// Server-owned simulation state.
 pub struct GameState {
     world: World,
@@ -31,6 +61,7 @@ pub struct GameState {
     npcs: Vec<Npc>,
     projectiles: Vec<Projectile>,
     drops: Vec<ItemDrop>,
+    hazards: Vec<Hazard>,
     item_registry: ItemRegistry,
     drop_lifetime: f32,
     servant_timer: f32,
@@ -48,6 +79,7 @@ impl GameState {
             npcs: Vec::new(),
             projectiles: Vec::new(),
             drops: Vec::new(),
+            hazards: Vec::new(),
             item_registry: ItemRegistry::default(),
             drop_lifetime: DEFAULT_DROP_LIFETIME,
             servant_timer: SERVANT_INTERVAL,
@@ -154,6 +186,21 @@ impl GameState {
         &self.drops
     }
 
+    /// Hostile boss hazards.
+    #[must_use]
+    pub fn hazards(&self) -> &[Hazard] {
+        &self.hazards
+    }
+
+    /// Current `(slot, life, max_life)` for every player.
+    #[must_use]
+    pub fn player_health(&self) -> Vec<(u8, i32, i32)> {
+        self.players
+            .iter()
+            .map(|(slot, entry)| (*slot, entry.player.life(), entry.player.max_life()))
+            .collect()
+    }
+
     /// Network snapshots of item drops.
     #[must_use]
     pub fn item_snapshots(&self) -> Vec<ItemSync> {
@@ -178,6 +225,8 @@ impl GameState {
     }
 
     /// Advances all server-owned entities by `dt` seconds.
+    // One ordered simulation step; splitting it would hide update ordering.
+    #[allow(clippy::too_many_lines)]
     pub fn tick(&mut self, dt: f32) {
         let dt = dt.clamp(0.0, 0.25);
         if dt == 0.0 {
@@ -209,11 +258,28 @@ impl GameState {
             .map(|npc| (npc.id(), npc.x(), npc.y()));
         if let Some((id, x, y)) = boss {
             self.servant_timer -= dt;
-            if self.servant_timer <= 0.0 && self.npcs.len() < MAX_NPCS {
-                self.npcs.push(match id {
-                    5 => Npc::slime(2, x, y),
-                    _ => Npc::demon_eye(3, x, y),
-                });
+            if self.servant_timer <= 0.0 {
+                if self.npcs.len() < MAX_NPCS {
+                    self.npcs.push(match id {
+                        5 => Npc::slime(2, x, y),
+                        _ => Npc::demon_eye(3, x, y),
+                    });
+                }
+                if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
+                    let dx = target_x - x;
+                    let dy = target_y - y;
+                    let length = (dx * dx + dy * dy).sqrt().max(1.0);
+                    self.hazards.push(Hazard {
+                        x,
+                        y,
+                        vx: dx / length * 240.0,
+                        vy: dy / length * 240.0,
+                        width: 12.0,
+                        height: 12.0,
+                        damage: 15,
+                        life: 4.0,
+                    });
+                }
                 self.servant_timer = SERVANT_INTERVAL;
             }
         } else {
@@ -226,6 +292,24 @@ impl GameState {
                 projectile.hit_npc(npc);
             }
         }
+        for hazard in &mut self.hazards {
+            hazard.x += hazard.vx * dt;
+            hazard.y += hazard.vy * dt;
+            hazard.life -= dt;
+            if hazard.life <= 0.0 {
+                continue;
+            }
+            for player in self.players.values_mut() {
+                if hazard.bounds().intersects(&player.player.bounds())
+                    && player.player.take_damage(hazard.damage)
+                {
+                    hazard.life = 0.0;
+                    break;
+                }
+            }
+        }
+        self.hazards.retain(|hazard| hazard.life > 0.0);
+
         let loot: Vec<_> = self
             .npcs
             .iter()
@@ -280,8 +364,14 @@ impl GameState {
 }
 
 fn nearest(npc: &Npc, targets: &[(f32, f32)]) -> Option<(f32, f32)> {
-    let x = npc.x() + npc.width() / 2.0;
-    let y = npc.y() + npc.height() / 2.0;
+    nearest_target(
+        npc.x() + npc.width() / 2.0,
+        npc.y() + npc.height() / 2.0,
+        targets,
+    )
+}
+
+fn nearest_target(x: f32, y: f32, targets: &[(f32, f32)]) -> Option<(f32, f32)> {
     targets.iter().copied().min_by(|a, b| {
         let da = (a.0 - x).powi(2) + (a.1 - y).powi(2);
         let db = (b.0 - x).powi(2) + (b.1 - y).powi(2);
