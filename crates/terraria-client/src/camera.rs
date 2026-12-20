@@ -100,6 +100,12 @@ impl Camera {
         (self.center_x, self.center_y)
     }
 
+    /// Viewport size in screen pixels.
+    #[must_use]
+    pub fn viewport(&self) -> (f32, f32) {
+        (self.viewport_width, self.viewport_height)
+    }
+
     /// Current zoom factor.
     #[must_use]
     pub fn zoom(&self) -> f32 {

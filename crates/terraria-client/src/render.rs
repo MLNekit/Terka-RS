@@ -149,6 +149,8 @@ pub struct Renderer {
     pipeline: wgpu::RenderPipeline,
     camera_buffer: wgpu::Buffer,
     camera_bind_group: wgpu::BindGroup,
+    ui_camera_buffer: wgpu::Buffer,
+    ui_camera_bind_group: wgpu::BindGroup,
     texture_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     fallback: TextureEntry,
@@ -216,6 +218,28 @@ impl Renderer {
                 resource: camera_buffer.as_entire_binding(),
             }],
         });
+        let ui_camera_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("ui camera uniform"),
+            size: size_of::<CameraUniform>() as wgpu::BufferAddress,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let ui_camera_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("ui camera bind group"),
+            layout: &camera_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: ui_camera_buffer.as_entire_binding(),
+            }],
+        });
+        queue.write_buffer(
+            &ui_camera_buffer,
+            0,
+            bytemuck::bytes_of(&CameraUniform {
+                offset: [0.0, 0.0],
+                scale: [2.0 / width as f32, -2.0 / height as f32],
+            }),
+        );
         let texture_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("texture layout"),
             entries: &[
@@ -309,6 +333,8 @@ impl Renderer {
             pipeline,
             camera_buffer,
             camera_bind_group,
+            ui_camera_buffer,
+            ui_camera_bind_group,
             texture_layout,
             sampler,
             fallback,
@@ -340,6 +366,14 @@ impl Renderer {
         self.config.width = width;
         self.config.height = height;
         self.surface.configure(&self.device, &self.config);
+        self.queue.write_buffer(
+            &self.ui_camera_buffer,
+            0,
+            bytemuck::bytes_of(&CameraUniform {
+                offset: [0.0, 0.0],
+                scale: [2.0 / width as f32, -2.0 / height as f32],
+            }),
+        );
     }
 
     /// Draws one frame.
@@ -350,6 +384,7 @@ impl Renderer {
         world: &World,
         camera: &Camera,
         overlays: &[Overlay],
+        ui: &[Overlay],
         lighting: &Lighting,
     ) -> Result<(), RenderError> {
         self.ensure_visible_textures(world, camera);
@@ -410,10 +445,34 @@ impl Renderer {
             }
             Some(start..vertices.len() as u32)
         };
+        let ui_range = if ui.is_empty() {
+            None
+        } else {
+            let start = vertices.len() as u32;
+            for overlay in ui {
+                let info = TextureInfo {
+                    width: 1,
+                    height: 1,
+                    tint: overlay.color,
+                };
+                push_rect(
+                    &mut vertices,
+                    overlay.bounds.x,
+                    overlay.bounds.y,
+                    overlay.bounds.right(),
+                    overlay.bounds.bottom(),
+                    &info,
+                    0.0,
+                    0.0,
+                );
+            }
+            Some(start..vertices.len() as u32)
+        };
         if vertices.len() > MAX_VERTICES {
             return Err(RenderError::TooManyVertices(vertices.len()));
         }
-        self.last_draw_calls = draws.len() + usize::from(overlay_range.is_some());
+        self.last_draw_calls =
+            draws.len() + usize::from(overlay_range.is_some()) + usize::from(ui_range.is_some());
         if !vertices.is_empty() {
             self.queue
                 .write_buffer(&self.vertex_buffer, 0, bytemuck::cast_slice(&vertices));
@@ -465,6 +524,11 @@ impl Renderer {
                 pass.draw(range, 0..1);
             }
             if let Some(range) = overlay_range {
+                pass.set_bind_group(1, &self.fallback.bind_group, &[]);
+                pass.draw(range, 0..1);
+            }
+            if let Some(range) = ui_range {
+                pass.set_bind_group(0, &self.ui_camera_bind_group, &[]);
                 pass.set_bind_group(1, &self.fallback.bind_group, &[]);
                 pass.draw(range, 0..1);
             }

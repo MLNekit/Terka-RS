@@ -24,8 +24,8 @@
 | `terraria-saves`: `.wld` v329 (header, секции, тайлы) | в работе |
 | `terraria-core`: общие типы тайлов | готово |
 | `terraria-world`: chunk-хранилище 64×64, освещение | в работе |
-| `terraria-entities`: физика, платформы/склоны, NPC, снаряды, урон, инвентарь | в работе |
-| `terraria-client`: окно, камера, текстурный рендер мира | в работе |
+| `terraria-entities`: физика, NPC, снаряды, урон, инвентарь, подбор | в работе |
+| `terraria-client`: окно, камера, рендер мира, HUD | в работе |
 | Остальные крейты (сеть, аудио, UI) | запланированы |
 
 Актуальный чекпоинт и план: [docs/LEDGER.md](docs/LEDGER.md), [docs/ROADMAP.md](docs/ROADMAP.md).

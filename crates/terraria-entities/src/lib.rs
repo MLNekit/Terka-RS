@@ -4,6 +4,7 @@
 #![warn(missing_docs)]
 
 pub mod collision;
+pub mod drop;
 pub mod inventory;
 pub mod item;
 pub mod npc;

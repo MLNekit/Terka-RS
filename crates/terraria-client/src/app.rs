@@ -8,9 +8,11 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use terraria_assets::{AssetCache, AssetCatalog, TerrariaInstall};
+use terraria_core::Rect;
 use terraria_entities::collision::TileRegistry;
+use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::{Inventory, InventoryError};
-use terraria_entities::item::{ItemDefinition, ItemRegistry, WeaponStats};
+use terraria_entities::item::{ItemDefinition, ItemRegistry, ItemStack, WeaponStats};
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
 use terraria_entities::projectile::Projectile;
@@ -50,6 +52,7 @@ struct App {
     lighting: terraria_world::lighting::Lighting,
     npcs: Vec<Npc>,
     projectiles: Vec<Projectile>,
+    drops: Vec<ItemDrop>,
     keys: HashSet<KeyCode>,
     mouse_left: bool,
     cursor: (f32, f32),
@@ -97,6 +100,18 @@ impl App {
         let mut inventory = Inventory::try_new(10)?;
         inventory.add(1, 1, &item_registry);
         inventory.add(2, 50, &item_registry);
+        let drops = vec![
+            ItemDrop::new(
+                ItemStack { item: 2, stack: 10 },
+                spawn_x + 3.0 * TILE_SIZE,
+                spawn_y - 4.0 * TILE_SIZE,
+            ),
+            ItemDrop::new(
+                ItemStack { item: 1, stack: 1 },
+                spawn_x - 3.0 * TILE_SIZE,
+                spawn_y - 4.0 * TILE_SIZE,
+            ),
+        ];
         Ok(Self {
             world: loaded.world,
             install,
@@ -106,6 +121,7 @@ impl App {
             lighting: loaded.lighting,
             npcs,
             projectiles: Vec::new(),
+            drops,
             keys: HashSet::new(),
             mouse_left: false,
             cursor: (640.0, 360.0),
@@ -157,6 +173,12 @@ impl App {
                     projectile.hit_npc(npc);
                 }
             }
+            let player_bounds = self.player.bounds();
+            for drop in &mut self.drops {
+                drop.update(FIXED_DT, &self.world, &self.tile_registry);
+                drop.try_pickup(player_bounds, &mut self.inventory, &self.item_registry);
+            }
+            self.drops.retain(ItemDrop::active);
             self.weapon_use.update(FIXED_DT);
             if self.mouse_left {
                 self.shoot();
@@ -211,7 +233,63 @@ impl App {
                 color: [1.0, 0.95, 0.4, 1.0],
             });
         }
+        for drop in &self.drops {
+            overlays.push(Overlay {
+                bounds: drop.bounds(),
+                color: [0.2, 0.9, 0.6, 1.0],
+            });
+        }
         overlays
+    }
+
+    fn hud(&self) -> Vec<Overlay> {
+        let (viewport_width, viewport_height) = self.camera.viewport();
+        let slots = self.inventory.slots().len();
+        let slot = 40.0;
+        let gap = 4.0;
+        let bar_width = slots as f32 * slot + (slots as f32 + 1.0) * gap;
+        let bar_height = slot + 2.0 * gap;
+        let x0 = (viewport_width - bar_width) / 2.0;
+        let y0 = viewport_height - bar_height - 8.0;
+        let mut hud = vec![Overlay {
+            bounds: Rect::new(x0, y0, bar_width, bar_height),
+            color: [0.03, 0.03, 0.05, 0.8],
+        }];
+        for index in 0..slots {
+            let sx = x0 + gap + (slot + gap) * index as f32;
+            let sy = y0 + gap;
+            if index == self.inventory.selected_index() {
+                hud.push(Overlay {
+                    bounds: Rect::new(sx - 2.0, sy - 2.0, slot + 4.0, slot + 4.0),
+                    color: [0.95, 0.85, 0.3, 1.0],
+                });
+            }
+            hud.push(Overlay {
+                bounds: Rect::new(sx, sy, slot, slot),
+                color: [0.12, 0.12, 0.16, 1.0],
+            });
+            if let Some(stack) = self.inventory.slots().get(index).copied().flatten() {
+                let inner = slot * 0.55;
+                hud.push(Overlay {
+                    bounds: Rect::new(
+                        sx + (slot - inner) / 2.0,
+                        sy + (slot - inner) / 2.0,
+                        inner,
+                        inner,
+                    ),
+                    color: item_color(stack.item),
+                });
+            }
+        }
+        hud
+    }
+}
+
+fn item_color(id: u16) -> [f32; 4] {
+    match id {
+        1 => [0.85, 0.65, 0.2, 1.0],
+        2 => [0.95, 0.6, 0.15, 1.0],
+        _ => [0.6, 0.6, 0.6, 1.0],
     }
 }
 
@@ -275,11 +353,12 @@ impl ApplicationHandler for App {
             }
             WindowEvent::RedrawRequested => {
                 let overlays = self.overlays();
+                let ui = self.hud();
                 let Some(renderer) = &mut self.renderer else {
                     return;
                 };
                 if let Err(err) =
-                    renderer.render(&self.world, &self.camera, &overlays, &self.lighting)
+                    renderer.render(&self.world, &self.camera, &overlays, &ui, &self.lighting)
                 {
                     eprintln!("render error: {err}");
                     event_loop.exit();

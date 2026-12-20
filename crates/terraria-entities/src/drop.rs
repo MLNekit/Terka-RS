@@ -1,0 +1,152 @@
+//! Dropped item entities.
+//!
+//! A drop falls with gravity, rests on solid tiles and can be collected after
+//! a short delay. Partial collection keeps the leftover stack in the world.
+
+// Physics coordinates are f32; tile indices are bounded by the world.
+#![allow(clippy::cast_precision_loss)]
+
+use terraria_core::Rect;
+use terraria_world::world::World;
+
+use crate::collision::{TileRegistry, rect_collision};
+use crate::inventory::Inventory;
+use crate::item::{ItemRegistry, ItemStack};
+
+const GRAVITY: f32 = 1200.0;
+const MAX_FALL: f32 = 700.0;
+const MAX_SUBSTEP: f32 = 8.0;
+const SIZE: f32 = 16.0;
+const PICKUP_DELAY: f32 = 0.5;
+
+/// An item stack lying in the world.
+#[derive(Debug, Clone)]
+pub struct ItemDrop {
+    x: f32,
+    y: f32,
+    vx: f32,
+    vy: f32,
+    width: f32,
+    height: f32,
+    item: ItemStack,
+    pickup_delay: f32,
+    active: bool,
+}
+
+impl ItemDrop {
+    /// Creates a drop at `(x, y)`.
+    #[must_use]
+    pub fn new(item: ItemStack, x: f32, y: f32) -> Self {
+        Self {
+            x,
+            y,
+            vx: 0.0,
+            vy: 0.0,
+            width: SIZE,
+            height: SIZE,
+            item,
+            pickup_delay: PICKUP_DELAY,
+            active: true,
+        }
+    }
+
+    /// Left edge.
+    #[must_use]
+    pub fn x(&self) -> f32 {
+        self.x
+    }
+
+    /// Top edge.
+    #[must_use]
+    pub fn y(&self) -> f32 {
+        self.y
+    }
+
+    /// Hitbox width.
+    #[must_use]
+    pub fn width(&self) -> f32 {
+        self.width
+    }
+
+    /// Hitbox height.
+    #[must_use]
+    pub fn height(&self) -> f32 {
+        self.height
+    }
+
+    /// Remaining stack.
+    #[must_use]
+    pub fn item(&self) -> ItemStack {
+        self.item
+    }
+
+    /// Whether the drop still exists.
+    #[must_use]
+    pub fn active(&self) -> bool {
+        self.active
+    }
+
+    /// Hitbox in world pixels.
+    #[must_use]
+    pub fn bounds(&self) -> Rect {
+        Rect::new(self.x, self.y, self.width, self.height)
+    }
+
+    /// Overrides velocity.
+    pub fn set_velocity(&mut self, vx: f32, vy: f32) {
+        self.vx = vx;
+        self.vy = vy;
+    }
+
+    /// Advances gravity, movement and the pickup delay.
+    pub fn update(&mut self, dt: f32, world: &World, registry: &TileRegistry) {
+        if !self.active {
+            return;
+        }
+        let dt = dt.clamp(0.0, 0.25);
+        self.pickup_delay = (self.pickup_delay - dt).max(0.0);
+        self.vy = (self.vy + GRAVITY * dt).min(MAX_FALL);
+
+        let dx = self.vx * dt;
+        if dx != 0.0 {
+            self.x += dx;
+            if rect_collision(self.x, self.y, self.width, self.height, world, registry).blocked() {
+                self.x -= dx;
+                self.vx = 0.0;
+            }
+        }
+        let dy = self.vy * dt;
+        let steps = (dy.abs() / MAX_SUBSTEP).ceil().max(1.0) as usize;
+        let step = dy / steps as f32;
+        for _ in 0..steps {
+            self.y += step;
+            if rect_collision(self.x, self.y, self.width, self.height, world, registry).blocked() {
+                self.y -= step;
+                self.vy = 0.0;
+                break;
+            }
+        }
+    }
+
+    /// Tries to collect the drop into `inventory`.
+    ///
+    /// Returns `true` when the whole stack was collected.
+    pub fn try_pickup(
+        &mut self,
+        player: Rect,
+        inventory: &mut Inventory,
+        registry: &ItemRegistry,
+    ) -> bool {
+        if !self.active || self.pickup_delay > 0.0 || !self.bounds().intersects(&player) {
+            return false;
+        }
+        let leftover = inventory.add(self.item.item, self.item.stack, registry);
+        if leftover == 0 {
+            self.active = false;
+            true
+        } else {
+            self.item.stack = leftover;
+            false
+        }
+    }
+}
