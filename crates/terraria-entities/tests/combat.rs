@@ -302,3 +302,33 @@ fn skeletron_charges_faster_than_it_hovers() {
     }
     assert!(max_speed > 200.0);
 }
+
+#[test]
+fn eater_of_worlds_burrows_through_blocks() {
+    let mut world = World::new(60, 30).unwrap();
+    for y in 0..30 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut boss = Npc::eater_of_worlds(9, 100.0, 100.0);
+    for _ in 0..180 {
+        boss.update_toward(DT, &world, &registry(), Some((500.0, 100.0)));
+    }
+    assert!(boss.x() > 20.0 * TILE);
+}
+
+#[test]
+fn worm_segments_have_no_ai() {
+    let world = World::new(20, 20).unwrap();
+    let mut segment = Npc::worm_segment(10, 50.0, 60.0);
+    for _ in 0..60 {
+        segment.update_toward(DT, &world, &registry(), Some((200.0, 200.0)));
+    }
+    assert_eq!((segment.x(), segment.y()), (50.0, 60.0));
+}

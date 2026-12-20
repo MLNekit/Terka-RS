@@ -16,6 +16,7 @@ use crate::player::Player;
 
 const GRAVITY: f32 = 1500.0;
 const MAX_FALL: f32 = 900.0;
+const TILE: f32 = 16.0;
 const WALK_SPEED: f32 = 60.0;
 const MAX_SUBSTEP: f32 = 8.0;
 const SLIME_HOP_SPEED: f32 = 90.0;
@@ -62,6 +63,10 @@ enum Ai {
         timer: f32,
         charging: bool,
     },
+    EaterOfWorlds {
+        phase: u8,
+    },
+    WormSegment,
 }
 
 /// A hostile NPC with a hitbox, life and contact damage.
@@ -215,6 +220,29 @@ impl Npc {
         boss
     }
 
+    /// Creates an Eater of Worlds head prototype.
+    #[must_use]
+    pub fn eater_of_worlds(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 40.0, 40.0, 1500, 20);
+        boss.ai = Ai::EaterOfWorlds { phase: 1 };
+        boss.loot = vec![
+            ItemStack { item: 4, stack: 6 },
+            ItemStack { item: 12, stack: 2 },
+        ];
+        boss
+    }
+
+    /// Creates one body segment of a worm boss.
+    ///
+    /// Segments have no AI of their own; the server keeps them spaced behind
+    /// the head.
+    #[must_use]
+    pub fn worm_segment(id: u16, x: f32, y: f32) -> Self {
+        let mut segment = Self::new(id, x, y, 24.0, 24.0, 200, 12);
+        segment.ai = Ai::WormSegment;
+        segment
+    }
+
     /// Boss phase, when this NPC is a phase-driven boss.
     #[must_use]
     pub fn boss_phase(&self) -> Option<u8> {
@@ -222,7 +250,8 @@ impl Npc {
             Ai::EyeOfCthulhu { phase, .. }
             | Ai::KingSlime { phase, .. }
             | Ai::QueenBee { phase, .. }
-            | Ai::Skeletron { phase, .. } => Some(phase),
+            | Ai::Skeletron { phase, .. }
+            | Ai::EaterOfWorlds { phase } => Some(phase),
             _ => None,
         }
     }
@@ -380,6 +409,8 @@ impl Npc {
             Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
             Ai::QueenBee { .. } => self.update_queen_bee(dt, world, registry, target),
             Ai::Skeletron { .. } => self.update_skeletron(dt, world, registry, target),
+            Ai::EaterOfWorlds { .. } => self.update_eater(dt, world, target),
+            Ai::WormSegment => {}
         }
     }
 
@@ -745,6 +776,34 @@ impl Npc {
             timer,
             charging,
         };
+    }
+
+    fn update_eater(&mut self, dt: f32, world: &World, target: Option<(f32, f32)>) {
+        let Ai::EaterOfWorlds { mut phase } = self.ai else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        let dx = target_x - center_x;
+        let dy = target_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let speed = if phase >= 2 {
+            BOSS_CHARGE_SPEED * 1.2
+        } else {
+            BOSS_HOVER_SPEED * 1.6
+        };
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        // The Eater of Worlds burrows through blocks, so tile collision is skipped.
+        let max_x = (world.width() as f32 * TILE - self.width).max(0.0);
+        let max_y = (world.height() as f32 * TILE - self.height).max(0.0);
+        self.x = (self.x + self.vx * dt).clamp(0.0, max_x);
+        self.y = (self.y + self.vy * dt).clamp(0.0, max_y);
+        self.ai = Ai::EaterOfWorlds { phase };
     }
 
     fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {

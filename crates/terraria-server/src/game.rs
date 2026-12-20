@@ -18,6 +18,10 @@ const INVENTORY_SLOTS: usize = 50;
 const DEFAULT_DROP_LIFETIME: f32 = 300.0;
 const SERVANT_INTERVAL: f32 = 3.0;
 const MAX_NPCS: usize = 100;
+/// Distance between worm segments in pixels.
+const WORM_SPACING: f32 = 20.0;
+/// Maximum body segments spawned with one worm.
+const MAX_WORM_SEGMENTS: u16 = 10;
 
 struct ServerPlayer {
     player: Player,
@@ -224,6 +228,21 @@ impl GameState {
         self.npcs.len() - 1
     }
 
+    /// Spawns an Eater of Worlds head with `segments` body segments.
+    ///
+    /// Returns the head's index in the NPC list.
+    pub fn add_eater_of_worlds(&mut self, x: f32, y: f32, segments: usize) -> usize {
+        let head = self.add_npc(Npc::eater_of_worlds(9, x, y));
+        let segments = segments.min(usize::from(MAX_WORM_SEGMENTS));
+        let mut offset = WORM_SPACING;
+        for index in 0..segments {
+            let id = 10 + u16::try_from(index).unwrap_or(0);
+            self.add_npc(Npc::worm_segment(id, (x - offset).max(0.0), y));
+            offset += WORM_SPACING;
+        }
+        head
+    }
+
     /// NPCs.
     #[must_use]
     pub fn npcs(&self) -> &[Npc] {
@@ -251,6 +270,50 @@ impl GameState {
     #[must_use]
     pub fn hazards(&self) -> &[Hazard] {
         &self.hazards
+    }
+
+    /// Keeps worm body segments spaced behind their head.
+    ///
+    /// Without an active head the whole body is killed, so a worm never
+    /// outlives its head.
+    fn update_worm_chains(&mut self) {
+        let head = self
+            .npcs
+            .iter()
+            .find(|npc| npc.id() == 9 && npc.active())
+            .map(|npc| (npc.x(), npc.y()));
+        let Some((mut previous_x, mut previous_y)) = head else {
+            for npc in &mut self.npcs {
+                if (10..10 + MAX_WORM_SEGMENTS).contains(&npc.id()) {
+                    npc.take_damage(i32::MAX);
+                }
+            }
+            return;
+        };
+        let mut order: Vec<usize> = (0..self.npcs.len())
+            .filter(|&index| {
+                (10..10 + MAX_WORM_SEGMENTS).contains(&self.npcs[index].id())
+                    && self.npcs[index].active()
+            })
+            .collect();
+        order.sort_by_key(|&index| self.npcs[index].id());
+        for index in order {
+            let (x, y) = (self.npcs[index].x(), self.npcs[index].y());
+            let (mut dx, mut dy) = (x - previous_x, y - previous_y);
+            let length = (dx * dx + dy * dy).sqrt();
+            if length < 0.001 {
+                dx = -1.0;
+                dy = 0.0;
+            } else {
+                dx /= length;
+                dy /= length;
+            }
+            let target_x = previous_x + dx * WORM_SPACING;
+            let target_y = previous_y + dy * WORM_SPACING;
+            self.npcs[index].set_position(target_x, target_y);
+            previous_x = target_x;
+            previous_y = target_y;
+        }
     }
 
     /// Current `(slot, life, max_life)` for every player.
@@ -311,6 +374,7 @@ impl GameState {
                 npc.damage_player(&mut player.player);
             }
         }
+        self.update_worm_chains();
         let boss = self
             .npcs
             .iter()
@@ -387,6 +451,18 @@ impl GameState {
                                         18,
                                     );
                                 }
+                            }
+                        }
+                        9 => {
+                            for index in 0..6u8 {
+                                let angle = f32::from(index) * std::f32::consts::TAU / 6.0;
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    angle.cos() * 160.0,
+                                    angle.sin() * 160.0,
+                                    10,
+                                );
                             }
                         }
                         _ => {

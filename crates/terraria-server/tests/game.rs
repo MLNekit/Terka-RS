@@ -313,6 +313,53 @@ fn skeletron_does_not_summon_servants() {
 }
 
 #[test]
+fn worm_segments_trail_behind_the_head() {
+    let mut game = state();
+    game.add_eater_of_worlds(100.0, 100.0, 3);
+    for _ in 0..10 {
+        game.tick(DT);
+    }
+    let head = game.npcs().iter().find(|npc| npc.id() == 9).unwrap();
+    let segments: Vec<&Npc> = game
+        .npcs()
+        .iter()
+        .filter(|npc| (10..13).contains(&npc.id()))
+        .collect();
+    assert_eq!(segments.len(), 3);
+    let mut previous = (head.x(), head.y());
+    for segment in segments {
+        let dx = segment.x() - previous.0;
+        let dy = segment.y() - previous.1;
+        assert!(((dx * dx + dy * dy).sqrt() - 20.0).abs() < 0.1);
+        previous = (segment.x(), segment.y());
+    }
+}
+
+#[test]
+fn eater_of_worlds_fires_a_radial_burst() {
+    let mut game = state();
+    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::eater_of_worlds(9, 100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 751));
+    game.tick(DT);
+    game.tick(DT);
+    for _ in 0..181 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 6);
+}
+
+#[test]
+fn worm_segments_die_with_the_head() {
+    let mut game = state();
+    game.add_eater_of_worlds(100.0, 100.0, 3);
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 5000));
+    game.tick(DT);
+    game.tick(DT);
+    assert!(!game.npcs().iter().any(|npc| npc.id() >= 10));
+}
+
+#[test]
 fn players_can_leave() {
     let mut game = state();
     game.add_player(3, Player::new(10.0, 10.0));
