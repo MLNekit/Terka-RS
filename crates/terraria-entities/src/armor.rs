@@ -32,40 +32,83 @@ pub struct ArmorStats {
     pub slot: ArmorSlot,
     /// Defense it adds.
     pub defense: i32,
+    /// Armor set it belongs to; a full matching set grants a bonus.
+    pub set: u8,
 }
+
+/// Extra defense for wearing a full matching set.
+pub const SET_BONUS_DEFENSE: i32 = 2;
 
 /// Armor values by item id.
 ///
-/// 26-28 are the iron helmet, chainmail and greaves from the client item
-/// registry.
+/// 26-28 are the iron, 29-31 the copper and 32-34 the gold pieces from the
+/// client item registry.
 #[must_use]
 pub fn armor_stats(item: u16) -> Option<ArmorStats> {
     Some(match item {
         26 => ArmorStats {
             slot: ArmorSlot::Head,
             defense: 2,
+            set: 1,
         },
         27 => ArmorStats {
             slot: ArmorSlot::Chest,
             defense: 3,
+            set: 1,
         },
         28 => ArmorStats {
             slot: ArmorSlot::Legs,
             defense: 2,
+            set: 1,
+        },
+        29 => ArmorStats {
+            slot: ArmorSlot::Head,
+            defense: 1,
+            set: 2,
+        },
+        30 => ArmorStats {
+            slot: ArmorSlot::Chest,
+            defense: 2,
+            set: 2,
+        },
+        31 => ArmorStats {
+            slot: ArmorSlot::Legs,
+            defense: 1,
+            set: 2,
+        },
+        32 => ArmorStats {
+            slot: ArmorSlot::Head,
+            defense: 3,
+            set: 3,
+        },
+        33 => ArmorStats {
+            slot: ArmorSlot::Chest,
+            defense: 4,
+            set: 3,
+        },
+        34 => ArmorStats {
+            slot: ArmorSlot::Legs,
+            defense: 3,
+            set: 3,
         },
         _ => return None,
     })
 }
 
 /// Total defense of the pieces in the three armor slots.
+///
+/// A full set of pieces from the same armor set adds
+/// [`SET_BONUS_DEFENSE`].
 #[must_use]
 pub fn set_defense(armor: &[Option<ItemStack>; 3]) -> i32 {
-    armor
+    let stats: Vec<ArmorStats> = armor
         .iter()
         .flatten()
         .filter_map(|stack| armor_stats(stack.item))
-        .map(|stats| stats.defense)
-        .sum()
+        .collect();
+    let base: i32 = stats.iter().map(|stats| stats.defense).sum();
+    let full_set = stats.len() == 3 && stats.iter().all(|piece| piece.set == stats[0].set);
+    base + if full_set { SET_BONUS_DEFENSE } else { 0 }
 }
 
 #[cfg(test)]
@@ -73,13 +116,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_full_iron_set_has_seven_defense() {
+    fn a_full_iron_set_has_seven_defense_plus_the_bonus() {
         let armor = [
             Some(ItemStack { item: 26, stack: 1 }),
             Some(ItemStack { item: 27, stack: 1 }),
             Some(ItemStack { item: 28, stack: 1 }),
         ];
-        assert_eq!(set_defense(&armor), 7);
+        assert_eq!(set_defense(&armor), 7 + SET_BONUS_DEFENSE);
+    }
+
+    #[test]
+    fn a_full_copper_set_is_weaker_than_iron() {
+        let copper = [
+            Some(ItemStack { item: 29, stack: 1 }),
+            Some(ItemStack { item: 30, stack: 1 }),
+            Some(ItemStack { item: 31, stack: 1 }),
+        ];
+        let iron = [
+            Some(ItemStack { item: 26, stack: 1 }),
+            Some(ItemStack { item: 27, stack: 1 }),
+            Some(ItemStack { item: 28, stack: 1 }),
+        ];
+        assert!(set_defense(&copper) < set_defense(&iron));
+    }
+
+    #[test]
+    fn mixed_sets_get_no_bonus() {
+        let armor = [
+            Some(ItemStack { item: 26, stack: 1 }),
+            Some(ItemStack { item: 30, stack: 1 }),
+            Some(ItemStack { item: 34, stack: 1 }),
+        ];
+        assert_eq!(set_defense(&armor), 2 + 2 + 3);
     }
 
     #[test]

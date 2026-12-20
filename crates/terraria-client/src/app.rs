@@ -305,9 +305,53 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 29,
+            name: "Copper Helmet",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 30,
+            name: "Copper Chainmail",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 31,
+            name: "Copper Greaves",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 32,
+            name: "Gold Helmet",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 33,
+            name: "Gold Chainmail",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 34,
+            name: "Gold Greaves",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
+// One static recipe table; splitting it would only scatter the data.
+#[allow(clippy::too_many_lines)]
 fn default_recipes() -> CraftingRegistry {
     let stack = |item, count| ItemStack { item, stack: count };
     CraftingRegistry::new(vec![
@@ -406,6 +450,37 @@ fn default_recipes() -> CraftingRegistry {
         Recipe {
             output: stack(28, 1),
             ingredients: vec![stack(10, 20)],
+            station: Some(18),
+        },
+        // Copper and gold sets, forged the same way (ore 9/12).
+        Recipe {
+            output: stack(29, 1),
+            ingredients: vec![stack(9, 15)],
+            station: Some(18),
+        },
+        Recipe {
+            output: stack(30, 1),
+            ingredients: vec![stack(9, 25)],
+            station: Some(18),
+        },
+        Recipe {
+            output: stack(31, 1),
+            ingredients: vec![stack(9, 20)],
+            station: Some(18),
+        },
+        Recipe {
+            output: stack(32, 1),
+            ingredients: vec![stack(12, 15)],
+            station: Some(18),
+        },
+        Recipe {
+            output: stack(33, 1),
+            ingredients: vec![stack(12, 25)],
+            station: Some(18),
+        },
+        Recipe {
+            output: stack(34, 1),
+            ingredients: vec![stack(12, 20)],
             station: Some(18),
         },
     ])

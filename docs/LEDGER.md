@@ -4259,3 +4259,32 @@
 
 - Больше сетов, set-бонусы и UI экипировки; следующий босс или событие.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: больше сетов брони и set-бонус
+
+**Сделано**
+
+- `ArmorStats` получил `set`, добавлен `SET_BONUS_DEFENSE = 2`: полный сет из трёх вещей одного набора даёт +2 защиты.
+- Медный (29-31: 1/2/1) и золотой (32-34: 3/4/3) сеты рядом с железным (26-28: 2/3/2); всего 9 предметов брони.
+- Клиентский реестр и рецепты у верстака для новых сетов (copper ore 15/25/20, gold ore 15/25/20).
+- `Equip Sync` не менялся: сервер считает set-бонус по той же таблице.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --lib armor`: полный железный сет = 7 + 2, медный слабее железного, смешанный набор без бонуса.
+- `cargo test -p terraria-entities --test player armor`: defense 9 уменьшает 30 урона до 26.
+- `cargo test -p terraria-server --test server_tcp equipped_armor`: сервер применяет сет по TCP и видит defense 9.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Set-бонус только в защите; нет визуала на игроке и UI слотов экипировки.
+- Сервер доверяет клиентским id предметов брони.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- UI экипировки и больше сетов; следующий босс или событие.
+- Точный framing после эталонных кадров.

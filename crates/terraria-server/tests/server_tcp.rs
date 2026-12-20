@@ -375,7 +375,8 @@ fn equipped_armor_is_applied_by_the_server() {
     };
     write_frame(&mut client, &sync.to_frame()).unwrap();
     let deadline = Instant::now() + Duration::from_secs(2);
-    while server.game().player(0).unwrap().defense() != 7 {
+    // 7 from the pieces plus the 2-point full-set bonus.
+    while server.game().player(0).unwrap().defense() != 9 {
         server.tick(DT).unwrap();
         assert!(Instant::now() < deadline, "armor was not applied");
     }

@@ -347,10 +347,11 @@ fn armor_reduces_incoming_damage() {
     ] {
         player.equip(slot, Some(ItemStack { item, stack: 1 }));
     }
-    assert_eq!(player.defense(), 7);
+    // 7 from the pieces plus the 2-point full-set bonus.
+    assert_eq!(player.defense(), 9);
     assert!(player.take_damage(30));
-    // Defense 7 halves to 3 points of reduction.
-    assert_eq!(player.life(), 73);
+    // Defense 9 halves to 4 points of reduction.
+    assert_eq!(player.life(), 74);
 }
 
 #[test]
