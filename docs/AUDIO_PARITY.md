@@ -33,11 +33,13 @@
 - Loop-регионы XWB: `Mixer::play_looping` зацикливает `[start, end)`;
   `play_music` выбирает `Music_1` по имени и использует loop region (exit 0).
 - Клиент при старте играет `Music_1` через XSB cue mapping и XWB loop region
-  (smoke: `music: Music_1 (wave 2)`).
+  (smoke: `music: Music_1 (wave 2)`, category volume `1.001`).
+- XGS category parser: 10-байтные category entries, имена, parent, fade,
+  instance limit, visibility и volume-byte → linear amplitude.
 
 ## Не реализовано
 
-- XGS global settings: категории, громкости и приоритеты ещё не разобраны.
+- XGS variables, RPC presets и DSP-параметры ещё не подключены.
   См. [reference/xgs-settings.md](reference/xgs-settings.md).
 - Сложные cues и variations XSB.
 - Точные loop-границы в samples/channels не сверены с оригиналом.
@@ -48,7 +50,7 @@
 ## Проверка
 
 ```text
-cargo test -p terraria-audio  -> 25 тестов
+cargo test -p terraria-audio  -> 30 тестов
 ```
 
 Покрыто: нормализация PCM, float, ошибки формата/выравнивания, микширование,

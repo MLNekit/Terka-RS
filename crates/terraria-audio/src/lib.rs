@@ -7,6 +7,7 @@ pub mod adpcm;
 pub mod engine;
 pub mod mixer;
 pub mod sound;
+pub mod xgs;
 pub mod xsb;
 pub mod xwb;
 

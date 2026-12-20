@@ -35,15 +35,42 @@ variable names 385, RPC 211.
   `OrientationAngle`, `DopplerPitchScalar`, `SpeedOfSound`, `Distance`,
   `Volume`.
 
-## Что не восстановлено
+## Category entry (10 байт)
 
-Регион categories занимает 30 байт. Похоже на три записи по 10 байт, но
-семантика полей (volume, instance limit, crossfade и т.д.) не подтверждена.
-Публичные описания XGS дают только заголовок, а не структуру category entry.
-Гадать о кодировке громкости нельзя: это исказит звук.
+Подтверждено по open-source reader FAudio:
 
-## Следующий шаг
+```
+u8  instanceLimit
+u16 fadeInMs
+u16 fadeOutMs
+u8  maxInstanceBehavior (старшие 5 бит)
+u16 parentCategory (0xFFFF = нет)
+u8  volumeByte
+u8  visibility
+```
 
-1. Найти декомпилированный/открытый reader category entry или runtime oracle.
-2. Сопоставить поля с `Global`/`Default`/`Music` и проверить volume.
-3. Подключить категории к микшеру и добавить тест на изменение громкости.
+Volume byte переводится в dB и затем в амплитуду:
+
+```
+db   = 3969 * log10(byte / 28240) + 8715
+gain = 10 ^ (db / 2000)
+```
+
+Для `0xB4` gain ≈ 1.001 (фактически 0 dB).
+
+## Наблюдённые категории
+
+- `Global`: parent нет, visibility 2, volume byte `0xB4`.
+- `Default`: parent `Global`, visibility 2.
+- `Music`: parent `Global`, visibility 3.
+
+## Реализовано
+
+- `terraria-audio::xgs::XgsSettings` парсит header, категории и имена.
+- Клиент применяет `Music` volume к музыкальному голосу.
+- Unit-тесты: synthetic XGS, bad magic/version/offset; real XGS (3 категории).
+
+## Осталось
+
+- Variables, RPC presets и DSP-параметры XGS.
+- Сверка громкости с оригинальным проигрывателем.

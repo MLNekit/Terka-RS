@@ -1075,6 +1075,36 @@
 - Восстановить XGS category volume из проверенного источника.
 - Продолжать независимые подсистемы: контент, боссы, framing.
 
+## 2026-12-20 · M5: XGS categories и громкость музыки
+
+**Сделано**
+
+- `terraria-audio::xgs::XgsSettings`: header, category entries (10 байт),
+  имена через name-index table, parent/visibility/fade/instance limit.
+- Volume byte → dB → linear amplitude по формуле XACT.
+- Клиент применяет `Music` category volume к музыкальному голосу.
+- Реальная XGS: 3 категории, `Default`/`Music` с parent `Global`.
+
+**Проверено**
+
+- `cargo test -p terraria-audio` с `TERRARIA_DIR`: 30 тестов, включая
+  synthetic XGS, bad magic/version/offset и реальный XGS.
+- Client smoke: `music: Music_1 (wave 2) (category volume 1.001)`.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: 229 тестов,
+  0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- XGS variables, RPC presets и DSP-параметры не подключены.
+- Сложные cues/variations XSB не поддерживаются.
+- Громкость не сверена с оригинальным проигрывателем.
+
+**Дальше**
+
+- XGS variables/RPC и сложные cues.
+- Контент, боссы, framing, .plr/.map.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

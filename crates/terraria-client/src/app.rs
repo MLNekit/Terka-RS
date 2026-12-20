@@ -10,6 +10,7 @@ use std::time::Instant;
 
 use terraria_assets::xnb::Xnb;
 use terraria_assets::{AssetCache, AssetCatalog, TerrariaInstall};
+use terraria_audio::xgs::XgsSettings;
 use terraria_audio::xsb::CueMap;
 use terraria_audio::xwb::WaveBank;
 use terraria_audio::{AudioEngine, Sound};
@@ -179,9 +180,11 @@ impl App {
                         self.sounds.insert(key, Arc::new(sound));
                     }
                 }
-                if let Some((sound, loop_start, loop_end, label)) = load_music(&self.install) {
-                    engine.play_looping(sound, 0.15, loop_start, loop_end);
-                    println!("music: {label}");
+                if let Some((sound, loop_start, loop_end, label, category_volume)) =
+                    load_music(&self.install)
+                {
+                    engine.play_looping(sound, 0.15 * category_volume, loop_start, loop_end);
+                    println!("music: {label} (category volume {category_volume:.3})");
                 }
                 println!("audio: {} sounds loaded", self.sounds.len());
                 self.audio = Some(engine);
@@ -437,7 +440,7 @@ fn load_sound(install: &TerrariaInstall, file: &str) -> Option<Sound> {
     Sound::from_effect(&effect).ok()
 }
 
-fn load_music(install: &TerrariaInstall) -> Option<(Arc<Sound>, usize, usize, String)> {
+fn load_music(install: &TerrariaInstall) -> Option<(Arc<Sound>, usize, usize, String, f32)> {
     let name = "Music_1";
     let cues = CueMap::open(&install.content_dir().join("Sound Bank.xsb")).ok()?;
     let wave = cues.wave_for(name)?;
@@ -446,11 +449,16 @@ fn load_music(install: &TerrariaInstall) -> Option<(Arc<Sound>, usize, usize, St
     let sound = bank.decode(wave).ok()?;
     let loop_start = entry.loop_start as usize;
     let loop_end = loop_start + entry.loop_length as usize;
+    let category_volume = XgsSettings::open(&install.content_dir().join("TerrariaMusic.xgs"))
+        .ok()
+        .and_then(|settings| settings.volume("Music"))
+        .unwrap_or(1.0);
     Some((
         Arc::new(sound),
         loop_start,
         loop_end,
         format!("{name} (wave {wave})"),
+        category_volume,
     ))
 }
 
