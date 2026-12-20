@@ -11,11 +11,17 @@ license = "MIT"
 [workspace.dependencies]
 terraria-assets = { path = "crates/terraria-assets" }
 terraria-core = { path = "crates/terraria-core" }
+terraria-saves = { path = "crates/terraria-saves" }
+terraria-world = { path = "crates/terraria-world" }
+bytemuck = { version = "1", features = ["derive"] }
 clap = { version = "4", features = ["derive"] }
 lzxd = "0.2"
 png = "0.17"
+pollster = "1"
 serde_json = "1"
 thiserror = "2"
+wgpu = "31"
+winit = "0.30"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

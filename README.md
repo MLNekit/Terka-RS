@@ -24,7 +24,8 @@
 | `terraria-saves`: `.wld` v329 (header, секции, тайлы) | в работе |
 | `terraria-core`: общие типы тайлов | готово |
 | `terraria-world`: chunk-хранилище 64×64 | в работе |
-| Остальные крейты (сеть, рендер, клиент) | запланированы |
+| `terraria-client`: окно, камера, debug-рендер мира | в работе |
+| Остальные крейты (сеть, аудио, UI) | запланированы |
 
 Актуальный чекпоинт и план: [docs/LEDGER.md](docs/LEDGER.md), [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -47,6 +48,9 @@ $env:TERRARIA_DIR = "D:\SteamLibrary\steamapps\common\Terraria"
 cargo test -p terraria-assets -- --nocapture
 cargo run -p terraria-tools -- assets verify --install $env:TERRARIA_DIR
 cargo run -p terraria-tools -- assets check --install $env:TERRARIA_DIR --all
+
+# Открыть сохранённый мир в клиенте (окно 1280×720, WASD/стрелки, колесо — зум)
+cargo run -p terraria-client -- --world "E:\path\to\world.wld"
 ```
 
 ## Структура репозитория
@@ -57,6 +61,7 @@ crates/terraria-core/         общие типы: Tile, LiquidKind
 crates/terraria-assets/       конвейер ассетов: лицензия → XNB → Texture2D/…
 crates/terraria-saves/        сохранения: .wld v329 (header, секции, тайлы)
 crates/terraria-world/        игровая модель мира: chunked tile storage
+crates/terraria-client/       клиент: winit + wgpu, камера, рендер тайлов
 tools/terraria-tools/         CLI: verify, scan, check, decompress, texture, sound…
 ```
 

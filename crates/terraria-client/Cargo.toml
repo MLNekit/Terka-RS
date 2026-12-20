@@ -1,0 +1,29 @@
+[package]
+name = "terraria-client"
+description = "Terraria-RS client: window, camera and world rendering"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "terraria_client"
+path = "src/lib.rs"
+
+[[bin]]
+name = "terraria-client"
+path = "src/main.rs"
+
+[dependencies]
+terraria-core.workspace = true
+terraria-saves.workspace = true
+terraria-world.workspace = true
+bytemuck.workspace = true
+clap.workspace = true
+pollster.workspace = true
+thiserror.workspace = true
+wgpu.workspace = true
+winit.workspace = true
+
+[lints]
+workspace = true

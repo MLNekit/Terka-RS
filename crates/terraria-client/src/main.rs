@@ -1,0 +1,43 @@
+//! `terraria-client`: renders a saved Terraria world in a window.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::Parser;
+use terraria_client::app;
+use terraria_client::loader;
+
+#[derive(Debug, Parser)]
+#[command(name = "terraria-client", version, about = "Terraria-RS client")]
+struct Cli {
+    /// World file to load.
+    #[arg(long)]
+    world: PathBuf,
+    /// Exit after this many rendered frames (useful for smoke tests).
+    #[arg(long)]
+    frames: Option<u64>,
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    let loaded = match loader::load(&cli.world) {
+        Ok(loaded) => loaded,
+        Err(err) => {
+            eprintln!("failed to load {}: {err}", cli.world.display());
+            return ExitCode::FAILURE;
+        }
+    };
+    println!(
+        "loaded {} ({}x{}), spawn ({}, {})",
+        loaded.info.name(),
+        loaded.world.width(),
+        loaded.world.height(),
+        loaded.info.spawn_x(),
+        loaded.info.spawn_y()
+    );
+    if let Err(err) = app::run(loaded, cli.frames) {
+        eprintln!("client error: {err}");
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
+}
