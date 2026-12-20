@@ -119,6 +119,7 @@ struct TextQuad {
 enum TextureKey {
     Wall(u16),
     Block(u16),
+    TreeTop(u8),
     Liquid,
 }
 
@@ -127,6 +128,7 @@ impl TextureKey {
         match self {
             Self::Wall(id) => format!("Images/Wall_{id}.xnb"),
             Self::Block(id) => format!("Images/Tiles_{id}.xnb"),
+            Self::TreeTop(style) => format!("Images/Tree_Tops_{style}.xnb"),
             Self::Liquid => String::new(),
         }
     }
@@ -134,7 +136,7 @@ impl TextureKey {
     fn tint(self) -> [f32; 4] {
         match self {
             Self::Wall(_) => [0.55, 0.55, 0.55, 1.0],
-            Self::Block(_) => [1.0, 1.0, 1.0, 1.0],
+            Self::Block(_) | Self::TreeTop(_) => [1.0, 1.0, 1.0, 1.0],
             Self::Liquid => [0.1, 0.3, 0.9, 0.55],
         }
     }
@@ -146,6 +148,7 @@ impl TextureKey {
                 [r * 0.35, g * 0.35, b * 0.35, 1.0]
             }
             Self::Block(id) => block_color(id),
+            Self::TreeTop(_) => [0.2, 0.8, 0.2, 1.0],
             Self::Liquid => [0.1, 0.3, 0.9, 0.55],
         }
     }
@@ -1087,12 +1090,39 @@ fn visible_keys(world: &World, camera: &Camera) -> BTreeSet<TextureKey> {
             if tile.is_active() {
                 keys.insert(TextureKey::Block(tile.block));
             }
+            if let Some(style) = tree_top_style(world, x, y) {
+                keys.insert(TextureKey::TreeTop(style));
+            }
             if tile.wall != 0 {
                 keys.insert(TextureKey::Wall(tile.wall));
             }
         }
     }
     keys
+}
+
+/// Tree style of a canopy anchor at `(x, y)`, if the tile is the top of a
+/// trunk.
+///
+/// The style comes from the frame's 44-pixel style block in the tree sheet.
+/// This mapping is a first-pass heuristic, not verified against the original.
+fn tree_top_style(world: &World, x: usize, y: usize) -> Option<u8> {
+    let tile = world.tile(x, y)?;
+    if !tile.is_active() || tile.block != 5 {
+        return None;
+    }
+    let above_is_tree = y
+        .checked_sub(1)
+        .and_then(|above| world.tile(x, above))
+        .is_some_and(|above| above.is_active() && above.block == 5);
+    let below_is_tree = world
+        .tile(x, y + 1)
+        .is_some_and(|below| below.is_active() && below.block == 5);
+    if above_is_tree || !below_is_tree {
+        return None;
+    }
+    let style = u8::try_from((tile.frame_x.max(0) / 44) % 32).unwrap_or(0);
+    Some(style)
 }
 
 fn build_grouped_vertices(
@@ -1123,6 +1153,30 @@ fn build_grouped_vertices(
                     let (sx, sy) = block_source(tile, world, x, y);
                     let lit = lit_info(info, light);
                     push_quad(groups.entry(key).or_default(), x, y, &lit, sx, sy);
+                }
+            }
+            if let Some(style) = tree_top_style(world, x, y) {
+                let key = TextureKey::TreeTop(style);
+                if let Some(info) = infos.get(&key) {
+                    let lit = lit_info(info, light);
+                    // First canopy variant: an 80x80 sprite at the origin,
+                    // anchored with its bottom on the trunk top.
+                    let center_x = x as f32 * TILE_SIZE + TILE_SIZE / 2.0;
+                    let bottom = y as f32 * TILE_SIZE + TILE_SIZE;
+                    push_sprite(
+                        groups.entry(key).or_default(),
+                        center_x - 40.0,
+                        bottom - 80.0,
+                        center_x + 40.0,
+                        bottom,
+                        info.width as f32,
+                        info.height as f32,
+                        0.0,
+                        0.0,
+                        80.0,
+                        80.0,
+                        lit.tint,
+                    );
                 }
             }
             if tile.liquid > 0 {
@@ -1523,6 +1577,26 @@ mod tests {
         let first = groups[&TextureKey::Block(1)][0];
         assert!((first.uv[0] - 36.0 / 288.0).abs() < 0.0001);
         assert!((first.uv[1] - 18.0 / 270.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn only_trunk_tops_anchor_a_canopy() {
+        let mut world = World::new(4, 8).unwrap();
+        for y in 4..7 {
+            world.set_tile(
+                1,
+                y,
+                Tile {
+                    active: true,
+                    block: 5,
+                    frame_x: 44,
+                    ..Tile::default()
+                },
+            );
+        }
+        assert_eq!(tree_top_style(&world, 1, 4), Some(1));
+        assert_eq!(tree_top_style(&world, 1, 5), None);
+        assert_eq!(tree_top_style(&world, 1, 6), None);
     }
 
     #[test]
