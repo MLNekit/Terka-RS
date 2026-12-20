@@ -500,6 +500,17 @@ mod tests {
     }
 
     #[test]
+    fn npc_removal_only_removes_the_matching_identity() {
+        let mut npcs = Vec::new();
+        apply_npc_sync(&mut npcs, &NpcSync::new(1, 2, 0.0, 0.0));
+        apply_npc_sync(&mut npcs, &NpcSync::new(2, 2, 40.0, 0.0));
+        assert_eq!(npcs.len(), 2);
+        apply_npc_sync(&mut npcs, &NpcSync::new(1, 2, 0.0, 0.0).with_life(0));
+        assert_eq!(npcs.len(), 1);
+        assert_eq!(npcs[0].id(), 2);
+    }
+
+    #[test]
     fn item_snapshot_moves_the_existing_drop() {
         let mut drops = Vec::new();
         apply_item_sync(&mut drops, &item_sync(10.0));

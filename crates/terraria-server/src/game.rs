@@ -88,6 +88,7 @@ pub struct GameState {
     next_worm_id: u16,
     creeper_owner: BTreeMap<u16, u16>,
     next_servant_id: u16,
+    next_npc_id: u16,
     servant_timer: f32,
     time: f32,
     frame_important: Vec<u8>,
@@ -112,6 +113,7 @@ impl GameState {
             next_worm_id: FIRST_SPLIT_HEAD_ID,
             creeper_owner: BTreeMap::new(),
             next_servant_id: FIRST_SERVANT_ID,
+            next_npc_id: 1,
             servant_timer: SERVANT_INTERVAL,
             time: 0.0,
             frame_important: Vec::new(),
@@ -258,7 +260,11 @@ impl GameState {
     }
 
     /// Adds an NPC and returns its index.
-    pub fn add_npc(&mut self, npc: Npc) -> usize {
+    ///
+    /// Every spawned NPC gets a unique network identity.
+    pub fn add_npc(&mut self, mut npc: Npc) -> usize {
+        npc.set_net_id(self.next_npc_id);
+        self.next_npc_id = self.next_npc_id.wrapping_add(1).max(1);
         self.npcs.push(npc);
         self.npcs.len() - 1
     }
@@ -757,8 +763,9 @@ impl GameState {
         self.npcs
             .iter()
             .map(|npc| {
-                let mut sync = NpcSync::new(npc.id() as i16, npc.id() as i16, npc.x(), npc.y())
-                    .with_life(npc.life());
+                let identity = i16::try_from(npc.net_id()).unwrap_or(i16::MAX);
+                let kind = i16::try_from(npc.id()).unwrap_or(i16::MAX);
+                let mut sync = NpcSync::new(identity, kind, npc.x(), npc.y()).with_life(npc.life());
                 sync.vx = npc.vx();
                 sync.vy = npc.vy();
                 if let Some(phase) = npc.boss_phase() {

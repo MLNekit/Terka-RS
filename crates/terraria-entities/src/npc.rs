@@ -81,6 +81,7 @@ enum Ai {
 #[derive(Debug, Clone)]
 pub struct Npc {
     id: u16,
+    net_id: u16,
     x: f32,
     y: f32,
     vx: f32,
@@ -111,6 +112,7 @@ impl Npc {
     ) -> Self {
         Self {
             id,
+            net_id: id,
             x,
             y,
             vx: 0.0,
@@ -340,6 +342,17 @@ impl Npc {
     #[must_use]
     pub fn id(&self) -> u16 {
         self.id
+    }
+
+    /// Unique network identity, distinct for every spawned NPC.
+    #[must_use]
+    pub fn net_id(&self) -> u16 {
+        self.net_id
+    }
+
+    /// Assigns the network identity (the server does this on spawn).
+    pub fn set_net_id(&mut self, net_id: u16) {
+        self.net_id = net_id;
     }
 
     /// Left edge.

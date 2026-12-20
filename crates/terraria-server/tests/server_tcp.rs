@@ -84,7 +84,7 @@ fn server_tick_broadcasts_authoritative_npc_state() {
     assert_eq!(server.tick(0.0).unwrap(), 1);
     let frame = read_frame(&mut client).unwrap().unwrap();
     let npc = NpcSync::parse(&frame).unwrap();
-    assert_eq!(npc.npc_id, 2);
+    assert_eq!(npc.net_id, 2);
     assert!(npc.x > 100.0);
 
     drop(client);
@@ -114,7 +114,7 @@ fn king_slime_phase_is_published() {
     server.spawn_npc(Npc::king_slime(5, 100.0, 0.0)).unwrap();
     let frame = read_frame(&mut client).unwrap().unwrap();
     let npc = NpcSync::parse(&frame).unwrap();
-    assert_eq!(npc.npc_id, 5);
+    assert_eq!(npc.net_id, 5);
     assert_eq!(npc.ai, vec![1.0]);
 
     server
@@ -233,13 +233,13 @@ fn two_clients_receive_a_server_side_spawn() {
     for client in [&mut first, &mut second] {
         let frame = read_frame(client).unwrap().unwrap();
         let npc = NpcSync::parse(&frame).unwrap();
-        assert_eq!(npc.npc_id, 2);
+        assert_eq!(npc.net_id, 2);
     }
 
     server.tick(0.1).unwrap();
     for client in [&mut first, &mut second] {
         let frame = read_frame(client).unwrap().unwrap();
-        assert_eq!(NpcSync::parse(&frame).unwrap().npc_id, 2);
+        assert_eq!(NpcSync::parse(&frame).unwrap().net_id, 2);
     }
 
     drop(first);

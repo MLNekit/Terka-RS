@@ -82,8 +82,21 @@ fn npc_snapshot_roundtrips() {
     let snapshots = game.npc_snapshots();
     assert_eq!(snapshots.len(), 1);
     let parsed = NpcSync::parse(&snapshots[0].to_frame()).unwrap();
-    assert_eq!(parsed.npc_id, 2);
+    assert_eq!(parsed.npc_id, 1);
+    assert_eq!(parsed.net_id, 2);
     assert_eq!(parsed.x, 100.0);
+}
+
+#[test]
+fn npc_snapshots_use_unique_network_ids() {
+    let mut game = state();
+    game.add_npc(Npc::slime(2, 0.0, 0.0));
+    game.add_npc(Npc::slime(2, 40.0, 0.0));
+    let snapshots = game.npc_snapshots();
+    assert_eq!(snapshots.len(), 2);
+    assert_ne!(snapshots[0].npc_id, snapshots[1].npc_id);
+    assert_eq!(snapshots[0].net_id, 2);
+    assert_eq!(snapshots[1].net_id, 2);
 }
 
 #[test]

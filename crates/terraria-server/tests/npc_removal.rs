@@ -64,6 +64,7 @@ fn a_dead_npc_is_removed_on_the_client() {
 
     let deadline = Instant::now() + Duration::from_secs(3);
     let mut removal = None;
+    let mut seen_id = None;
     while removal.is_none() {
         server.tick(DT).unwrap();
         loop {
@@ -72,13 +73,16 @@ fn a_dead_npc_is_removed_on_the_client() {
                     removal = Some(npc);
                     break;
                 }
+                Ok(ServerMessage::Npc(npc)) => {
+                    seen_id.get_or_insert(npc.npc_id);
+                }
                 Ok(_) => {}
                 Err(_) => break,
             }
         }
         assert!(Instant::now() < deadline, "no NPC removal published");
     }
-    assert_eq!(removal.unwrap().npc_id, 2);
+    assert_eq!(removal.unwrap().npc_id, seen_id.unwrap());
 
     sender.shutdown().unwrap();
     handle.join().unwrap().unwrap();
