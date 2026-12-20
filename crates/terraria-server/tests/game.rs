@@ -574,6 +574,41 @@ fn martian_saucer_drops_three_bombs() {
 }
 
 #[test]
+fn invasion_spawns_goblins() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.start_invasion();
+    for _ in 0..120 {
+        game.tick(DT);
+    }
+    assert!(
+        game.npcs()
+            .iter()
+            .any(|npc| npc.id() == NpcType::Goblin.id())
+    );
+}
+
+#[test]
+fn invasion_waves_advance_with_kills() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.start_invasion();
+    let mut guard = 0;
+    while game.invasion().is_some() {
+        guard += 1;
+        assert!(guard < 20, "invasion never finished");
+        let invasion = game.invasion().unwrap();
+        let remaining = invasion.required - invasion.kills;
+        for index in 0..remaining {
+            let x = 100.0 + f32::from(index) * 40.0;
+            game.add_npc(Npc::goblin(NpcType::Goblin.id(), x, 20.0));
+            game.add_projectile(Projectile::new(x, 20.0, 0.0, 0.0, 100_000));
+        }
+        game.tick(DT);
+    }
+}
+
+#[test]
 fn skeletron_prime_spawns_four_orbiting_arms() {
     let mut game = state();
     game.add_npc(Npc::skeletron_prime(67, 100.0, 100.0));

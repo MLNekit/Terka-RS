@@ -14,6 +14,7 @@ use crate::boss_summon::BossSummon;
 use crate::buff_sync::{BUFF_SYNC, BuffSync, BuffSyncError};
 use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::consumable_use::ConsumableUse;
+use crate::event_status::{EVENT_STATUS, EventStatus, EventStatusError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::HandshakeError;
 use crate::inventory_sync::{INVENTORY_SYNC, InventorySync, InventorySyncError};
@@ -65,6 +66,9 @@ pub enum ClientError {
     /// Buff sync was invalid.
     #[error(transparent)]
     BuffSync(#[from] BuffSyncError),
+    /// Event status was invalid.
+    #[error(transparent)]
+    EventStatus(#[from] EventStatusError),
     /// World info was invalid.
     #[error(transparent)]
     WorldInfo(#[from] WorldInfoError),
@@ -121,6 +125,8 @@ pub enum ServerMessage {
     PlayerHp(PlayerHp),
     /// Authoritative player buffs.
     Buffs(BuffSync),
+    /// Current world event.
+    Event(EventStatus),
     /// Player position/state.
     Player(PlayerSync),
     /// A message this client does not model yet.
@@ -155,6 +161,7 @@ impl ServerMessage {
             ITEM_DROP => Self::Item(ItemSync::parse(&frame)?),
             PLAYER_HP => Self::PlayerHp(PlayerHp::parse(&frame)?),
             BUFF_SYNC => Self::Buffs(BuffSync::parse(&frame)?),
+            EVENT_STATUS => Self::Event(EventStatus::parse(&frame)?),
             UPDATE_PLAYER => Self::Player(PlayerSync::parse(&frame)?),
             _ => Self::Other(frame),
         })

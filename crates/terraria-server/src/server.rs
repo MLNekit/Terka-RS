@@ -14,6 +14,7 @@ use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_net::buff_sync::{BuffEntry, BuffSync};
 use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REMOVE, CHEST_REQUEST, ChestSlot, ChestSync};
+use terraria_net::event_status::EventStatus;
 use terraria_net::inventory_sync::{InventoryItem, InventorySync};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
@@ -43,6 +44,7 @@ pub struct GameServer {
     game: GameState,
     last_health: BTreeMap<u8, (i32, i32)>,
     last_buffs: BTreeMap<u8, Vec<(u8, u8)>>,
+    last_event: Option<EventStatus>,
     last_sequence: BTreeMap<u8, u32>,
     synced_inventory: BTreeSet<u8>,
     inventory_known: BTreeSet<u8>,
@@ -69,6 +71,7 @@ impl GameServer {
             game,
             last_health: BTreeMap::new(),
             last_buffs: BTreeMap::new(),
+            last_event: None,
             last_sequence: BTreeMap::new(),
             synced_inventory: BTreeSet::new(),
             inventory_known: BTreeSet::new(),
@@ -249,6 +252,7 @@ impl GameServer {
         self.publish_inventories()?;
         self.publish_health()?;
         self.publish_buffs()?;
+        self.publish_event()?;
         Ok(count)
     }
 
@@ -547,6 +551,20 @@ impl GameServer {
                 Some(_) => {}
             }
         }
+        Ok(())
+    }
+
+    /// Sends the invasion status when it starts, changes or ends.
+    fn publish_event(&mut self) -> Result<(), ServerError> {
+        let current = self.game.invasion().map(|invasion| {
+            EventStatus::invasion(invasion.wave, invasion.required, invasion.kills)
+        });
+        if self.last_event == current {
+            return Ok(());
+        }
+        let status = current.unwrap_or_else(EventStatus::none);
+        self.net.broadcast_event(&status)?;
+        self.last_event = current;
         Ok(())
     }
 

@@ -13,6 +13,7 @@ use crate::boss_summon::{BOSS_SUMMON, BossSummon, BossSummonError};
 use crate::buff_sync::BuffSync;
 use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::consumable_use::{CONSUMABLE_USE, ConsumableUse, ConsumableUseError};
+use crate::event_status::{EVENT_NONE, EventStatus};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::{HandshakeError, ServerHandshake};
 use crate::inventory_sync::{INVENTORY_SYNC, InventorySync, InventorySyncError};
@@ -223,6 +224,7 @@ struct ServerEntities {
     player_hp: BTreeMap<u8, PlayerHp>,
     player_buffs: BTreeMap<u8, BuffSync>,
     players: BTreeMap<u8, Frame>,
+    event: Option<EventStatus>,
 }
 
 impl ServerEntities {
@@ -242,6 +244,10 @@ impl ServerEntities {
         self.player_buffs.insert(buffs.slot, buffs);
     }
 
+    fn apply_event(&mut self, event: EventStatus) {
+        self.event = (event.kind != EVENT_NONE).then_some(event);
+    }
+
     fn apply_player(&mut self, slot: u8, frame: Frame) {
         self.players.insert(slot, frame);
     }
@@ -254,6 +260,7 @@ impl ServerEntities {
             .chain(self.player_hp.values().map(PlayerHp::to_frame))
             .chain(self.player_buffs.values().map(BuffSync::to_frame))
             .chain(self.players.values().cloned())
+            .chain(self.event.map(|event| event.to_frame()))
             .collect()
     }
 
@@ -535,6 +542,15 @@ impl SessionServer {
             entities.apply_buffs(buffs.clone());
         }
         broadcast_all(&self.broadcasts, &buffs.to_frame())
+    }
+
+    /// Stores and broadcasts the current world event.
+    pub fn broadcast_event(&mut self, event: &EventStatus) -> Result<(), ServerError> {
+        {
+            let mut entities = self.entities.lock().map_err(|_| ServerError::SessionLock)?;
+            entities.apply_event(*event);
+        }
+        broadcast_all(&self.broadcasts, &event.to_frame())
     }
 
     /// Stores and broadcasts one authoritative player snapshot.

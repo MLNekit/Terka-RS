@@ -306,6 +306,7 @@ struct App {
     inventory_sync_timer: f32,
     last_sent_inventory: Option<Vec<Option<ItemStack>>>,
     world_time: f32,
+    event: Option<terraria_net::event_status::EventStatus>,
     world_sync_dirty: bool,
     last_update: Instant,
     accumulator: f32,
@@ -410,6 +411,7 @@ impl App {
             inventory_sync_timer: 0.0,
             last_sent_inventory: None,
             world_time: 0.0,
+            event: None,
             world_sync_dirty: false,
             last_update: Instant::now(),
             accumulator: 0.0,
@@ -757,6 +759,9 @@ impl App {
                 ServerMessage::Buffs(sync) => apply_buff_sync(&mut self.player, slot, &sync),
                 ServerMessage::Inventory(sync) => self.apply_server_inventory(&sync),
                 ServerMessage::Time(sync) => self.world_time = sync.time,
+                ServerMessage::Event(status) => {
+                    self.event = (status.kind != 0).then_some(status);
+                }
                 ServerMessage::Player(sync) => self.apply_player_sync(&sync),
                 ServerMessage::Other(_) => {}
             }
@@ -1345,6 +1350,18 @@ impl App {
             },
         ];
         text.push(self.clock_label());
+        if let Some(event) = &self.event {
+            text.push(TextOverlay {
+                text: format!(
+                    "Goblin Invasion wave {}: {}/{}",
+                    event.wave, event.kills, event.required
+                ),
+                x: 12.0,
+                y: 48.0,
+                scale: 0.6,
+                color: [1.0, 0.7, 0.5, 1.0],
+            });
+        }
         text.extend(self.buff_text());
         if let Some((panel, _)) = self.chest_layout() {
             text.push(TextOverlay {

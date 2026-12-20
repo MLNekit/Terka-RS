@@ -3822,3 +3822,31 @@
 
 - Разные типы рук и следующий контент.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: вторжение гоблинов
+
+**Сделано**
+
+- `NpcType::Goblin = 74` и `Npc::goblin` (80 HP, contact damage 12, лут) на существующем наземном AI преследования.
+- `GameState::Invasion { wave, required, kills }`: `start_invasion` запускает событие, спавнер раз в секунду ставит гоблинов рядом с первым игроком (тот же поиск места и лимит NPC), убийства продвигают волну (4 + 3 за волну, 3 волны), после последней событие завершается.
+- Новое расширение протокола `Event Status (241)`: `kind, wave, required, kills` с валидацией; сервер публикует старт/смену волны/конец, статус входит в snapshot новых клиентов.
+- Клиент хранит статус и рисует в HUD «Goblin Invasion wave N: kills/required».
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib event_status`: round-trip none/invasion, отказ несогласованных полей, чужая id и обрезанный payload.
+- `cargo test -p terraria-server --test game invasion`: за 2 с появляется гоблин; волны доходят до конца по убийствам и событие завершается.
+- `cargo test -p terraria-server --test server_tcp invasion`: статус первой волны уходит клиенту по TCP.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет запуска события из игры (только серверный API) и награды за завершение; спавн только гоблинов-ходоков.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Триггер события (знамя гоблинов/ночь) и награда; другие события.
+- Точный framing после эталонных кадров.

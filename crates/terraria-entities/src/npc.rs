@@ -212,6 +212,8 @@ pub enum NpcType {
     MartianSaucer = 72,
     /// Skeletron Prime arm.
     PrimeArm = 73,
+    /// Goblin invasion enemy.
+    Goblin = 74,
 }
 
 impl NpcType {
@@ -255,6 +257,7 @@ impl NpcType {
             71 => Self::Deerclops,
             72 => Self::MartianSaucer,
             73 => Self::PrimeArm,
+            74 => Self::Goblin,
             _ => return None,
         })
     }
@@ -294,6 +297,7 @@ impl NpcType {
             Self::Deerclops => Npc::deerclops(id, x, y),
             Self::MartianSaucer => Npc::martian_saucer(id, x, y),
             Self::PrimeArm => Npc::prime_arm(id, x, y),
+            Self::Goblin => Npc::goblin(id, x, y),
         }
     }
 
@@ -386,6 +390,15 @@ impl Npc {
         let mut zombie = Self::new(id, x, y, 18.0, 40.0, 45, 14);
         zombie.ai = Ai::Zombie { jump_timer: 0.0 };
         zombie
+    }
+
+    /// Creates a goblin invader: a tougher, faster grounded chaser.
+    #[must_use]
+    pub fn goblin(id: u16, x: f32, y: f32) -> Self {
+        let mut goblin = Self::new(id, x, y, 20.0, 42.0, 80, 12);
+        goblin.ai = Ai::Zombie { jump_timer: 0.0 };
+        goblin.loot = vec![ItemStack { item: 3, stack: 1 }];
+        goblin
     }
 
     /// Creates a cave bat: an erratic flyer.

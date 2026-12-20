@@ -25,6 +25,14 @@ const WORM_SPACING: f32 = 20.0;
 const MAX_WORM_SEGMENTS: u16 = 10;
 /// Seconds between natural enemy spawns.
 const SPAWN_INTERVAL: f32 = 2.0;
+/// Seconds between invasion spawns.
+const INVASION_SPAWN_INTERVAL: f32 = 1.0;
+/// Last invasion wave.
+const INVASION_WAVES: u8 = 3;
+/// Kills needed for the first invasion wave.
+const INVASION_FIRST_REQUIRED: u16 = 4;
+/// Extra kills needed per later wave.
+const INVASION_REQUIRED_STEP: u16 = 3;
 /// Seconds a dead player waits before respawning.
 const PLAYER_RESPAWN_DELAY: f32 = 3.0;
 /// Tile size in world pixels.
@@ -94,6 +102,17 @@ struct WormState {
     max_life: i32,
 }
 
+/// An invasion event in progress.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Invasion {
+    /// Current wave, starting at 1.
+    pub wave: u8,
+    /// Kills needed to finish the wave.
+    pub required: u16,
+    /// Kills so far in the wave.
+    pub kills: u16,
+}
+
 /// One Skeletron Prime: its head and the arms orbiting it.
 #[derive(Debug, Clone)]
 struct PrimeArms {
@@ -155,6 +174,8 @@ pub struct GameState {
     next_hazard_id: i16,
     worms: Vec<WormState>,
     prime_arms: Vec<PrimeArms>,
+    invasion: Option<Invasion>,
+    invasion_spawn_timer: f32,
     creeper_owner: BTreeMap<u16, u16>,
     next_npc_id: u16,
     servant_timer: f32,
@@ -184,6 +205,8 @@ impl GameState {
             next_hazard_id: 1,
             worms: Vec::new(),
             prime_arms: Vec::new(),
+            invasion: None,
+            invasion_spawn_timer: 0.0,
             creeper_owner: BTreeMap::new(),
             next_npc_id: 1,
             servant_timer: SERVANT_INTERVAL,
@@ -549,6 +572,88 @@ impl GameState {
         }
     }
 
+    /// Starts a goblin invasion at wave one.
+    pub fn start_invasion(&mut self) {
+        self.invasion = Some(Invasion {
+            wave: 1,
+            required: INVASION_FIRST_REQUIRED,
+            kills: 0,
+        });
+        self.invasion_spawn_timer = 0.0;
+    }
+
+    /// Invasion in progress, if any.
+    #[must_use]
+    pub fn invasion(&self) -> Option<Invasion> {
+        self.invasion
+    }
+
+    /// Spawns invasion enemies while the event runs.
+    fn update_invasion(&mut self, dt: f32) {
+        if self.invasion.is_none() {
+            return;
+        }
+        self.invasion_spawn_timer -= dt;
+        if self.invasion_spawn_timer > 0.0 {
+            return;
+        }
+        self.invasion_spawn_timer = INVASION_SPAWN_INTERVAL;
+        if self.npcs.len() >= MAX_NPCS {
+            return;
+        }
+        let Some((target_x, target_y)) = self
+            .players
+            .values()
+            .next()
+            .map(|entry| entry.player.center())
+        else {
+            return;
+        };
+        let kind = NpcType::Goblin;
+        let height = kind.spawn(0.0, 0.0).height();
+        let side = if self.spawn_rng.next_u64() & 1 == 0 {
+            -1.0
+        } else {
+            1.0
+        };
+        let world_width = u16::try_from(self.world.width()).map_or(0.0, f32::from) * TILE;
+        let x = (target_x + side * SPAWN_DISTANCE).clamp(0.0, (world_width - 32.0).max(0.0));
+        if let Some((x, y)) = self.find_spawn_spot(x, target_y, height) {
+            self.add_npc(kind.spawn(x, y));
+        }
+    }
+
+    /// Counts dead invasion enemies and advances or ends the event.
+    fn track_invasion_kills(&mut self) {
+        if self.invasion.is_none() {
+            return;
+        }
+        let kills = self
+            .npcs
+            .iter()
+            .filter(|npc| !npc.active() && npc.id() == NpcType::Goblin.id())
+            .count();
+        if kills == 0 {
+            return;
+        }
+        let Some(mut invasion) = self.invasion else {
+            return;
+        };
+        invasion.kills = invasion
+            .kills
+            .saturating_add(u16::try_from(kills).unwrap_or(u16::MAX));
+        while invasion.kills >= invasion.required {
+            if invasion.wave >= INVASION_WAVES {
+                self.invasion = None;
+                return;
+            }
+            invasion.kills -= invasion.required;
+            invasion.wave += 1;
+            invasion.required = invasion.required.saturating_add(INVASION_REQUIRED_STEP);
+        }
+        self.invasion = Some(invasion);
+    }
+
     /// Connected player count.
     #[must_use]
     pub fn player_count(&self) -> usize {
@@ -871,6 +976,7 @@ impl GameState {
             }
         }
         self.spawn_enemies(dt);
+        self.update_invasion(dt);
         let targets: Vec<(f32, f32)> = self
             .players
             .values()
@@ -1329,6 +1435,7 @@ impl GameState {
                     .with_net_id(id),
             );
         }
+        self.track_invasion_kills();
         self.npcs.retain(Npc::active);
         self.projectiles.retain(Projectile::active);
         for drop in &mut self.drops {
