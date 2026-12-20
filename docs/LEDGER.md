@@ -4012,3 +4012,32 @@
 
 - Следующий босс или событие; уникальные механики Pumpking.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: Pumpkin Moon
+
+**Сделано**
+
+- `InvasionKind { Goblin, PumpkinMoon }` и `Invasion.kind`: волновые события обобщены; параметры волн (3/5 волн, стартовые убийства, шаг, враг, кто считается убитым) заданы на виде события.
+- `start_pumpkin_moon()` запускает событие из 5 волн; спавнятся Scarecrow, а с 3-й волны — Pumpking (не больше одного живого).
+- `NpcType::Scarecrow = 80` (`Npc::scarecrow`, 140 HP, 14 урона, наземный преследователь, дроп gel).
+- `Event Status (241)` получил `kind = 4` (Pumpkin Moon) с волной и прогрессом; HUD клиента показывает «Pumpkin Moon wave N: kills/required».
+- Награда по завершении переиспользует дропы волнового события.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib event_status`: round-trip Pumpkin Moon и валидации.
+- `cargo test -p terraria-server --test game pumpkin`: волны продвигаются убийствами Scarecrow, на 3-й волне появляется Pumpking; спиральный залп Pumpking смещается между залпами.
+- `cargo test -p terraria-server --test server_tcp pumpkin`: статус Pumpkin Moon (wave 1) уходит клиенту по TCP.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет запуска события из игры (только API), уникальных врагов Pumpkin Moon и награды по волнам; спрайты/звуки не подключены.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Триггер Pumpkin Moon (предмет/ночь) и больше врагов события.
+- Точный framing после эталонных кадров.

@@ -229,6 +229,8 @@ pub enum NpcType {
     Vampire = 78,
     /// Pumpking boss.
     Pumpking = 79,
+    /// Pumpkin Moon enemy.
+    Scarecrow = 80,
 }
 
 impl NpcType {
@@ -278,6 +280,7 @@ impl NpcType {
             77 => Self::Mothron,
             78 => Self::Vampire,
             79 => Self::Pumpking,
+            80 => Self::Scarecrow,
             _ => return None,
         })
     }
@@ -323,6 +326,7 @@ impl NpcType {
             Self::Mothron => Npc::mothron(id, x, y),
             Self::Vampire => Npc::vampire(id, x, y),
             Self::Pumpking => Npc::pumpking(id, x, y),
+            Self::Scarecrow => Npc::scarecrow(id, x, y),
         }
     }
 
@@ -465,6 +469,15 @@ impl Npc {
             ItemStack { item: 3, stack: 6 },
         ];
         boss
+    }
+
+    /// Creates a scarecrow: a Pumpkin Moon grounded chaser.
+    #[must_use]
+    pub fn scarecrow(id: u16, x: f32, y: f32) -> Self {
+        let mut scarecrow = Self::new(id, x, y, 22.0, 44.0, 140, 14);
+        scarecrow.ai = Ai::Zombie { jump_timer: 0.0 };
+        scarecrow.loot = vec![ItemStack { item: 3, stack: 1 }];
+        scarecrow
     }
 
     /// Creates a mothron: the tough solar-eclipse flyer.

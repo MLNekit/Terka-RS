@@ -28,7 +28,7 @@ use terraria_net::time_sync::TimeSync;
 use terraria_net::world_info::WorldInfo;
 use terraria_world::chest::{Chest, ChestItem};
 
-use crate::game::GameState;
+use crate::game::{GameState, InvasionKind};
 use crate::world_sync::{self, WorldSyncError};
 
 /// Seconds between projectile snapshots.
@@ -562,11 +562,14 @@ impl GameServer {
     /// Sends the invasion status when it starts, changes or ends.
     fn publish_event(&mut self) -> Result<(), ServerError> {
         let current = if let Some(invasion) = self.game.invasion() {
-            Some(EventStatus::invasion(
-                invasion.wave,
-                invasion.required,
-                invasion.kills,
-            ))
+            Some(match invasion.kind {
+                InvasionKind::Goblin => {
+                    EventStatus::invasion(invasion.wave, invasion.required, invasion.kills)
+                }
+                InvasionKind::PumpkinMoon => {
+                    EventStatus::pumpkin_moon(invasion.wave, invasion.required, invasion.kills)
+                }
+            })
         } else if self.game.blood_moon() {
             Some(EventStatus::blood_moon())
         } else if self.game.solar_eclipse() {

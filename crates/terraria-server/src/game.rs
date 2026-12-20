@@ -27,12 +27,6 @@ const MAX_WORM_SEGMENTS: u16 = 10;
 const SPAWN_INTERVAL: f32 = 2.0;
 /// Seconds between invasion spawns.
 const INVASION_SPAWN_INTERVAL: f32 = 1.0;
-/// Last invasion wave.
-const INVASION_WAVES: u8 = 3;
-/// Kills needed for the first invasion wave.
-const INVASION_FIRST_REQUIRED: u16 = 4;
-/// Extra kills needed per later wave.
-const INVASION_REQUIRED_STEP: u16 = 3;
 /// Seconds a dead player waits before respawning.
 const PLAYER_RESPAWN_DELAY: f32 = 3.0;
 /// Tile size in world pixels.
@@ -106,9 +100,62 @@ struct WormState {
     max_life: i32,
 }
 
-/// An invasion event in progress.
+/// Kind of wave event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InvasionKind {
+    /// Goblin invasion.
+    Goblin,
+    /// Pumpkin Moon.
+    PumpkinMoon,
+}
+
+impl InvasionKind {
+    /// Last wave of the event.
+    fn waves(self) -> u8 {
+        match self {
+            Self::Goblin => 3,
+            Self::PumpkinMoon => 5,
+        }
+    }
+
+    /// Kills needed for the first wave.
+    fn first_required(self) -> u16 {
+        match self {
+            Self::Goblin => 4,
+            Self::PumpkinMoon => 5,
+        }
+    }
+
+    /// Extra kills needed per later wave.
+    fn required_step(self) -> u16 {
+        match self {
+            Self::Goblin => 3,
+            Self::PumpkinMoon => 4,
+        }
+    }
+
+    /// Enemy spawned for a wave.
+    fn enemy(self) -> NpcType {
+        match self {
+            Self::Goblin => NpcType::Goblin,
+            Self::PumpkinMoon => NpcType::Scarecrow,
+        }
+    }
+
+    /// Whether a dying NPC counts toward the event.
+    fn counts_death(self, id: u16) -> bool {
+        match self {
+            Self::Goblin => id == NpcType::Goblin.id(),
+            Self::PumpkinMoon => id == NpcType::Scarecrow.id() || id == NpcType::Pumpking.id(),
+        }
+    }
+}
+
+/// A wave event in progress.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Invasion {
+    /// Event kind.
+    pub kind: InvasionKind,
     /// Current wave, starting at 1.
     pub wave: u8,
     /// Kills needed to finish the wave.
@@ -600,9 +647,19 @@ impl GameState {
 
     /// Starts a goblin invasion at wave one.
     pub fn start_invasion(&mut self) {
+        self.start_wave_event(InvasionKind::Goblin);
+    }
+
+    /// Starts a Pumpkin Moon at wave one.
+    pub fn start_pumpkin_moon(&mut self) {
+        self.start_wave_event(InvasionKind::PumpkinMoon);
+    }
+
+    fn start_wave_event(&mut self, kind: InvasionKind) {
         self.invasion = Some(Invasion {
+            kind,
             wave: 1,
-            required: INVASION_FIRST_REQUIRED,
+            required: kind.first_required(),
             kills: 0,
         });
         self.invasion_spawn_timer = 0.0;
@@ -660,14 +717,30 @@ impl GameState {
 
     /// Spawns invasion enemies while the event runs.
     fn update_invasion(&mut self, dt: f32) {
-        if self.invasion.is_none() {
+        let Some(invasion) = self.invasion else {
             return;
-        }
+        };
         self.invasion_spawn_timer -= dt;
         if self.invasion_spawn_timer > 0.0 {
             return;
         }
         self.invasion_spawn_timer = INVASION_SPAWN_INTERVAL;
+        // Pumpking joins the Pumpkin Moon from the third wave on.
+        if invasion.kind == InvasionKind::PumpkinMoon
+            && invasion.wave >= 3
+            && !self
+                .npcs
+                .iter()
+                .any(|npc| npc.active() && npc.id() == NpcType::Pumpking.id())
+        {
+            self.spawn_event_enemy(NpcType::Pumpking);
+            return;
+        }
+        self.spawn_event_enemy(invasion.kind.enemy());
+    }
+
+    /// Spawns one event enemy near the first player.
+    fn spawn_event_enemy(&mut self, kind: NpcType) {
         if self.npcs.len() >= MAX_NPCS {
             return;
         }
@@ -679,7 +752,6 @@ impl GameState {
         else {
             return;
         };
-        let kind = NpcType::Goblin;
         let height = kind.spawn(0.0, 0.0).height();
         let side = if self.spawn_rng.next_u64() & 1 == 0 {
             -1.0
@@ -695,32 +767,31 @@ impl GameState {
 
     /// Counts dead invasion enemies and advances or ends the event.
     fn track_invasion_kills(&mut self) {
-        if self.invasion.is_none() {
+        let Some(mut invasion) = self.invasion else {
             return;
-        }
+        };
         let kills = self
             .npcs
             .iter()
-            .filter(|npc| !npc.active() && npc.id() == NpcType::Goblin.id())
+            .filter(|npc| !npc.active() && invasion.kind.counts_death(npc.id()))
             .count();
         if kills == 0 {
             return;
         }
-        let Some(mut invasion) = self.invasion else {
-            return;
-        };
         invasion.kills = invasion
             .kills
             .saturating_add(u16::try_from(kills).unwrap_or(u16::MAX));
         while invasion.kills >= invasion.required {
-            if invasion.wave >= INVASION_WAVES {
+            if invasion.wave >= invasion.kind.waves() {
                 self.invasion = None;
                 self.spawn_invasion_reward();
                 return;
             }
             invasion.kills -= invasion.required;
             invasion.wave += 1;
-            invasion.required = invasion.required.saturating_add(INVASION_REQUIRED_STEP);
+            invasion.required = invasion
+                .required
+                .saturating_add(invasion.kind.required_step());
         }
         self.invasion = Some(invasion);
     }

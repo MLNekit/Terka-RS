@@ -1388,10 +1388,18 @@ impl App {
     fn event_text(&self) -> Option<TextOverlay> {
         let event = self.event?;
         let label = match event.kind {
-            terraria_net::event_status::EVENT_GOBLIN_INVASION => format!(
-                "Goblin Invasion wave {}: {}/{}",
-                event.wave, event.kills, event.required
-            ),
+            terraria_net::event_status::EVENT_GOBLIN_INVASION
+            | terraria_net::event_status::EVENT_PUMPKIN_MOON => {
+                let name = if event.kind == terraria_net::event_status::EVENT_GOBLIN_INVASION {
+                    "Goblin Invasion"
+                } else {
+                    "Pumpkin Moon"
+                };
+                format!(
+                    "{name} wave {}: {}/{}",
+                    event.wave, event.kills, event.required
+                )
+            }
             terraria_net::event_status::EVENT_BLOOD_MOON => "Blood Moon".to_string(),
             terraria_net::event_status::EVENT_SOLAR_ECLIPSE => "Solar Eclipse".to_string(),
             _ => return None,
