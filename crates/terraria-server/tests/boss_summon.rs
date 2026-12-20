@@ -90,3 +90,44 @@ fn a_summon_request_spawns_the_boss() {
     sender.shutdown().unwrap();
     handle.join().unwrap().unwrap();
 }
+
+#[test]
+fn summoning_skeletron_prime_spawns_its_arms() {
+    let mut server = server();
+    let address = server.local_addr().unwrap().to_string();
+    let client = thread::spawn(move || NetClient::connect(&address, RELEASE).unwrap());
+    let handle = server.spawn_one(0.0).unwrap().unwrap();
+    let client = client.join().unwrap();
+    let (mut sender, _receiver) = client.into_split().unwrap();
+
+    sender
+        .send_summon(&BossSummon {
+            item: 21,
+            x: 100.0,
+            y: 100.0,
+        })
+        .unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !server
+        .game()
+        .npcs()
+        .iter()
+        .any(|npc| npc.id() == NpcType::SkeletronPrime.id())
+    {
+        server.tick(DT).unwrap();
+        assert!(Instant::now() < deadline, "boss was not spawned");
+    }
+    assert_eq!(
+        server
+            .game()
+            .npcs()
+            .iter()
+            .filter(|npc| npc.id() == NpcType::PrimeArm.id())
+            .count(),
+        4
+    );
+
+    sender.shutdown().unwrap();
+    handle.join().unwrap().unwrap();
+}

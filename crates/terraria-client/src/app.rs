@@ -235,6 +235,34 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 19,
+            name: "Suspicious Looking Eye",
+            max_stack: 20,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 20,
+            name: "Abeemination",
+            max_stack: 20,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 21,
+            name: "Mechanical Skull",
+            max_stack: 20,
+            icon: None,
+            weapon: None,
+        },
+        ItemDefinition {
+            id: 22,
+            name: "Lihzahrd Power Cell",
+            max_stack: 20,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -281,6 +309,27 @@ fn default_recipes() -> CraftingRegistry {
         Recipe {
             output: stack(18, 1),
             ingredients: vec![stack(7, 10), stack(12, 5)],
+            station: None,
+        },
+        // Boss summon items.
+        Recipe {
+            output: stack(19, 1),
+            ingredients: vec![stack(3, 6), stack(12, 3)],
+            station: None,
+        },
+        Recipe {
+            output: stack(20, 1),
+            ingredients: vec![stack(3, 5), stack(12, 2), stack(7, 5)],
+            station: None,
+        },
+        Recipe {
+            output: stack(21, 1),
+            ingredients: vec![stack(10, 8), stack(12, 8), stack(3, 8)],
+            station: None,
+        },
+        Recipe {
+            output: stack(22, 1),
+            ingredients: vec![stack(10, 10), stack(12, 10)],
             station: None,
         },
     ])

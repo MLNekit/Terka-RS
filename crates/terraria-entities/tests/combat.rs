@@ -613,6 +613,11 @@ fn npc_types_roundtrip() {
 #[test]
 fn summon_items_map_to_bosses() {
     assert_eq!(NpcType::from_summon_item(15), Some(NpcType::KingSlime));
+    assert_eq!(NpcType::from_summon_item(19), Some(NpcType::EyeOfCthulhu));
+    assert_eq!(NpcType::from_summon_item(20), Some(NpcType::QueenBee));
+    assert_eq!(NpcType::from_summon_item(21), Some(NpcType::SkeletronPrime));
+    assert_eq!(NpcType::from_summon_item(22), Some(NpcType::Golem));
+    assert_eq!(NpcType::from_summon_item(0), None);
     assert_eq!(NpcType::from_summon_item(2), None);
 }
 

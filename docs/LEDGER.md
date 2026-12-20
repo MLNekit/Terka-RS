@@ -3931,3 +3931,29 @@
 
 - Следующий босс или набор предметов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4: предметы призыва боссов
+
+**Сделано**
+
+- `NpcType::from_summon_item` теперь знает 19 Suspicious Looking Eye → Eye of Cthulhu, 20 Abeemination → Queen Bee, 21 Mechanical Skull → Skeletron Prime, 22 Lihzahrd Power Cell → Golem (15 Slime Crown уже был).
+- Клиентский реестр предметов получил эти 4 предмета, рецепты из gel/wood/iron/gold ore.
+- Офлайн призыв спавнит босса напрямую, онлайн идёт через существующий `Boss Summon`; составные боссы (руки Prime) достраиваются сервером.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat summon_items`: все 5 предметов маппятся в своих боссов, чужие id отвергаются.
+- `cargo test -p terraria-server --test boss_summon`: призыв Slime Crown по TCP публикует King Slime; призыв Mechanical Skull по TCP спавнит Skeletron Prime вместе с 4 руками.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Предметы без иконок и звуков; офлайн-призыв не создаёт серверные части (руки, сегменты).
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов.
+- Точный framing после эталонных кадров.

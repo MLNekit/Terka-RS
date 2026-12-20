@@ -311,11 +311,17 @@ impl NpcType {
 
     /// Boss summoned by an item id, if any.
     ///
-    /// Item ids follow the client item registry (15 = Slime Crown).
+    /// Item ids follow the client item registry (15 = Slime Crown,
+    /// 19 = Suspicious Looking Eye, 20 = Abeemination, 21 = Mechanical Skull,
+    /// 22 = Lihzahrd Power Cell).
     #[must_use]
     pub fn from_summon_item(item: u16) -> Option<Self> {
         match item {
             15 => Some(Self::KingSlime),
+            19 => Some(Self::EyeOfCthulhu),
+            20 => Some(Self::QueenBee),
+            21 => Some(Self::SkeletronPrime),
+            22 => Some(Self::Golem),
             _ => None,
         }
     }
