@@ -1,0 +1,168 @@
+//! Player physics against a small tile world.
+
+use terraria_core::Tile;
+use terraria_entities::player::{Input, Player};
+use terraria_world::world::World;
+
+const DT: f32 = 1.0 / 60.0;
+const TILE: f32 = 16.0;
+
+fn solid(tile: &Tile) -> bool {
+    tile.block != 0
+}
+
+fn empty_world(width: usize, height: usize) -> World {
+    World::new(width, height).unwrap()
+}
+
+fn floor(world: &mut World, y: usize) {
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            y,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+}
+
+fn wall(world: &mut World, x: usize) {
+    for y in 0..world.height() {
+        world.set_tile(
+            x,
+            y,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+}
+
+fn step(player: &mut Player, world: &World, input: Input, ticks: usize) {
+    for _ in 0..ticks {
+        player.update(DT, input, world, solid);
+    }
+}
+
+#[test]
+fn falls_and_lands_on_the_floor() {
+    let mut world = empty_world(10, 10);
+    floor(&mut world, 5);
+    let mut player = Player::new(TILE * 2.0, 0.0);
+    step(&mut player, &world, Input::default(), 180);
+    assert!(player.on_ground());
+    assert!(player.y() + player.height() <= 5.0 * TILE + 0.01);
+}
+
+#[test]
+fn walks_right_on_flat_ground() {
+    let mut world = empty_world(20, 10);
+    floor(&mut world, 5);
+    let mut player = Player::new(TILE, 0.0);
+    step(&mut player, &world, Input::default(), 120);
+    let start = player.x();
+    step(
+        &mut player,
+        &world,
+        Input {
+            right: true,
+            ..Input::default()
+        },
+        60,
+    );
+    assert!(player.x() > start + 20.0);
+    assert!(player.on_ground());
+}
+
+#[test]
+fn stops_at_a_wall() {
+    let mut world = empty_world(20, 10);
+    floor(&mut world, 5);
+    wall(&mut world, 6);
+    let mut player = Player::new(TILE, 0.0);
+    step(&mut player, &world, Input::default(), 120);
+    step(
+        &mut player,
+        &world,
+        Input {
+            right: true,
+            ..Input::default()
+        },
+        300,
+    );
+    assert!(player.x() + player.width() <= 6.0 * TILE + 0.01);
+}
+
+#[test]
+fn jumps_only_when_grounded() {
+    let mut world = empty_world(10, 10);
+    floor(&mut world, 5);
+    let mut player = Player::new(TILE, 0.0);
+    player.update(
+        DT,
+        Input {
+            jump: true,
+            ..Input::default()
+        },
+        &world,
+        solid,
+    );
+    assert!(player.vy() >= 0.0);
+    step(&mut player, &world, Input::default(), 120);
+    assert!(player.on_ground());
+    player.update(
+        DT,
+        Input {
+            jump: true,
+            ..Input::default()
+        },
+        &world,
+        solid,
+    );
+    assert!(player.vy() < 0.0);
+    assert!(!player.on_ground());
+}
+
+#[test]
+fn stops_at_a_ceiling() {
+    let mut world = empty_world(10, 10);
+    floor(&mut world, 8);
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            3,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut player = Player::new(TILE, 6.0 * TILE);
+    step(&mut player, &world, Input::default(), 10);
+    let ceiling = 4.0 * TILE;
+    for _ in 0..120 {
+        player.update(
+            DT,
+            Input {
+                jump: true,
+                ..Input::default()
+            },
+            &world,
+            solid,
+        );
+        assert!(player.y() >= ceiling - 0.01);
+    }
+}
+
+#[test]
+fn high_speed_does_not_tunnel_through_floor() {
+    let mut world = empty_world(10, 20);
+    floor(&mut world, 15);
+    let mut player = Player::new(TILE * 2.0, 0.0);
+    player.set_velocity(0.0, 5000.0);
+    player.update(0.1, Input::default(), &world, solid);
+    assert!(player.y() + player.height() <= 15.0 * TILE + 0.01);
+}

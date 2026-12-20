@@ -24,6 +24,7 @@
 | `terraria-saves`: `.wld` v329 (header, секции, тайлы) | в работе |
 | `terraria-core`: общие типы тайлов | готово |
 | `terraria-world`: chunk-хранилище 64×64 | в работе |
+| `terraria-entities`: физика игрока и коллизии | в работе |
 | `terraria-client`: окно, камера, текстурный рендер мира | в работе |
 | Остальные крейты (сеть, аудио, UI) | запланированы |
 
@@ -62,6 +63,7 @@ crates/terraria-core/         общие типы: Tile, LiquidKind
 crates/terraria-assets/       конвейер ассетов: лицензия → XNB → Texture2D/…
 crates/terraria-saves/        сохранения: .wld v329 (header, секции, тайлы)
 crates/terraria-world/        игровая модель мира: chunked tile storage
+crates/terraria-entities/     игрок: AABB-физика, коллизии
 crates/terraria-client/       клиент: winit + wgpu, камера, рендер тайлов
 tools/terraria-tools/         CLI: verify, scan, check, decompress, texture, sound…
 ```

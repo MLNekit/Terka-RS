@@ -11,6 +11,7 @@ license = "MIT"
 [workspace.dependencies]
 terraria-assets = { path = "crates/terraria-assets" }
 terraria-core = { path = "crates/terraria-core" }
+terraria-entities = { path = "crates/terraria-entities" }
 terraria-saves = { path = "crates/terraria-saves" }
 terraria-world = { path = "crates/terraria-world" }
 bytemuck = { version = "1", features = ["derive"] }

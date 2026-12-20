@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use terraria_assets::{Asset, AssetCache};
 use terraria_core::Tile;
+use terraria_entities::player::Player;
 use terraria_world::world::World;
 use winit::window::Window;
 
@@ -331,7 +332,14 @@ impl Renderer {
     }
 
     /// Draws one frame.
-    pub fn render(&mut self, world: &World, camera: &Camera) -> Result<(), RenderError> {
+    // The frame is one ordered resource-acquisition and submission sequence.
+    #[allow(clippy::too_many_lines)]
+    pub fn render(
+        &mut self,
+        world: &World,
+        camera: &Camera,
+        player: Option<&Player>,
+    ) -> Result<(), RenderError> {
         self.ensure_visible_textures(world, camera);
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame)
@@ -367,10 +375,29 @@ impl Renderer {
             let end = vertices.len() as u32;
             draws.push((key, start..end));
         }
+        let player_range = player.map(|player| {
+            let start = vertices.len() as u32;
+            let info = TextureInfo {
+                width: 1,
+                height: 1,
+                tint: [0.95, 0.85, 0.2, 1.0],
+            };
+            push_rect(
+                &mut vertices,
+                player.x(),
+                player.y(),
+                player.x() + player.width(),
+                player.y() + player.height(),
+                &info,
+                0.0,
+                0.0,
+            );
+            start..vertices.len() as u32
+        });
         if vertices.len() > MAX_VERTICES {
             return Err(RenderError::TooManyVertices(vertices.len()));
         }
-        self.last_draw_calls = draws.len();
+        self.last_draw_calls = draws.len() + usize::from(player_range.is_some());
         if !vertices.is_empty() {
             self.queue
                 .write_buffer(&self.vertex_buffer, 0, bytemuck::cast_slice(&vertices));
@@ -419,6 +446,10 @@ impl Renderer {
                     .get(&key)
                     .map_or(&self.fallback.bind_group, |entry| &entry.bind_group);
                 pass.set_bind_group(1, bind_group, &[]);
+                pass.draw(range, 0..1);
+            }
+            if let Some(range) = player_range {
+                pass.set_bind_group(1, &self.fallback.bind_group, &[]);
                 pass.draw(range, 0..1);
             }
         }
@@ -647,6 +678,29 @@ fn push_quad(
     source_x: f32,
     source_y: f32,
 ) {
+    push_rect(
+        out,
+        x as f32 * TILE_SIZE,
+        y as f32 * TILE_SIZE,
+        (x + 1) as f32 * TILE_SIZE,
+        (y + 1) as f32 * TILE_SIZE,
+        info,
+        source_x,
+        source_y,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_rect(
+    out: &mut Vec<Vertex>,
+    x0: f32,
+    y0: f32,
+    x1: f32,
+    y1: f32,
+    info: &TextureInfo,
+    source_x: f32,
+    source_y: f32,
+) {
     let width = info.width as f32;
     let height = info.height as f32;
     let frame_w = FRAME.min(width);
@@ -657,10 +711,6 @@ fn push_quad(
     let v0 = sy / height;
     let u1 = (sx + frame_w) / width;
     let v1 = (sy + frame_h) / height;
-    let x0 = x as f32 * TILE_SIZE;
-    let y0 = y as f32 * TILE_SIZE;
-    let x1 = x0 + TILE_SIZE;
-    let y1 = y0 + TILE_SIZE;
     let color = info.tint;
     let vertex = |position, uv| Vertex {
         position,

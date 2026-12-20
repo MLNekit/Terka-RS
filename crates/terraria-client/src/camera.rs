@@ -88,6 +88,12 @@ impl Camera {
         self.center_y = (y as f32 + 0.5) * TILE_SIZE;
     }
 
+    /// Centers the camera on a world-pixel position.
+    pub fn center_world(&mut self, x: f32, y: f32) {
+        self.center_x = x;
+        self.center_y = y;
+    }
+
     /// Camera center in world pixels.
     #[must_use]
     pub fn center(&self) -> (f32, f32) {

@@ -1867,6 +1867,7 @@ dependencies = [
  "pollster",
  "terraria-assets",
  "terraria-core",
+ "terraria-entities",
  "terraria-saves",
  "terraria-world",
  "thiserror 2.0.21",
@@ -1877,6 +1878,14 @@ dependencies = [
 [[package]]
 name = "terraria-core"
 version = "0.1.0"
+
+[[package]]
+name = "terraria-entities"
+version = "0.1.0"
+dependencies = [
+ "terraria-core",
+ "terraria-world",
+]
 
 [[package]]
 name = "terraria-saves"
