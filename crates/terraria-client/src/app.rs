@@ -277,6 +277,13 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 25,
+            name: "Pirate Map",
+            max_stack: 20,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -356,6 +363,12 @@ fn default_recipes() -> CraftingRegistry {
         Recipe {
             output: stack(24, 1),
             ingredients: vec![stack(7, 10), stack(12, 5), stack(10, 5)],
+            station: None,
+        },
+        // The Pirate Map starts a Pirate Invasion.
+        Recipe {
+            output: stack(25, 1),
+            ingredients: vec![stack(7, 10), stack(12, 5), stack(3, 5)],
             station: None,
         },
     ])
@@ -980,6 +993,18 @@ impl App {
             }
             self.npcs
                 .push(NpcType::IceQueen.spawn(player_x + 100.0, player_y - 120.0));
+        } else if effect == terraria_entities::item::Consumable::PirateMap {
+            // Offline stand-in for the Pirate Invasion wave event.
+            let (player_x, player_y) = self.player.center();
+            for index in 0..3u8 {
+                let angle = f32::from(index) * std::f32::consts::TAU / 3.0;
+                self.npcs.push(NpcType::PirateDeckhand.spawn(
+                    player_x + angle.cos() * 70.0,
+                    player_y - 32.0 + angle.sin() * 70.0,
+                ));
+            }
+            self.npcs
+                .push(NpcType::FlyingDutchman.spawn(player_x + 120.0, player_y - 120.0));
         }
         true
     }

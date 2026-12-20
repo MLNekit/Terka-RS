@@ -4204,3 +4204,29 @@
 
 - Триггер пиратского события и следующий контент.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: триггер Pirate Invasion
+
+**Сделано**
+
+- `Consumable::PirateMap` и эффект предмета 25 в общей таблице; сервер по запросу `Consumable Use` списывает карту и запускает Pirate Invasion.
+- Предмет 25 «Pirate Map» в клиентском реестре и рецепт (wood 10 + gold ore 5 + gel 5).
+- Офлайн-клиент выпускает 3 Pirate Deckhand и Flying Dutchman как упрощённую замену волновому событию.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --lib item`: предметы событий не меняют жизнь/баффы игрока.
+- `cargo test -p terraria-server --test consumable`: по TCP карта запускает `InvasionKind::Pirate` (wave 1) и списывается из авторитетного инвентаря; остальные зелья/предметы событий работают как раньше.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Офлайн-карта даёт только отряд врагов без волн и HUD; предметы без иконок и звуков.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Следующий босс или набор предметов.
+- Точный framing после эталонных кадров.

@@ -42,6 +42,7 @@ fn server() -> GameServer {
             Some(ItemStack { item: 18, stack: 1 }),
             Some(ItemStack { item: 23, stack: 1 }),
             Some(ItemStack { item: 24, stack: 1 }),
+            Some(ItemStack { item: 25, stack: 1 }),
         ],
         0,
     );
@@ -152,6 +153,32 @@ fn a_naughty_present_starts_the_frost_moon() {
     assert_eq!(invasion.kind, InvasionKind::FrostMoon);
     assert_eq!(invasion.wave, 1);
     assert_eq!(server.game().inventory(0).unwrap().count(24), 0);
+
+    sender.shutdown().unwrap();
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn a_pirate_map_starts_the_pirate_invasion() {
+    let mut server = server();
+    server.tick(0.0).unwrap();
+    let address = server.local_addr().unwrap().to_string();
+    let client = thread::spawn(move || NetClient::connect(&address, RELEASE).unwrap());
+    let handle = server.spawn_one(0.0).unwrap().unwrap();
+    let client = client.join().unwrap();
+    let (mut sender, _receiver) = client.into_split().unwrap();
+
+    sender.send_consumable(&ConsumableUse { item: 25 }).unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while server.game().invasion().is_none() {
+        server.tick(DT).unwrap();
+        assert!(Instant::now() < deadline, "Pirate Invasion did not start");
+    }
+    let invasion = server.game().invasion().unwrap();
+    assert_eq!(invasion.kind, InvasionKind::Pirate);
+    assert_eq!(invasion.wave, 1);
+    assert_eq!(server.game().inventory(0).unwrap().count(25), 0);
 
     sender.shutdown().unwrap();
     handle.join().unwrap().unwrap();
