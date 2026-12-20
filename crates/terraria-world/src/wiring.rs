@@ -21,6 +21,20 @@ pub fn is_wired(tile: &Tile) -> bool {
     tile.flags & WIRE_MASK != 0
 }
 
+/// Seconds between pulses for a timer tile, if it is one.
+///
+/// Tile 144 is the 1 second timer, 145 the 3 second timer and 146 the
+/// 5 second timer.
+#[must_use]
+pub fn timer_period(block: u16) -> Option<f32> {
+    match block {
+        144 => Some(1.0),
+        145 => Some(3.0),
+        146 => Some(5.0),
+        _ => None,
+    }
+}
+
 /// Propagates a wire signal from `start`.
 ///
 /// Connectivity is 4-neighborhood between wired tiles. Returns the connected
@@ -94,6 +108,14 @@ mod tests {
         world.set_tile(2, 3, wired_tile());
         world.set_tile(3, 4, wired_tile());
         assert_eq!(signal_component(&world, (2, 3)).len(), 1);
+    }
+
+    #[test]
+    fn timer_periods_are_known() {
+        assert_eq!(timer_period(144), Some(1.0));
+        assert_eq!(timer_period(145), Some(3.0));
+        assert_eq!(timer_period(146), Some(5.0));
+        assert_eq!(timer_period(1), None);
     }
 
     #[test]

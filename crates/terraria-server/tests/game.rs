@@ -831,6 +831,48 @@ fn a_wired_plate_fires_a_dart_trap() {
 }
 
 #[test]
+fn a_wired_timer_fires_the_trap_every_second() {
+    let mut world = world_with_floor();
+    let wire = Tile {
+        flags: 1 << 17,
+        ..Tile::default()
+    };
+    // 1 second timer wired to a dart trap.
+    world.set_tile(
+        5,
+        4,
+        Tile {
+            active: true,
+            block: 144,
+            flags: 1 << 17,
+            ..Tile::default()
+        },
+    );
+    for x in 6..8 {
+        world.set_tile(x, 4, wire);
+    }
+    world.set_tile(
+        8,
+        4,
+        Tile {
+            active: true,
+            block: 137,
+            flags: 1 << 17,
+            ..Tile::default()
+        },
+    );
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    for _ in 0..61 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 1);
+    for _ in 0..60 {
+        game.tick(DT);
+    }
+    assert_eq!(game.hazards().len(), 2);
+}
+
+#[test]
 fn an_unwired_plate_does_nothing() {
     let mut game = state();
     game.world_mut().set_tile(

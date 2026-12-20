@@ -198,6 +198,13 @@ struct PrimeArms {
     angle: f32,
 }
 
+/// A running wire timer found at world load.
+struct WireTimer {
+    position: (usize, usize),
+    remaining: f32,
+    period: f32,
+}
+
 /// A pressure plate stepped on by a player.
 struct PlateTrigger {
     slot: u8,
@@ -264,6 +271,7 @@ pub struct GameState {
     prime_arms: Vec<PrimeArms>,
     invasion: Option<Invasion>,
     invasion_spawn_timer: f32,
+    wire_timers: Vec<WireTimer>,
     blood_moon: bool,
     was_night: bool,
     solar_eclipse: bool,
@@ -284,6 +292,7 @@ impl GameState {
     /// Creates an empty simulation over `world`.
     #[must_use]
     pub fn new(world: World, tile_registry: TileRegistry) -> Self {
+        let wire_timers = scan_wire_timers(&world);
         Self {
             world,
             tile_registry,
@@ -300,6 +309,7 @@ impl GameState {
             prime_arms: Vec::new(),
             invasion: None,
             invasion_spawn_timer: 0.0,
+            wire_timers,
             blood_moon: false,
             was_night: false,
             solar_eclipse: false,
@@ -714,25 +724,46 @@ impl GameState {
             }
         }
         for trigger in triggers {
-            let slot = trigger.slot;
-            let center = trigger.center;
-            for (x, y) in terraria_world::wiring::signal_component(&self.world, trigger.plate) {
-                let Some(tile) = self.world.tile(x, y) else {
-                    continue;
-                };
-                if !tile.is_active() || tile.block != terraria_world::wiring::DART_TRAP {
-                    continue;
-                }
-                let trap_x = u16::try_from(x).map_or(0.0, f32::from) * TILE + TILE / 2.0;
-                let trap_y = u16::try_from(y).map_or(0.0, f32::from) * TILE + TILE / 2.0;
-                let dx = center.0 - trap_x;
-                let dy = center.1 - trap_y;
-                let length = (dx * dx + dy * dy).sqrt().max(1.0);
-                self.push_hazard(trap_x, trap_y, dx / length * 300.0, dy / length * 300.0, 20);
-            }
-            if let Some(entry) = self.players.get_mut(&slot) {
+            self.fire_wire_component(trigger.plate, Some(trigger.center));
+            if let Some(entry) = self.players.get_mut(&trigger.slot) {
                 entry.wire_timer = 1.0;
             }
+        }
+        let mut pulsed = Vec::new();
+        for timer in &mut self.wire_timers {
+            timer.remaining -= dt;
+            if timer.remaining <= 0.0 {
+                timer.remaining += timer.period;
+                pulsed.push(timer.position);
+            }
+        }
+        for source in pulsed {
+            let target = self
+                .players
+                .values()
+                .next()
+                .map(|entry| entry.player.center());
+            self.fire_wire_component(source, target);
+        }
+    }
+
+    /// Fires every dart trap connected to `source` by wire.
+    fn fire_wire_component(&mut self, source: (usize, usize), target: Option<(f32, f32)>) {
+        for (x, y) in terraria_world::wiring::signal_component(&self.world, source) {
+            let Some(tile) = self.world.tile(x, y) else {
+                continue;
+            };
+            if !tile.is_active() || tile.block != terraria_world::wiring::DART_TRAP {
+                continue;
+            }
+            let trap_x = u16::try_from(x).map_or(0.0, f32::from) * TILE + TILE / 2.0;
+            let trap_y = u16::try_from(y).map_or(0.0, f32::from) * TILE + TILE / 2.0;
+            let (dx, dy) = match target {
+                Some((target_x, target_y)) => (target_x - trap_x, target_y - trap_y),
+                None => (1.0, 0.0),
+            };
+            let length = (dx * dx + dy * dy).sqrt().max(1.0);
+            self.push_hazard(trap_x, trap_y, dx / length * 300.0, dy / length * 300.0, 20);
         }
     }
 
@@ -1790,6 +1821,29 @@ impl GameState {
             })
             .collect()
     }
+}
+
+/// Finds timer tiles once, when a world is loaded.
+fn scan_wire_timers(world: &World) -> Vec<WireTimer> {
+    let mut timers = Vec::new();
+    for y in 0..world.height() {
+        for x in 0..world.width() {
+            let Some(tile) = world.tile(x, y) else {
+                continue;
+            };
+            if !tile.is_active() {
+                continue;
+            }
+            if let Some(period) = terraria_world::wiring::timer_period(tile.block) {
+                timers.push(WireTimer {
+                    position: (x, y),
+                    remaining: period,
+                    period,
+                });
+            }
+        }
+    }
+    timers
 }
 
 fn nearest(npc: &Npc, targets: &[(f32, f32)]) -> Option<(f32, f32)> {
