@@ -22,6 +22,18 @@ const MAX_NPCS: usize = 100;
 const WORM_SPACING: f32 = 20.0;
 /// Maximum body segments spawned with one worm.
 const MAX_WORM_SEGMENTS: u16 = 10;
+/// First NPC id used for heads created by splitting.
+const FIRST_SPLIT_HEAD_ID: u16 = 100;
+
+/// One worm: a head, its ordered body segments and a shared health pool.
+#[derive(Debug, Clone)]
+struct WormState {
+    head: u16,
+    /// Segment ids ordered from the head backwards.
+    segments: Vec<u16>,
+    life: i32,
+    max_life: i32,
+}
 
 struct ServerPlayer {
     player: Player,
@@ -70,6 +82,8 @@ pub struct GameState {
     item_registry: ItemRegistry,
     drop_lifetime: f32,
     next_drop_id: i16,
+    worms: Vec<WormState>,
+    next_worm_id: u16,
     servant_timer: f32,
     time: f32,
 }
@@ -89,6 +103,8 @@ impl GameState {
             item_registry: ItemRegistry::default(),
             drop_lifetime: DEFAULT_DROP_LIFETIME,
             next_drop_id: 1,
+            worms: Vec::new(),
+            next_worm_id: FIRST_SPLIT_HEAD_ID,
             servant_timer: SERVANT_INTERVAL,
             time: 0.0,
         }
@@ -230,17 +246,34 @@ impl GameState {
 
     /// Spawns an Eater of Worlds head with `segments` body segments.
     ///
-    /// Returns the head's index in the NPC list.
+    /// The segments share the head's health pool. Returns the head's index in
+    /// the NPC list.
     pub fn add_eater_of_worlds(&mut self, x: f32, y: f32, segments: usize) -> usize {
-        let head = self.add_npc(Npc::eater_of_worlds(9, x, y));
+        let head_npc = Npc::eater_of_worlds(9, x, y);
+        let max_life = head_npc.max_life();
+        let head = self.add_npc(head_npc);
         let segments = segments.min(usize::from(MAX_WORM_SEGMENTS));
+        let mut segment_ids = Vec::with_capacity(segments);
         let mut offset = WORM_SPACING;
         for index in 0..segments {
             let id = 10 + u16::try_from(index).unwrap_or(0);
             self.add_npc(Npc::worm_segment(id, (x - offset).max(0.0), y));
+            segment_ids.push(id);
             offset += WORM_SPACING;
         }
+        self.worms.push(WormState {
+            head: 9,
+            segments: segment_ids,
+            life: max_life,
+            max_life,
+        });
         head
+    }
+
+    /// Number of live worm chains.
+    #[must_use]
+    pub fn worm_count(&self) -> usize {
+        self.worms.len()
     }
 
     /// NPCs.
@@ -272,48 +305,101 @@ impl GameState {
         &self.hazards
     }
 
-    /// Keeps worm body segments spaced behind their head.
+    /// Maintains worm chains: shared health, splitting and segment spacing.
     ///
-    /// Without an active head the whole body is killed, so a worm never
-    /// outlives its head.
-    fn update_worm_chains(&mut self) {
-        let head = self
-            .npcs
-            .iter()
-            .find(|npc| npc.id() == 9 && npc.active())
-            .map(|npc| (npc.x(), npc.y()));
-        let Some((mut previous_x, mut previous_y)) = head else {
-            for npc in &mut self.npcs {
-                if (10..10 + MAX_WORM_SEGMENTS).contains(&npc.id()) {
-                    npc.take_damage(i32::MAX);
+    /// A worm whose head is gone or whose shared pool is empty is killed.
+    /// When a segment dies, the tail behind it becomes a new worm with its own
+    /// head and half of the remaining pool. Segments stay [`WORM_SPACING`]
+    /// pixels apart behind their head.
+    fn update_worms(&mut self) {
+        let mut index = 0;
+        while index < self.worms.len() {
+            let head_id = self.worms[index].head;
+            let life = self.worms[index].life;
+            let head = self
+                .npcs
+                .iter()
+                .find(|npc| npc.id() == head_id && npc.active())
+                .map(|npc| (npc.x(), npc.y()));
+            let Some((head_x, head_y)) = head else {
+                self.kill_worm(index);
+                continue;
+            };
+            if life <= 0 {
+                self.kill_worm(index);
+                continue;
+            }
+
+            let segments = self.worms[index].segments.clone();
+            if let Some(position) = segments
+                .iter()
+                .position(|&id| !self.npcs.iter().any(|npc| npc.id() == id && npc.active()))
+            {
+                let tail: Vec<u16> = segments[position + 1..].to_vec();
+                self.worms[index].segments.truncate(position);
+                if !tail.is_empty() {
+                    let (x, y) = self
+                        .npcs
+                        .iter()
+                        .find(|npc| npc.id() == tail[0])
+                        .map_or((head_x, head_y), |npc| (npc.x(), npc.y()));
+                    let split_life = self.worms[index].life / 2;
+                    self.worms[index].life -= split_life;
+                    let new_head = self.next_worm_id;
+                    self.next_worm_id = self
+                        .next_worm_id
+                        .checked_add(1)
+                        .unwrap_or(FIRST_SPLIT_HEAD_ID);
+                    self.npcs.push(Npc::eater_of_worlds(new_head, x, y));
+                    self.worms.push(WormState {
+                        head: new_head,
+                        segments: tail,
+                        life: split_life,
+                        max_life: split_life.max(1),
+                    });
                 }
             }
-            return;
-        };
-        let mut order: Vec<usize> = (0..self.npcs.len())
-            .filter(|&index| {
-                (10..10 + MAX_WORM_SEGMENTS).contains(&self.npcs[index].id())
-                    && self.npcs[index].active()
-            })
-            .collect();
-        order.sort_by_key(|&index| self.npcs[index].id());
-        for index in order {
-            let (x, y) = (self.npcs[index].x(), self.npcs[index].y());
-            let (mut dx, mut dy) = (x - previous_x, y - previous_y);
-            let length = (dx * dx + dy * dy).sqrt();
-            if length < 0.001 {
-                dx = -1.0;
-                dy = 0.0;
-            } else {
-                dx /= length;
-                dy /= length;
+
+            let (life, max_life) = (self.worms[index].life, self.worms[index].max_life);
+            if let Some(head) = self.npcs.iter_mut().find(|npc| npc.id() == head_id) {
+                head.sync_health(life, max_life);
             }
-            let target_x = previous_x + dx * WORM_SPACING;
-            let target_y = previous_y + dy * WORM_SPACING;
-            self.npcs[index].set_position(target_x, target_y);
-            previous_x = target_x;
-            previous_y = target_y;
+            let mut previous_x = head_x;
+            let mut previous_y = head_y;
+            for segment in self.worms[index].segments.clone() {
+                let Some(npc) = self.npcs.iter_mut().find(|npc| npc.id() == segment) else {
+                    continue;
+                };
+                let (x, y) = (npc.x(), npc.y());
+                let (mut dx, mut dy) = (x - previous_x, y - previous_y);
+                let length = (dx * dx + dy * dy).sqrt();
+                if length < 0.001 {
+                    dx = -1.0;
+                    dy = 0.0;
+                } else {
+                    dx /= length;
+                    dy /= length;
+                }
+                let target_x = previous_x + dx * WORM_SPACING;
+                let target_y = previous_y + dy * WORM_SPACING;
+                npc.set_position(target_x, target_y);
+                previous_x = target_x;
+                previous_y = target_y;
+            }
+            index += 1;
         }
+    }
+
+    /// Kills one worm's head and remaining body and forgets it.
+    fn kill_worm(&mut self, index: usize) {
+        let head = self.worms[index].head;
+        let segments = self.worms[index].segments.clone();
+        for npc in &mut self.npcs {
+            if npc.id() == head || segments.contains(&npc.id()) {
+                npc.take_damage(i32::MAX);
+            }
+        }
+        self.worms.remove(index);
     }
 
     /// Current `(slot, life, max_life)` for every player.
@@ -374,7 +460,6 @@ impl GameState {
                 npc.damage_player(&mut player.player);
             }
         }
-        self.update_worm_chains();
         let boss = self
             .npcs
             .iter()
@@ -487,10 +572,30 @@ impl GameState {
             self.servant_timer = SERVANT_INTERVAL;
         }
 
+        let worm_of: BTreeMap<u16, usize> = self
+            .worms
+            .iter()
+            .enumerate()
+            .flat_map(|(index, worm)| {
+                std::iter::once(worm.head)
+                    .chain(worm.segments.iter().copied())
+                    .map(move |id| (id, index))
+            })
+            .collect();
         for projectile in &mut self.projectiles {
             projectile.update(dt, &self.world, &self.tile_registry);
-            for npc in &mut self.npcs {
-                projectile.hit_npc(npc);
+            for index in 0..self.npcs.len() {
+                if !self.npcs[index].active() {
+                    continue;
+                }
+                let before = self.npcs[index].life();
+                projectile.hit_npc(&mut self.npcs[index]);
+                let lost = before - self.npcs[index].life();
+                if lost > 0
+                    && let Some(&worm) = worm_of.get(&self.npcs[index].id())
+                {
+                    self.worms[worm].life = (self.worms[worm].life - lost).max(0);
+                }
             }
         }
         for hazard in &mut self.hazards {
@@ -510,6 +615,7 @@ impl GameState {
             }
         }
         self.hazards.retain(|hazard| hazard.life > 0.0);
+        self.update_worms();
 
         let loot: Vec<_> = self
             .npcs

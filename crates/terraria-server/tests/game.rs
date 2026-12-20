@@ -360,6 +360,62 @@ fn worm_segments_die_with_the_head() {
 }
 
 #[test]
+fn segment_damage_comes_from_the_shared_pool() {
+    let mut game = state();
+    game.add_eater_of_worlds(100.0, 100.0, 3);
+    game.tick(DT);
+    let head_before = game.npcs().iter().find(|npc| npc.id() == 9).unwrap().life();
+    let (x, y) = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.id() == 11)
+        .map(|npc| (npc.x(), npc.y()))
+        .unwrap();
+    game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 500));
+    game.tick(DT);
+    let head_after = game.npcs().iter().find(|npc| npc.id() == 9).unwrap().life();
+    assert!(head_after < head_before, "{head_after} !< {head_before}");
+}
+
+#[test]
+fn worm_splits_when_a_segment_dies() {
+    let mut game = state();
+    game.add_eater_of_worlds(100.0, 100.0, 3);
+    game.tick(DT);
+    let (x, y) = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.id() == 11)
+        .map(|npc| (npc.x(), npc.y()))
+        .unwrap();
+    game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 500));
+    game.tick(DT);
+    assert_eq!(game.worm_count(), 2);
+    assert_eq!(
+        game.npcs()
+            .iter()
+            .filter(|npc| npc.boss_phase().is_some())
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn worm_dies_when_the_shared_pool_is_empty() {
+    let mut game = state();
+    game.add_eater_of_worlds(100.0, 100.0, 3);
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 5000));
+    game.tick(DT);
+    assert_eq!(game.worm_count(), 0);
+    assert!(
+        !game
+            .npcs()
+            .iter()
+            .any(|npc| npc.id() == 9 || npc.id() >= 10)
+    );
+}
+
+#[test]
 fn players_can_leave() {
     let mut game = state();
     game.add_player(3, Player::new(10.0, 10.0));

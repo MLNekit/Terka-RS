@@ -357,6 +357,17 @@ impl Npc {
         self.y = y;
     }
 
+    /// Overrides life and maximum life (used by shared worm health pools).
+    ///
+    /// Life is clamped to `0..=max_life`; a positive `max_life` replaces the
+    /// maximum before clamping.
+    pub fn sync_health(&mut self, life: i32, max_life: i32) {
+        if max_life > 0 {
+            self.max_life = max_life;
+        }
+        self.life = life.clamp(0, self.max_life);
+    }
+
     /// Applies damage. Returns `true` when this hit killed the NPC.
     pub fn take_damage(&mut self, amount: i32) -> bool {
         if !self.active || amount <= 0 {
