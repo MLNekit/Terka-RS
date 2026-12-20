@@ -24,6 +24,7 @@ use crate::player_hp::PlayerHp;
 use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
 use crate::projectile_sync::{PROJECTILE_SPAWN, ProjectileSpawn, ProjectileSyncError};
 use crate::rate_limit::{RateLimitError, TokenBucket};
+use crate::remote_equip::RemoteEquip;
 use crate::session::{
     PlayerState, SessionMessageError, SessionRegistry, SessionRequest, SessionResponse,
 };
@@ -236,6 +237,7 @@ struct ServerEntities {
     player_hp: BTreeMap<u8, PlayerHp>,
     player_buffs: BTreeMap<u8, BuffSync>,
     players: BTreeMap<u8, Frame>,
+    equipment: BTreeMap<u8, RemoteEquip>,
     event: Option<EventStatus>,
 }
 
@@ -260,6 +262,14 @@ impl ServerEntities {
         self.event = (event.kind != EVENT_NONE).then_some(event);
     }
 
+    fn apply_equipment(&mut self, equip: RemoteEquip) {
+        if equip.is_empty() {
+            self.equipment.remove(&equip.slot);
+        } else {
+            self.equipment.insert(equip.slot, equip);
+        }
+    }
+
     fn apply_player(&mut self, slot: u8, frame: Frame) {
         self.players.insert(slot, frame);
     }
@@ -272,6 +282,7 @@ impl ServerEntities {
             .chain(self.player_hp.values().map(PlayerHp::to_frame))
             .chain(self.player_buffs.values().map(BuffSync::to_frame))
             .chain(self.players.values().cloned())
+            .chain(self.equipment.values().map(RemoteEquip::to_frame))
             .chain(self.event.map(|event| event.to_frame()))
             .collect()
     }
@@ -578,6 +589,15 @@ impl SessionServer {
             entities.apply_buffs(buffs.clone());
         }
         broadcast_all(&self.broadcasts, &buffs.to_frame())
+    }
+
+    /// Stores and broadcasts one player's equipment to everyone.
+    pub fn broadcast_remote_equip(&mut self, equip: &RemoteEquip) -> Result<(), ServerError> {
+        {
+            let mut entities = self.entities.lock().map_err(|_| ServerError::SessionLock)?;
+            entities.apply_equipment(*equip);
+        }
+        broadcast_all(&self.broadcasts, &equip.to_frame())
     }
 
     /// Stores and broadcasts the current world event.

@@ -21,6 +21,7 @@ use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::projectile_sync::ProjectileSpawn;
+use terraria_net::remote_equip::{REMOTE_EQUIP, RemoteEquip};
 use terraria_net::server::{ServerConfig, ServerError};
 use terraria_net::session::{SessionRegistry, SessionRequest, SessionResponse};
 use terraria_net::tcp::client_handshake;
@@ -221,6 +222,53 @@ fn player_buffs_are_published() {
     assert!(found);
     drop(client);
     handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn equipment_is_relayed_to_other_clients() {
+    let mut server = server();
+    server
+        .game_mut()
+        .add_player(0, Player::new(100.0, 5.0 * TILE - 42.0));
+    let (mut client_a, handle_a) = connect(&mut server);
+    let (mut client_b, handle_b) = connect(&mut server);
+    client_b
+        .set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    let sync = EquipSync {
+        head: 26,
+        chest: 27,
+        legs: 28,
+        accessory1: 36,
+        ..EquipSync::default()
+    };
+    write_frame(&mut client_a, &sync.to_frame()).unwrap();
+    let mut found = false;
+    for _ in 0..40 {
+        server.tick(DT).unwrap();
+        loop {
+            match read_frame(&mut client_b) {
+                Ok(Some(frame)) if frame.id == REMOTE_EQUIP => {
+                    let equip = RemoteEquip::parse(&frame).unwrap();
+                    assert_eq!(equip.slot, 0);
+                    assert_eq!(equip.head, 26);
+                    assert_eq!(equip.accessory1, 36);
+                    found = true;
+                    break;
+                }
+                Ok(Some(_)) => {}
+                Ok(None) | Err(_) => break,
+            }
+        }
+        if found {
+            break;
+        }
+    }
+    assert!(found, "equipment was not relayed");
+    drop(client_a);
+    drop(client_b);
+    handle_a.join().unwrap().unwrap();
+    handle_b.join().unwrap().unwrap();
 }
 
 #[test]

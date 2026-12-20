@@ -21,6 +21,7 @@ use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
 use terraria_net::projectile_sync::{ProjectileRemove, ProjectileSpawn};
+use terraria_net::remote_equip::RemoteEquip;
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionResponse};
 use terraria_net::tile_edit::TileEdit;
@@ -186,7 +187,7 @@ impl GameServer {
             self.apply_tile_edit(slot, edit)?;
         }
         self.apply_consumables();
-        self.apply_equips();
+        self.apply_equips()?;
         for (_slot, toggle) in self.net.take_pending_wire_toggles() {
             self.game
                 .toggle_wire(usize::from(toggle.x), usize::from(toggle.y));
@@ -422,7 +423,7 @@ impl GameServer {
     ///
     /// Item ids are validated against the shared armor table; a piece that
     /// does not fit its slot is ignored.
-    fn apply_equips(&mut self) {
+    fn apply_equips(&mut self) -> Result<(), ServerError> {
         for (slot, sync) in self.net.take_pending_equips() {
             let Some(player) = self.game.player_mut(slot) else {
                 continue;
@@ -449,7 +450,17 @@ impl GameServer {
                     player.equip_accessory(index, Some(ItemStack { item, stack: 1 }));
                 }
             }
+            // Relay the equipment to the other clients.
+            self.net.broadcast_remote_equip(&RemoteEquip {
+                slot,
+                head: sync.head,
+                chest: sync.chest,
+                legs: sync.legs,
+                accessory1: sync.accessory1,
+                accessory2: sync.accessory2,
+            })?;
         }
+        Ok(())
     }
 
     fn apply_summons(&mut self) {

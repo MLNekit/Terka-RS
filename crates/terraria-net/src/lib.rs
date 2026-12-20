@@ -20,6 +20,7 @@ pub mod player_hp;
 pub mod player_sync;
 pub mod projectile_sync;
 pub mod rate_limit;
+pub mod remote_equip;
 pub mod server;
 pub mod session;
 pub mod tcp;

@@ -103,6 +103,22 @@ pub fn run(
     Ok(())
 }
 
+/// Drops lying near the spawn point.
+fn starting_drops(spawn_x: f32, spawn_y: f32) -> Vec<ItemDrop> {
+    vec![
+        ItemDrop::new(
+            ItemStack { item: 2, stack: 10 },
+            spawn_x + 3.0 * TILE_SIZE,
+            spawn_y - 4.0 * TILE_SIZE,
+        ),
+        ItemDrop::new(
+            ItemStack { item: 1, stack: 1 },
+            spawn_x - 3.0 * TILE_SIZE,
+            spawn_y - 4.0 * TILE_SIZE,
+        ),
+    ]
+}
+
 // One static item table; splitting it would only scatter the data.
 #[allow(clippy::too_many_lines)]
 fn default_item_registry() -> ItemRegistry {
@@ -645,6 +661,7 @@ struct App {
     embedded: Option<EmbeddedServer>,
     remote_players: HashMap<u8, Interpolated>,
     remote_buffs: HashMap<u8, Vec<terraria_net::buff_sync::BuffEntry>>,
+    remote_equips: HashMap<u8, terraria_net::remote_equip::RemoteEquip>,
     inventory_sync_timer: f32,
     last_sent_inventory: Option<Vec<Option<ItemStack>>>,
     world_time: f32,
@@ -710,18 +727,7 @@ impl App {
         inventory.add(13, 1, &item_registry);
         inventory.add(5, 50, &item_registry);
         chest::seed_chest_loot(&mut loaded.world, &item_registry);
-        let drops = vec![
-            ItemDrop::new(
-                ItemStack { item: 2, stack: 10 },
-                spawn_x + 3.0 * TILE_SIZE,
-                spawn_y - 4.0 * TILE_SIZE,
-            ),
-            ItemDrop::new(
-                ItemStack { item: 1, stack: 1 },
-                spawn_x - 3.0 * TILE_SIZE,
-                spawn_y - 4.0 * TILE_SIZE,
-            ),
-        ];
+        let drops = starting_drops(spawn_x, spawn_y);
         Ok(Self {
             world: loaded.world,
             install,
@@ -752,6 +758,7 @@ impl App {
             embedded,
             remote_players: HashMap::new(),
             remote_buffs: HashMap::new(),
+            remote_equips: HashMap::new(),
             inventory_sync_timer: 0.0,
             last_sent_inventory: None,
             world_time: 0.0,
@@ -1114,6 +1121,13 @@ impl App {
                 ServerMessage::Time(sync) => self.world_time = sync.time,
                 ServerMessage::Event(status) => {
                     self.event = (status.kind != 0).then_some(status);
+                }
+                ServerMessage::RemoteEquip(equip) => {
+                    if equip.is_empty() {
+                        self.remote_equips.remove(&equip.slot);
+                    } else {
+                        self.remote_equips.insert(equip.slot, equip);
+                    }
                 }
                 ServerMessage::Player(sync) => self.apply_player_sync(&sync),
                 ServerMessage::Other(_) => {}
@@ -1934,21 +1948,36 @@ impl App {
         })
     }
 
-    /// Buff labels above remote players.
+    /// Equipment and buff labels above remote players.
     fn remote_text(&self) -> Vec<TextOverlay> {
         let mut text = Vec::new();
         for (slot, remote) in &self.remote_players {
-            let Some(buffs) = self.remote_buffs.get(slot) else {
+            let mut parts: Vec<String> = Vec::new();
+            if let Some(equip) = self.remote_equips.get(slot) {
+                for index in 0..5 {
+                    let item = equip.item(index);
+                    if item == 0 {
+                        continue;
+                    }
+                    parts.push(self.item_registry.definition(item).map_or_else(
+                        || format!("Item {item}"),
+                        |definition| definition.name.to_string(),
+                    ));
+                }
+            }
+            if let Some(buffs) = self.remote_buffs.get(slot) {
+                let kinds: Vec<u8> = buffs.iter().map(|buff| buff.kind).collect();
+                if let Some(label) = multiplayer::buff_label(&kinds) {
+                    parts.push(label);
+                }
+            }
+            if parts.is_empty() {
                 continue;
-            };
-            let kinds: Vec<u8> = buffs.iter().map(|buff| buff.kind).collect();
-            let Some(label) = multiplayer::buff_label(&kinds) else {
-                continue;
-            };
+            }
             let (x, y) = remote.position();
             let (screen_x, screen_y) = self.camera.world_to_screen(x, y - 18.0);
             text.push(TextOverlay {
-                text: format!("P{slot}: {label}"),
+                text: format!("P{slot}: {}", parts.join(", ")),
                 x: screen_x,
                 y: screen_y,
                 scale: 0.45,

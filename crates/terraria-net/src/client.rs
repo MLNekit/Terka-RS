@@ -26,6 +26,7 @@ use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
 use crate::projectile_sync::{
     PROJECTILE_REMOVE, PROJECTILE_SPAWN, ProjectileRemove, ProjectileSpawn, ProjectileSyncError,
 };
+use crate::remote_equip::{REMOTE_EQUIP, RemoteEquip, RemoteEquipError};
 use crate::session::{SessionMessageError, SessionRequest, SessionResponse};
 use crate::tcp::{TcpError, client_handshake};
 use crate::tile_edit::{TILE_EDIT, TileEdit, TileEditError};
@@ -71,6 +72,9 @@ pub enum ClientError {
     /// Event status was invalid.
     #[error(transparent)]
     EventStatus(#[from] EventStatusError),
+    /// Remote equipment was invalid.
+    #[error(transparent)]
+    RemoteEquip(#[from] RemoteEquipError),
     /// World info was invalid.
     #[error(transparent)]
     WorldInfo(#[from] WorldInfoError),
@@ -129,6 +133,8 @@ pub enum ServerMessage {
     Buffs(BuffSync),
     /// Current world event.
     Event(EventStatus),
+    /// Another player's equipment.
+    RemoteEquip(RemoteEquip),
     /// Player position/state.
     Player(PlayerSync),
     /// A message this client does not model yet.
@@ -164,6 +170,7 @@ impl ServerMessage {
             PLAYER_HP => Self::PlayerHp(PlayerHp::parse(&frame)?),
             BUFF_SYNC => Self::Buffs(BuffSync::parse(&frame)?),
             EVENT_STATUS => Self::Event(EventStatus::parse(&frame)?),
+            REMOTE_EQUIP => Self::RemoteEquip(RemoteEquip::parse(&frame)?),
             UPDATE_PLAYER => Self::Player(PlayerSync::parse(&frame)?),
             _ => Self::Other(frame),
         })

@@ -4649,3 +4649,29 @@
 
 - Рассылка экипировки другим клиентам и спрайты игроков; следующий контент.
 - Точный framing после эталонных кадров.
+
+## 2026-12-21 · M6: экипировка удалённых игроков
+
+**Сделано**
+
+- Новое расширение `Remote Equip (238)`: `u8 slot` + 5 item id. Сервер после применения `Equip Sync` рассылает экипировку всем, хранит её в `ServerEntities` (snapshot для новых клиентов) и удаляет при пустом наборе.
+- Клиент хранит экипировку других слотов и добавляет названия предметов к подписи удалённого игрока (вместе с баффами).
+- Тестовая сеть: два клиента, один отправляет `Equip Sync`, второй получает `Remote Equip` с его слотом и id.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib remote_equip`: round-trip, отказ чужой id и обрезанного payload, `is_empty`/`item`.
+- `cargo test -p terraria-server --test server_tcp equipment_is_relayed`: экипировка первого клиента приходит второму с slot 0 и теми же id.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Удалённые игроки остаются прямоугольниками: экипировка показывается текстом, без спрайтов.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Спрайты игроков и брони; следующий контент.
+- Точный framing после эталонных кадров.
