@@ -41,7 +41,7 @@ const DESERT_DAY: [NpcType; 2] = [NpcType::Vulture, NpcType::Slime];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
 /// Enemies that spawn underground.
-const UNDERGROUND: [NpcType; 2] = [NpcType::CaveBat, NpcType::Slime];
+const UNDERGROUND: [NpcType; 3] = [NpcType::CaveBat, NpcType::Slime, NpcType::Hornet];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
 /// Block id of grass.

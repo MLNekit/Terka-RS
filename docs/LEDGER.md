@@ -3114,3 +3114,38 @@
 
 - Больше контента и боссов; проверка hazard-коллизий на клиенте.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20: клиентская обработка hazard-снарядов и Hornet
+
+**Сделано**
+
+- Клиент больше не симулирует удалённые снаряды локально: серверные снаряды
+  и hazard-атаки двигаются только снапшотами сервера
+  (`multiplayer::is_server_owned`), поэтому не пропадают за стенами из-за
+  локальной tile-коллизии.
+- `NpcType::Hornet` (43) и `Npc::hornet`: быстрый летун с колебанием и
+  жалом-атакой (`take_ranged_attack` работает для Harpy и Hornet).
+- Hornet добавлен в подземную таблицу спавна.
+
+**Проверено**
+
+- `cargo test -p terraria-entities --test combat`: 36 тестов, включая
+  преследование и кулдаун атаки Hornet.
+- `cargo test -p terraria-server --test game`: 46 тестов, включая подземную
+  таблицу с Hornet.
+- `cargo test -p terraria-client --lib multiplayer`: 21 тест, включая
+  «только локальные снаряды симулируются локально».
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Удалённые снаряды между снапшотами выглядят «замороженными» (шаг 0.1 с).
+- Жало Hornet использует общий hazard-канал с уроном Harpy.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Отдельные типы атак для разных врагов и больше боссов/контента.
+- Точный framing после эталонных кадров.

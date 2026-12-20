@@ -150,7 +150,11 @@ fn underground_spawns_use_the_underground_table() {
     }
     assert!(!game.npcs().is_empty());
     for npc in game.npcs() {
-        assert!(matches!(npc.id(), 2 | 7), "unexpected type {}", npc.id());
+        assert!(
+            matches!(npc.id(), 2 | 7 | 43),
+            "unexpected type {}",
+            npc.id()
+        );
     }
 }
 

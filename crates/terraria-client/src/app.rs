@@ -498,7 +498,9 @@ impl App {
                 }
             }
             for projectile in &mut self.projectiles {
-                projectile.update(FIXED_DT, &self.world, &self.tile_registry);
+                if !multiplayer::is_server_owned(projectile) {
+                    projectile.update(FIXED_DT, &self.world, &self.tile_registry);
+                }
                 if !connected {
                     for npc in &mut self.npcs {
                         projectile.hit_npc(npc);

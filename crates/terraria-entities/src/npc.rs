@@ -86,6 +86,9 @@ enum Ai {
     Vulture {
         timer: f32,
     },
+    Hornet {
+        attack_timer: f32,
+    },
 }
 
 /// Known NPC type ids shared by client and server.
@@ -122,6 +125,8 @@ pub enum NpcType {
     Zombie = 41,
     /// Vulture.
     Vulture = 42,
+    /// Hornet.
+    Hornet = 43,
     /// Wall of Flesh boss.
     WallOfFlesh = 50,
     /// Duke Fishron boss.
@@ -153,6 +158,7 @@ impl NpcType {
             40 => Self::Harpy,
             41 => Self::Zombie,
             42 => Self::Vulture,
+            43 => Self::Hornet,
             50 => Self::WallOfFlesh,
             60 => Self::DukeFishron,
             _ => return None,
@@ -178,6 +184,7 @@ impl NpcType {
             Self::Harpy => Npc::harpy(id, x, y),
             Self::Zombie => Npc::zombie(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
+            Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
             Self::DukeFishron => Npc::duke_fishron(id, x, y),
         }
@@ -398,7 +405,7 @@ impl Npc {
     ///
     /// Other NPC kinds always return `false`.
     pub fn take_ranged_attack(&mut self) -> bool {
-        let Ai::Harpy { attack_timer } = &mut self.ai else {
+        let (Ai::Harpy { attack_timer } | Ai::Hornet { attack_timer }) = &mut self.ai else {
             return false;
         };
         if *attack_timer > 0.0 {
@@ -442,6 +449,15 @@ impl Npc {
         let mut vulture = Self::new(id, x, y, 26.0, 20.0, 35, 10);
         vulture.ai = Ai::Vulture { timer: 1.2 };
         vulture
+    }
+
+    /// Creates a hornet: a fast flyer that shoots stingers.
+    #[must_use]
+    pub fn hornet(id: u16, x: f32, y: f32) -> Self {
+        let mut hornet = Self::new(id, x, y, 22.0, 18.0, 30, 9);
+        hornet.ai = Ai::Hornet { attack_timer: 1.0 };
+        hornet.loot = vec![ItemStack { item: 3, stack: 1 }];
+        hornet
     }
 
     /// Boss phase, when this NPC is a phase-driven boss.
@@ -643,6 +659,9 @@ impl Npc {
             Ai::WallOfFlesh { .. } => self.update_wall_of_flesh(dt, world, target),
             Ai::DukeFishron { .. } => self.update_duke(dt, world, registry, target),
             Ai::Vulture { timer } => self.update_vulture(dt, world, registry, target, timer),
+            Ai::Hornet { attack_timer } => {
+                self.update_hornet(dt, world, registry, target, attack_timer);
+            }
             Ai::WormSegment => {}
         }
     }
@@ -1249,6 +1268,30 @@ impl Npc {
         self.move_x(self.vx * dt, world, registry);
         self.move_y(self.vy * dt, world, registry);
         self.ai = Ai::Vulture { timer };
+    }
+
+    fn update_hornet(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        let dx = target_x - center_x;
+        let dy = target_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let wobble = (attack_timer * 6.0).sin();
+        let speed = FLY_SPEED * 1.4;
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed + wobble * 50.0;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Hornet { attack_timer };
     }
 
     fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {

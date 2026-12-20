@@ -454,3 +454,21 @@ fn vulture_dives_faster_than_it_circles() {
     }
     assert!(max_speed > 150.0);
 }
+
+#[test]
+fn hornet_chases_and_shoots() {
+    let world = World::new(60, 40).unwrap();
+    let mut hornet = Npc::hornet(43, 100.0, 100.0);
+    let target = (400.0, 100.0);
+    let before = target.0 - (hornet.x() + hornet.width() / 2.0);
+    for _ in 0..120 {
+        hornet.update_toward(DT, &world, &registry(), Some(target));
+    }
+    let after = target.0 - (hornet.x() + hornet.width() / 2.0);
+    assert!(after < before - 50.0);
+    for _ in 0..(60 * 2) {
+        hornet.update_toward(DT, &world, &registry(), Some(target));
+    }
+    assert!(hornet.take_ranged_attack());
+    assert!(!hornet.take_ranged_attack());
+}

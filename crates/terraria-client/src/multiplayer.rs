@@ -339,6 +339,15 @@ pub fn apply_projectile_remove(projectiles: &mut Vec<Projectile>, id: i16) -> bo
     projectiles.len() != before
 }
 
+/// Whether a projectile is simulated by the server and only mirrored locally.
+///
+/// Remote projectiles are moved by server snapshots, so the client must not
+/// run its own physics (and tile collision) on them.
+#[must_use]
+pub fn is_server_owned(projectile: &Projectile) -> bool {
+    projectile.net_id().is_some()
+}
+
 /// Applies one tile edit from another client.
 ///
 /// Returns `false` outside the world or for negative coordinates.
@@ -900,6 +909,14 @@ mod tests {
         assert!(apply_projectile_remove(&mut projectiles, 7));
         assert!(projectiles.is_empty());
         assert!(!apply_projectile_remove(&mut projectiles, 7));
+    }
+
+    #[test]
+    fn only_local_projectiles_are_simulated_locally() {
+        let local = Projectile::new(0.0, 0.0, 1.0, 0.0, 1);
+        assert!(!is_server_owned(&local));
+        let remote = Projectile::new(0.0, 0.0, 1.0, 0.0, 1).with_net_id(5);
+        assert!(is_server_owned(&remote));
     }
 
     #[test]
