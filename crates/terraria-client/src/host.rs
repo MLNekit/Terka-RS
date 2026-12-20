@@ -56,6 +56,10 @@ impl EmbeddedServer {
         let mut game = GameState::new(world.clone(), tile_registry.clone());
         game.set_spawning(true);
         game.set_frame_important(frame_important.to_vec());
+        game.set_spawn_point(
+            u16::try_from(info.spawn_x).map_or(0.0, f32::from) * 16.0,
+            u16::try_from(info.spawn_y).map_or(0.0, f32::from) * 16.0,
+        );
         let mut server = GameServer::bind(
             "127.0.0.1:0",
             ServerConfig::default(),

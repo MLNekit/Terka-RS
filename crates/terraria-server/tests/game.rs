@@ -786,3 +786,37 @@ fn players_can_leave() {
     assert!(game.remove_player(3).is_some());
     assert_eq!(game.player_count(), 0);
 }
+
+#[test]
+fn a_dead_player_respawns_at_the_spawn_point() {
+    let mut game = state();
+    game.set_spawn_point(64.0, 64.0);
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.player_mut(0).unwrap().take_damage(1000);
+    let mut ticks = 0;
+    while game.player(0).unwrap().life() == 0 {
+        game.tick(DT);
+        ticks += 1;
+        assert!(ticks < 60 * 5, "player did not respawn");
+    }
+    let player = game.player(0).unwrap();
+    assert_eq!(player.life(), player.max_life());
+    assert_eq!((player.x(), player.y()), (64.0, 64.0));
+}
+
+#[test]
+fn a_dead_player_does_not_move() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.player_mut(0).unwrap().take_damage(1000);
+    game.set_player_input(
+        0,
+        terraria_entities::player::Input {
+            right: true,
+            ..terraria_entities::player::Input::default()
+        },
+    );
+    let x = game.player(0).unwrap().x();
+    game.tick(DT);
+    assert_eq!(game.player(0).unwrap().x(), x);
+}

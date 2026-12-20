@@ -24,6 +24,8 @@ const WORM_SPACING: f32 = 20.0;
 const MAX_WORM_SEGMENTS: u16 = 10;
 /// Seconds between natural enemy spawns.
 const SPAWN_INTERVAL: f32 = 2.0;
+/// Seconds a dead player waits before respawning.
+const PLAYER_RESPAWN_DELAY: f32 = 3.0;
 /// Tile size in world pixels.
 const TILE: f32 = 16.0;
 /// Horizontal spawn distance from the player in pixels.
@@ -83,6 +85,7 @@ struct ServerPlayer {
     player: Player,
     inventory: Inventory,
     input: Input,
+    respawn_timer: f32,
 }
 
 /// Server-owned hostile projectile from a boss attack.
@@ -138,6 +141,7 @@ pub struct GameState {
     spawn_rng: SplitMix64,
     time: f32,
     frame_important: Vec<u8>,
+    spawn_point: (f32, f32),
 }
 
 impl GameState {
@@ -165,6 +169,7 @@ impl GameState {
             spawn_rng: SplitMix64::new(0x5EED_5EED_5EED_5EED),
             time: 0.0,
             frame_important: Vec::new(),
+            spawn_point: (0.0, 0.0),
         }
     }
 
@@ -201,6 +206,17 @@ impl GameState {
         self.time = time.max(0.0);
     }
 
+    /// Sets where dead players respawn.
+    pub fn set_spawn_point(&mut self, x: f32, y: f32) {
+        self.spawn_point = (x, y);
+    }
+
+    /// Player respawn point.
+    #[must_use]
+    pub fn spawn_point(&self) -> (f32, f32) {
+        self.spawn_point
+    }
+
     /// Adds or replaces a player slot.
     pub fn add_player(&mut self, slot: u8, player: Player) -> Option<Player> {
         let inventory = Inventory::try_new(INVENTORY_SLOTS).ok()?;
@@ -211,6 +227,7 @@ impl GameState {
                     player,
                     inventory,
                     input: Input::default(),
+                    respawn_timer: 0.0,
                 },
             )
             .map(|old| old.player)
@@ -713,6 +730,17 @@ impl GameState {
         }
         self.time += dt;
         for player in self.players.values_mut() {
+            if player.player.is_dead() {
+                player.respawn_timer += dt;
+                if player.respawn_timer >= PLAYER_RESPAWN_DELAY {
+                    player
+                        .player
+                        .respawn(self.spawn_point.0, self.spawn_point.1);
+                    player.respawn_timer = 0.0;
+                }
+                continue;
+            }
+            player.respawn_timer = 0.0;
             player
                 .player
                 .update(dt, player.input, &self.world, &self.tile_registry);

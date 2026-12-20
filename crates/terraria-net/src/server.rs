@@ -673,7 +673,13 @@ fn session_loop(
     queues: ClientQueues<'_>,
     slot: u8,
 ) -> Result<(), ServerError> {
-    while let Some(frame) = read_frame(stream)? {
+    loop {
+        let frame = match read_frame(stream) {
+            Ok(Some(frame)) => frame,
+            Ok(None) => return Ok(()),
+            Err(FrameError::Io(err)) if is_disconnect(&err) => return Ok(()),
+            Err(err) => return Err(err.into()),
+        };
         match frame.id {
             UPDATE_PLAYER => {
                 let sync = PlayerSync::parse(&frame)?;
@@ -767,7 +773,17 @@ fn session_loop(
             _ => {}
         }
     }
-    Ok(())
+}
+
+/// Whether an I/O error just means the peer went away.
+fn is_disconnect(err: &std::io::Error) -> bool {
+    matches!(
+        err.kind(),
+        std::io::ErrorKind::ConnectionReset
+            | std::io::ErrorKind::ConnectionAborted
+            | std::io::ErrorKind::BrokenPipe
+            | std::io::ErrorKind::NotConnected
+    )
 }
 
 fn broadcast(
