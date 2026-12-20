@@ -1,0 +1,8 @@
+# Rust build artifacts
+/target
+/.cache
+
+# Extracted game assets must never be committed
+/extracted
+*.png
+*.wav

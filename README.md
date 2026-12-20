@@ -1,0 +1,71 @@
+# Terraria-RS
+
+Неофициальная переписка Terraria на Rust: движок, клиент, выделенный сервер и инструменты
+обработки ассетов.
+
+> **Проект не связан с Re-Logic.** Terraria, её ассеты и торговая марка принадлежат Re-Logic.
+> Репозиторий не распространяет ассеты игры: код читает их из легально установленной копии
+> после проверки лицензии. Подробности: [docs/LEGAL.md](docs/LEGAL.md).
+
+## Статус
+
+Ранняя стадия. Готов фундамент (M0) и XNB-часть конвейера ассетов (M1):
+
+| Компонент | Состояние |
+|---|---|
+| Workspace, линты, документация | готово |
+| `terraria-assets`: проверка установки/лицензии | готово |
+| `terraria-assets`: XNB-контейнер + LZX | готово |
+| `terraria-assets`: Texture2D (RGBA, DXT1/3/5, …) | готово |
+| `terraria-assets`: DynamicSpriteFont, SoundEffect, Effect | готово |
+| `terraria-tools`: CLI проверки/сканирования/распаковки | готово |
+| XACT-банки, каталог и извлечение ассетов | в работе |
+| Остальные крейты (мир, сохранения, сеть, рендер) | запланированы |
+
+Актуальный чекпоинт и план: [docs/LEDGER.md](docs/LEDGER.md), [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Требования
+
+- Rust 1.100+ (stable, edition 2024). На этой машине тулчейн лежит в
+  `C:\Users\Nikita\.cargo\bin` и не добавлен в PATH по умолчанию.
+- Terraria из Steam (app id `105600`) для запуска игры и real-data тестов.
+
+## Быстрый старт
+
+```powershell
+$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+$env:CARGO_HOME = "E:\Documents\MyAPP\rust_terraria\.cache\cargo"   # кэш внутри проекта
+
+cargo test --workspace
+
+# Проверка установки и ассетов на реальных данных
+$env:TERRARIA_DIR = "D:\SteamLibrary\steamapps\common\Terraria"
+cargo test -p terraria-assets -- --nocapture
+cargo run -p terraria-tools -- assets verify --install $env:TERRARIA_DIR
+cargo run -p terraria-tools -- assets check --install $env:TERRARIA_DIR --all
+```
+
+## Структура репозитория
+
+```
+docs/                         цель, архитектура, план, юридические правила, ADR
+crates/terraria-assets/       конвейер ассетов: лицензия → XNB → Texture2D/…
+tools/terraria-tools/         CLI: verify, scan, check, decompress, texture
+```
+
+## Документация
+
+| Документ | Содержание |
+|---|---|
+| [docs/GOAL.md](docs/GOAL.md) | цель и критерии приёмки с проверками |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | слои, крейты, инварианты |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | этапы M0–M9 и критерии выхода |
+| [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | сохранения, мультиплеер, tModLoader |
+| [docs/LEGAL.md](docs/LEGAL.md) | ассеты, лицензии, чистая комната |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | сборка, тесты, правила кода, субагенты |
+| [docs/LEDGER.md](docs/LEDGER.md) | журнал чекпоинтов |
+
+## Лицензия
+
+Код этого проекта — MIT (см. [LICENSE](LICENSE)). Ассеты Terraria не входят в репозиторий и
+не покрываются этой лицензией.
