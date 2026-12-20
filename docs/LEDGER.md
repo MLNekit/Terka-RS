@@ -605,6 +605,35 @@
 - World Info и tile section messages.
 - Rate limiting и защита от медленных/злонамеренных клиентов.
 
+## 2026-12-20 · M6: World Info и Tile Section
+
+**Сделано**
+
+- `World Info (7)`: разбор стабильного префикса (время, флаги, размеры, spawn,
+  слои, id, имя, game mode), остаток сохраняется lossless.
+- `Tile Section (10)`: header, проверка размеров, zlib-декомпрессия с лимитами,
+  сохранение исходного payload для точной обратной записи.
+- Добавлена зависимость `flate2` (permissive, pure-Rust backends).
+
+**Проверено**
+
+- `cargo test -p terraria-net`: 20 тестов, включая World Info round-trip,
+  усечённое имя, tile-section uncompressed/compressed round-trip, битый zlib,
+  усечённый header и неверные размеры.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 147 тестов, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Тайлы внутри секции пока не интерпретируются; chest/sign/entity списки не
+  разобраны.
+- Точный формат сообщений 7/10 для 1.4.6.2 не сверен с живым сервером.
+
+**Дальше**
+
+- Tile decoder и chest/sign/tile-entity секции.
+- Rate limiting и fuzz сетевых парсеров.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

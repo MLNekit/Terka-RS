@@ -145,6 +145,16 @@ impl PacketWriter {
         self.data.push(value);
     }
 
+    /// Appends a little-endian `u16`.
+    pub fn u16(&mut self, value: u16) {
+        self.data.extend_from_slice(&value.to_le_bytes());
+    }
+
+    /// Appends a little-endian `i16`.
+    pub fn i16(&mut self, value: i16) {
+        self.data.extend_from_slice(&value.to_le_bytes());
+    }
+
     /// Appends a little-endian `i32`.
     pub fn i32(&mut self, value: i32) {
         self.data.extend_from_slice(&value.to_le_bytes());

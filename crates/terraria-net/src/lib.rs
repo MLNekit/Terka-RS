@@ -7,5 +7,7 @@ pub mod frame;
 pub mod handshake;
 pub mod packet;
 pub mod tcp;
+pub mod tile_section;
+pub mod world_info;
 
 pub use frame::{Frame, read_frame, write_frame};
