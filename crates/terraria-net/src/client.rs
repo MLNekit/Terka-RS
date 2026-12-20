@@ -11,6 +11,7 @@ use std::sync::mpsc::{self, Receiver};
 use thiserror::Error;
 
 use crate::boss_summon::BossSummon;
+use crate::buff_sync::{BUFF_SYNC, BuffSync, BuffSyncError};
 use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::HandshakeError;
@@ -60,6 +61,9 @@ pub enum ClientError {
     /// Player health was invalid.
     #[error(transparent)]
     PlayerHp(#[from] PlayerHpError),
+    /// Buff sync was invalid.
+    #[error(transparent)]
+    BuffSync(#[from] BuffSyncError),
     /// World info was invalid.
     #[error(transparent)]
     WorldInfo(#[from] WorldInfoError),
@@ -114,6 +118,8 @@ pub enum ServerMessage {
     Item(ItemSync),
     /// Player health.
     PlayerHp(PlayerHp),
+    /// Authoritative player buffs.
+    Buffs(BuffSync),
     /// Player position/state.
     Player(PlayerSync),
     /// A message this client does not model yet.
@@ -147,6 +153,7 @@ impl ServerMessage {
             NPC_UPDATE => Self::Npc(NpcSync::parse(&frame)?),
             ITEM_DROP => Self::Item(ItemSync::parse(&frame)?),
             PLAYER_HP => Self::PlayerHp(PlayerHp::parse(&frame)?),
+            BUFF_SYNC => Self::Buffs(BuffSync::parse(&frame)?),
             UPDATE_PLAYER => Self::Player(PlayerSync::parse(&frame)?),
             _ => Self::Other(frame),
         })

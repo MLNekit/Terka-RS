@@ -12,6 +12,7 @@ use terraria_entities::item::ItemStack;
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
+use terraria_net::buff_sync::{BuffEntry, BuffSync};
 use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REMOVE, CHEST_REQUEST, ChestSlot, ChestSync};
 use terraria_net::inventory_sync::{InventoryItem, InventorySync};
 use terraria_net::item_sync::ItemSync;
@@ -41,6 +42,7 @@ pub struct GameServer {
     net: SessionServer,
     game: GameState,
     last_health: BTreeMap<u8, (i32, i32)>,
+    last_buffs: BTreeMap<u8, Vec<(u8, u8)>>,
     last_sequence: BTreeMap<u8, u32>,
     synced_inventory: BTreeSet<u8>,
     inventory_known: BTreeSet<u8>,
@@ -66,6 +68,7 @@ impl GameServer {
             net: SessionServer::bind(address, config, sessions, release)?,
             game,
             last_health: BTreeMap::new(),
+            last_buffs: BTreeMap::new(),
             last_sequence: BTreeMap::new(),
             synced_inventory: BTreeSet::new(),
             inventory_known: BTreeSet::new(),
@@ -244,6 +247,7 @@ impl GameServer {
         self.publish_players()?;
         self.publish_inventories()?;
         self.publish_health()?;
+        self.publish_buffs()?;
         Ok(count)
     }
 
@@ -477,6 +481,41 @@ impl GameServer {
                         hp: life as i16,
                         max_hp: max_life as i16,
                     })?;
+                }
+                Some(_) => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// Sends a player's full buff list whenever it changes by a whole second.
+    ///
+    /// Quantizing the remaining time keeps change detection cheap and limits
+    /// traffic to about one frame per second per active buff while the exact
+    /// remaining time is still sent in the frame.
+    fn publish_buffs(&mut self) -> Result<(), ServerError> {
+        for (slot, buffs) in self.game.player_buffs() {
+            let quantized: Vec<(u8, u8)> = buffs
+                .iter()
+                .map(|(kind, remaining)| (kind.id(), remaining.ceil().clamp(0.0, 60.0) as u8))
+                .collect();
+            match self.last_buffs.get(&slot) {
+                None => {
+                    self.last_buffs.insert(slot, quantized);
+                }
+                Some(previous) if *previous != quantized => {
+                    let sync = BuffSync {
+                        slot,
+                        buffs: buffs
+                            .iter()
+                            .map(|(kind, remaining)| BuffEntry {
+                                kind: kind.id(),
+                                remaining: *remaining,
+                            })
+                            .collect(),
+                    };
+                    self.last_buffs.insert(slot, quantized);
+                    self.net.broadcast_buffs(&sync)?;
                 }
                 Some(_) => {}
             }

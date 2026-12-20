@@ -10,6 +10,7 @@ use std::thread::JoinHandle;
 use thiserror::Error;
 
 use crate::boss_summon::{BOSS_SUMMON, BossSummon, BossSummonError};
+use crate::buff_sync::BuffSync;
 use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::{HandshakeError, ServerHandshake};
@@ -214,6 +215,7 @@ struct ServerEntities {
     npcs: BTreeMap<i16, NpcSync>,
     items: BTreeMap<i16, ItemSync>,
     player_hp: BTreeMap<u8, PlayerHp>,
+    player_buffs: BTreeMap<u8, BuffSync>,
     players: BTreeMap<u8, Frame>,
 }
 
@@ -230,6 +232,10 @@ impl ServerEntities {
         self.player_hp.insert(hp.slot, hp);
     }
 
+    fn apply_buffs(&mut self, buffs: BuffSync) {
+        self.player_buffs.insert(buffs.slot, buffs);
+    }
+
     fn apply_player(&mut self, slot: u8, frame: Frame) {
         self.players.insert(slot, frame);
     }
@@ -240,6 +246,7 @@ impl ServerEntities {
             .map(NpcSync::to_frame)
             .chain(self.items.values().map(ItemSync::to_frame))
             .chain(self.player_hp.values().map(PlayerHp::to_frame))
+            .chain(self.player_buffs.values().map(BuffSync::to_frame))
             .chain(self.players.values().cloned())
             .collect()
     }
@@ -501,6 +508,15 @@ impl SessionServer {
             entities.apply_player_hp(*hp);
         }
         broadcast_all(&self.broadcasts, &hp.to_frame())
+    }
+
+    /// Stores and broadcasts one authoritative player buff list.
+    pub fn broadcast_buffs(&mut self, buffs: &BuffSync) -> Result<(), ServerError> {
+        {
+            let mut entities = self.entities.lock().map_err(|_| ServerError::SessionLock)?;
+            entities.apply_buffs(buffs.clone());
+        }
+        broadcast_all(&self.broadcasts, &buffs.to_frame())
     }
 
     /// Stores and broadcasts one authoritative player snapshot.

@@ -3510,3 +3510,34 @@
 
 - Больше состояния тайлов (paint/coating) и контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: синхронизация баффов по сети
+
+**Сделано**
+
+- Новое расширение протокола `Buff Sync (243)`: `u8 slot, u8 count`, затем пары `(u8 kind, f32 remaining)`; парсер проверяет конечность и диапазон 0..=60 с, точное потребление payload.
+- `BuffKind::id`/`from_id` — стабильные сетевые id (1 On Fire, 2 Poisoned, 3 Regeneration); `Buffs::clear`.
+- Сервер авторитетен для таймеров: `GameState::player_buffs` + `GameServer::publish_buffs` шлют полный список слота при изменении с точностью до секунды (baseline без отправки, как у HP).
+- `SessionServer::broadcast_buffs` сохраняет список в snapshot для новых подключений; `ServerMessage::Buffs` доставляет его клиенту.
+- Клиент заменяет локальные баффы для своего слота (`apply_buff_sync`), неизвестные id игнорирует; чужие слоты не трогает.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib buff_sync`: round-trip, пустой список, отказ NaN/бесконечности/отрицательного/больше 60 с, чужая id и обрезанный payload.
+- `cargo test -p terraria-client --lib buff_sync`: применение только к своему слоту, замена локального списка, игнор неизвестного id.
+- `cargo test -p terraria-server --test server_tcp player_buffs`: бафф On Fire публикуется кадром Buff Sync по TCP.
+- `cargo test -p terraria-entities --lib buffs`: 7 тестов, включая wire-id round-trip и `clear`.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Баффы других игроков не отрисовываются (нет удалённых визуализаций).
+- Нет иконок, звуков и визуальных эффектов баффов.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Иконки/эффекты баффов и больше контента.
+- Точный framing после эталонных кадров.

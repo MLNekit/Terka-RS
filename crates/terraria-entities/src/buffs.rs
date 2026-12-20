@@ -21,6 +21,27 @@ impl BuffKind {
             Self::Regeneration => 2.0,
         }
     }
+
+    /// Stable id used on the network.
+    #[must_use]
+    pub fn id(self) -> u8 {
+        match self {
+            Self::OnFire => 1,
+            Self::Poisoned => 2,
+            Self::Regeneration => 3,
+        }
+    }
+
+    /// Buff for a network id, if it is known.
+    #[must_use]
+    pub fn from_id(id: u8) -> Option<Self> {
+        match id {
+            1 => Some(Self::OnFire),
+            2 => Some(Self::Poisoned),
+            3 => Some(Self::Regeneration),
+            _ => None,
+        }
+    }
 }
 
 /// Longest single application, in seconds.
@@ -48,6 +69,12 @@ impl Buffs {
         } else {
             self.active.push((kind, seconds));
         }
+    }
+
+    /// Drops every active buff.
+    pub fn clear(&mut self) {
+        self.active.clear();
+        self.accumulator = 0.0;
     }
 
     /// Remaining seconds, zero when inactive.
@@ -135,6 +162,25 @@ mod tests {
             total += buffs.tick(1.0 / 60.0);
         }
         assert_eq!(total, 4);
+    }
+
+    #[test]
+    fn wire_ids_roundtrip() {
+        for kind in [BuffKind::OnFire, BuffKind::Poisoned, BuffKind::Regeneration] {
+            assert_eq!(BuffKind::from_id(kind.id()), Some(kind));
+        }
+        assert_eq!(BuffKind::from_id(0), None);
+        assert_eq!(BuffKind::from_id(200), None);
+    }
+
+    #[test]
+    fn clear_drops_everything() {
+        let mut buffs = Buffs::default();
+        buffs.apply(BuffKind::OnFire, 5.0);
+        buffs.apply(BuffKind::Regeneration, 3.0);
+        buffs.clear();
+        assert_eq!(buffs.entries().len(), 0);
+        assert_eq!(buffs.tick(1.0), 0);
     }
 
     #[test]

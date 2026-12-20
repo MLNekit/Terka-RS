@@ -5,10 +5,12 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use terraria_core::Tile;
+use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::Player;
 use terraria_entities::projectile::Projectile;
+use terraria_net::buff_sync::{BUFF_SYNC, BuffSync};
 use terraria_net::frame::{read_frame, write_frame};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
@@ -180,6 +182,37 @@ fn player_hp_is_published_after_damage() {
             max_hp: 100
         }
     );
+    drop(client);
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn player_buffs_are_published() {
+    let mut server = server();
+    server.game_mut().add_player(0, Player::new(100.0, 0.0));
+    let (mut client, handle) = connect(&mut server);
+    server.tick(0.0).unwrap(); // establish the baseline without sending
+    server
+        .game_mut()
+        .player_mut(0)
+        .unwrap()
+        .buffs_mut()
+        .apply(BuffKind::OnFire, 5.0);
+    server.tick(0.0).unwrap();
+    let mut found = false;
+    for _ in 0..20 {
+        let frame = read_frame(&mut client).unwrap().unwrap();
+        if frame.id == BUFF_SYNC {
+            let sync = BuffSync::parse(&frame).unwrap();
+            assert_eq!(sync.slot, 0);
+            assert_eq!(sync.buffs.len(), 1);
+            assert_eq!(sync.buffs[0].kind, BuffKind::OnFire.id());
+            assert!(sync.buffs[0].remaining > 4.9);
+            found = true;
+            break;
+        }
+    }
+    assert!(found);
     drop(client);
     handle.join().unwrap().unwrap();
 }

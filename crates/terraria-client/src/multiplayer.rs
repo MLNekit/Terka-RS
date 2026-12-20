@@ -6,6 +6,7 @@
 use std::collections::VecDeque;
 use std::sync::mpsc::Receiver;
 
+use terraria_entities::buffs::BuffKind;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemStack;
@@ -13,6 +14,7 @@ use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_net::boss_summon::BossSummon;
+use terraria_net::buff_sync::BuffSync;
 use terraria_net::chest_sync::ChestSync;
 use terraria_net::client::{ClientError, NetClient, NetSender, ServerMessage};
 use terraria_net::inventory_sync::{InventoryItem, InventorySync};
@@ -322,6 +324,22 @@ pub fn apply_player_hp(player: &mut Player, slot: u8, hp: &PlayerHp) {
     }
 }
 
+/// Replaces the local player's buffs with the server's authoritative list.
+///
+/// Other player slots are ignored until remote buff visuals exist.
+pub fn apply_buff_sync(player: &mut Player, slot: u8, sync: &BuffSync) {
+    if sync.slot != slot {
+        return;
+    }
+    let buffs = player.buffs_mut();
+    buffs.clear();
+    for entry in &sync.buffs {
+        if let Some(kind) = BuffKind::from_id(entry.kind) {
+            buffs.apply(kind, entry.remaining);
+        }
+    }
+}
+
 /// Applies one projectile snapshot.
 ///
 /// Updates the remote projectile with the same id or spawns it. Returns
@@ -578,6 +596,52 @@ mod tests {
         );
         assert_eq!(player.life(), 10);
         assert_eq!(player.max_life(), 120);
+    }
+
+    #[test]
+    fn buff_sync_applies_only_to_our_slot() {
+        let mut player = Player::new(0.0, 0.0);
+        player.buffs_mut().apply(BuffKind::Poisoned, 10.0);
+        apply_buff_sync(
+            &mut player,
+            0,
+            &BuffSync {
+                slot: 1,
+                buffs: vec![terraria_net::buff_sync::BuffEntry {
+                    kind: BuffKind::OnFire.id(),
+                    remaining: 3.0,
+                }],
+            },
+        );
+        assert!(player.buffs().is_active(BuffKind::Poisoned));
+        assert!(!player.buffs().is_active(BuffKind::OnFire));
+    }
+
+    #[test]
+    fn buff_sync_replaces_local_buffs() {
+        let mut player = Player::new(0.0, 0.0);
+        player.buffs_mut().apply(BuffKind::Poisoned, 10.0);
+        apply_buff_sync(
+            &mut player,
+            0,
+            &BuffSync {
+                slot: 0,
+                buffs: vec![
+                    terraria_net::buff_sync::BuffEntry {
+                        kind: BuffKind::OnFire.id(),
+                        remaining: 3.0,
+                    },
+                    // Unknown ids from a newer server are ignored.
+                    terraria_net::buff_sync::BuffEntry {
+                        kind: 99,
+                        remaining: 2.0,
+                    },
+                ],
+            },
+        );
+        assert!(!player.buffs().is_active(BuffKind::Poisoned));
+        assert!((player.buffs().remaining(BuffKind::OnFire) - 3.0).abs() < 0.001);
+        assert_eq!(player.buffs().entries().len(), 1);
     }
 
     #[test]

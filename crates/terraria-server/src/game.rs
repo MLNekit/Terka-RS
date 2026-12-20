@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use terraria_core::{LiquidKind, Rect, SplitMix64};
+use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
@@ -701,6 +702,15 @@ impl GameState {
         self.players
             .iter()
             .map(|(slot, entry)| (*slot, entry.player.life(), entry.player.max_life()))
+            .collect()
+    }
+
+    /// Current active buffs with remaining time for every player.
+    #[must_use]
+    pub fn player_buffs(&self) -> Vec<(u8, Vec<(BuffKind, f32)>)> {
+        self.players
+            .iter()
+            .map(|(slot, entry)| (*slot, entry.player.buffs().entries().to_vec()))
             .collect()
     }
 
