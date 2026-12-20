@@ -19,7 +19,8 @@
 | `terraria-assets`: Texture2D (RGBA, DXT1/3/5, …) | готово |
 | `terraria-assets`: DynamicSpriteFont, SoundEffect, Effect | готово |
 | `terraria-tools`: CLI проверки/сканирования/распаковки | готово |
-| XACT-банки, каталог и извлечение ассетов | в работе |
+| Каталог ассетов, извлечение PNG/WAV | готово |
+| XACT-банки (музыка и звуковые банки) | в работе |
 | Остальные крейты (мир, сохранения, сеть, рендер) | запланированы |
 
 Актуальный чекпоинт и план: [docs/LEDGER.md](docs/LEDGER.md), [docs/ROADMAP.md](docs/ROADMAP.md).

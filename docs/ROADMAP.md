@@ -16,8 +16,8 @@
 - [x] `Texture2D`: Color, Bgr565, Bgra5551, Bgra4444, DXT1/3/5, Alpha8 → RGBA8
 - [x] `DynamicSpriteFont` (Terraria), `SoundEffect`, `Effect` ридеры
 - [ ] XACT: `TerrariaMusic.xgs`, `Sound Bank.xsb`, `Wave Bank.xwb` (музыка и звуки)
-- [ ] каталог ассетов с ленивой загрузкой и кэшем
-- [ ] извлечение в PNG/WAV как инструмент
+- [x] каталог ассетов с ленивой загрузкой и кэшем (`AssetCatalog`, `AssetCache`)
+- [x] извлечение в PNG/WAV как инструмент (`assets texture|font|sound|effect`)
 - Критерий выхода: все XNB установки декодируются без ошибок
   (`terraria-tools assets check --all`), извлечённые текстуры открываются.
   XNB-часть выполнена: 16 005 из 16 005 файлов, 0 ошибок.
@@ -86,5 +86,5 @@
 
 ## Ближайший фокус
 
-Завершить M1: XACT-банки, каталог ассетов и извлечение PNG/WAV. XNB-часть уже
-проверена на всех 16 005 файлах установки.
+Завершить M1: XACT-банки (`TerrariaMusic.xgs`, `Sound Bank.xsb`, `Wave Bank.xwb`).
+XNB-часть, каталог и извлечение уже проверены на установке 1.4.6.2.

@@ -18,9 +18,11 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod catalog;
 pub mod install;
 pub mod xnb;
 
+pub use catalog::{Asset, AssetCache, AssetCatalog, AssetError};
 pub use install::{InstallError, LicenseEvidence, TerrariaInstall};
 pub use xnb::{
     DynamicSpriteFont, Effect, FontPage, Platform, ReaderInfo, Rectangle, SoundEffect,

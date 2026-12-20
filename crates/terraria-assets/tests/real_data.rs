@@ -114,6 +114,44 @@ fn all_effects_parse() {
 }
 
 #[test]
+fn catalog_and_cache_load_real_assets() {
+    use terraria_assets::{Asset, AssetCache, AssetCatalog};
+
+    let Some(install) = install() else {
+        eprintln!("skipping catalog_and_cache_load_real_assets: TERRARIA_DIR not set");
+        return;
+    };
+    let catalog = AssetCatalog::scan(&install).unwrap();
+    assert!(catalog.len() > 16_000);
+    let paths: Vec<_> = catalog
+        .entries()
+        .map(|(path, _)| path.to_path_buf())
+        .collect();
+    let texture = paths
+        .iter()
+        .find(|path| path.starts_with("Images") && path.extension().is_some_and(|ext| ext == "xnb"))
+        .unwrap();
+    let font = paths.iter().find(|path| path.starts_with("Fonts")).unwrap();
+    let sound = paths
+        .iter()
+        .find(|path| path.starts_with("Sounds"))
+        .unwrap();
+    let effect = paths
+        .iter()
+        .find(|path| {
+            path.file_name()
+                .is_some_and(|name| name == "PixelShader.xnb")
+        })
+        .unwrap();
+    let mut cache = AssetCache::new(catalog);
+    assert!(matches!(&*cache.load(texture).unwrap(), Asset::Texture(_)));
+    assert!(matches!(&*cache.load(font).unwrap(), Asset::Font(_)));
+    assert!(matches!(&*cache.load(sound).unwrap(), Asset::Sound(_)));
+    assert!(matches!(&*cache.load(effect).unwrap(), Asset::Effect(_)));
+    assert_eq!(cache.cached_len(), 4);
+}
+
+#[test]
 fn content_sample_parses_and_roundtrips() {
     let Some(install) = install() else {
         eprintln!("skipping content_sample_parses_and_roundtrips: TERRARIA_DIR not set");

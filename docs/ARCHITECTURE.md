@@ -74,6 +74,7 @@ Texture2DReader ──► Texture2D ◄──────┘
 DynamicSpriteFontReader ──► DynamicSpriteFont
 SoundEffectReader ──► SoundEffect
 EffectReader ──► Effect
+AssetCatalog (Content tree) ──► AssetCache ──► Arc<Asset>
 XACT: TerrariaMusic.xgs + Sound Bank.xsb + Wave Bank.xwb (M1, далее)
 ```
 

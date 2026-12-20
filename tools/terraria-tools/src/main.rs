@@ -76,6 +76,30 @@ enum AssetsCommand {
         #[arg(long)]
         out: PathBuf,
     },
+    /// Decode a `SoundEffect` XNB into a WAV.
+    Sound {
+        /// Input .xnb file.
+        file: PathBuf,
+        /// Output .wav file.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Decode every atlas page of a `DynamicSpriteFont` into PNGs.
+    Font {
+        /// Input .xnb file.
+        file: PathBuf,
+        /// Output directory for `page_000.png`, `page_001.png`, ...
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Write the compiled bytecode of an `Effect` XNB.
+    Effect {
+        /// Input .xnb file.
+        file: PathBuf,
+        /// Output binary file.
+        #[arg(long)]
+        out: PathBuf,
+    },
 }
 
 fn main() -> ExitCode {
@@ -100,6 +124,9 @@ fn run(cli: Cli) -> Result<()> {
             } => check(&install, all, limit),
             AssetsCommand::Decompress { file, out } => decompress(&file, out),
             AssetsCommand::Texture { file, out } => texture(&file, &out),
+            AssetsCommand::Sound { file, out } => sound(&file, &out),
+            AssetsCommand::Font { file, out } => font(&file, &out),
+            AssetsCommand::Effect { file, out } => effect(&file, &out),
         },
     }
 }
@@ -370,6 +397,7 @@ fn decompress(file: &Path, out: Option<PathBuf>) -> Result<()> {
         PathBuf::from(name)
     });
     let bytes = xnb.to_uncompressed_file()?;
+    ensure_parent(&out)?;
     std::fs::write(&out, &bytes)?;
     println!(
         "{} -> {} ({} bytes, reader {})",
@@ -397,7 +425,72 @@ fn texture(file: &Path, out: &Path) -> Result<()> {
     Ok(())
 }
 
+fn sound(file: &Path, out: &Path) -> Result<()> {
+    let xnb = Xnb::from_path(file)?;
+    let sound = xnb.sound_effect()?;
+    let wav = sound.to_wav();
+    ensure_parent(out)?;
+    std::fs::write(out, &wav)?;
+    println!(
+        "{}: {} sample bytes, {} ms -> {} ({} bytes)",
+        file.display(),
+        sound.samples().len(),
+        sound.duration_ms(),
+        out.display(),
+        wav.len()
+    );
+    Ok(())
+}
+
+fn font(file: &Path, out: &Path) -> Result<()> {
+    let xnb = Xnb::from_path(file)?;
+    let font = xnb.dynamic_sprite_font()?;
+    std::fs::create_dir_all(out)?;
+    for (index, page) in font.pages().iter().enumerate() {
+        let path = out.join(format!("page_{index:03}.png"));
+        let rgba = page.texture().to_rgba8();
+        write_png(
+            &path,
+            page.texture().width(),
+            page.texture().height(),
+            &rgba,
+        )?;
+    }
+    println!(
+        "{}: {} pages -> {}",
+        file.display(),
+        font.pages().len(),
+        out.display()
+    );
+    Ok(())
+}
+
+fn effect(file: &Path, out: &Path) -> Result<()> {
+    let xnb = Xnb::from_path(file)?;
+    let effect = xnb.effect()?;
+    ensure_parent(out)?;
+    std::fs::write(out, effect.bytecode())?;
+    println!(
+        "{}: {} bytecode bytes -> {}",
+        file.display(),
+        effect.bytecode().len(),
+        out.display()
+    );
+    Ok(())
+}
+
+fn ensure_parent(path: &Path) -> Result<()> {
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        std::fs::create_dir_all(parent)?;
+    }
+    Ok(())
+}
+
 fn write_png(path: &Path, width: u32, height: u32, rgba: &[u8]) -> Result<()> {
+    ensure_parent(path)?;
     let file = std::fs::File::create(path)?;
     let writer = std::io::BufWriter::new(file);
     let mut encoder = png::Encoder::new(writer, width, height);
@@ -420,5 +513,27 @@ fn human_bytes(bytes: u64) -> String {
     match UNITS.get(unit) {
         Some(name) => format!("{value:.1} {name}"),
         None => format!("{bytes} B"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn written_png_decodes_to_the_same_pixels() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-tmp");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("roundtrip.png");
+        let rgba = vec![1, 2, 3, 4, 5, 6, 7, 8];
+        write_png(&path, 2, 1, &rgba).unwrap();
+
+        let decoder = png::Decoder::new(std::fs::File::open(&path).unwrap());
+        let mut reader = decoder.read_info().unwrap();
+        let mut buffer = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut buffer).unwrap();
+        assert_eq!((info.width, info.height), (2, 1));
+        assert_eq!(&buffer[..info.buffer_size()], &rgba);
+        std::fs::remove_file(path).unwrap();
     }
 }

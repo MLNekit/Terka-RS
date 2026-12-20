@@ -108,6 +108,25 @@ impl SoundEffect {
     pub fn duration_ms(&self) -> i32 {
         self.duration_ms
     }
+
+    /// Wraps the stored format and samples in a RIFF/WAVE file.
+    #[must_use]
+    pub fn to_wav(&self) -> Vec<u8> {
+        let format_len = self.format.len() as u32;
+        let data_len = self.samples.len() as u32;
+        let riff_size = 4 + 8 + format_len + 8 + data_len;
+        let mut out = Vec::with_capacity(8 + riff_size as usize);
+        out.extend_from_slice(b"RIFF");
+        out.extend_from_slice(&riff_size.to_le_bytes());
+        out.extend_from_slice(b"WAVE");
+        out.extend_from_slice(b"fmt ");
+        out.extend_from_slice(&format_len.to_le_bytes());
+        out.extend_from_slice(&self.format);
+        out.extend_from_slice(b"data");
+        out.extend_from_slice(&data_len.to_le_bytes());
+        out.extend_from_slice(&self.samples);
+        out
+    }
 }
 
 impl Xnb {
@@ -121,5 +140,32 @@ impl Xnb {
             });
         }
         SoundEffect::parse(self.primary_data())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wav_wraps_the_stored_format_and_samples() {
+        let format: Vec<u8> = (0..16).collect();
+        let sound = SoundEffect {
+            format: format.clone(),
+            samples: vec![1, 2, 3, 4],
+            loop_start: 0,
+            loop_length: 0,
+            duration_ms: 1,
+        };
+        let wav = sound.to_wav();
+        assert_eq!(&wav[0..4], b"RIFF");
+        assert_eq!(u32::from_le_bytes(wav[4..8].try_into().unwrap()), 40);
+        assert_eq!(&wav[8..12], b"WAVE");
+        assert_eq!(&wav[12..16], b"fmt ");
+        assert_eq!(u32::from_le_bytes(wav[16..20].try_into().unwrap()), 16);
+        assert_eq!(&wav[20..36], format);
+        assert_eq!(&wav[36..40], b"data");
+        assert_eq!(u32::from_le_bytes(wav[40..44].try_into().unwrap()), 4);
+        assert_eq!(&wav[44..48], [1, 2, 3, 4]);
     }
 }
