@@ -88,6 +88,8 @@ struct ServerPlayer {
 /// Server-owned hostile projectile from a boss attack.
 #[derive(Debug, Clone, Copy)]
 pub struct Hazard {
+    /// Network id, negative to stay clear of player projectile ids.
+    pub net_id: i16,
     /// Left edge.
     pub x: f32,
     /// Top edge.
@@ -126,6 +128,7 @@ pub struct GameState {
     item_registry: ItemRegistry,
     drop_lifetime: f32,
     next_drop_id: i16,
+    next_hazard_id: i16,
     worms: Vec<WormState>,
     creeper_owner: BTreeMap<u16, u16>,
     next_npc_id: u16,
@@ -152,6 +155,7 @@ impl GameState {
             item_registry: ItemRegistry::default(),
             drop_lifetime: DEFAULT_DROP_LIFETIME,
             next_drop_id: 1,
+            next_hazard_id: 1,
             worms: Vec::new(),
             creeper_owner: BTreeMap::new(),
             next_npc_id: 1,
@@ -441,7 +445,11 @@ impl GameState {
     }
 
     fn push_hazard(&mut self, x: f32, y: f32, vx: f32, vy: f32, damage: i32) {
+        // Negative ids keep hazards apart from player projectile ids.
+        let net_id = -self.next_hazard_id;
+        self.next_hazard_id = self.next_hazard_id.wrapping_add(1).max(1);
         self.hazards.push(Hazard {
+            net_id,
             x,
             y,
             vx,

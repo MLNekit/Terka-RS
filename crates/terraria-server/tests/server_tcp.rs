@@ -13,6 +13,7 @@ use terraria_net::frame::{read_frame, write_frame};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
+use terraria_net::projectile_sync::ProjectileSpawn;
 use terraria_net::server::{ServerConfig, ServerError};
 use terraria_net::session::{SessionRegistry, SessionRequest, SessionResponse};
 use terraria_net::tcp::client_handshake;
@@ -217,6 +218,41 @@ fn boss_hazard_publishes_player_hp() {
         }
     }
     assert!(found);
+    drop(client);
+    handle.join().unwrap().unwrap();
+}
+
+#[test]
+fn boss_hazard_is_published_as_a_server_projectile() {
+    let mut server = server();
+    server
+        .game_mut()
+        .add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    let (mut client, handle) = connect(&mut server);
+    server
+        .game_mut()
+        .add_npc(Npc::eye_of_cthulhu(4, 100.0, 100.0));
+    server
+        .game_mut()
+        .add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 150));
+    server.game_mut().tick(1.0 / 60.0);
+    server.game_mut().tick(1.0 / 60.0);
+    for _ in 0..181 {
+        server.game_mut().tick(1.0 / 60.0);
+    }
+    server.tick(1.0 / 60.0).unwrap();
+
+    let mut found = false;
+    for _ in 0..40 {
+        let frame = read_frame(&mut client).unwrap().unwrap();
+        if let Ok(spawn) = ProjectileSpawn::parse(&frame) {
+            assert_eq!(spawn.owner, 255, "hazards are server-owned");
+            assert!(spawn.id < 0, "hazard ids stay negative");
+            found = true;
+            break;
+        }
+    }
+    assert!(found, "hazard was not published");
     drop(client);
     handle.join().unwrap().unwrap();
 }

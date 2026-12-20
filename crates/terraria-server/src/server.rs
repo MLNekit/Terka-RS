@@ -32,6 +32,8 @@ use crate::world_sync::{self, WorldSyncError};
 const PROJECTILE_SNAPSHOT_INTERVAL: f32 = 0.1;
 /// Tile size in world pixels.
 const TILE: f32 = 16.0;
+/// Owner slot used for server-owned hazards.
+const SERVER_OWNER: u8 = 255;
 
 /// Authoritative game plus its network session loop.
 pub struct GameServer {
@@ -46,6 +48,7 @@ pub struct GameServer {
     projectile_snapshot_timer: f32,
     published_npcs: BTreeSet<i16>,
     published_projectiles: BTreeSet<i16>,
+    published_hazards: BTreeSet<i16>,
 }
 
 impl GameServer {
@@ -69,6 +72,7 @@ impl GameServer {
             projectile_snapshot_timer: 0.0,
             published_npcs: BTreeSet::new(),
             published_projectiles: BTreeSet::new(),
+            published_hazards: BTreeSet::new(),
         })
     }
 
@@ -393,6 +397,37 @@ impl GameServer {
             self.published_projectiles.insert(spawn.id);
             self.net
                 .broadcast_frame_except(spawn.owner, &spawn.to_frame())?;
+        }
+
+        // Boss hazards are server-owned projectiles, negative ids and owner 255.
+        let hazards: Vec<ProjectileSpawn> = self
+            .game
+            .hazards()
+            .iter()
+            .map(|hazard| ProjectileSpawn {
+                id: hazard.net_id,
+                owner: SERVER_OWNER,
+                x: hazard.x,
+                y: hazard.y,
+                vx: hazard.vx,
+                vy: hazard.vy,
+                damage: hazard.damage,
+            })
+            .collect();
+        let current: BTreeSet<i16> = hazards.iter().map(|hazard| hazard.id).collect();
+        let removed: Vec<i16> = self
+            .published_hazards
+            .difference(&current)
+            .copied()
+            .collect();
+        for id in removed {
+            self.net
+                .broadcast_frame(&ProjectileRemove { id }.to_frame())?;
+            self.published_hazards.remove(&id);
+        }
+        for hazard in hazards {
+            self.published_hazards.insert(hazard.id);
+            self.net.broadcast_frame(&hazard.to_frame())?;
         }
         Ok(())
     }
