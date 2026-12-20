@@ -53,6 +53,17 @@ fn game() -> GameState {
             ..Tile::default()
         },
     );
+    // Wired, sloped tile for state transfer.
+    world.set_tile(
+        30,
+        40,
+        Tile {
+            active: true,
+            block: 1,
+            flags: (1 << 17) | (3 << 20),
+            ..Tile::default()
+        },
+    );
     world.set_chest(10, 10, Chest::new());
     GameState::new(world, TileRegistry::new(true))
 }
@@ -145,6 +156,11 @@ fn a_connecting_client_receives_the_world() {
         assert_eq!(got.liquid, expected.liquid, "liquid at ({x}, {y})");
     }
     assert!(world.chest(10, 10).is_some());
+    assert_eq!(
+        world.tile(30, 40).unwrap().flags,
+        source.tile(30, 40).unwrap().flags,
+        "wire and slope survive"
+    );
 }
 
 #[test]

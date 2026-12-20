@@ -121,24 +121,6 @@ fn section_frame(
 }
 
 /// Network view of a world tile.
-///
-/// Wire, slope, actuator and half-block bits live in the save format's packed
-/// flag word and are not mapped to the protocol fields yet.
 fn section_tile(tile: &Tile) -> SectionTile {
-    SectionTile {
-        active: tile.is_active(),
-        block: tile.block,
-        wall: tile.wall,
-        frame_x: tile.frame_x,
-        frame_y: tile.frame_y,
-        liquid: tile.liquid,
-        liquid_kind: tile.liquid_kind,
-        block_color: tile.block_paint,
-        wall_color: tile.wall_paint,
-        wires: 0,
-        slope: 0,
-        half_block: false,
-        actuator: false,
-        inactive: false,
-    }
+    SectionTile::from_tile(tile)
 }

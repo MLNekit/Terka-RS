@@ -3483,3 +3483,30 @@
 
 - Синхронизация баффов и больше эффектов/контента.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M6: состояние тайла (провода, склоны, актуатор) в Tile Section
+
+**Сделано**
+
+- `SectionTile::from_tile`: packed save flags → wires (red/blue/green/yellow), block shape (half-block/склоны), actuator и actuated.
+- `SectionTile::as_tile`: обратное упаковывание в flag word (shape 1 = half-block, 2..5 = склоны, биты проводов/актуатора).
+- `world_sync` использует общий маппинг вместо ручного копирования полей, поэтому состояние тайлов переживает клиент-серверную передачу.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib state_tests`: round-trip flags через `from_tile`/`as_tile`, half-block shape.
+- `cargo test -p terraria-server --test world_sync`: тайл с проводом и склоном сохраняет `flags` после TCP-передачи.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Paint/echo/illuminant coating и shimmer не переносятся этими полями.
+- Точный смысл Slope-вариантов в коллизии остаётся эвристическим.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Больше состояния тайлов (paint/coating) и контента.
+- Точный framing после эталонных кадров.

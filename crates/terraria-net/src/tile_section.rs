@@ -121,9 +121,66 @@ impl SectionTile {
         self.active || self.block != 0
     }
 
+    /// Builds a network tile from a world tile, preserving wires, block
+    /// shape, actuator and actuated state.
+    #[must_use]
+    pub fn from_tile(tile: &Tile) -> Self {
+        let shape = ((tile.flags >> BLOCK_SHAPE_SHIFT) & 0x7) as u8;
+        let (half_block, slope) = match shape {
+            0 => (false, 0),
+            1 => (true, 0),
+            other => (false, other - 1),
+        };
+        Self {
+            active: tile.is_active(),
+            block: tile.block,
+            wall: tile.wall,
+            frame_x: tile.frame_x,
+            frame_y: tile.frame_y,
+            liquid: tile.liquid,
+            liquid_kind: tile.liquid_kind,
+            block_color: tile.block_paint,
+            wall_color: tile.wall_paint,
+            wires: wire_bits(tile.flags),
+            slope,
+            half_block,
+            actuator: tile.flags & ACTUATOR_BIT != 0,
+            inactive: tile.flags & ACTUATED_BIT != 0,
+        }
+    }
+
     /// Core tile view with the fields shared by the world model.
+    ///
+    /// Wires, block shape, actuator and actuated state are packed back into
+    /// the save flag word.
     #[must_use]
     pub fn as_tile(&self) -> Tile {
+        let shape = if self.half_block {
+            1
+        } else if self.slope > 0 {
+            self.slope.min(4) + 1
+        } else {
+            0
+        };
+        let mut flags = u32::from(shape) << BLOCK_SHAPE_SHIFT;
+        if self.wires & 1 != 0 {
+            flags |= RED_WIRE_BIT;
+        }
+        if self.wires & 2 != 0 {
+            flags |= BLUE_WIRE_BIT;
+        }
+        if self.wires & 4 != 0 {
+            flags |= GREEN_WIRE_BIT;
+        }
+        if self.wires & 8 != 0 {
+            flags |= YELLOW_WIRE_BIT;
+        }
+        if self.actuator {
+            flags |= ACTUATOR_BIT;
+        }
+        if self.inactive {
+            flags |= ACTUATED_BIT;
+        }
         Tile {
             active: self.is_active(),
             block: self.block,
@@ -135,9 +192,44 @@ impl SectionTile {
             block_paint: self.block_color,
             wall_paint: self.wall_color,
             wall_extra: 0,
-            flags: 0,
+            flags,
         }
     }
+}
+
+// Flag-word bits documented in the public Terraria world file format. The
+// stored word is `flag2 << 16 | flag3 << 8 | flag4`, so a bit of the second
+// flag byte n sits at 16 + n.
+/// Red wire (documented bit 9).
+const RED_WIRE_BIT: u32 = 1 << 17;
+/// Blue wire (documented bit 10).
+const BLUE_WIRE_BIT: u32 = 1 << 18;
+/// Green wire (documented bit 11).
+const GREEN_WIRE_BIT: u32 = 1 << 19;
+/// Yellow wire (documented bit 21).
+const YELLOW_WIRE_BIT: u32 = 1 << 13;
+/// Actuator present (documented bit 17).
+const ACTUATOR_BIT: u32 = 1 << 9;
+/// Block is actuated (documented bit 18).
+const ACTUATED_BIT: u32 = 1 << 10;
+/// First of the three block-shape bits (documented bits 12-14).
+const BLOCK_SHAPE_SHIFT: u32 = 20;
+
+fn wire_bits(flags: u32) -> u8 {
+    let mut wires = 0;
+    if flags & RED_WIRE_BIT != 0 {
+        wires |= 1;
+    }
+    if flags & BLUE_WIRE_BIT != 0 {
+        wires |= 2;
+    }
+    if flags & GREEN_WIRE_BIT != 0 {
+        wires |= 4;
+    }
+    if flags & YELLOW_WIRE_BIT != 0 {
+        wires |= 8;
+    }
+    wires
 }
 
 /// Chest reference carried by a tile section.
@@ -676,5 +768,48 @@ mod tests {
                 found: 1
             }
         ));
+    }
+}
+
+#[cfg(test)]
+mod state_tests {
+    use super::*;
+    use terraria_core::Tile;
+
+    #[test]
+    fn tile_state_survives_the_wire_mapping() {
+        let tile = Tile {
+            active: true,
+            block: 1,
+            wall: 3,
+            liquid: 50,
+            liquid_kind: LiquidKind::Water,
+            flags: (1 << 17) | (1 << 18) | (1 << 13) | (1 << 9) | (1 << 10) | (2 << 20),
+            ..Tile::default()
+        };
+        let section = SectionTile::from_tile(&tile);
+        assert_eq!(section.wires, 0b1011);
+        assert_eq!(section.slope, 1);
+        assert!(!section.half_block);
+        assert!(section.actuator);
+        assert!(section.inactive);
+        let back = section.as_tile();
+        assert_eq!(back.flags, tile.flags);
+        assert_eq!(back.block, tile.block);
+        assert_eq!(back.liquid, tile.liquid);
+    }
+
+    #[test]
+    fn half_blocks_use_shape_one() {
+        let tile = Tile {
+            active: true,
+            block: 1,
+            flags: 1 << 20,
+            ..Tile::default()
+        };
+        let section = SectionTile::from_tile(&tile);
+        assert!(section.half_block);
+        assert_eq!(section.slope, 0);
+        assert_eq!(section.as_tile().flags, tile.flags);
     }
 }
