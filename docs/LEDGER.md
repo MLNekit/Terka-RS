@@ -668,6 +668,37 @@
 - Tile entity codecs и пересборка section из модели.
 - Fuzz сетевых парсеров и rate limiting.
 
+## 2026-12-20 · M6: rebuild, mutation-тесты, rate limiting
+
+**Сделано**
+
+- `TileSection::encode`/`rebuild`: обратная сборка tile stream из модели,
+  включая RLE-разбиение по пределу `i16`, flags, block/wall/frame/paint/liquid,
+  wires, slope, actuator, chests/signs и tile-entity tail; повторное zlib-сжатие.
+- Мутационные тесты frame reader и Tile Section: сотни искажений валидных
+  данных не должны вызывать панику.
+- `TokenBucket` для rate limiting: burst, refill по времени, отказ при
+  превышении, валидация конфигурации.
+
+**Проверено**
+
+- `cargo test -p terraria-net`: 34 теста, включая rebuild-паритет,
+  двухбайтовый RLE на длинном ране, мутации и token bucket.
+- Неизменённая uncompressed-секция после rebuild совпадает побайтово.
+- `cargo test --workspace` с `TERRARIA_WORLD`: 161 тест, 0 падений.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+**Ограничения**
+
+- Tile entity payload по-прежнему raw.
+- Rate limiter не подключён к server loop.
+- Совместимость с живым сервером 1.4.6.2 не проверена.
+
+**Дальше**
+
+- Tile entity codecs.
+- Подключить rate limiting к серверному циклу и добавить reconnect.
+
 ## 2026-12-20 · M3/M5: освещение и сравнение скриншотов
 
 **Сделано**

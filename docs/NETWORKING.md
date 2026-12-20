@@ -63,6 +63,21 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
   появления entity-кодеков.
 - Исходные stored bytes сохраняются, поэтому запись не зависит от повторного
   сжатия.
+- `TileSection::rebuild` пересобирает payload из модели:
+  - RLE-раны разбиваются по пределу `i16` (до 32 768 тайлов);
+  - one-byte/two-byte RLE выбирается по длине;
+  - flags, block/wall, frame, paint, liquid, wires, slope, actuator кодируются
+    обратно;
+  - chests/signs и tile-entity tail пишутся из модели;
+  - при `compressed` данные снова сжимаются zlib.
+
+## Устойчивость и лимиты
+
+- Сетевые парсеры проверяют все длины и не паникуют на усечённых данных.
+- Мутационные тесты перемешивают валидные frame/Tile Section и требуют, чтобы
+  разбор завершался `Ok` или типизированной ошибкой.
+- `TokenBucket` (packet rate limiting): burst, пополнение по времени, отказ при
+  cost больше burst. В server loop пока не подключён.
 
 ## Безопасность
 
@@ -86,6 +101,7 @@ spawn, surface/rock layer, world id, имя, game mode. Остаток payload �
 ## Не реализовано
 
 - Семантика tile entities (сохраняются raw).
+- Подключение rate limiter к реальному server loop.
 - Player sync и остальные сообщения.
 - Переподключение, rate limiting, защита от медленных клиентов.
 - Steam P2P и совместимость с оригинальным сервером.

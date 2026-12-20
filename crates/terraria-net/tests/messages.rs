@@ -143,6 +143,66 @@ fn compressed_tile_section_decodes_and_is_preserved() {
 }
 
 #[test]
+fn rebuild_matches_uncompressed_input() {
+    let frame = tile_section_frame(false);
+    let mut section = TileSection::parse(&frame, &[]).unwrap();
+    section.rebuild().unwrap();
+    assert_eq!(section.to_frame().unwrap(), frame);
+}
+
+#[test]
+fn rebuild_preserves_semantics_when_compressed() {
+    let frame = tile_section_frame(true);
+    let mut section = TileSection::parse(&frame, &[]).unwrap();
+    section.rebuild().unwrap();
+    let reparsed = TileSection::parse(&section.to_frame().unwrap(), &[]).unwrap();
+    assert_eq!(reparsed.tiles, section.tiles);
+    assert_eq!(reparsed.chests, section.chests);
+    assert_eq!(reparsed.signs, section.signs);
+    assert_eq!(reparsed.tile_entity_count, section.tile_entity_count);
+    assert_eq!(reparsed.tile_entity_data(), section.tile_entity_data());
+}
+
+#[test]
+fn long_run_uses_two_byte_rle() {
+    let mut stream = PacketWriter::new();
+    stream.u8(0x02 | 0x80); // active + two-byte RLE
+    stream.u8(1);
+    stream.i16(299); // 300 tiles
+    stream.i16(0);
+    stream.i16(0);
+    stream.i16(0);
+    let mut payload = PacketWriter::new();
+    payload.u8(0);
+    payload.i32(0);
+    payload.i32(0);
+    payload.i16(300);
+    payload.i16(1);
+    payload.bytes(&stream.into_inner());
+    let frame = Frame::new(10, payload.into_inner());
+    let mut section = TileSection::parse(&frame, &[]).unwrap();
+    assert_eq!(section.tiles.len(), 300);
+    section.rebuild().unwrap();
+    let reparsed = TileSection::parse(&section.to_frame().unwrap(), &[]).unwrap();
+    assert_eq!(reparsed.tiles.len(), 300);
+}
+
+#[test]
+fn mutated_tile_sections_do_not_panic() {
+    let frame = tile_section_frame(false);
+    let original = frame.payload.clone();
+    let mut seed = 0x1234_5678u32;
+    for _ in 0..500 {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let index = seed as usize % original.len();
+        let mut payload = original.clone();
+        payload[index] ^= (seed >> 8) as u8;
+        let mutated = Frame::new(10, payload);
+        let _ = TileSection::parse(&mutated, &[]);
+    }
+}
+
+#[test]
 fn frame_important_block_reads_its_frame() {
     let mut stream = PacketWriter::new();
     stream.u8(0x02); // active

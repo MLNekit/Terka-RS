@@ -51,6 +51,20 @@ fn oversized_write_is_rejected() {
 }
 
 #[test]
+fn mutated_frames_do_not_panic() {
+    let mut original = Vec::new();
+    write_frame(&mut original, &Frame::new(7, b"abcdef".to_vec())).unwrap();
+    let mut seed = 0x9e37_79b9u32;
+    for _ in 0..500 {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let index = seed as usize % original.len();
+        let mut bytes = original.clone();
+        bytes[index] ^= (seed >> 8) as u8;
+        let _ = read_frame(&mut Cursor::new(bytes));
+    }
+}
+
+#[test]
 fn every_truncation_of_a_valid_frame_fails_cleanly() {
     let frame = Frame::new(7, b"abcdef".to_vec());
     let mut bytes = Vec::new();

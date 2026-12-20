@@ -9,7 +9,7 @@
 //! Tile entities are kept as raw bytes for now; their count is parsed.
 //! The original stored payload is retained so writing is byte-exact.
 
-use std::io::Read;
+use std::io::{Read, Write};
 
 use terraria_core::{LiquidKind, Tile};
 use thiserror::Error;
@@ -65,6 +65,9 @@ pub enum TileSectionError {
     /// A chest/sign count is negative or implausible.
     #[error("invalid record count {0}")]
     InvalidRecordCount(i16),
+    /// More chests or signs than the `i16` count field can express.
+    #[error("{0} records do not fit the i16 count field")]
+    TooManyRecords(usize),
 }
 
 /// One decoded network tile.
@@ -165,6 +168,7 @@ pub struct TileSection {
     /// Number of tile entities that follow.
     pub tile_entity_count: i16,
     tile_entity_data: Vec<u8>,
+    frame_important: Vec<u8>,
     stored_payload: Vec<u8>,
 }
 
@@ -210,10 +214,11 @@ impl TileSection {
         } else {
             stored_payload.clone()
         };
+        let frame_important = frame_important.to_vec();
         let mut tiles_reader = PacketReader::new(&data);
         let mut tiles = Vec::with_capacity(total);
         while tiles.len() < total {
-            let tile = read_tile(&mut tiles_reader, frame_important)?;
+            let tile = read_tile(&mut tiles_reader, &frame_important)?;
             let repeats = match tile.flags_rle {
                 0x40 => usize::from(tiles_reader.u8()?),
                 0x80 => {
@@ -272,8 +277,57 @@ impl TileSection {
             signs,
             tile_entity_count,
             tile_entity_data,
+            frame_important,
             stored_payload,
         })
+    }
+
+    /// Encodes the section from the parsed model into the uncompressed payload.
+    pub fn encode(&self) -> Result<Vec<u8>, TileSectionError> {
+        let mut writer = PacketWriter::new();
+        let mut index = 0;
+        while index < self.tiles.len() {
+            let tile = self.tiles[index];
+            let mut run = 1;
+            while index + run < self.tiles.len() && self.tiles[index + run] == tile && run < 32_768
+            {
+                run += 1;
+            }
+            write_tile_run(&mut writer, &tile, run, &self.frame_important);
+            index += run;
+        }
+        let chest_count = i16::try_from(self.chests.len())
+            .map_err(|_| TileSectionError::TooManyRecords(self.chests.len()))?;
+        writer.i16(chest_count);
+        for chest in &self.chests {
+            writer.i16(chest.id);
+            writer.i16(chest.x);
+            writer.i16(chest.y);
+            writer.string(&chest.name);
+        }
+        let sign_count = i16::try_from(self.signs.len())
+            .map_err(|_| TileSectionError::TooManyRecords(self.signs.len()))?;
+        writer.i16(sign_count);
+        for sign in &self.signs {
+            writer.i16(sign.id);
+            writer.i16(sign.x);
+            writer.i16(sign.y);
+            writer.string(&sign.text);
+        }
+        writer.i16(self.tile_entity_count);
+        writer.bytes(&self.tile_entity_data);
+        Ok(writer.into_inner())
+    }
+
+    /// Re-encodes the stored payload from the model, preserving compression.
+    pub fn rebuild(&mut self) -> Result<(), TileSectionError> {
+        let encoded = self.encode()?;
+        self.stored_payload = if self.compressed {
+            compress(&encoded)?
+        } else {
+            encoded
+        };
+        Ok(())
     }
 
     /// Serializes the section, writing the original stored payload unchanged.
@@ -359,6 +413,111 @@ fn read_tile(
     })
 }
 
+fn write_tile_run(
+    writer: &mut PacketWriter,
+    tile: &SectionTile,
+    run: usize,
+    frame_important: &[u8],
+) {
+    let repeats = run - 1;
+    let mut b1 = 0u8;
+    let mut b2 = 0u8;
+    let mut b3 = 0u8;
+
+    if tile.block != 0 {
+        b1 |= 2;
+        if tile.block > 255 {
+            b1 |= 32;
+        }
+    }
+    if tile.wall != 0 {
+        b1 |= 4;
+        if tile.wall > 255 {
+            b3 |= 64;
+        }
+    }
+    match tile.liquid_kind {
+        LiquidKind::Water | LiquidKind::Shimmer => b1 |= 8,
+        LiquidKind::Lava => b1 |= 16,
+        LiquidKind::Honey => b1 |= 0b1_1000,
+        LiquidKind::None => {}
+    }
+    b2 |= (tile.wires & 0b111) << 1;
+    if tile.wires & 8 != 0 {
+        b3 |= 32;
+    }
+    if tile.half_block {
+        b2 |= 1 << 4;
+    } else if tile.slope > 0 {
+        b2 |= (tile.slope.min(4) + 1) << 4;
+    }
+    if tile.actuator {
+        b3 |= 2;
+    }
+    if tile.inactive {
+        b3 |= 4;
+    }
+    if tile.block_color != 0 {
+        b3 |= 8;
+    }
+    if tile.wall_color != 0 {
+        b3 |= 16;
+    }
+    if repeats > 0 {
+        if repeats <= 255 {
+            b1 |= 0x40;
+        } else {
+            b1 |= 0x80;
+        }
+    }
+    if b3 != 0 {
+        b2 |= 1;
+    }
+    if b2 != 0 {
+        b1 |= 1;
+    }
+
+    writer.u8(b1);
+    if b1 & 1 != 0 {
+        writer.u8(b2);
+        if b2 & 1 != 0 {
+            writer.u8(b3);
+        }
+    }
+    if tile.block != 0 {
+        writer.u8(tile.block as u8);
+        if tile.block > 255 {
+            writer.u8((tile.block >> 8) as u8);
+        }
+        if is_frame_important(frame_important, tile.block) {
+            writer.i16(tile.frame_x);
+            writer.i16(tile.frame_y);
+        }
+        if tile.block_color != 0 {
+            writer.u8(tile.block_color);
+        }
+    }
+    if tile.wall != 0 {
+        writer.u8(tile.wall as u8);
+        if tile.wall_color != 0 {
+            writer.u8(tile.wall_color);
+        }
+    }
+    if tile.liquid_kind != LiquidKind::None {
+        writer.u8(tile.liquid);
+    }
+    if tile.wall > 255 {
+        writer.u8((tile.wall >> 8) as u8);
+    }
+    if repeats > 0 {
+        if repeats <= 255 {
+            writer.u8(repeats as u8);
+        } else {
+            writer.i16(repeats as i16);
+        }
+    }
+}
+
 fn read_record_count(reader: &mut PacketReader<'_>) -> Result<usize, TileSectionError> {
     let count = reader.i16()?;
     if !(0..=MAX_RECORDS).contains(&count) {
@@ -383,4 +542,10 @@ fn decompress(stored: &[u8]) -> Result<Vec<u8>, TileSectionError> {
         return Err(TileSectionError::TooLarge(out.len()));
     }
     Ok(out)
+}
+
+fn compress(data: &[u8]) -> Result<Vec<u8>, TileSectionError> {
+    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    encoder.write_all(data)?;
+    Ok(encoder.finish()?)
 }
