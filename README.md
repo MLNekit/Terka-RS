@@ -22,7 +22,9 @@
 | Каталог ассетов, извлечение PNG/WAV | готово |
 | XACT-банки (музыка и звуковые банки) | в работе |
 | `terraria-saves`: `.wld` v329 (header, секции, тайлы) | в работе |
-| Остальные крейты (мир, сеть, рендер) | запланированы |
+| `terraria-core`: общие типы тайлов | готово |
+| `terraria-world`: chunk-хранилище 64×64 | в работе |
+| Остальные крейты (сеть, рендер, клиент) | запланированы |
 
 Актуальный чекпоинт и план: [docs/LEDGER.md](docs/LEDGER.md), [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -51,8 +53,10 @@ cargo run -p terraria-tools -- assets check --install $env:TERRARIA_DIR --all
 
 ```
 docs/                         цель, архитектура, план, юридические правила, ADR
+crates/terraria-core/         общие типы: Tile, LiquidKind
 crates/terraria-assets/       конвейер ассетов: лицензия → XNB → Texture2D/…
 crates/terraria-saves/        сохранения: .wld v329 (header, секции, тайлы)
+crates/terraria-world/        игровая модель мира: chunked tile storage
 tools/terraria-tools/         CLI: verify, scan, check, decompress, texture, sound…
 ```
 

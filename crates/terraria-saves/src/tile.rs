@@ -6,110 +6,14 @@
 //! length-encoded. The grid is complete when `width * height` tiles have been
 //! produced.
 
+use terraria_core::{LiquidKind, Tile};
+
 use crate::error::SaveError;
 use crate::reader::ByteReader;
 use crate::writer::ByteWriter;
 
 /// Tiles above this count are refused before allocation.
 const MAX_TILES: usize = 32_000_000;
-
-/// Which liquid a tile holds.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum LiquidKind {
-    /// No liquid.
-    #[default]
-    None,
-    /// Water.
-    Water,
-    /// Lava.
-    Lava,
-    /// Honey.
-    Honey,
-    /// Shimmer.
-    Shimmer,
-}
-
-/// One world tile.
-///
-/// `flags` packs the second, third and fourth flag bytes as
-/// `(flag2 << 16) | (flag3 << 8) | flag4`. Keeping the raw bits preserves
-/// wires, slope, actuator, echo and illumination information that later layers
-/// decode.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Tile {
-    block: u16,
-    wall: u16,
-    frame_x: i16,
-    frame_y: i16,
-    liquid: u8,
-    liquid_kind: LiquidKind,
-    block_paint: u8,
-    wall_paint: u8,
-    wall_extra: u8,
-    flags: u32,
-}
-
-impl Tile {
-    /// Block (tile type) id, zero when inactive.
-    #[must_use]
-    pub fn block(&self) -> u16 {
-        self.block
-    }
-
-    /// Wall id, zero when absent.
-    #[must_use]
-    pub fn wall(&self) -> u16 {
-        self.wall
-    }
-
-    /// Horizontal frame coordinate for frame-important blocks.
-    #[must_use]
-    pub fn frame_x(&self) -> i16 {
-        self.frame_x
-    }
-
-    /// Vertical frame coordinate for frame-important blocks.
-    #[must_use]
-    pub fn frame_y(&self) -> i16 {
-        self.frame_y
-    }
-
-    /// Liquid amount, 0–255.
-    #[must_use]
-    pub fn liquid(&self) -> u8 {
-        self.liquid
-    }
-
-    /// Liquid type.
-    #[must_use]
-    pub fn liquid_kind(&self) -> LiquidKind {
-        self.liquid_kind
-    }
-
-    /// Block paint id, zero when unpainted.
-    #[must_use]
-    pub fn block_paint(&self) -> u8 {
-        self.block_paint
-    }
-
-    /// Wall paint id, zero when unpainted.
-    #[must_use]
-    pub fn wall_paint(&self) -> u8 {
-        self.wall_paint
-    }
-
-    /// Extra byte stored with an extended wall id.
-    #[must_use]
-    pub fn wall_extra(&self) -> u8 {
-        self.wall_extra
-    }
-
-    /// Raw packed flag bytes (`flag2 << 16 | flag3 << 8 | flag4`).
-    #[must_use]
-    pub fn flags(&self) -> u32 {
-        self.flags
-    }
-}
 
 /// Complete tile grid of a world.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -408,31 +312,31 @@ mod tests {
     fn two_byte_rle_repeats_a_block() {
         let grid = TileGrid::decode(&[0x82, 1, 2, 0], 3, 1, &[]).unwrap();
         assert_eq!(grid.tiles().len(), 3);
-        assert!(grid.tiles().iter().all(|tile| tile.block() == 1));
+        assert!(grid.tiles().iter().all(|tile| tile.block == 1));
     }
 
     #[test]
     fn frame_important_block_reads_its_frame() {
         let grid = TileGrid::decode(&[0x02, 5, 10, 0, 0xec, 0xff], 1, 1, &[0b0010_0000]).unwrap();
         let tile = grid.tile(0, 0).unwrap();
-        assert_eq!(tile.block(), 5);
-        assert_eq!(tile.frame_x(), 10);
-        assert_eq!(tile.frame_y(), -20);
+        assert_eq!(tile.block, 5);
+        assert_eq!(tile.frame_x, 10);
+        assert_eq!(tile.frame_y, -20);
     }
 
     #[test]
     fn extended_wall_byte_follows_liquid() {
         let grid = TileGrid::decode(&[0x0d, 0x01, 0x40, 200, 100, 7], 1, 1, &[]).unwrap();
         let tile = grid.tile(0, 0).unwrap();
-        assert_eq!(tile.wall(), 456);
-        assert_eq!(tile.wall_extra(), 7);
-        assert_eq!(tile.liquid(), 100);
+        assert_eq!(tile.wall, 456);
+        assert_eq!(tile.wall_extra, 7);
+        assert_eq!(tile.liquid, 100);
     }
 
     #[test]
     fn extended_block_id_is_little_endian_u16() {
         let grid = TileGrid::decode(&[0x22, 0x02, 0x01], 1, 1, &[]).unwrap();
-        assert_eq!(grid.tile(0, 0).unwrap().block(), 0x0102);
+        assert_eq!(grid.tile(0, 0).unwrap().block, 0x0102);
     }
 
     #[test]

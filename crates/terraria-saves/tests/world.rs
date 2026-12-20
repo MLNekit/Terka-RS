@@ -212,11 +212,7 @@ fn decodes_a_real_world_when_available() {
     assert_eq!(tiles.width(), 4200);
     assert_eq!(tiles.height(), 1200);
     assert_eq!(tiles.tiles().len(), 4200 * 1200);
-    let solid = tiles
-        .tiles()
-        .iter()
-        .filter(|tile| tile.block() != 0)
-        .count();
+    let solid = tiles.tiles().iter().filter(|tile| tile.block != 0).count();
     assert!(solid > 0);
     eprintln!("decoded {solid} non-empty tiles");
 

@@ -15,4 +15,5 @@ mod writer;
 pub mod world;
 
 pub use error::SaveError;
-pub use tile::{LiquidKind, Tile, TileGrid};
+pub use terraria_core::{LiquidKind, Tile};
+pub use tile::TileGrid;
