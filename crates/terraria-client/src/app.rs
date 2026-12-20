@@ -665,7 +665,7 @@ impl App {
                 ServerMessage::Npc(sync) => apply_npc_sync(&mut self.npcs, &sync),
                 ServerMessage::Item(sync) => apply_item_sync(&mut self.drops, &sync),
                 ServerMessage::Chest(sync) => {
-                    chest::apply_chest_contents(&mut self.world, &sync);
+                    chest::apply_chest_sync(&mut self.world, &sync);
                 }
                 ServerMessage::TileEdit(edit) => {
                     apply_tile_edit(&mut self.world, &edit);

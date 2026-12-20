@@ -6,7 +6,7 @@
 use terraria_core::Rect;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemRegistry;
-use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REQUEST, ChestSlot, ChestSync};
+use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REMOVE, CHEST_REQUEST, ChestSlot, ChestSync};
 use terraria_world::chest::{Chest, ChestItem};
 use terraria_world::world::World;
 
@@ -110,23 +110,26 @@ pub fn chest_contents(position: (usize, usize), chest: &Chest) -> Option<ChestSy
     })
 }
 
-/// Replaces the local chest at the message position.
+/// Applies chest contents or removal from the server.
 ///
-/// Returns `false` for requests or positions outside the world.
-pub fn apply_chest_contents(world: &mut World, sync: &ChestSync) -> bool {
-    if sync.kind != CHEST_CONTENTS {
-        return false;
-    }
+/// Returns `false` for requests, other kinds or positions outside the world.
+pub fn apply_chest_sync(world: &mut World, sync: &ChestSync) -> bool {
     let (Ok(x), Ok(y)) = (usize::try_from(sync.x), usize::try_from(sync.y)) else {
         return false;
     };
-    let chest = Chest::from_items(
-        sync.slots
-            .iter()
-            .map(|slot| (!slot.is_empty()).then_some(ChestItem::new(slot.item, slot.stack)))
-            .collect(),
-    );
-    world.set_chest(x, y, chest)
+    match sync.kind {
+        CHEST_CONTENTS => {
+            let chest = Chest::from_items(
+                sync.slots
+                    .iter()
+                    .map(|slot| (!slot.is_empty()).then_some(ChestItem::new(slot.item, slot.stack)))
+                    .collect(),
+            );
+            world.set_chest(x, y, chest)
+        }
+        CHEST_REMOVE => world.remove_chest(x, y).is_some(),
+        _ => false,
+    }
 }
 
 /// Panel and slot rectangles for the chest UI.
@@ -291,7 +294,7 @@ mod tests {
         let sync = chest_contents((2, 3), source.chest(2, 3).unwrap()).unwrap();
         let parsed = ChestSync::parse(&sync.to_frame().unwrap()).unwrap();
         let mut target = World::new(8, 8).unwrap();
-        assert!(apply_chest_contents(&mut target, &parsed));
+        assert!(apply_chest_sync(&mut target, &parsed));
         assert_eq!(
             target.chest(2, 3).unwrap().items(),
             source.chest(2, 3).unwrap().items()
@@ -304,8 +307,24 @@ mod tests {
         assert_eq!(request.kind, CHEST_REQUEST);
         assert_eq!(request.slots.len(), 0);
         let mut world = World::new(4, 4).unwrap();
-        assert!(!apply_chest_contents(&mut world, &request));
+        assert!(!apply_chest_sync(&mut world, &request));
         assert_eq!(world.chest_count(), 0);
+    }
+
+    #[test]
+    fn removal_deletes_the_local_chest() {
+        let mut world = World::new(4, 4).unwrap();
+        world.set_chest(1, 2, Chest::new());
+        assert!(world.chest(1, 2).is_some());
+        let removal = ChestSync {
+            x: 1,
+            y: 2,
+            kind: CHEST_REMOVE,
+            slots: Vec::new(),
+        };
+        assert!(apply_chest_sync(&mut world, &removal));
+        assert!(world.chest(1, 2).is_none());
+        assert!(!apply_chest_sync(&mut world, &removal));
     }
 
     #[test]
@@ -318,6 +337,6 @@ mod tests {
             slots: Vec::new(),
         };
         let mut world = World::new(4, 4).unwrap();
-        assert!(!apply_chest_contents(&mut world, &sync));
+        assert!(!apply_chest_sync(&mut world, &sync));
     }
 }

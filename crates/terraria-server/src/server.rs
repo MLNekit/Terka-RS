@@ -11,7 +11,7 @@ use terraria_entities::item::ItemStack;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
-use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REQUEST, ChestSlot, ChestSync};
+use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REMOVE, CHEST_REQUEST, ChestSlot, ChestSync};
 use terraria_net::inventory_sync::{InventoryItem, InventorySync};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
@@ -172,6 +172,17 @@ impl GameServer {
             };
             if self.game.world_mut().set_tile(x, y, tile_from(edit)) {
                 self.net.broadcast_frame_except(slot, &edit.to_frame())?;
+                if !edit.active && self.game.world_mut().remove_chest(x, y).is_some() {
+                    let removal = ChestSync {
+                        x: edit.x,
+                        y: edit.y,
+                        kind: CHEST_REMOVE,
+                        slots: Vec::new(),
+                    };
+                    if let Ok(frame) = removal.to_frame() {
+                        self.net.broadcast_frame_except(slot, &frame)?;
+                    }
+                }
             }
         }
         for (slot, sync) in self.net.take_pending_inventories() {

@@ -78,6 +78,11 @@ enum Ai {
     WallOfFlesh {
         phase: u8,
     },
+    DukeFishron {
+        phase: u8,
+        timer: f32,
+        charging: bool,
+    },
 }
 
 /// Known NPC type ids shared by client and server.
@@ -112,6 +117,8 @@ pub enum NpcType {
     Zombie = 41,
     /// Wall of Flesh boss.
     WallOfFlesh = 50,
+    /// Duke Fishron boss.
+    DukeFishron = 60,
 }
 
 impl NpcType {
@@ -138,6 +145,7 @@ impl NpcType {
             40 => Self::Harpy,
             41 => Self::Zombie,
             50 => Self::WallOfFlesh,
+            60 => Self::DukeFishron,
             _ => return None,
         })
     }
@@ -160,6 +168,7 @@ impl NpcType {
             Self::Harpy => Npc::harpy(id, x, y),
             Self::Zombie => Npc::zombie(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
+            Self::DukeFishron => Npc::duke_fishron(id, x, y),
         }
     }
 }
@@ -400,6 +409,22 @@ impl Npc {
         boss
     }
 
+    /// Creates a Duke Fishron boss prototype.
+    #[must_use]
+    pub fn duke_fishron(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 80.0, 60.0, 3000, 30);
+        boss.ai = Ai::DukeFishron {
+            phase: 1,
+            timer: 1.0,
+            charging: false,
+        };
+        boss.loot = vec![
+            ItemStack { item: 3, stack: 10 },
+            ItemStack { item: 12, stack: 4 },
+        ];
+        boss
+    }
+
     /// Boss phase, when this NPC is a phase-driven boss.
     #[must_use]
     pub fn boss_phase(&self) -> Option<u8> {
@@ -410,7 +435,8 @@ impl Npc {
             | Ai::Skeletron { phase, .. }
             | Ai::EaterOfWorlds { phase }
             | Ai::BrainOfCthulhu { phase, .. }
-            | Ai::WallOfFlesh { phase } => Some(phase),
+            | Ai::WallOfFlesh { phase }
+            | Ai::DukeFishron { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -596,6 +622,7 @@ impl Npc {
                 self.update_harpy(dt, world, registry, target, attack_timer);
             }
             Ai::WallOfFlesh { .. } => self.update_wall_of_flesh(dt, world, target),
+            Ai::DukeFishron { .. } => self.update_duke(dt, world, registry, target),
             Ai::WormSegment => {}
         }
     }
@@ -1107,6 +1134,65 @@ impl Npc {
         self.x = (self.x + self.vx * dt).clamp(0.0, max_x);
         self.y = (self.y + self.vy * dt).clamp(0.0, max_y);
         self.ai = Ai::WallOfFlesh { phase };
+    }
+
+    fn update_duke(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::DukeFishron {
+            mut phase,
+            mut timer,
+            mut charging,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            if charging {
+                charging = false;
+                timer = if phase >= 2 { 0.6 } else { 1.0 };
+            } else {
+                charging = true;
+                timer = if phase >= 2 { 0.7 } else { 0.9 };
+            }
+        }
+        let speed = if charging {
+            if phase >= 2 {
+                BOSS_CHARGE_SPEED * 1.6
+            } else {
+                BOSS_CHARGE_SPEED * 1.2
+            }
+        } else {
+            BOSS_HOVER_SPEED
+        };
+        let goal_y = if charging {
+            target_y
+        } else {
+            target_y - BOSS_HOVER_HEIGHT * 0.5
+        };
+        let dx = target_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::DukeFishron {
+            phase,
+            timer,
+            charging,
+        };
     }
 
     fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {

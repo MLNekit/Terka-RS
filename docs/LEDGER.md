@@ -2870,3 +2870,43 @@
 
 - Больше контента и боссов; расширение реестра типов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: Duke Fishron и удаление сундуков по правке тайла
+
+**Сделано**
+
+- `Npc::duke_fishron` (тип 60) добавлен в реестр `NpcType`: парящий босс
+  с рывками к цели, вторая фаза при полжизни ускоряется.
+- Сервер: Duke Fishron стреляет веером из 5 «пузырей» в сторону игрока.
+- `CHEST_SYNC` получил kind `CHEST_REMOVE (2)`; клиент удаляет локальную
+  запись, если она есть.
+- `GameServer` при удалённой правке, убравшей блок, удаляет запись сундука
+  из мира и рассылает удаление остальным клиентам.
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib chest_sync`: 7 тестов, включая
+  round-trip удаления.
+- `cargo test -p terraria-server --test tile_edit_sync`: клиент A убирает
+  блок сундука, клиент B получает `CHEST_REMOVE`, запись исчезает из мира.
+- `cargo test -p terraria-client --lib chest`: удаление убирает локальный
+  сундук, повторное удаление возвращает false.
+- `cargo test -p terraria-entities --test combat`: 34 теста, включая
+  Duke Fishron и round-trip реестра.
+- `cargo test -p terraria-server --test game`: 35 тестов, включая веер
+  из 5 снарядов Duke Fishron.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Содержимое удаляемого сундука не высыпается на сервер как item drops:
+  запись просто исчезает.
+- Параметры Duke Fishron прототипные, не сверены с оригиналом.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Спавн содержимого удалённого сундука и больше боссов/контента.
+- Точный framing после эталонных кадров.

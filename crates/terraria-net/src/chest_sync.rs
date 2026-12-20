@@ -15,6 +15,8 @@ pub const CHEST_SYNC: u8 = 254;
 pub const CHEST_REQUEST: u8 = 0;
 /// Kind: full contents of a chest.
 pub const CHEST_CONTENTS: u8 = 1;
+/// Kind: the chest no longer exists.
+pub const CHEST_REMOVE: u8 = 2;
 /// Upper bound on slots in one message.
 pub const MAX_CHEST_SLOTS: usize = 64;
 
@@ -86,7 +88,7 @@ impl ChestSync {
         let x = reader.i16()?;
         let y = reader.i16()?;
         let kind = reader.u8()?;
-        if kind != CHEST_REQUEST && kind != CHEST_CONTENTS {
+        if kind != CHEST_REQUEST && kind != CHEST_CONTENTS && kind != CHEST_REMOVE {
             return Err(ChestSyncError::InvalidKind(kind));
         }
         let count = usize::from(reader.u8()?);
@@ -113,7 +115,7 @@ impl ChestSync {
 
     /// Serializes the message.
     pub fn to_frame(&self) -> Result<Frame, ChestSyncError> {
-        if self.kind != CHEST_REQUEST && self.kind != CHEST_CONTENTS {
+        if self.kind != CHEST_REQUEST && self.kind != CHEST_CONTENTS && self.kind != CHEST_REMOVE {
             return Err(ChestSyncError::InvalidKind(self.kind));
         }
         if self.slots.len() > MAX_CHEST_SLOTS {
@@ -164,6 +166,18 @@ mod tests {
             x: 1,
             y: 2,
             kind: CHEST_REQUEST,
+            slots: Vec::new(),
+        };
+        let parsed = ChestSync::parse(&sync.to_frame().unwrap()).unwrap();
+        assert_eq!(parsed, sync);
+    }
+
+    #[test]
+    fn removal_roundtrips() {
+        let sync = ChestSync {
+            x: 3,
+            y: 4,
+            kind: CHEST_REMOVE,
             slots: Vec::new(),
         };
         let parsed = ChestSync::parse(&sync.to_frame().unwrap()).unwrap();

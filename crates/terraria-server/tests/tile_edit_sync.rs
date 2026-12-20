@@ -89,6 +89,34 @@ fn a_tile_edit_is_applied_and_forwarded() {
     assert!(tile.is_active());
     assert_eq!(tile.block, 2);
 
+    // A chest record disappears with its tile.
+    server
+        .game_mut()
+        .world_mut()
+        .set_chest(6, 5, terraria_world::chest::Chest::new());
+    sender_a
+        .send_tile_edit(&TileEdit {
+            x: 6,
+            y: 5,
+            active: false,
+            block: 0,
+            wall: 0,
+            liquid: 0,
+            liquid_kind: LiquidKind::None,
+        })
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        server.tick(DT).unwrap();
+        if let Ok(ServerMessage::Chest(chest)) = receiver_b.recv_timeout(Duration::from_millis(50))
+        {
+            assert_eq!(chest.kind, terraria_net::chest_sync::CHEST_REMOVE);
+            break;
+        }
+        assert!(Instant::now() < deadline, "no chest removal");
+    }
+    assert!(server.game().world().chest(6, 5).is_none());
+
     sender_a.shutdown().unwrap();
     sender_b.shutdown().unwrap();
     handle_a.join().unwrap().unwrap();
