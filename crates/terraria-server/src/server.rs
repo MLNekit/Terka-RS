@@ -570,6 +570,9 @@ impl GameServer {
                 InvasionKind::PumpkinMoon => {
                     EventStatus::pumpkin_moon(invasion.wave, invasion.required, invasion.kills)
                 }
+                InvasionKind::FrostMoon => {
+                    EventStatus::frost_moon(invasion.wave, invasion.required, invasion.kills)
+                }
             })
         } else if self.game.blood_moon() {
             Some(EventStatus::blood_moon())

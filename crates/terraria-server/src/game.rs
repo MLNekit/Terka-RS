@@ -50,6 +50,8 @@ const GOBLIN_ENEMIES: [NpcType; 1] = [NpcType::Goblin];
 /// Enemies spawned by a Pumpkin Moon.
 const PUMPKIN_MOON_ENEMIES: [NpcType; 3] =
     [NpcType::Scarecrow, NpcType::Hellhound, NpcType::Poltergeist];
+/// Enemies spawned by a Frost Moon.
+const FROST_MOON_ENEMIES: [NpcType; 2] = [NpcType::ZombieElf, NpcType::GingerbreadMan];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
 /// Enemies that spawn underground.
@@ -112,6 +114,8 @@ pub enum InvasionKind {
     Goblin,
     /// Pumpkin Moon.
     PumpkinMoon,
+    /// Frost Moon.
+    FrostMoon,
 }
 
 impl InvasionKind {
@@ -120,6 +124,7 @@ impl InvasionKind {
         match self {
             Self::Goblin => 3,
             Self::PumpkinMoon => 5,
+            Self::FrostMoon => 6,
         }
     }
 
@@ -128,6 +133,7 @@ impl InvasionKind {
         match self {
             Self::Goblin => 4,
             Self::PumpkinMoon => 5,
+            Self::FrostMoon => 6,
         }
     }
 
@@ -136,6 +142,7 @@ impl InvasionKind {
         match self {
             Self::Goblin => 3,
             Self::PumpkinMoon => 4,
+            Self::FrostMoon => 5,
         }
     }
 
@@ -144,12 +151,22 @@ impl InvasionKind {
         match self {
             Self::Goblin => &GOBLIN_ENEMIES,
             Self::PumpkinMoon => &PUMPKIN_MOON_ENEMIES,
+            Self::FrostMoon => &FROST_MOON_ENEMIES,
+        }
+    }
+
+    /// Event boss that joins from the third wave, if any.
+    fn boss(self) -> Option<NpcType> {
+        match self {
+            Self::Goblin => None,
+            Self::PumpkinMoon => Some(NpcType::Pumpking),
+            Self::FrostMoon => Some(NpcType::IceQueen),
         }
     }
 
     /// Whether a dying NPC counts toward the event.
     fn counts_death(self, id: u16) -> bool {
-        (self == Self::PumpkinMoon && id == NpcType::Pumpking.id())
+        self.boss().is_some_and(|boss| boss.id() == id)
             || self.enemies().iter().any(|kind| kind.id() == id)
     }
 }
@@ -658,6 +675,11 @@ impl GameState {
         self.start_wave_event(InvasionKind::PumpkinMoon);
     }
 
+    /// Starts a Frost Moon at wave one.
+    pub fn start_frost_moon(&mut self) {
+        self.start_wave_event(InvasionKind::FrostMoon);
+    }
+
     fn start_wave_event(&mut self, kind: InvasionKind) {
         self.invasion = Some(Invasion {
             kind,
@@ -728,15 +750,15 @@ impl GameState {
             return;
         }
         self.invasion_spawn_timer = INVASION_SPAWN_INTERVAL;
-        // Pumpking joins the Pumpkin Moon from the third wave on.
-        if invasion.kind == InvasionKind::PumpkinMoon
+        // The event boss joins from the third wave on.
+        if let Some(boss) = invasion.kind.boss()
             && invasion.wave >= 3
             && !self
                 .npcs
                 .iter()
-                .any(|npc| npc.active() && npc.id() == NpcType::Pumpking.id())
+                .any(|npc| npc.active() && npc.id() == boss.id())
         {
-            self.spawn_event_enemy(NpcType::Pumpking);
+            self.spawn_event_enemy(boss);
             return;
         }
         let table = invasion.kind.enemies();
@@ -1504,6 +1526,19 @@ impl GameState {
                             // Saucer bombing run: three bombs fall below it.
                             for offset in [-60.0f32, 0.0, 60.0] {
                                 self.push_hazard(x + offset, y, offset * 0.6, 260.0, 24);
+                            }
+                        }
+                        84 => {
+                            // Ice Queen's ring of frost shards.
+                            for index in 0..12u8 {
+                                let angle = f32::from(index) * std::f32::consts::TAU / 12.0;
+                                self.push_hazard(
+                                    x,
+                                    y,
+                                    angle.cos() * 170.0,
+                                    angle.sin() * 170.0,
+                                    20,
+                                );
                             }
                         }
                         79 => {

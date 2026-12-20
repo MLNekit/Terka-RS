@@ -98,6 +98,11 @@ enum Ai {
         timer: f32,
         charging: bool,
     },
+    IceQueen {
+        phase: u8,
+        timer: f32,
+        charging: bool,
+    },
     /// Arm attached to a multi-part boss; the server positions it.
     PrimeArm,
     EaterOfWorlds {
@@ -235,6 +240,12 @@ pub enum NpcType {
     Hellhound = 81,
     /// Pumpkin Moon flying enemy.
     Poltergeist = 82,
+    /// Frost Moon ground enemy.
+    ZombieElf = 83,
+    /// Frost Moon boss.
+    IceQueen = 84,
+    /// Frost Moon ground enemy.
+    GingerbreadMan = 85,
 }
 
 impl NpcType {
@@ -287,6 +298,9 @@ impl NpcType {
             80 => Self::Scarecrow,
             81 => Self::Hellhound,
             82 => Self::Poltergeist,
+            83 => Self::ZombieElf,
+            84 => Self::IceQueen,
+            85 => Self::GingerbreadMan,
             _ => return None,
         })
     }
@@ -335,6 +349,9 @@ impl NpcType {
             Self::Scarecrow => Npc::scarecrow(id, x, y),
             Self::Hellhound => Npc::hellhound(id, x, y),
             Self::Poltergeist => Npc::poltergeist(id, x, y),
+            Self::ZombieElf => Npc::zombie_elf(id, x, y),
+            Self::IceQueen => Npc::ice_queen(id, x, y),
+            Self::GingerbreadMan => Npc::gingerbread_man(id, x, y),
         }
     }
 
@@ -504,6 +521,40 @@ impl Npc {
         ghost.ai = Ai::Flying;
         ghost.loot = vec![ItemStack { item: 3, stack: 1 }];
         ghost
+    }
+
+    /// Creates a zombie elf: a Frost Moon ground chaser.
+    #[must_use]
+    pub fn zombie_elf(id: u16, x: f32, y: f32) -> Self {
+        let mut elf = Self::new(id, x, y, 20.0, 42.0, 150, 15);
+        elf.ai = Ai::Zombie { jump_timer: 0.0 };
+        elf.loot = vec![ItemStack { item: 3, stack: 1 }];
+        elf
+    }
+
+    /// Creates a gingerbread man: another Frost Moon ground chaser.
+    #[must_use]
+    pub fn gingerbread_man(id: u16, x: f32, y: f32) -> Self {
+        let mut man = Self::new(id, x, y, 22.0, 38.0, 130, 14);
+        man.ai = Ai::Zombie { jump_timer: 0.0 };
+        man.loot = vec![ItemStack { item: 12, stack: 1 }];
+        man
+    }
+
+    /// Creates an Ice Queen boss prototype.
+    #[must_use]
+    pub fn ice_queen(id: u16, x: f32, y: f32) -> Self {
+        let mut boss = Self::new(id, x, y, 100.0, 90.0, 2600, 28);
+        boss.ai = Ai::IceQueen {
+            phase: 1,
+            timer: 1.6,
+            charging: false,
+        };
+        boss.loot = vec![
+            ItemStack { item: 12, stack: 5 },
+            ItemStack { item: 3, stack: 5 },
+        ];
+        boss
     }
 
     /// Creates a mothron: the tough solar-eclipse flyer.
@@ -952,7 +1003,8 @@ impl Npc {
             | Ai::LunaticCultist { phase, .. }
             | Ai::Deerclops { phase, .. }
             | Ai::MartianSaucer { phase, .. }
-            | Ai::Pumpking { phase, .. } => Some(phase),
+            | Ai::Pumpking { phase, .. }
+            | Ai::IceQueen { phase, .. } => Some(phase),
             _ => None,
         }
     }
@@ -982,7 +1034,8 @@ impl Npc {
             | Ai::LunaticCultist { phase: current, .. }
             | Ai::Deerclops { phase: current, .. }
             | Ai::MartianSaucer { phase: current, .. }
-            | Ai::Pumpking { phase: current, .. } => *current = phase,
+            | Ai::Pumpking { phase: current, .. }
+            | Ai::IceQueen { phase: current, .. } => *current = phase,
             _ => {}
         }
     }
@@ -1183,6 +1236,7 @@ impl Npc {
                 self.update_martian_saucer(dt, world, registry, target);
             }
             Ai::Pumpking { .. } => self.update_pumpking(dt, world, registry, target),
+            Ai::IceQueen { .. } => self.update_ice_queen(dt, world, registry, target),
             Ai::EaterOfWorlds { .. } => self.update_eater(dt, world, target),
             Ai::BrainOfCthulhu { .. } => self.update_brain(dt, world, registry, target),
             Ai::Harpy { attack_timer } => {
@@ -1980,6 +2034,70 @@ impl Npc {
         self.move_x(self.vx * dt, world, registry);
         self.move_y(self.vy * dt, world, registry);
         self.ai = Ai::Pumpking {
+            phase,
+            timer,
+            charging,
+        };
+    }
+
+    fn update_ice_queen(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let Ai::IceQueen {
+            mut phase,
+            mut timer,
+            mut charging,
+        } = self.ai
+        else {
+            return;
+        };
+        if self.life * 2 <= self.max_life {
+            phase = 2;
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        timer -= dt;
+        if timer <= 0.0 {
+            if charging {
+                charging = false;
+                timer = if phase >= 2 { 1.0 } else { 1.6 };
+            } else {
+                charging = true;
+                timer = if phase >= 2 { 0.6 } else { 0.9 };
+            }
+        }
+        let (goal_x, goal_y, speed) = if charging {
+            (
+                target_x,
+                target_y,
+                if phase >= 2 {
+                    BOSS_CHARGE_SPEED * 1.2
+                } else {
+                    BOSS_CHARGE_SPEED * 0.9
+                },
+            )
+        } else {
+            // Circle wide above the target while winding up.
+            let angle = timer * 1.4;
+            (
+                target_x + angle.cos() * 220.0,
+                target_y - BOSS_HOVER_HEIGHT - 40.0 + angle.sin() * 60.0,
+                BOSS_HOVER_SPEED,
+            )
+        };
+        let dx = goal_x - center_x;
+        let dy = goal_y - center_y;
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        self.vx = dx / length * speed;
+        self.vy = dy / length * speed;
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::IceQueen {
             phase,
             timer,
             charging,

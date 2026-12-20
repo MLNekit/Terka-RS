@@ -4119,3 +4119,33 @@
 
 - Следующий босс или набор предметов.
 - Точный framing после эталонных кадров.
+
+## 2026-12-20 · M4/M6: Frost Moon
+
+**Сделано**
+
+- `InvasionKind::FrostMoon` (6 волн, стартовые 6 убийств, шаг 5) и `start_frost_moon()`.
+- Новые враги: `NpcType::ZombieElf = 83`, `NpcType::GingerbreadMan = 85` (наземные преследователи с лутом).
+- Босс `NpcType::IceQueen = 84` (`Npc::ice_queen`, 2600 HP, `Ai::IceQueen` с широким кружением и рывками, вторая фаза ускоряется); появляется с 3-й волны, как Pumpking.
+- Общая логика события: `InvasionKind::boss()` и таблица врагов на вид события.
+- Серверная атака Ice Queen: кольцо из 12 ледяных осколков (170 px/s, урон 20).
+- `Event Status (241)` получил `kind = 5` (Frost Moon); HUD показывает «Frost Moon wave N: kills/required».
+
+**Проверено**
+
+- `cargo test -p terraria-net --lib event_status`: round-trip Frost Moon и валидации.
+- `cargo test -p terraria-server --test game frost`: волны продвигаются убийствами Gingerbread Man, на 3-й волне появляется Ice Queen.
+- `cargo test -p terraria-server --test server_tcp frost`: статус Frost Moon (wave 1) уходит клиенту по TCP.
+- `cargo test --workspace` с `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
+- `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+- Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
+
+**Ограничения**
+
+- Нет предмета-триггера Frost Moon, уникальных дропов и звуков; спрайты не подключены.
+- Точный framing/lighting не паритетны.
+
+**Дальше**
+
+- Триггер Frost Moon и следующий контент.
+- Точный framing после эталонных кадров.

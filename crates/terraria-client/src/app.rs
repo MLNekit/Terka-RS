@@ -1414,11 +1414,12 @@ impl App {
         let event = self.event?;
         let label = match event.kind {
             terraria_net::event_status::EVENT_GOBLIN_INVASION
-            | terraria_net::event_status::EVENT_PUMPKIN_MOON => {
-                let name = if event.kind == terraria_net::event_status::EVENT_GOBLIN_INVASION {
-                    "Goblin Invasion"
-                } else {
-                    "Pumpkin Moon"
+            | terraria_net::event_status::EVENT_PUMPKIN_MOON
+            | terraria_net::event_status::EVENT_FROST_MOON => {
+                let name = match event.kind {
+                    terraria_net::event_status::EVENT_GOBLIN_INVASION => "Goblin Invasion",
+                    terraria_net::event_status::EVENT_PUMPKIN_MOON => "Pumpkin Moon",
+                    _ => "Frost Moon",
                 };
                 format!(
                     "{name} wave {}: {}/{}",
