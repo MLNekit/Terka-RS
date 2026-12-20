@@ -2055,6 +2055,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "terraria-parity"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "png",
+ "terraria-core",
+ "terraria-saves",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "terraria-saves"
 version = "0.1.0"
 dependencies = [

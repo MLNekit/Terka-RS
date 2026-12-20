@@ -87,6 +87,8 @@ pub struct ClientOptions {
     pub host: bool,
     /// Write the edited world (tiles and chests) to this path on exit.
     pub save_edits: Option<PathBuf>,
+    /// Fixed simulation ticks to run before a screenshot.
+    pub ticks: Option<u64>,
 }
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
@@ -679,6 +681,7 @@ struct App {
     music_volume: f32,
     source: Option<PathBuf>,
     save_edits: Option<PathBuf>,
+    ticks: Option<u64>,
 }
 
 impl App {
@@ -695,6 +698,7 @@ impl App {
             connect,
             host,
             save_edits,
+            ticks,
         } = options;
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.spawn_x, loaded.spawn_y);
@@ -776,6 +780,7 @@ impl App {
             music_volume: music_volume.clamp(0.0, 1.0),
             source: loaded.source,
             save_edits,
+            ticks,
         })
     }
 
@@ -887,96 +892,114 @@ impl App {
         self.accumulator += dt;
         let input = self.input();
         while self.accumulator >= FIXED_DT {
-            let simulated = if self.player.is_dead() {
-                self.respawn_timer += FIXED_DT;
-                if self.respawn_timer >= RESPAWN_DELAY {
-                    self.player.respawn(self.spawn_point.0, self.spawn_point.1);
-                    self.respawn_timer = 0.0;
-                }
-                false
-            } else {
-                self.player
-                    .update(FIXED_DT, input, &self.world, &self.tile_registry);
-                self.apply_lava_burn();
-                true
-            };
-            if simulated {
-                self.send_player_state(input);
-            }
-            self.inventory_sync_timer = (self.inventory_sync_timer - FIXED_DT).max(0.0);
-            if self.inventory_sync_timer <= 0.0 {
-                self.sync_inventory();
-            }
-            let connected = self.multiplayer.is_some();
-            let player_alive = !self.player.is_dead();
-            let player_center = self.player.center();
-            for npc in &mut self.npcs {
-                if connected {
-                    continue;
-                }
-                npc.update_toward(
-                    FIXED_DT,
-                    &self.world,
-                    &self.tile_registry,
-                    Some(player_center),
-                );
-                if player_alive {
-                    npc.damage_player(&mut self.player);
-                }
-            }
-            for projectile in &mut self.projectiles {
-                if !multiplayer::is_server_owned(projectile) {
-                    projectile.update(FIXED_DT, &self.world, &self.tile_registry);
-                }
-                if !connected {
-                    for npc in &mut self.npcs {
-                        projectile.hit_npc(npc);
-                    }
-                }
-            }
-            if self.update_drops() {
-                self.play("pickup");
-            }
-            self.drops.retain(ItemDrop::active);
-            if !connected {
-                let loot: Vec<(ItemStack, f32, f32)> = self
-                    .npcs
-                    .iter()
-                    .filter(|npc| !npc.active())
-                    .flat_map(|npc| {
-                        npc.loot()
-                            .iter()
-                            .map(|item| (*item, npc.x(), npc.y()))
-                            .collect::<Vec<_>>()
-                    })
-                    .collect();
-                for (item, x, y) in loot {
-                    self.drops.push(ItemDrop::new(item, x, y));
-                }
-            }
-            self.weapon_use.update(FIXED_DT);
-            self.mine_timer = (self.mine_timer - FIXED_DT).max(0.0);
-            self.place_timer = (self.place_timer - FIXED_DT).max(0.0);
-            if self.mouse_left && !self.try_summon() && !self.try_consume() && !self.try_equip() {
-                self.shoot();
-                self.try_mine();
-            }
-            if self.mouse_right && !self.try_wire() && !self.try_lever() {
-                self.try_open_chest();
-                self.try_place();
-            }
-            if let Some((x, y)) = self.open_chest
-                && self.world.chest(x, y).is_none()
-            {
-                self.open_chest = None;
-            }
-            self.npcs.retain(Npc::active);
-            self.projectiles.retain(Projectile::active);
+            self.step(input);
             self.accumulator -= FIXED_DT;
         }
         self.poll_multiplayer();
         for remote in self.remote_players.values_mut() {
             remote.update(dt.min(0.25), 12.0);
+        }
+        let (center_x, center_y) = self.player.center();
+        self.camera.center_world(center_x, center_y);
+    }
+
+    /// One fixed simulation step.
+    fn step(&mut self, input: Input) {
+        let simulated = if self.player.is_dead() {
+            self.respawn_timer += FIXED_DT;
+            if self.respawn_timer >= RESPAWN_DELAY {
+                self.player.respawn(self.spawn_point.0, self.spawn_point.1);
+                self.respawn_timer = 0.0;
+            }
+            false
+        } else {
+            self.player
+                .update(FIXED_DT, input, &self.world, &self.tile_registry);
+            self.apply_lava_burn();
+            true
+        };
+        if simulated {
+            self.send_player_state(input);
+        }
+        self.inventory_sync_timer = (self.inventory_sync_timer - FIXED_DT).max(0.0);
+        if self.inventory_sync_timer <= 0.0 {
+            self.sync_inventory();
+        }
+        let connected = self.multiplayer.is_some();
+        let player_alive = !self.player.is_dead();
+        let player_center = self.player.center();
+        for npc in &mut self.npcs {
+            if connected {
+                continue;
+            }
+            npc.update_toward(
+                FIXED_DT,
+                &self.world,
+                &self.tile_registry,
+                Some(player_center),
+            );
+            if player_alive {
+                npc.damage_player(&mut self.player);
+            }
+        }
+        for projectile in &mut self.projectiles {
+            if !multiplayer::is_server_owned(projectile) {
+                projectile.update(FIXED_DT, &self.world, &self.tile_registry);
+            }
+            if !connected {
+                for npc in &mut self.npcs {
+                    projectile.hit_npc(npc);
+                }
+            }
+        }
+        if self.update_drops() {
+            self.play("pickup");
+        }
+        self.drops.retain(ItemDrop::active);
+        if !connected {
+            let loot: Vec<(ItemStack, f32, f32)> = self
+                .npcs
+                .iter()
+                .filter(|npc| !npc.active())
+                .flat_map(|npc| {
+                    npc.loot()
+                        .iter()
+                        .map(|item| (*item, npc.x(), npc.y()))
+                        .collect::<Vec<_>>()
+                })
+                .collect();
+            for (item, x, y) in loot {
+                self.drops.push(ItemDrop::new(item, x, y));
+            }
+        }
+        self.weapon_use.update(FIXED_DT);
+        self.mine_timer = (self.mine_timer - FIXED_DT).max(0.0);
+        self.place_timer = (self.place_timer - FIXED_DT).max(0.0);
+        if self.mouse_left && !self.try_summon() && !self.try_consume() && !self.try_equip() {
+            self.shoot();
+            self.try_mine();
+        }
+        if self.mouse_right && !self.try_wire() && !self.try_lever() {
+            self.try_open_chest();
+            self.try_place();
+        }
+        if let Some((x, y)) = self.open_chest
+            && self.world.chest(x, y).is_none()
+        {
+            self.open_chest = None;
+        }
+        self.npcs.retain(Npc::active);
+        self.projectiles.retain(Projectile::active);
+    }
+
+    /// Advances the simulation by exactly `ticks` fixed steps with no input.
+    ///
+    /// Natural spawning is off in the client world, so this is deterministic;
+    /// it is used for checkpoint screenshots.
+    fn advance_ticks(&mut self, ticks: u64) {
+        let input = Input::default();
+        for _ in 0..ticks {
+            self.step(input);
         }
         let (center_x, center_y) = self.player.center();
         self.camera.center_world(center_x, center_y);
@@ -1987,6 +2010,12 @@ impl App {
         text
     }
 
+    /// World position of a carried torch's light, if one is selected.
+    fn carried_light(&self) -> Option<(f32, f32)> {
+        // Item 2 is the torch.
+        (self.inventory.selected().map(|stack| stack.item) == Some(2)).then(|| self.player.center())
+    }
+
     /// Boss health bar labels.
     fn boss_text(&self) -> Vec<TextOverlay> {
         let (viewport_width, viewport_height) = self.camera.viewport();
@@ -2502,10 +2531,14 @@ impl ApplicationHandler for App {
         self.init_audio();
 
         if let Some(path) = self.screenshot.take() {
+            if let Some(ticks) = self.ticks.take() {
+                self.advance_ticks(ticks);
+            }
             let overlays = self.overlays();
             let ui = self.hud();
             let icons = self.hud_icons();
             let text = self.hud_text();
+            let carried_light = self.carried_light();
             let Some(renderer) = &mut self.renderer else {
                 event_loop.exit();
                 return;
@@ -2518,6 +2551,7 @@ impl ApplicationHandler for App {
                 &icons,
                 &text,
                 &self.lighting,
+                carried_light,
                 &path,
             ) {
                 Ok(()) => println!(
@@ -2560,6 +2594,7 @@ impl ApplicationHandler for App {
                 let ui = self.hud();
                 let icons = self.hud_icons();
                 let text = self.hud_text();
+                let carried_light = self.carried_light();
                 let Some(renderer) = &mut self.renderer else {
                     return;
                 };
@@ -2572,6 +2607,7 @@ impl ApplicationHandler for App {
                     &icons,
                     &text,
                     &self.lighting,
+                    carried_light,
                 ) {
                     eprintln!("render error: {err}");
                     event_loop.exit();

@@ -27,6 +27,9 @@ struct Cli {
     /// Render one offscreen frame to this PNG instead of showing a window.
     #[arg(long)]
     screenshot: Option<PathBuf>,
+    /// Run this many fixed simulation ticks before the screenshot.
+    #[arg(long)]
+    ticks: Option<u64>,
     /// Initial camera zoom (1.0 = one world pixel per screen pixel).
     #[arg(long)]
     zoom: Option<f32>,
@@ -95,6 +98,7 @@ fn main() -> ExitCode {
             connect: cli.connect,
             host: cli.host,
             save_edits: cli.save_edits,
+            ticks: cli.ticks,
         },
     ) {
         eprintln!("client error: {err}");

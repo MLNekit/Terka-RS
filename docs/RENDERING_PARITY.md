@@ -34,7 +34,8 @@
 - Игрок рисуется цветным прямоугольником, а не анимированным спрайтом.
 - Текстовая HUD ограничена ASCII/page 0 одного шрифта; нет полного набора
   языков, эффектов и точной раскладки оригинального UI.
-- Нет сравнения кадров с оригиналом (golden/differential screenshots).
+- Сравнение кадров с оригиналом возможно инструментом `terraria-parity`, но
+  эталонные кадры ещё не захвачены (см. `docs/PARITY_TESTING.md`).
 
 ## Как проверяется
 
@@ -44,9 +45,11 @@
 - `terraria-tools assets check --all` проверяет декодирование ассетов.
 - `terraria-client --screenshot <out.png>` рендерит один кадр в offscreen-
   текстуру, читает её обратно и сохраняет PNG без показа окна.
-- `terraria-tools parity image <expected.png> <actual.png> [--diff out.png]`
+- `terraria-parity image <expected.png> <actual.png> [--diff out.png]`
   сравнивает скриншоты: размеры, число различающихся пикселей, mean/max
-  расхождения; при различиях возвращает ненулевой код.
+  расхождения и bounding box; при различиях возвращает ненулевой код.
+- `terraria-parity world <expected.wld> <actual.wld>` сравнивает миры по
+  тайлам и печатает координаты и поля расхождений.
 
 ## Ограничение screenshot parity
 

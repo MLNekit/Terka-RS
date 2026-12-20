@@ -1,0 +1,113 @@
+//! `terraria-parity`: strict differential testing against original captures.
+//!
+//! Exit codes: `0` parity, `1` differences, `2` error.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand};
+use terraria_parity::{RgbaImage, Tolerance, compare_images, compare_worlds, diff_image};
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "terraria-parity",
+    version,
+    about = "Strict differential testing against captured original-game output"
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// Compares two PNG screenshots.
+    Image {
+        /// Reference capture from the original game.
+        reference: PathBuf,
+        /// Our rendered frame.
+        actual: PathBuf,
+        /// Writes a diff heatmap here.
+        #[arg(long)]
+        diff: Option<PathBuf>,
+        /// Allowed differing pixels (default 0).
+        #[arg(long, default_value_t = 0)]
+        max_different_pixels: u64,
+        /// Allowed per-channel delta (default 0).
+        #[arg(long, default_value_t = 0)]
+        max_channel_delta: u8,
+    },
+    /// Compares the tiles of two .wld saves.
+    World {
+        /// Reference save from the original game.
+        reference: PathBuf,
+        /// Our save.
+        actual: PathBuf,
+        /// Number of differences to print.
+        #[arg(long, default_value_t = 20)]
+        samples: usize,
+    },
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    match run(cli) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(1),
+        Err(err) => {
+            eprintln!("error: {err}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
+    match cli.command {
+        Command::Image {
+            reference,
+            actual,
+            diff,
+            max_different_pixels,
+            max_channel_delta,
+        } => {
+            let expected = RgbaImage::from_png(&reference)?;
+            let rendered = RgbaImage::from_png(&actual)?;
+            let difference = compare_images(&expected, &rendered)?;
+            if let Some(path) = diff {
+                diff_image(&expected, &rendered)?.to_png(&path)?;
+                println!("diff heatmap: {}", path.display());
+            }
+            println!("{}", difference.summary());
+            let tolerance = Tolerance {
+                max_different_pixels,
+                max_channel_delta,
+            };
+            let passes = difference.passes(tolerance);
+            println!("{}", if passes { "PASS" } else { "FAIL" });
+            Ok(passes)
+        }
+        Command::World {
+            reference,
+            actual,
+            samples,
+        } => {
+            let difference = compare_worlds(&reference, &actual, samples)?;
+            println!(
+                "{} of {} tiles differ{}",
+                difference.different_tiles,
+                difference.tiles,
+                if difference.truncated {
+                    " (samples truncated)"
+                } else {
+                    ""
+                }
+            );
+            for sample in &difference.samples {
+                println!("  ({}, {}): {}", sample.x, sample.y, sample.describe());
+            }
+            let passes = difference.passes();
+            println!("{}", if passes { "PASS" } else { "FAIL" });
+            Ok(passes)
+        }
+    }
+}

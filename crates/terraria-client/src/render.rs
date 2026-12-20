@@ -120,6 +120,7 @@ enum TextureKey {
     Wall(u16),
     Block(u16),
     TreeTop(u8),
+    TreeBranch(u8),
     Liquid,
 }
 
@@ -129,6 +130,7 @@ impl TextureKey {
             Self::Wall(id) => format!("Images/Wall_{id}.xnb"),
             Self::Block(id) => format!("Images/Tiles_{id}.xnb"),
             Self::TreeTop(style) => format!("Images/Tree_Tops_{style}.xnb"),
+            Self::TreeBranch(style) => format!("Images/Tree_Branches_{style}.xnb"),
             Self::Liquid => String::new(),
         }
     }
@@ -136,7 +138,7 @@ impl TextureKey {
     fn tint(self) -> [f32; 4] {
         match self {
             Self::Wall(_) => [0.55, 0.55, 0.55, 1.0],
-            Self::Block(_) | Self::TreeTop(_) => [1.0, 1.0, 1.0, 1.0],
+            Self::Block(_) | Self::TreeTop(_) | Self::TreeBranch(_) => [1.0, 1.0, 1.0, 1.0],
             Self::Liquid => [0.1, 0.3, 0.9, 0.55],
         }
     }
@@ -148,7 +150,7 @@ impl TextureKey {
                 [r * 0.35, g * 0.35, b * 0.35, 1.0]
             }
             Self::Block(id) => block_color(id),
-            Self::TreeTop(_) => [0.2, 0.8, 0.2, 1.0],
+            Self::TreeTop(_) | Self::TreeBranch(_) => [0.2, 0.8, 0.2, 1.0],
             Self::Liquid => [0.1, 0.3, 0.9, 0.55],
         }
     }
@@ -482,6 +484,7 @@ impl Renderer {
         icons: &[ItemIcon],
         text: &[TextOverlay],
         lighting: &Lighting,
+        carried_light: Option<(f32, f32)>,
     ) -> Result<(), RenderError> {
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame)
@@ -506,7 +509,17 @@ impl Renderer {
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
-        self.draw(&view, world, camera, overlays, ui, icons, text, lighting)?;
+        self.draw(
+            &view,
+            world,
+            camera,
+            overlays,
+            ui,
+            icons,
+            text,
+            lighting,
+            carried_light,
+        )?;
         self.queue.present(frame);
         Ok(())
     }
@@ -523,11 +536,12 @@ impl Renderer {
         icons: &[ItemIcon],
         text: &[TextOverlay],
         lighting: &Lighting,
+        carried_light: Option<(f32, f32)>,
     ) -> Result<(), RenderError> {
         self.ensure_visible_textures(world, camera);
         self.ensure_item_textures(icons);
         let infos = self.texture_infos(world, camera);
-        let groups = build_grouped_vertices(world, camera, &infos, Some(lighting));
+        let groups = build_grouped_vertices(world, camera, &infos, Some(lighting), carried_light);
         let mut vertices = Vec::new();
         let mut draws = Vec::new();
         for (key, mut group) in groups {
@@ -741,6 +755,7 @@ impl Renderer {
         icons: &[ItemIcon],
         text: &[TextOverlay],
         lighting: &Lighting,
+        carried_light: Option<(f32, f32)>,
         path: &Path,
     ) -> Result<(), RenderError> {
         let width = self.config.width;
@@ -762,7 +777,17 @@ impl Renderer {
             texture_binding_view_dimension: None,
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        self.draw(&view, world, camera, overlays, ui, icons, text, lighting)?;
+        self.draw(
+            &view,
+            world,
+            camera,
+            overlays,
+            ui,
+            icons,
+            text,
+            lighting,
+            carried_light,
+        )?;
 
         let unpadded = width as usize * 4;
         let padded = unpadded.div_ceil(256) * 256;
@@ -1093,6 +1118,9 @@ fn visible_keys(world: &World, camera: &Camera) -> BTreeSet<TextureKey> {
             if let Some(style) = tree_top_style(world, x, y) {
                 keys.insert(TextureKey::TreeTop(style));
             }
+            if let Some(style) = tree_branch_style(world, x, y) {
+                keys.insert(TextureKey::TreeBranch(style));
+            }
             if tile.wall != 0 {
                 keys.insert(TextureKey::Wall(tile.wall));
             }
@@ -1121,8 +1149,37 @@ fn tree_top_style(world: &World, x: usize, y: usize) -> Option<u8> {
     if above_is_tree || !below_is_tree {
         return None;
     }
-    let style = u8::try_from((tile.frame_x.max(0) / 44) % 32).unwrap_or(0);
-    Some(style)
+    Some(tree_style(tile))
+}
+
+/// Tree style from a tile's frame (first-pass heuristic).
+fn tree_style(tile: &Tile) -> u8 {
+    u8::try_from((tile.frame_x.max(0) / 44) % 32).unwrap_or(0)
+}
+
+/// Branch cell of a tile: style and the atlas column/row.
+fn tree_branch_cell(tile: &Tile) -> (u8, usize, usize) {
+    let frame_x = tile.frame_x.max(0);
+    let col = usize::try_from((frame_x % 44) / 22).unwrap_or(0).min(1);
+    let row = usize::try_from((tile.frame_y.max(0) / 22) % 3).unwrap_or(0);
+    (tree_style(tile), col, row)
+}
+
+/// Style of a branch sprite at `(x, y)`, if the tile is an isolated tree piece.
+fn tree_branch_style(world: &World, x: usize, y: usize) -> Option<u8> {
+    let tile = world.tile(x, y)?;
+    if !tile.is_active() || tile.block != 5 {
+        return None;
+    }
+    let tree = |dy: isize| -> bool {
+        y.checked_add_signed(dy)
+            .and_then(|ny| world.tile(x, ny))
+            .is_some_and(|other| other.is_active() && other.block == 5)
+    };
+    if tree(-1) || tree(1) {
+        return None;
+    }
+    Some(tree_branch_cell(tile).0)
 }
 
 fn build_grouped_vertices(
@@ -1130,6 +1187,7 @@ fn build_grouped_vertices(
     camera: &Camera,
     infos: &HashMap<TextureKey, TextureInfo>,
     lighting: Option<&Lighting>,
+    carried_light: Option<(f32, f32)>,
 ) -> BTreeMap<TextureKey, Vec<Vertex>> {
     let range = camera.visible_tiles(world.width(), world.height());
     let mut groups: BTreeMap<TextureKey, Vec<Vertex>> = BTreeMap::new();
@@ -1139,6 +1197,10 @@ fn build_grouped_vertices(
                 continue;
             };
             let light = lighting.map_or([1.0; 4], |lighting| lighting.tint(x, y));
+            let light = match carried_light {
+                Some(source) => torch_glow(light, (x, y), source),
+                None => light,
+            };
             if tile.wall != 0 {
                 let key = TextureKey::Wall(tile.wall);
                 if let Some(info) = infos.get(&key) {
@@ -1179,6 +1241,31 @@ fn build_grouped_vertices(
                     );
                 }
             }
+            if let Some(style) = tree_branch_style(world, x, y) {
+                let key = TextureKey::TreeBranch(style);
+                if let Some(info) = infos.get(&key) {
+                    let (_, col, row) = tree_branch_cell(tile);
+                    let source_x = [8.0f32, 42.0][col];
+                    let source_y = [0.0f32, 42.0, 88.0][row];
+                    let lit = lit_info(info, light);
+                    let left = x as f32 * TILE_SIZE + TILE_SIZE / 2.0 - 17.0;
+                    let top = y as f32 * TILE_SIZE + TILE_SIZE - 38.0;
+                    push_sprite(
+                        groups.entry(key).or_default(),
+                        left,
+                        top,
+                        left + 34.0,
+                        top + 38.0,
+                        info.width as f32,
+                        info.height as f32,
+                        source_x,
+                        source_y,
+                        34.0,
+                        38.0,
+                        lit.tint,
+                    );
+                }
+            }
             if tile.liquid > 0 {
                 let info = TextureInfo {
                     width: 1,
@@ -1197,6 +1284,27 @@ fn build_grouped_vertices(
         }
     }
     groups
+}
+
+/// Radius of a carried torch's light in world pixels.
+const TORCH_LIGHT_RADIUS: f32 = 8.0 * TILE_SIZE;
+
+/// Adds a warm radial light from a carried torch.
+///
+/// This is a render-time approximation: the glow does not go through the
+/// lighting BFS yet, so walls do not cast shadows on it.
+fn torch_glow(mut light: [f32; 4], tile: (usize, usize), source: (f32, f32)) -> [f32; 4] {
+    let center_x = tile.0 as f32 * TILE_SIZE + TILE_SIZE / 2.0;
+    let center_y = tile.1 as f32 * TILE_SIZE + TILE_SIZE / 2.0;
+    let distance = ((center_x - source.0).powi(2) + (center_y - source.1).powi(2)).sqrt();
+    if distance >= TORCH_LIGHT_RADIUS {
+        return light;
+    }
+    let strength = 1.0 - distance / TORCH_LIGHT_RADIUS;
+    for (channel, warm) in light.iter_mut().zip([1.0f32, 0.85, 0.5]) {
+        *channel = (*channel + strength * warm).min(1.0);
+    }
+    light
 }
 
 fn liquid_tint(kind: LiquidKind, amount: u8) -> [f32; 4] {
@@ -1530,7 +1638,7 @@ mod tests {
         let camera = Camera::new(64, 64);
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(1), info(288, 270));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None, None);
         let vertices = groups.get(&TextureKey::Block(1)).unwrap();
         assert_eq!(vertices.len(), 6);
         assert!((vertices[0].uv[0] - 18.0 / 288.0).abs() < 0.0001);
@@ -1551,7 +1659,7 @@ mod tests {
         let camera = Camera::new(64, 64);
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Wall(2), info(468, 180));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None, None);
         let first = groups[&TextureKey::Wall(2)][0];
         assert!((first.uv[0] - 18.0 / 468.0).abs() < 0.0001);
         assert!((first.uv[1] - 18.0 / 180.0).abs() < 0.0001);
@@ -1573,7 +1681,7 @@ mod tests {
         let camera = Camera::new(64, 64);
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(1), info(288, 270));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None, None);
         let first = groups[&TextureKey::Block(1)][0];
         assert!((first.uv[0] - 36.0 / 288.0).abs() < 0.0001);
         assert!((first.uv[1] - 18.0 / 270.0).abs() < 0.0001);
@@ -1622,6 +1730,18 @@ mod tests {
     }
 
     #[test]
+    fn a_carried_torch_lights_nearby_tiles_warmly() {
+        let dark = [0.0; 4];
+        let source = (100.0, 100.0);
+        let near = torch_glow(dark, (6, 6), source);
+        let mid = torch_glow(dark, (12, 6), source);
+        let far = torch_glow(dark, (40, 40), source);
+        assert!(near[0] > near[1] && near[1] > near[2], "warm {near:?}");
+        assert!(near[0] > mid[0], "{near:?} vs {mid:?}");
+        assert_eq!(far, dark);
+    }
+
+    #[test]
     fn walls_are_emitted_before_blocks() {
         let mut world = World::new(1, 1).unwrap();
         world.set_tile(
@@ -1637,7 +1757,7 @@ mod tests {
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(3), info(288, 270));
         infos.insert(TextureKey::Wall(2), info(468, 180));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None, None);
         let keys: Vec<_> = groups.keys().copied().collect();
         assert_eq!(keys, [TextureKey::Wall(2), TextureKey::Block(3)]);
     }
@@ -1660,7 +1780,7 @@ mod tests {
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(3), info(288, 270));
         infos.insert(TextureKey::Wall(2), info(468, 180));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None, None);
         let keys: Vec<_> = groups.keys().copied().collect();
         assert_eq!(
             keys,
@@ -1677,7 +1797,7 @@ mod tests {
     fn empty_air_is_not_emitted() {
         let world = World::new(2, 2).unwrap();
         let camera = Camera::new(64, 64);
-        let groups = build_grouped_vertices(&world, &camera, &HashMap::new(), None);
+        let groups = build_grouped_vertices(&world, &camera, &HashMap::new(), None, None);
         assert!(groups.is_empty());
     }
 }
