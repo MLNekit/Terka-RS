@@ -11,14 +11,20 @@ use thiserror::Error;
 
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::{HandshakeError, ServerHandshake};
-use crate::item_sync::{ITEM_DROP, ItemSync, ItemSyncError};
+use crate::item_sync::{ITEM_DROP, ITEM_PICKUP, ItemPickup, ItemSync, ItemSyncError};
 use crate::npc_sync::{NPC_UPDATE, NpcSync, NpcSyncError};
 use crate::player_hp::PlayerHp;
 use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
+use crate::projectile_sync::{PROJECTILE_SPAWN, ProjectileSpawn, ProjectileSyncError};
 use crate::rate_limit::{RateLimitError, TokenBucket};
 use crate::session::{
     PlayerState, SessionMessageError, SessionRegistry, SessionRequest, SessionResponse,
 };
+
+/// Upper bound on queued projectile spawns from clients.
+const MAX_PENDING_PROJECTILES: usize = 1024;
+/// Upper bound on queued pickup requests from clients.
+const MAX_PENDING_PICKUPS: usize = 1024;
 
 /// Limits for one server instance.
 #[derive(Debug, Clone, Copy)]
@@ -101,6 +107,9 @@ pub enum ServerError {
     /// Item sync was invalid.
     #[error(transparent)]
     ItemSync(#[from] ItemSyncError),
+    /// Projectile sync was invalid.
+    #[error(transparent)]
+    ProjectileSync(#[from] ProjectileSyncError),
     /// The shared session registry was poisoned.
     #[error("session registry lock poisoned")]
     SessionLock,
@@ -263,6 +272,8 @@ pub struct SessionServer {
     broadcasts: Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
     entities: Arc<Mutex<ServerEntities>>,
     initial_frames: Arc<Vec<Frame>>,
+    pending_projectiles: Arc<Mutex<Vec<ProjectileSpawn>>>,
+    pending_pickups: Arc<Mutex<Vec<i16>>>,
     simulation: SimulationConfig,
     release: i32,
 }
@@ -281,6 +292,8 @@ impl SessionServer {
             broadcasts: Arc::new(Mutex::new(HashMap::new())),
             entities: Arc::new(Mutex::new(ServerEntities::default())),
             initial_frames: Arc::new(Vec::new()),
+            pending_projectiles: Arc::new(Mutex::new(Vec::new())),
+            pending_pickups: Arc::new(Mutex::new(Vec::new())),
             simulation: SimulationConfig::default(),
             release,
         })
@@ -305,6 +318,24 @@ impl SessionServer {
         self.initial_frames = Arc::new(frames);
     }
 
+    /// Drains projectile spawns queued by connected clients.
+    ///
+    /// The owning server applies them to its simulation.
+    pub fn take_pending_projectiles(&mut self) -> Vec<ProjectileSpawn> {
+        self.pending_projectiles
+            .lock()
+            .map(|mut queue| std::mem::take(&mut *queue))
+            .unwrap_or_default()
+    }
+
+    /// Drains pickup requests queued by connected clients.
+    pub fn take_pending_pickups(&mut self) -> Vec<i16> {
+        self.pending_pickups
+            .lock()
+            .map(|mut queue| std::mem::take(&mut *queue))
+            .unwrap_or_default()
+    }
+
     /// Accepts one client and starts a handler thread.
     ///
     /// The handler performs the handshake, assigns or restores a session,
@@ -320,6 +351,8 @@ impl SessionServer {
         let broadcasts = Arc::clone(&self.broadcasts);
         let entities = Arc::clone(&self.entities);
         let initial_frames = Arc::clone(&self.initial_frames);
+        let pending_projectiles = Arc::clone(&self.pending_projectiles);
+        let pending_pickups = Arc::clone(&self.pending_pickups);
         let release = self.release;
         Ok(Some(std::thread::spawn(move || {
             serve_session(
@@ -331,6 +364,8 @@ impl SessionServer {
                     broadcasts: &broadcasts,
                     entities: &entities,
                     initial_frames: &initial_frames,
+                    pending_projectiles: &pending_projectiles,
+                    pending_pickups: &pending_pickups,
                     now,
                 },
             )
@@ -401,6 +436,8 @@ struct SessionContext<'a> {
     broadcasts: &'a Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
     entities: &'a Arc<Mutex<ServerEntities>>,
     initial_frames: &'a Arc<Vec<Frame>>,
+    pending_projectiles: &'a Arc<Mutex<Vec<ProjectileSpawn>>>,
+    pending_pickups: &'a Arc<Mutex<Vec<i16>>>,
     now: f64,
 }
 
@@ -415,6 +452,8 @@ fn serve_session(
         broadcasts,
         entities,
         initial_frames,
+        pending_projectiles,
+        pending_pickups,
         now,
     } = context;
     Server::serve_handshake(&mut stream, &mut packets, 0, release)?;
@@ -476,7 +515,15 @@ fn serve_session(
     }
     drop(sender);
 
-    let loop_result = session_loop(&mut stream, sessions, broadcasts, entities, connected.slot);
+    let loop_result = session_loop(
+        &mut stream,
+        sessions,
+        broadcasts,
+        entities,
+        pending_projectiles,
+        pending_pickups,
+        connected.slot,
+    );
     {
         let mut hub = broadcasts.lock().map_err(|_| ServerError::SessionLock)?;
         hub.remove(&connected.slot);
@@ -494,6 +541,8 @@ fn session_loop(
     sessions: &Arc<Mutex<SessionRegistry>>,
     broadcasts: &Arc<Mutex<HashMap<u8, Sender<Frame>>>>,
     entities: &Arc<Mutex<ServerEntities>>,
+    pending_projectiles: &Arc<Mutex<Vec<ProjectileSpawn>>>,
+    pending_pickups: &Arc<Mutex<Vec<i16>>>,
     slot: u8,
 ) -> Result<(), ServerError> {
     while let Some(frame) = read_frame(stream)? {
@@ -529,6 +578,24 @@ fn session_loop(
                     entities.apply_item(item);
                 }
                 broadcast(broadcasts, slot, &frame)?;
+            }
+            PROJECTILE_SPAWN => {
+                let spawn = ProjectileSpawn::parse(&frame)?;
+                let mut queue = pending_projectiles
+                    .lock()
+                    .map_err(|_| ServerError::SessionLock)?;
+                if queue.len() < MAX_PENDING_PROJECTILES {
+                    queue.push(spawn);
+                }
+            }
+            ITEM_PICKUP => {
+                let pickup = ItemPickup::parse(&frame)?;
+                let mut queue = pending_pickups
+                    .lock()
+                    .map_err(|_| ServerError::SessionLock)?;
+                if queue.len() < MAX_PENDING_PICKUPS {
+                    queue.push(pickup.item_id);
+                }
             }
             _ => {}
         }

@@ -11,10 +11,11 @@ use terraria_entities::item::ItemStack;
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
 use terraria_net::client::{ClientError, NetClient, NetSender, ServerMessage};
-use terraria_net::item_sync::ItemSync;
+use terraria_net::item_sync::{ItemPickup, ItemSync};
 use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
+use terraria_net::projectile_sync::ProjectileSpawn;
 use terraria_net::tile_section::TileSection;
 use terraria_world::chest::Chest;
 use terraria_world::world::World;
@@ -170,6 +171,16 @@ impl Multiplayer {
     /// Drops acknowledged inputs and returns the ones to replay.
     pub fn acknowledge(&mut self, sequence: u32) -> Option<Vec<Input>> {
         self.prediction.acknowledge(sequence)
+    }
+
+    /// Sends a projectile spawn to the server.
+    pub fn send_projectile(&mut self, spawn: &ProjectileSpawn) -> Result<(), ClientError> {
+        self.sender.send_projectile(spawn)
+    }
+
+    /// Tells the server that an item was picked up.
+    pub fn send_pickup(&mut self, pickup: &ItemPickup) -> Result<(), ClientError> {
+        self.sender.send_pickup(pickup)
     }
 
     /// Number of unacknowledged inputs.

@@ -65,6 +65,7 @@ pub struct GameState {
     hazards: Vec<Hazard>,
     item_registry: ItemRegistry,
     drop_lifetime: f32,
+    next_drop_id: i16,
     servant_timer: f32,
     time: f32,
 }
@@ -83,6 +84,7 @@ impl GameState {
             hazards: Vec::new(),
             item_registry: ItemRegistry::default(),
             drop_lifetime: DEFAULT_DROP_LIFETIME,
+            next_drop_id: 1,
             servant_timer: SERVANT_INTERVAL,
             time: 0.0,
         }
@@ -168,9 +170,28 @@ impl GameState {
         self.drop_lifetime = seconds.max(0.0);
     }
 
-    /// Adds an item drop.
+    /// Adds an item drop, assigning a network id when it has none.
     pub fn add_drop(&mut self, drop: ItemDrop) {
+        let drop = if drop.net_id().is_some() {
+            drop
+        } else {
+            let id = self.allocate_drop_id();
+            drop.with_net_id(id)
+        };
         self.drops.push(drop);
+    }
+
+    /// Removes the drop with `net_id`. Returns whether one was removed.
+    pub fn remove_drop(&mut self, net_id: i16) -> bool {
+        let before = self.drops.len();
+        self.drops.retain(|drop| drop.net_id() != Some(net_id));
+        self.drops.len() != before
+    }
+
+    fn allocate_drop_id(&mut self) -> i16 {
+        let id = self.next_drop_id;
+        self.next_drop_id = if id == i16::MAX { 1 } else { id + 1 };
+        id
     }
 
     fn push_hazard(&mut self, x: f32, y: f32, vx: f32, vy: f32, damage: i32) {
@@ -236,16 +257,15 @@ impl GameState {
             .collect()
     }
 
-    /// Network snapshots of item drops.
+    /// Network snapshots of item drops, using each drop's stable id.
     #[must_use]
     pub fn item_snapshots(&self) -> Vec<ItemSync> {
         self.drops
             .iter()
-            .enumerate()
-            .map(|(index, drop)| {
+            .filter_map(|drop| {
                 let item = drop.item();
-                ItemSync {
-                    item_id: index.min(i16::MAX as usize) as i16,
+                Some(ItemSync {
+                    item_id: drop.net_id()?,
                     x: drop.x(),
                     y: drop.y(),
                     vx: drop.vx(),
@@ -254,7 +274,7 @@ impl GameState {
                     prefix: 0,
                     no_delay: 0,
                     net_id: item.item as i16,
-                }
+                })
             })
             .collect()
     }
@@ -401,8 +421,12 @@ impl GameState {
             })
             .collect();
         for (item, x, y) in loot {
-            self.drops
-                .push(ItemDrop::new(item, x, y).with_lifetime(self.drop_lifetime));
+            let id = self.allocate_drop_id();
+            self.drops.push(
+                ItemDrop::new(item, x, y)
+                    .with_lifetime(self.drop_lifetime)
+                    .with_net_id(id),
+            );
         }
         self.npcs.retain(Npc::active);
         self.projectiles.retain(Projectile::active);

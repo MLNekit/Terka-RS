@@ -7,6 +7,8 @@ use std::thread::JoinHandle;
 
 use terraria_entities::npc::Npc;
 use terraria_entities::player::{Input, Player};
+use terraria_entities::projectile::Projectile;
+use terraria_net::item_sync::ItemSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
@@ -98,6 +100,30 @@ impl GameServer {
     /// Returns the number of NPC/item frames published.
     pub fn tick(&mut self, dt: f32) -> Result<usize, ServerError> {
         self.apply_sessions()?;
+        for spawn in self.net.take_pending_projectiles() {
+            self.game.add_projectile(Projectile::new(
+                spawn.x,
+                spawn.y,
+                spawn.vx,
+                spawn.vy,
+                spawn.damage,
+            ));
+        }
+        for net_id in self.net.take_pending_pickups() {
+            if self.game.remove_drop(net_id) {
+                self.net.broadcast_item(&ItemSync {
+                    item_id: net_id,
+                    x: 0.0,
+                    y: 0.0,
+                    vx: 0.0,
+                    vy: 0.0,
+                    stack: 0,
+                    prefix: 0,
+                    no_delay: 0,
+                    net_id: 0,
+                })?;
+            }
+        }
         self.game.tick(dt);
         let count = self.publish_entities()?;
         self.publish_players()?;

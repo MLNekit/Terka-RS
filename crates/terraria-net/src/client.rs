@@ -12,10 +12,11 @@ use thiserror::Error;
 
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::HandshakeError;
-use crate::item_sync::{ITEM_DROP, ItemSync, ItemSyncError};
+use crate::item_sync::{ITEM_DROP, ItemPickup, ItemSync, ItemSyncError};
 use crate::npc_sync::{NPC_UPDATE, NpcSync, NpcSyncError};
 use crate::player_hp::{PLAYER_HP, PlayerHp, PlayerHpError};
 use crate::player_sync::{PlayerSync, PlayerSyncError, UPDATE_PLAYER};
+use crate::projectile_sync::ProjectileSpawn;
 use crate::session::{SessionMessageError, SessionRequest, SessionResponse};
 use crate::tcp::{TcpError, client_handshake};
 use crate::tile_section::{TILE_SECTION, TileSection, TileSectionError};
@@ -171,6 +172,12 @@ impl NetClient {
         Ok(())
     }
 
+    /// Sends a projectile spawn.
+    pub fn send_projectile(&mut self, spawn: &ProjectileSpawn) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &spawn.to_frame())?;
+        Ok(())
+    }
+
     /// Splits into a writer and a background reader channel.
     ///
     /// The reader thread ends when the server closes the connection or the
@@ -239,6 +246,18 @@ impl NetSender {
     /// Sends an item drop.
     pub fn send_item(&mut self, sync: &ItemSync) -> Result<(), ClientError> {
         write_frame(&mut self.stream, &sync.to_frame())?;
+        Ok(())
+    }
+
+    /// Sends a projectile spawn.
+    pub fn send_projectile(&mut self, spawn: &ProjectileSpawn) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &spawn.to_frame())?;
+        Ok(())
+    }
+
+    /// Sends a pickup request.
+    pub fn send_pickup(&mut self, pickup: &ItemPickup) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &pickup.to_frame())?;
         Ok(())
     }
 

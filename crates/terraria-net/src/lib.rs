@@ -11,6 +11,7 @@ pub mod npc_sync;
 pub mod packet;
 pub mod player_hp;
 pub mod player_sync;
+pub mod projectile_sync;
 pub mod rate_limit;
 pub mod server;
 pub mod session;

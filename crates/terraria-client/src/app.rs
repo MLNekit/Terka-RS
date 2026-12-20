@@ -25,7 +25,9 @@ use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_entities::weapon::WeaponUse;
 use terraria_net::client::ServerMessage;
+use terraria_net::item_sync::ItemPickup;
 use terraria_net::player_sync::{PlayerSync, sequence};
+use terraria_net::projectile_sync::ProjectileSpawn;
 use terraria_net::world_info::WorldInfo;
 use terraria_world::edits;
 use terraria_world::liquids::{self, TileRegion};
@@ -437,18 +439,13 @@ impl App {
             }
             for projectile in &mut self.projectiles {
                 projectile.update(FIXED_DT, &self.world, &self.tile_registry);
-                for npc in &mut self.npcs {
-                    projectile.hit_npc(npc);
+                if !connected {
+                    for npc in &mut self.npcs {
+                        projectile.hit_npc(npc);
+                    }
                 }
             }
-            let player_bounds = self.player.bounds();
-            let mut picked_up = false;
-            for drop in &mut self.drops {
-                drop.update(FIXED_DT, &self.world, &self.tile_registry);
-                picked_up |=
-                    drop.try_pickup(player_bounds, &mut self.inventory, &self.item_registry);
-            }
-            if picked_up {
+            if self.update_drops() {
                 self.play("pickup");
             }
             self.drops.retain(ItemDrop::active);
@@ -628,13 +625,30 @@ impl App {
         let dx = target_x - player_x;
         let dy = target_y - player_y;
         let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let vx = dx / length * weapon.projectile_speed;
+        let vy = dy / length * weapon.projectile_speed;
         self.projectiles.push(Projectile::new(
             player_x - 4.0,
             player_y - 4.0,
-            dx / length * weapon.projectile_speed,
-            dy / length * weapon.projectile_speed,
+            vx,
+            vy,
             weapon.damage,
         ));
+        if let Some(multiplayer) = self.multiplayer.as_mut() {
+            let spawn = ProjectileSpawn {
+                owner: multiplayer.slot(),
+                x: player_x - 4.0,
+                y: player_y - 4.0,
+                vx,
+                vy,
+                damage: weapon.damage,
+            };
+            let failed = multiplayer.send_projectile(&spawn).is_err();
+            if failed {
+                eprintln!("multiplayer: server connection lost");
+                self.multiplayer = None;
+            }
+        }
         self.play("shoot");
     }
 
@@ -861,6 +875,29 @@ impl App {
             recipe.output.stack,
             ingredients.join(", ")
         )
+    }
+
+    /// Advances drops and collects them into the inventory.
+    ///
+    /// Returns whether anything was picked up. Fully collected networked drops
+    /// are reported to the server.
+    fn update_drops(&mut self) -> bool {
+        let player_bounds = self.player.bounds();
+        let mut picked_up = false;
+        let mut picked_net_ids = Vec::new();
+        for drop in &mut self.drops {
+            drop.update(FIXED_DT, &self.world, &self.tile_registry);
+            if drop.try_pickup(player_bounds, &mut self.inventory, &self.item_registry) {
+                picked_up = true;
+                picked_net_ids.extend(drop.net_id());
+            }
+        }
+        for net_id in picked_net_ids {
+            if let Some(multiplayer) = self.multiplayer.as_mut() {
+                let _ = multiplayer.send_pickup(&ItemPickup { item_id: net_id });
+            }
+        }
+        picked_up
     }
 
     /// Settles liquids and relights the columns affected by a tile edit.

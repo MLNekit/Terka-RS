@@ -1,4 +1,4 @@
-//! Item drop message (id 21).
+//! Item drop message (id 21) and pickup request.
 
 use thiserror::Error;
 
@@ -7,6 +7,8 @@ use crate::packet::{PacketError, PacketReader, PacketWriter};
 
 /// Message id.
 pub const ITEM_DROP: u8 = 21;
+/// Extension message id for a pickup request.
+pub const ITEM_PICKUP: u8 = 253;
 
 /// Item sync parsing failures.
 #[derive(Debug, Error)]
@@ -77,5 +79,34 @@ impl ItemSync {
         writer.u8(self.no_delay);
         writer.i16(self.net_id);
         Frame::new(ITEM_DROP, writer.into_inner())
+    }
+}
+
+/// A client's request to remove a picked-up item drop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ItemPickup {
+    /// Stable server item id.
+    pub item_id: i16,
+}
+
+impl ItemPickup {
+    /// Parses the pickup request.
+    pub fn parse(frame: &Frame) -> Result<Self, ItemSyncError> {
+        if frame.id != ITEM_PICKUP {
+            return Err(ItemSyncError::UnexpectedMessage(frame.id));
+        }
+        let mut reader = PacketReader::new(&frame.payload);
+        let pickup = Self {
+            item_id: reader.i16()?,
+        };
+        reader.finish()?;
+        Ok(pickup)
+    }
+
+    /// Serializes the pickup request.
+    pub fn to_frame(&self) -> Frame {
+        let mut writer = PacketWriter::new();
+        writer.i16(self.item_id);
+        Frame::new(ITEM_PICKUP, writer.into_inner())
     }
 }
