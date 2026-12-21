@@ -317,6 +317,19 @@ fn skeleton_archer_shoots_only_with_line_of_sight() {
 }
 
 #[test]
+fn the_archer_resists_part_of_the_knockback() {
+    let mut archer = Npc::skeleton_archer(1, 0.0, 0.0);
+    archer.apply_knockback(100.0, 0.0, 0.2);
+    // 45% resistance leaves 55% of the push.
+    assert!((archer.vx() - 55.0).abs() < 0.001);
+    assert!(archer.knockback_timer() > 0.0);
+    // A plain skeleton takes the full push.
+    let mut skeleton = Npc::skeleton(2, 0.0, 0.0);
+    skeleton.apply_knockback(100.0, 0.0, 0.2);
+    assert!((skeleton.vx() - 100.0).abs() < 0.001);
+}
+
+#[test]
 fn hitting_the_archer_resets_its_draw() {
     let mut archer = Npc::skeleton_archer(1, 0.0, 0.0);
     archer.take_damage(1);

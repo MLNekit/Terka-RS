@@ -534,6 +534,7 @@ pub struct Npc {
     loot_table: Option<LootTable>,
     door_request: Option<(usize, usize, bool)>,
     knockback: f32,
+    knockback_resist: f32,
 }
 
 impl Npc {
@@ -569,6 +570,7 @@ impl Npc {
             loot_table: None,
             door_request: None,
             knockback: 0.0,
+            knockback_resist: 0.0,
         }
     }
 
@@ -616,6 +618,7 @@ impl Npc {
     pub fn skeleton_archer(id: u16, x: f32, y: f32) -> Self {
         let mut archer = Self::new(id, x, y, 18.0, 40.0, 210, 45);
         archer.defense = 14;
+        archer.knockback_resist = 0.45;
         archer.ai = Ai::SkeletonArcher {
             jump_timer: 0.0,
             attack_timer: ARCHER_FIRST_SHOT,
@@ -1499,13 +1502,15 @@ impl Npc {
 
     /// Pushes the NPC for a short time, interrupting its AI.
     ///
-    /// Bosses resist knockback.
+    /// Bosses resist knockback entirely; other kinds scale it by their
+    /// resistance (for example the archer's 45%).
     pub fn apply_knockback(&mut self, vx: f32, vy: f32, seconds: f32) {
         if !self.active || self.boss_phase().is_some() {
             return;
         }
-        self.vx = vx;
-        self.vy = vy;
+        let scale = 1.0 - self.knockback_resist;
+        self.vx = vx * scale;
+        self.vy = vy * scale;
         self.knockback = self.knockback.max(seconds.clamp(0.0, 1.0));
     }
 
