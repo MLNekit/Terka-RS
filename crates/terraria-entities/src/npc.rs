@@ -462,6 +462,8 @@ pub enum NpcType {
     BoneSerpentBody = 118,
     /// Bone Serpent tail segment.
     BoneSerpentTail = 119,
+    /// Flying Crimson enemy.
+    Crimera = 120,
 }
 
 impl NpcType {
@@ -551,6 +553,7 @@ impl NpcType {
             Self::BoneSerpentHead => "Bone Serpent",
             Self::BoneSerpentBody => "Bone Serpent Body",
             Self::BoneSerpentTail => "Bone Serpent Tail",
+            Self::Crimera => "Crimera",
         }
     }
 
@@ -634,6 +637,7 @@ impl NpcType {
             117 => Self::BoneSerpentHead,
             118 => Self::BoneSerpentBody,
             119 => Self::BoneSerpentTail,
+            120 => Self::Crimera,
             _ => return None,
         })
     }
@@ -682,6 +686,7 @@ impl NpcType {
             Self::BoneSerpentHead => Npc::bone_serpent_head(id, x, y),
             Self::BoneSerpentBody => Npc::bone_serpent_body(id, x, y),
             Self::BoneSerpentTail => Npc::bone_serpent_tail(id, x, y),
+            Self::Crimera => Npc::crimera(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -974,6 +979,16 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Crimera: a flying Crimson enemy.
+    #[must_use]
+    pub fn crimera(id: u16, x: f32, y: f32) -> Self {
+        let mut crimera = Self::new(id, x, y, 30.0, 30.0, 40, 22);
+        crimera.defense = 8;
+        crimera.knockback_resist = 0.50;
+        crimera.ai = Ai::Flying;
+        crimera
     }
 
     /// Creates a Bone Serpent head: an Underworld burrowing worm leader.

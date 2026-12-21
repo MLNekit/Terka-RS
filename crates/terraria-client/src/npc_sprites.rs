@@ -133,6 +133,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::BoneSerpentHead, SpriteInfo::new(39, 42, 90, 1, 1, false)),
     (NpcType::BoneSerpentBody, SpriteInfo::new(40, 42, 90, 1, 1, false)),
     (NpcType::BoneSerpentTail, SpriteInfo::new(41, 42, 90, 1, 1, false)),
+    (NpcType::Crimera, SpriteInfo::new(173, 42, 80, 1, 2, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

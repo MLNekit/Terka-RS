@@ -469,6 +469,15 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn crimera_stats_match_the_original() {
+    let crimera = Npc::crimera(1, 0.0, 0.0);
+    assert_eq!(crimera.life(), 40);
+    assert_eq!(crimera.defense(), 8);
+    assert_eq!(crimera.contact_damage(), 22);
+    assert_eq!(NpcType::from_id(120), Some(NpcType::Crimera));
+}
+
+#[test]
 fn the_piranha_swims_in_water_and_falls_on_land() {
     let registry = TileRegistry::new(true);
     let mut world = World::new(40, 20).unwrap();

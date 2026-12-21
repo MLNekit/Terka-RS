@@ -6042,3 +6042,10 @@
 
 - Hazard `SandBall` получил хитбокс 10×10 (спрайт 14×14) вместо общего 12×12, по спеке Antlion.
 - Проверено: `a_sand_ball_arcs_down_and_leaves_sand` проходит, workspace-clippy чистый.
+
+## 2026-12-21 · M4: Crimera
+
+- Clean-room спека docs/specs/npc_crimera.md: NPC 173, Flying AI, 40 HP, урон 22, защита 8, KB resist 50%, хитбокс 30×30; варианты −22/−23; отличие от Eater of Souls только в Expert-ускорении (0.02 против 0.035).
+- `Npc::crimera`, `NpcType::Crimera = 120`, лист NPC_173 (42×80, 2 кадра), подземная таблица спавна; `Ai::Flying`.
+- Проверено: `crimera_stats_match_the_original`, обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.
+- Ограничения: варианты Little/Big не добавлены (в модели NPC нет масштаба).

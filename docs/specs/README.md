@@ -36,3 +36,5 @@
   текстура.
 - `npc_bone_serpent.md` — Bone Serpent: сегментный червь Underworld с общим
   пулом, текстуры головы/тела/хвоста.
+- `npc_crimera.md` — Crimera: Crimson-аналог Eater of Souls, варианты,
+  отличие Expert-ускорения.
