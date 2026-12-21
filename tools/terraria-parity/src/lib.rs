@@ -288,6 +288,44 @@ pub fn band_diffs(
     Ok(out)
 }
 
+/// Resamples `image` by `scale` with bilinear filtering.
+///
+/// The original draws several background layers scaled, so matching them
+/// needs the template at the same scale.
+#[must_use]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+pub fn scale_image(image: &RgbaImage, scale: f32) -> RgbaImage {
+    if !scale.is_finite() || scale <= 0.0 || (scale - 1.0).abs() < f32::EPSILON {
+        return image.clone();
+    }
+    let width = ((image.width as f32 * scale).round() as u32).max(1);
+    let height = ((image.height as f32 * scale).round() as u32).max(1);
+    let mut out = RgbaImage::new(width, height, [0, 0, 0, 0]);
+    for y in 0..height {
+        for x in 0..width {
+            let sx = (x as f32 + 0.5) / scale - 0.5;
+            let sy = (y as f32 + 0.5) / scale - 0.5;
+            let x0 = sx.floor().max(0.0) as u32;
+            let y0 = sy.floor().max(0.0) as u32;
+            let x1 = (x0 + 1).min(image.width - 1);
+            let y1 = (y0 + 1).min(image.height - 1);
+            let fx = (sx - x0 as f32).clamp(0.0, 1.0);
+            let fy = (sy - y0 as f32).clamp(0.0, 1.0);
+            let mut pixel = [0u8; 4];
+            for (channel, out) in pixel.iter_mut().enumerate() {
+                let top = f32::from(image.pixel(x0, y0)[channel]) * (1.0 - fx)
+                    + f32::from(image.pixel(x1, y0)[channel]) * fx;
+                let bottom = f32::from(image.pixel(x0, y1)[channel]) * (1.0 - fx)
+                    + f32::from(image.pixel(x1, y1)[channel]) * fx;
+                let value = top * (1.0 - fy) + bottom * fy;
+                *out = value.round().clamp(0.0, 255.0) as u8;
+            }
+            out.set_pixel(x, y, pixel);
+        }
+    }
+    out
+}
+
 /// One place where a template patch matches a reference image.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Match {
@@ -438,24 +476,32 @@ pub fn locate_template(
 
 /// Top-left where `template` is placed when its most textured patch sits at
 /// `(x, y)`.
+///
+/// The result can be negative: a layer may extend past the top or left edge of
+/// the capture.
 #[must_use]
-pub fn placement(template: &RgbaImage, x: u32, y: u32, patch: u32) -> Option<(u32, u32)> {
+pub fn placement(template: &RgbaImage, x: u32, y: u32, patch: u32) -> Option<(i64, i64)> {
     let patch = patch.min(template.width).min(template.height);
     if patch < 8 {
         return None;
     }
     let (patch_x, patch_y) = most_textured_patch(template, patch);
-    Some((x.checked_sub(patch_x)?, y.checked_sub(patch_y)?))
+    Some((
+        i64::from(x) - i64::from(patch_x),
+        i64::from(y) - i64::from(patch_y),
+    ))
 }
 
 /// Correlation between the whole opaque part of `template` and `reference`
 /// when the template's most textured patch is placed at `(x, y)`.
 ///
 /// A background layer that is really drawn scores high over the whole
-/// texture; a coincidental single-patch match does not. Returns the Pearson
-/// correlation of luminance in `-1..=1`, or `0.0` when the template does not
-/// fit or has no opaque pixels.
+/// texture; a coincidental single-patch match does not. Only the part of the
+/// template inside the reference is compared, so layers that extend past the
+/// capture still score. Returns the Pearson correlation of luminance in
+/// `-1..=1`, or `0.0` when nothing overlaps or there are no opaque pixels.
 #[must_use]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 pub fn full_score(
     reference: &RgbaImage,
     template: &RgbaImage,
@@ -466,9 +512,6 @@ pub fn full_score(
     let Some((left, top)) = placement(template, x, y, patch) else {
         return 0.0;
     };
-    if left + template.width > reference.width || top + template.height > reference.height {
-        return 0.0;
-    }
     let mut pairs = Vec::new();
     for ty in 0..template.height {
         for tx in 0..template.width {
@@ -476,8 +519,14 @@ pub fn full_score(
             if pixel[3] < 32 {
                 continue;
             }
+            let rx = left + i64::from(tx);
+            let ry = top + i64::from(ty);
+            if rx < 0 || ry < 0 || rx >= i64::from(reference.width) || ry >= i64::from(reference.height)
+            {
+                continue;
+            }
             pairs.push((
-                luminance(reference.pixel(left + tx, top + ty)),
+                luminance(reference.pixel(rx as u32, ry as u32)),
                 luminance(pixel),
             ));
         }
@@ -1124,6 +1173,17 @@ mod tests {
     }
 
     #[test]
+    fn scaling_resamples_the_image() {
+        let image = image();
+        let same = scale_image(&image, 1.0);
+        assert_eq!((same.width(), same.height()), (4, 3));
+        let doubled = scale_image(&image, 2.0);
+        assert_eq!((doubled.width(), doubled.height()), (8, 6));
+        let halved = scale_image(&image, 0.5);
+        assert_eq!((halved.width(), halved.height()), (2, 2));
+    }
+
+    #[test]
     fn the_full_score_rejects_coincidental_matches() {
         let mut reference = RgbaImage::new(80, 60, [10, 10, 20, 255]);
         let mut template = RgbaImage::new(16, 16, [0, 0, 0, 255]);
@@ -1151,8 +1211,8 @@ mod tests {
         // A shifted placement only shares the background.
         let shifted = full_score(&reference, &template, 40, 20, 16);
         assert!(shifted < 0.5, "{shifted}");
-        // Out of bounds is rejected.
-        assert_eq!(full_score(&reference, &template, 75, 20, 16), 0.0);
+        // A placement that only overlaps flat background scores ~zero.
+        assert!(full_score(&reference, &template, 75, 20, 16) < 0.01);
     }
 
     #[test]

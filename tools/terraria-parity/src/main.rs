@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use terraria_parity::{
     Rect, RgbaImage, Tolerance, band_diffs, best_alignment, compare_images, compare_worlds,
-    diff_image, diff_regions, full_score, ignore_region, locate_template, placement,
+    diff_image, diff_regions, full_score, ignore_region, locate_template, placement, scale_image,
 };
 
 #[derive(Debug, Parser)]
@@ -64,6 +64,9 @@ enum Command {
         /// Number of matches to report.
         #[arg(long, default_value_t = 3)]
         limit: usize,
+        /// Scale the template before matching (the original scales some layers).
+        #[arg(long, default_value_t = 1.0)]
+        scale: f32,
     },
     /// Scores a known match position over the whole texture.
     Score {
@@ -77,6 +80,9 @@ enum Command {
         /// Side of the square patch taken from the template.
         #[arg(long, default_value_t = 48)]
         patch: u32,
+        /// Scale the template before scoring.
+        #[arg(long, default_value_t = 1.0)]
+        scale: f32,
     },
     /// Finds the shift of the actual frame that best matches the reference.
     Align {
@@ -128,9 +134,10 @@ fn run_locate(
     patch: u32,
     step: u32,
     limit: usize,
+    scale: f32,
 ) -> Result<bool, Box<dyn std::error::Error>> {
     let expected = RgbaImage::from_png(reference)?;
-    let template = RgbaImage::from_png(template)?;
+    let template = scale_image(&RgbaImage::from_png(template)?, scale);
     let matches = locate_template(&expected, &template, patch, step, limit);
     for found in &matches {
         println!("match {},{} score {:.4}", found.x, found.y, found.score);
@@ -149,9 +156,10 @@ fn run_score(
     template: &Path,
     at: &str,
     patch: u32,
+    scale: f32,
 ) -> Result<bool, Box<dyn std::error::Error>> {
     let expected = RgbaImage::from_png(reference)?;
-    let template = RgbaImage::from_png(template)?;
+    let template = scale_image(&RgbaImage::from_png(template)?, scale);
     let (x, y) = at.split_once(',').ok_or("expected --at x,y")?;
     let (x, y) = (x.trim().parse::<u32>()?, y.trim().parse::<u32>()?);
     let full = full_score(&expected, &template, x, y, patch);
@@ -249,13 +257,15 @@ fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             patch,
             step,
             limit,
-        } => run_locate(&reference, &template, patch, step, limit),
+            scale,
+        } => run_locate(&reference, &template, patch, step, limit, scale),
         Command::Score {
             reference,
             template,
             at,
             patch,
-        } => run_score(&reference, &template, &at, patch),
+            scale,
+        } => run_score(&reference, &template, &at, patch, scale),
         Command::Align {
             reference,
             actual,
