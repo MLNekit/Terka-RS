@@ -350,6 +350,8 @@ struct App {
     item_animation_max: f32,
     /// Aim direction of the item use.
     item_aim: (f32, f32),
+    /// Whether the current animation shoots instead of swinging.
+    item_animation_shoot: bool,
     mining: MiningProgress,
     mine_timer: f32,
     place_timer: f32,
@@ -474,6 +476,7 @@ impl App {
             item_animation: item_animation.unwrap_or(0.0),
             item_animation_max: 1.0,
             item_aim: (1.0, 0.0),
+            item_animation_shoot: true,
             mining: MiningProgress::default(),
             mine_timer: 0.0,
             place_timer: 0.0,
@@ -1150,6 +1153,7 @@ impl App {
         self.item_aim = (dx / length, dy / length);
         self.item_animation_max = weapon.use_time.max(0.1);
         self.item_animation = self.item_animation_max;
+        self.item_animation_shoot = true;
         self.projectiles.push(Projectile::new(
             player_x - 4.0,
             player_y - 4.0,
@@ -1215,6 +1219,10 @@ impl App {
             return;
         };
         self.mine_timer = MINE_INTERVAL;
+        // Pickaxes use the swing pose.
+        self.item_animation_max = MINE_INTERVAL;
+        self.item_animation = MINE_INTERVAL;
+        self.item_animation_shoot = false;
         if !self.mining.hit(x, y, power, hit_points) {
             return;
         }
@@ -1892,7 +1900,7 @@ impl App {
         let animation = (self.item_animation > 0.0).then(|| player_sprites::ItemAnimation {
             phase: self.item_animation / self.item_animation_max.max(f32::EPSILON),
             aim: self.item_aim,
-            shoot: true,
+            shoot: self.item_animation_shoot,
         });
         let mut sprites =
             player_sprites::player_sprites(&self.player, held, animation, &self.lighting);
