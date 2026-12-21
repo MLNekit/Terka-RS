@@ -8,6 +8,7 @@
 #![allow(clippy::cast_precision_loss)]
 
 use terraria_core::Rect;
+use terraria_entities::buffs::BuffKind;
 use terraria_entities::player::Player;
 use terraria_world::lighting::Lighting;
 
@@ -92,10 +93,14 @@ impl ItemAnimation {
 /// Eye blink frame of `ticks`: 0 open, 1 half, 2 closed.
 ///
 /// The normal blink is a 240-tick cycle: open for 234 ticks, then half,
-/// closed and half for two ticks each. Debuff-driven blinks (storm, damage,
-/// blindness) are not modelled yet.
+/// closed and half for two ticks each. While strained (poisoned, on fire and
+/// related debuffs) the original uses a 120-tick cycle, closed for its first
+/// 20 ticks and half-closed otherwise. Blindness is not modelled.
 #[must_use]
-fn blink_frame(ticks: u64) -> u32 {
+fn blink_frame(ticks: u64, strained: bool) -> u32 {
+    if strained {
+        return if ticks % 120 < 20 { 2 } else { 1 };
+    }
     match ticks % 240 {
         234..=235 | 238..=239 => 1,
         236..=237 => 2,
@@ -125,6 +130,7 @@ impl Pose {
         animation: Option<ItemAnimation>,
         facing: f32,
         ticks: u64,
+        strained: bool,
     ) -> Self {
         let legs = if !on_ground {
             JUMP_FRAME
@@ -139,7 +145,7 @@ impl Pose {
             body,
             legs,
             hair: hair_frame(body),
-            blink: blink_frame(ticks),
+            blink: blink_frame(ticks, strained),
         }
     }
 }
@@ -251,6 +257,8 @@ pub fn player_sprites(
     ticks: u64,
     lighting: &Lighting,
 ) -> Vec<EntitySprite> {
+    let buffs = player.buffs();
+    let strained = buffs.is_active(BuffKind::OnFire) || buffs.is_active(BuffKind::Poisoned);
     sprites_for(
         player.bounds(),
         player.facing(),
@@ -260,6 +268,7 @@ pub fn player_sprites(
         held,
         animation,
         ticks,
+        strained,
         lighting,
     )
 }
@@ -276,6 +285,7 @@ pub fn sprites_for(
     held: Option<u16>,
     animation: Option<ItemAnimation>,
     ticks: u64,
+    strained: bool,
     lighting: &Lighting,
 ) -> Vec<EntitySprite> {
     let cell = cell(bounds);
@@ -283,7 +293,7 @@ pub fn sprites_for(
         (bounds.x / 16.0).max(0.0) as usize,
         (bounds.y / 16.0).max(0.0) as usize,
     );
-    let pose = Pose::new(on_ground, vx, x, animation, facing, ticks);
+    let pose = Pose::new(on_ground, vx, x, animation, facing, ticks, strained);
     let sprite_of = |layer: Layer| EntitySprite {
         texture: SpriteKey::PlayerPart(layer.stem),
         bounds: Rect::new(
@@ -357,6 +367,7 @@ mod tests {
             Some(39),
             None,
             0,
+            false,
             &lighting,
         );
         let item = sprites
@@ -372,13 +383,13 @@ mod tests {
 
     #[test]
     fn poses_follow_movement() {
-        let standing = Pose::new(true, 0.0, 0.0, None, 1.0, 0);
+        let standing = Pose::new(true, 0.0, 0.0, None, 1.0, 0, false);
         assert_eq!(standing, Pose { body: 0, legs: 0, hair: 0, blink: 0 });
-        let jumping = Pose::new(false, 0.0, 0.0, None, 1.0, 0);
+        let jumping = Pose::new(false, 0.0, 0.0, None, 1.0, 0, false);
         assert_eq!(jumping.body, JUMP_FRAME);
         assert_eq!(jumping.hair, 0);
         for x in [8.0, 80.0, 800.0] {
-            let walking = Pose::new(true, 40.0, x, None, 1.0, 0);
+            let walking = Pose::new(true, 40.0, x, None, 1.0, 0, false);
             assert!((WALK_START..=WALK_END).contains(&walking.body));
             assert_eq!(walking.legs, walking.body);
         }
@@ -394,7 +405,7 @@ mod tests {
         assert!(swing(1.0).item_rotation(1.0) < -2.0);
         assert!(swing(0.0).item_rotation(1.0) > 1.4);
         // Legs keep their own pose while using an item.
-        let pose = Pose::new(true, 40.0, 80.0, Some(swing(0.5)), 1.0, 0);
+        let pose = Pose::new(true, 40.0, 80.0, Some(swing(0.5)), 1.0, 0, false);
         assert_eq!(pose.body, 2);
         assert!((WALK_START..=WALK_END).contains(&pose.legs));
     }
@@ -411,13 +422,18 @@ mod tests {
 
     #[test]
     fn the_eyes_blink_briefly() {
-        assert_eq!(blink_frame(0), 0);
-        assert_eq!(blink_frame(234), 1);
-        assert_eq!(blink_frame(236), 2);
-        assert_eq!(blink_frame(238), 1);
-        assert_eq!(blink_frame(240), 0);
+        assert_eq!(blink_frame(0, false), 0);
+        assert_eq!(blink_frame(234, false), 1);
+        assert_eq!(blink_frame(236, false), 2);
+        assert_eq!(blink_frame(238, false), 1);
+        assert_eq!(blink_frame(240, false), 0);
         // The cycle repeats every four seconds.
-        assert_eq!(blink_frame(240 + 236), 2);
+        assert_eq!(blink_frame(240 + 236, false), 2);
+        // Strained eyes: closed for 20 of every 120 ticks, half otherwise.
+        assert_eq!(blink_frame(0, true), 2);
+        assert_eq!(blink_frame(19, true), 2);
+        assert_eq!(blink_frame(20, true), 1);
+        assert_eq!(blink_frame(120, true), 2);
     }
 
     #[test]

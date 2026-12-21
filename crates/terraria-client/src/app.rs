@@ -1943,6 +1943,7 @@ impl App {
                 None,
                 None,
                 self.frames,
+                false,
                 &self.lighting,
             );
             for sprite in &mut remote_sprites {
