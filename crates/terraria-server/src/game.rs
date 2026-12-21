@@ -73,7 +73,12 @@ const JUNGLE_DAY: [NpcType; 2] = [NpcType::Hornet, NpcType::Slime];
 /// Enemies in a jungle at night.
 const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
-const UNDERGROUND: [NpcType; 3] = [NpcType::CaveBat, NpcType::Slime, NpcType::Hornet];
+const UNDERGROUND: [NpcType; 4] = [
+    NpcType::CaveBat,
+    NpcType::Slime,
+    NpcType::Hornet,
+    NpcType::Skeleton,
+];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
 /// Block id of grass.
