@@ -318,20 +318,35 @@ impl Layer {
     }
 }
 
-/// Layers of one pose, back to front.
-///
-/// Arm offsets change sign with the facing direction; the shoulder sleeve
-/// pass and the held item are not included yet.
-fn layers(pose: Pose, facing: f32) -> Vec<Layer> {
+/// Back-arm layers: skin and hand, offset away from the facing direction.
+fn back_arm(pose: Pose, facing: f32) -> [Layer; 2] {
     let arm = arm_cell(pose.body);
-    let back_arm = (arm.0, arm.1 + 2);
+    let cell = (arm.0, arm.1 + 2);
+    let offset = (6.0 * facing, 2.0);
+    [
+        Layer::new("Player_0_7", cell, offset),
+        Layer::new("Player_0_5", cell, offset),
+    ]
+}
+
+/// Front-arm layers: skin, hand, then the shoulder sleeve over them.
+fn front_arm(pose: Pose, facing: f32) -> [Layer; 5] {
+    let cell = arm_cell(pose.body);
+    let offset = (-5.0 * facing, 0.0);
+    [
+        Layer::new("Player_0_7", cell, offset),
+        Layer::new("Player_0_9", cell, offset),
+        Layer::new("Player_0_8", (0, 1), (0.0, 0.0)),
+        Layer::new("Player_0_13", (0, 1), (0.0, 0.0)),
+        Layer::new("Player_0_6", (0, 1), (0.0, 0.0)),
+    ]
+}
+
+/// Body layers of one pose, back to front, without the arms.
+fn layers(pose: Pose) -> Vec<Layer> {
     let torso = torso_cell(pose.body);
-    let back = (6.0 * facing, 2.0);
-    let front = (-5.0 * facing, 0.0);
     vec![
         Layer::new("Player_Hair_1", (0, pose.hair), (0.0, 0.0)),
-        Layer::new("Player_0_7", back_arm, back),
-        Layer::new("Player_0_5", back_arm, back),
         Layer::new("Player_0_10", (0, pose.legs), (0.0, 0.0)),
         Layer::new("Player_0_11", (0, pose.legs), (0.0, 0.0)),
         Layer::new("Player_0_12", (0, pose.legs), (0.0, 0.0)),
@@ -346,12 +361,6 @@ fn layers(pose: Pose, facing: f32) -> Vec<Layer> {
         Layer::new("Player_0_2", (0, pose.body), (0.0, 0.0)),
         Layer::new("Player_0_15", (0, pose.blink), (0.0, 0.0)),
         Layer::new("Player_Hair_1", (0, pose.hair), (0.0, 0.0)),
-        Layer::new("Player_0_7", arm, front),
-        Layer::new("Player_0_9", arm, front),
-        // The front shoulder sleeve sits over the front arm by default.
-        Layer::new("Player_0_8", (0, 1), (0.0, 0.0)),
-        Layer::new("Player_0_13", (0, 1), (0.0, 0.0)),
-        Layer::new("Player_0_6", (0, 1), (0.0, 0.0)),
     ]
 }
 
@@ -438,15 +447,6 @@ pub fn sprites_for(
         rotation: 0.0,
         pivot: (0.0, 0.0),
     };
-    // The original's default weapon order puts the item under the front arm
-    // (and its shoulder sleeve), which are the layers from the front arm on.
-    let mut ordered = layers(pose, facing);
-    let arm_start = ordered
-        .iter()
-        .rposition(|layer| layer.stem == "Player_0_7")
-        .unwrap_or(ordered.len());
-    let front_arm = ordered.split_off(arm_start);
-    let mut sprites: Vec<EntitySprite> = ordered.into_iter().map(sprite_of).collect();
     let center = (bounds.x + bounds.width / 2.0, bounds.y + bounds.height / 2.0);
     let composite = look
         .animation
@@ -458,6 +458,25 @@ pub fn sprites_for(
             0
         }
     });
+    // While eating, the back arm is a single turned frame; otherwise it is
+    // the usual skin and hand.
+    let mut sprites: Vec<EntitySprite> = Vec::new();
+    if let Some(animation) = composite.filter(|animation| animation.pose == UsePose::Eat) {
+        let row = stretch_row.unwrap_or(0);
+        sprites.push(EntitySprite {
+            texture: SpriteKey::PlayerPart("Player_0_7"),
+            bounds: cell,
+            source: Some(source((5, row))),
+            flip_x: facing < 0.0,
+            tint,
+            natural_size: false,
+            rotation: animation.arm_rotation(facing),
+            pivot: (cell.x + 20.0 + 6.0 * facing, cell.y + 30.0),
+        });
+    } else {
+        sprites.extend(back_arm(pose, facing).into_iter().map(sprite_of));
+    }
+    sprites.extend(layers(pose).into_iter().map(sprite_of));
     if let Some(icon) = look.held {
         let hand = if let Some(animation) = composite {
             composite_hand(
@@ -516,7 +535,7 @@ pub fn sprites_for(
             pivot: (cell.x + 20.0 - 5.0 * facing, cell.y + 28.0),
         });
     } else {
-        sprites.extend(front_arm.into_iter().map(sprite_of));
+        sprites.extend(front_arm(pose, facing).into_iter().map(sprite_of));
     }
     sprites
 }
@@ -704,24 +723,12 @@ mod tests {
     #[test]
     fn layers_mirror_the_arm_offsets() {
         let pose = Pose { body: 7, legs: 7, hair: 1, blink: 0 };
-        let right = layers(pose, 1.0);
-        let left = layers(pose, -1.0);
-        let back = |list: &[Layer]| {
-            list.iter()
-                .find(|layer| layer.stem == "Player_0_7")
-                .unwrap()
-                .offset
-        };
-        let front = |list: &[Layer]| {
-            list.iter()
-                .rfind(|layer| layer.stem == "Player_0_7")
-                .unwrap()
-                .offset
-        };
-        assert_eq!(back(&right), (6.0, 2.0));
-        assert_eq!(back(&left), (-6.0, 2.0));
-        assert_eq!(front(&right), (-5.0, 0.0));
-        assert_eq!(front(&left), (5.0, 0.0));
+        let right = (back_arm(pose, 1.0), front_arm(pose, 1.0));
+        let left = (back_arm(pose, -1.0), front_arm(pose, -1.0));
+        assert_eq!(right.0[0].offset, (6.0, 2.0));
+        assert_eq!(left.0[0].offset, (-6.0, 2.0));
+        assert_eq!(right.1[0].offset, (-5.0, 0.0));
+        assert_eq!(left.1[0].offset, (5.0, 0.0));
     }
 
     #[test]
@@ -732,7 +739,7 @@ mod tests {
             hair: 0,
             blink: 0,
         };
-        let list = layers(pose, 1.0);
+        let list = layers(pose);
         let back_shoulder = list
             .iter()
             .position(|layer| layer.stem == "Player_0_4" && layer.cell == (1, 1))
@@ -742,23 +749,27 @@ mod tests {
             .position(|layer| layer.stem == "Player_0_3")
             .expect("torso");
         assert!(back_shoulder < torso, "back shoulder under the torso");
-        let front_arm = list
+        // The front sleeve belongs to the front arm and covers it.
+        let front = front_arm(pose, 1.0);
+        let hand = front
             .iter()
-            .rposition(|layer| layer.stem == "Player_0_9")
+            .position(|layer| layer.stem == "Player_0_9")
             .expect("front hand");
-        let front_shoulder = list
+        let sleeve = front
             .iter()
             .position(|layer| layer.stem == "Player_0_8")
             .expect("front shoulder sleeve");
-        assert!(
-            front_shoulder > front_arm,
-            "front shoulder over the front arm"
-        );
+        assert!(sleeve > hand, "front shoulder over the front arm");
     }
 
     #[test]
     fn hair_is_drawn_behind_and_in_front() {
-        let list = layers(Pose { body: 0, legs: 0, hair: 0, blink: 0 }, 1.0);
+        let list = layers(Pose {
+            body: 0,
+            legs: 0,
+            hair: 0,
+            blink: 0,
+        });
         let is_hair = |layer: &Layer| layer.stem == "Player_Hair_1";
         assert_eq!(list.iter().position(is_hair), Some(0));
         assert!(list.iter().rposition(is_hair).is_some_and(|index| index > 5));
