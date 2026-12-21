@@ -252,6 +252,8 @@ pub struct Renderer {
     background_tint: [f32; 3],
     star_alpha: f32,
     cloud_tint: [f32; 4],
+    rain: f32,
+    rain_time: f32,
     tree_styles: TreeStyles,
 }
 
@@ -447,6 +449,8 @@ impl Renderer {
             background_tint: [1.0; 3],
             star_alpha: 0.0,
             cloud_tint: [1.0; 4],
+            rain: 0.0,
+            rain_time: 0.0,
             tree_styles: TreeStyles::default(),
         })
     }
@@ -487,6 +491,12 @@ impl Renderer {
     /// Sets the tint multiplied into the cloud sprites.
     pub fn set_cloud_tint(&mut self, tint: [f32; 4]) {
         self.cloud_tint = tint;
+    }
+
+    /// Sets the rain intensity in `0..=1` and its animation clock.
+    pub fn set_rain(&mut self, intensity: f32, time: f32) {
+        self.rain = intensity.clamp(0.0, 1.0);
+        self.rain_time = time;
     }
 
     /// Sets the tint multiplied into the parallax background layers.
@@ -637,6 +647,10 @@ impl Renderer {
             let end = vertices.len() as u32;
             draws.push((key, start..end));
         }
+        // Rain falls in front of the world, like in the original.
+        let rain_start = vertices.len() as u32;
+        push_rain(&mut vertices, camera, self.rain, self.rain_time);
+        let rain_range = rain_start..vertices.len() as u32;
         let overlay_range = if overlays.is_empty() {
             None
         } else {
@@ -753,6 +767,7 @@ impl Renderer {
             + background_draws.len()
             + usize::from(!star_range.is_empty())
             + cloud_draws.len()
+            + usize::from(!rain_range.is_empty())
             + draws.len()
             + usize::from(overlay_range.is_some())
             + usize::from(ui_range.is_some())
@@ -852,6 +867,12 @@ impl Renderer {
             if let Some(range) = text_range {
                 pass.set_bind_group(1, &self.font.entry.bind_group, &[]);
                 pass.draw(range, 0..1);
+            }
+            // Rain is built in screen space, so it needs the UI camera.
+            if !rain_range.is_empty() {
+                pass.set_bind_group(0, &self.ui_camera_bind_group, &[]);
+                pass.set_bind_group(1, &self.fallback.bind_group, &[]);
+                pass.draw(rain_range, 0..1);
             }
         }
         self.queue.submit(Some(encoder.finish()));
@@ -1706,6 +1727,55 @@ fn push_backgrounds(
     }
 }
 
+/// Spacing of the rain grid in screen pixels.
+const RAIN_CELL: f32 = 24.0;
+/// Fall speed of a raindrop in screen pixels per second.
+const RAIN_SPEED: f32 = 900.0;
+/// Height of a raindrop streak.
+const RAIN_LENGTH: f32 = 14.0;
+
+/// Pushes falling rain streaks over the whole viewport.
+///
+/// Like the original, drops are random; the grid hash keeps them stable across
+/// frames while `time` moves them down.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn push_rain(out: &mut Vec<Vertex>, camera: &Camera, intensity: f32, time: f32) {
+    if intensity <= 0.0 {
+        return;
+    }
+    let (viewport_width, viewport_height) = camera.viewport();
+    let span = viewport_height + 2.0 * RAIN_LENGTH;
+    let fall = (time * RAIN_SPEED).rem_euclid(span);
+    let columns = (viewport_width / RAIN_CELL).ceil() as i64;
+    let rows = (span / RAIN_CELL).ceil() as i64;
+    for row in 0..rows {
+        for col in 0..columns {
+            let hash = star_hash(((col as u64) << 32) ^ (row as u64) ^ 0x51ed_270b_9a3c_e4f1);
+            let chance = (hash % 100) as f32 / 100.0;
+            if chance >= intensity {
+                continue;
+            }
+            let x = col as f32 * RAIN_CELL + ((hash >> 8) & 0xff) as f32 / 256.0 * RAIN_CELL;
+            let base = row as f32 * RAIN_CELL + ((hash >> 16) & 0xff) as f32 / 256.0 * RAIN_CELL;
+            let y = (base + fall).rem_euclid(span) - RAIN_LENGTH;
+            push_sprite(
+                out,
+                x,
+                y,
+                x + 2.0,
+                y + RAIN_LENGTH,
+                1.0,
+                1.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                [0.55, 0.65, 0.85, 0.5 * intensity],
+            );
+        }
+    }
+}
+
 /// Spacing of the cloud field in the virtual sky, in pixels.
 const CLOUD_CELL: (f32, f32) = (512.0, 256.0);
 /// Parallax factor of the cloud field.
@@ -2176,6 +2246,27 @@ mod tests {
         let first = groups[&TextureKey::Block(1)][0];
         assert!((first.uv[0] - 36.0 / 288.0).abs() < 0.0001);
         assert!((first.uv[1] - 18.0 / 270.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn rain_scales_with_intensity_and_moves() {
+        let camera = Camera::new(320, 180);
+        let mut dry = Vec::new();
+        push_rain(&mut dry, &camera, 0.0, 0.0);
+        assert_eq!(dry.len(), 0);
+        let mut light = Vec::new();
+        push_rain(&mut light, &camera, 0.25, 0.0);
+        let mut heavy = Vec::new();
+        push_rain(&mut heavy, &camera, 1.0, 0.0);
+        assert!(
+            light.len() < heavy.len(),
+            "{} vs {}",
+            light.len(),
+            heavy.len()
+        );
+        let mut later = Vec::new();
+        push_rain(&mut later, &camera, 1.0, 0.05);
+        assert_ne!(heavy[0].position, later[0].position);
     }
 
     #[test]

@@ -93,6 +93,8 @@ pub struct ClientOptions {
     pub no_hud: bool,
     /// Hide entities (player, NPCs, items, projectiles) for parity captures.
     pub no_entities: bool,
+    /// Rain intensity override in `0..=1`.
+    pub rain: Option<f32>,
 }
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
@@ -672,6 +674,7 @@ struct App {
     inventory_sync_timer: f32,
     last_sent_inventory: Option<Vec<Option<ItemStack>>>,
     world_time: f32,
+    rain_intensity: f32,
     tree_x: [i32; 3],
     tree_top_variations: Vec<i32>,
     event: Option<terraria_net::event_status::EventStatus>,
@@ -694,6 +697,8 @@ struct App {
 }
 
 impl App {
+    // One cohesive constructor; splitting it would scatter the field wiring.
+    #[allow(clippy::too_many_lines)]
     fn try_new(
         mut loaded: LoadedWorld,
         install: TerrariaInstall,
@@ -710,6 +715,7 @@ impl App {
             ticks,
             no_hud,
             no_entities,
+            rain,
         } = options;
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.spawn_x, loaded.spawn_y);
@@ -778,6 +784,7 @@ impl App {
             inventory_sync_timer: 0.0,
             last_sent_inventory: None,
             world_time: loaded.time,
+            rain_intensity: rain.unwrap_or(loaded.rain).clamp(0.0, 1.0),
             tree_x: loaded.tree_x,
             tree_top_variations: loaded.tree_top_variations,
             event: None,
@@ -2595,6 +2602,7 @@ impl ApplicationHandler for App {
             renderer.set_background_tint(sky::background_tint(self.world_time));
             renderer.set_star_alpha(sky::star_alpha(self.world_time));
             renderer.set_cloud_tint(sky::cloud_tint(self.world_time));
+            renderer.set_rain(self.rain_intensity, self.world_time);
             match renderer.screenshot(
                 &self.world,
                 &self.camera,
@@ -2655,6 +2663,7 @@ impl ApplicationHandler for App {
                 renderer.set_background_tint(sky::background_tint(self.world_time));
                 renderer.set_star_alpha(sky::star_alpha(self.world_time));
                 renderer.set_cloud_tint(sky::cloud_tint(self.world_time));
+                renderer.set_rain(self.rain_intensity, self.world_time);
                 if let Err(err) = renderer.render(
                     &self.world,
                     &self.camera,

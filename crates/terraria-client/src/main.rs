@@ -42,6 +42,9 @@ struct Cli {
     /// Override the time of day as a fraction of the cycle (0.75 = midnight).
     #[arg(long)]
     time: Option<f32>,
+    /// Override the rain intensity (0..1) for testing.
+    #[arg(long)]
+    rain: Option<f32>,
     /// Music volume input (0..1) fed through the XGS Volume RPC.
     #[arg(long, default_value_t = 1.0)]
     music_volume: f32,
@@ -110,6 +113,7 @@ fn main() -> ExitCode {
             ticks: cli.ticks,
             no_hud: cli.no_hud,
             no_entities: cli.no_entities,
+            rain: cli.rain,
         },
     ) {
         eprintln!("client error: {err}");
