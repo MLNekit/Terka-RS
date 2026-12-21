@@ -1350,6 +1350,19 @@ impl TreeStyles {
     }
 }
 
+/// Frame size of a tree-top style, from the original's foliage data.
+fn tree_top_size(style: u8) -> (f32, f32) {
+    match style {
+        2 => (114.0, 96.0),
+        11 | 13 | 22..=28 | 31 => (116.0, 96.0),
+        3 | 20 => (80.0, 140.0),
+        19 => (120.0, 140.0),
+        21 => (114.0, 98.0),
+        29 | 30 => (118.0, 96.0),
+        _ => (80.0, 80.0),
+    }
+}
+
 /// Ground block under the trunk at `(x, y)`.
 fn tree_ground(world: &World, x: usize, y: usize) -> u16 {
     let mut ground = y;
@@ -1509,23 +1522,24 @@ fn push_tree_foliage(
         let key = TextureKey::TreeTop(style);
         if let Some(info) = infos.get(&key) {
             let lit = lit_info(info, light);
-            // Forest tops are 80x80 sprites in 82-pixel cells, one cell per
-            // frame variant, bottom-anchored on the trunk top.
+            // One cell per frame variant, bottom-anchored on the trunk top;
+            // the cell and sprite sizes depend on the style.
+            let (top_w, top_h) = tree_top_size(style);
             let frame = tree_frame(tile) as f32;
             let center_x = x as f32 * TILE_SIZE + TILE_SIZE / 2.0;
             let bottom = y as f32 * TILE_SIZE + TILE_SIZE;
             push_sprite(
                 groups.entry(key).or_default(),
-                center_x - 40.0,
-                bottom - 80.0,
-                center_x + 40.0,
+                center_x - top_w / 2.0,
+                bottom - top_h,
+                center_x + top_w / 2.0,
                 bottom,
                 info.width as f32,
                 info.height as f32,
-                frame * 82.0,
+                frame * (top_w + 2.0),
                 0.0,
-                80.0,
-                80.0,
+                top_w,
+                top_h,
                 lit.tint,
             );
         }
@@ -2284,6 +2298,17 @@ mod tests {
         let mut day = Vec::new();
         push_stars(&mut day, &camera, 0.0);
         assert_eq!(day.len(), 0);
+    }
+
+    #[test]
+    fn tree_top_sizes_follow_the_style() {
+        assert_eq!(tree_top_size(0), (80.0, 80.0));
+        assert_eq!(tree_top_size(2), (114.0, 96.0));
+        assert_eq!(tree_top_size(3), (80.0, 140.0));
+        assert_eq!(tree_top_size(11), (116.0, 96.0));
+        assert_eq!(tree_top_size(20), (80.0, 140.0));
+        assert_eq!(tree_top_size(21), (114.0, 98.0));
+        assert_eq!(tree_top_size(31), (116.0, 96.0));
     }
 
     #[test]
