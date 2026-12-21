@@ -461,6 +461,44 @@ fn skeleton_types_roundtrip() {
 }
 
 #[test]
+fn the_wraith_hovers_two_tiles_over_the_floor() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut wraith = Npc::wraith(1, 100.0, 100.0);
+    assert!(wraith.no_collision());
+    for _ in 0..600 {
+        wraith.update(DT, &world, &registry);
+    }
+    let bottom = wraith.y() + wraith.height();
+    let expected = 15.0 * TILE - 2.0 * TILE;
+    assert!((bottom - expected).abs() < 2.0, "bottom {bottom}");
+}
+
+#[test]
+fn the_wraith_chases_through_walls() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    for y in 0..20 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let registry = TileRegistry::new(true);
+    let mut wraith = Npc::wraith(1, 100.0, 15.0 * TILE - 80.0);
+    for _ in 0..600 {
+        wraith.update_toward(DT, &world, &registry, Some((900.0, 200.0)));
+    }
+    assert!(wraith.x() > 20.0 * TILE, "wraith stuck at {}", wraith.x());
+}
+
+#[test]
 fn a_no_collision_npc_passes_through_walls() {
     let mut world = World::new(40, 10).unwrap();
     for y in 0..10 {
@@ -1098,3 +1136,4 @@ fn hornets_poison_on_contact() {
             .is_active(terraria_entities::buffs::BuffKind::Poisoned)
     );
 }
+

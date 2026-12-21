@@ -41,7 +41,8 @@ const SPAWN_SCAN_TILES: i32 = 20;
 /// Enemies in a forest during the day.
 const FOREST_DAY: [NpcType; 1] = [NpcType::Slime];
 /// Enemies in a forest at night.
-const FOREST_NIGHT: [NpcType; 2] = [NpcType::Zombie, NpcType::DemonEye];
+// The Wraith is Hardmode-only in the original; Hardmode is not modelled yet.
+const FOREST_NIGHT: [NpcType; 3] = [NpcType::Zombie, NpcType::DemonEye, NpcType::Wraith];
 /// Enemies in a desert during the day.
 const DESERT_DAY: [NpcType; 2] = [NpcType::Vulture, NpcType::Slime];
 /// Enemies during a blood moon, regardless of biome.

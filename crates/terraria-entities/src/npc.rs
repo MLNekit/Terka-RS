@@ -53,6 +53,12 @@ const CASTER_CASTS: u8 = 3;
 const CASTER_RANGE: f32 = 640.0;
 /// Horizontal distance of a caster teleport from the target.
 const CASTER_TELEPORT: f32 = 12.0 * TILE;
+/// Wraith top speed (the original's 10 mph, about 7.5 tiles per second).
+const WRAITH_MAX_SPEED: f32 = 120.0;
+/// Wraith acceleration in pixels per second squared.
+const WRAITH_ACCEL: f32 = 240.0;
+/// Tiles the wraith hovers above the ground.
+const WRAITH_HOVER: f32 = 2.0;
 const BOSS_HOVER_HEIGHT: f32 = 160.0;
 const BOSS_HOVER_SPEED: f32 = 100.0;
 const BOSS_CHARGE_SPEED: f32 = 250.0;
@@ -86,6 +92,8 @@ enum Ai {
         /// Whether a target was in range this tick.
         aiming: bool,
     },
+    /// Ghost that hovers above the ground and passes through blocks.
+    Wraith,
     EyeOfCthulhu {
         phase: u8,
         timer: f32,
@@ -321,6 +329,8 @@ pub enum NpcType {
     SkeletonArcher = 95,
     /// Underground mage that casts water spheres and teleports.
     DarkCaster = 96,
+    /// Hardmode night ghost that hovers through blocks.
+    Wraith = 97,
 }
 
 impl NpcType {
@@ -387,6 +397,7 @@ impl NpcType {
             Self::Skeleton => "Skeleton",
             Self::SkeletonArcher => "Skeleton Archer",
             Self::DarkCaster => "Dark Caster",
+            Self::Wraith => "Wraith",
         }
     }
 
@@ -447,6 +458,7 @@ impl NpcType {
             94 => Self::Skeleton,
             95 => Self::SkeletonArcher,
             96 => Self::DarkCaster,
+            97 => Self::Wraith,
             _ => return None,
         })
     }
@@ -472,6 +484,7 @@ impl NpcType {
             Self::Skeleton => Npc::skeleton(id, x, y),
             Self::SkeletonArcher => Npc::skeleton_archer(id, x, y),
             Self::DarkCaster => Npc::dark_caster(id, x, y),
+            Self::Wraith => Npc::wraith(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -662,6 +675,19 @@ impl Npc {
             aiming: false,
         };
         caster
+    }
+
+    /// Creates a wraith: a hovering ghost that passes through blocks.
+    ///
+    /// The hitbox is provisional: the original's is not published.
+    #[must_use]
+    pub fn wraith(id: u16, x: f32, y: f32) -> Self {
+        let mut wraith = Self::new(id, x, y, 24.0, 40.0, 160, 65);
+        wraith.defense = 16;
+        wraith.knockback_resist = 0.30;
+        wraith.no_collision = true;
+        wraith.ai = Ai::Wraith;
+        wraith
     }
 
     /// Defense value applied to incoming damage.
@@ -1669,6 +1695,7 @@ impl Npc {
             } => {
                 self.update_dark_caster(dt, world, registry, target, attack_timer, casts);
             }
+            Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
             Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
             Ai::QueenBee { .. } => self.update_queen_bee(dt, world, registry, target),
@@ -2016,6 +2043,60 @@ impl Npc {
             }
         }
         false
+    }
+
+    fn update_wraith(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        // signum(0.0) is 1.0, so compare explicitly.
+        let direction = if target_x > center_x {
+            1.0
+        } else if target_x < center_x {
+            -1.0
+        } else {
+            0.0
+        };
+        if direction != 0.0 {
+            self.direction = direction;
+        }
+        let max_delta = WRAITH_ACCEL * dt;
+        self.vx += (direction * WRAITH_MAX_SPEED - self.vx).clamp(-max_delta, max_delta);
+        // Hover two tiles over the ground; without ground, level with the target.
+        let hover_y = self
+            .ground_below(world, registry)
+            .map_or(target_y - self.height / 2.0, |floor| {
+                floor - WRAITH_HOVER * TILE - self.height
+            });
+        let desired_vy = ((hover_y - self.y) * 4.0).clamp(-WRAITH_MAX_SPEED, WRAITH_MAX_SPEED);
+        self.vy += (desired_vy - self.vy).clamp(-max_delta, max_delta);
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        // Ghosts stay inside the world, where tile queries are defined.
+        let max_x = world.width() as f32 * TILE - self.width;
+        let max_y = world.height() as f32 * TILE - self.height;
+        self.x = self.x.clamp(0.0, max_x.max(0.0));
+        self.y = self.y.clamp(0.0, max_y.max(0.0));
+        self.on_ground = false;
+    }
+
+    /// Top edge in pixels of the first solid tile below the NPC.
+    fn ground_below(&self, world: &World, registry: &TileRegistry) -> Option<f32> {
+        let center_x = self.x + self.width / 2.0;
+        let first = ((self.y + self.height) / TILE).floor().max(0.0) as usize;
+        for row in first..first + 20 {
+            let top = row as f32 * TILE;
+            if rect_collision(center_x, top, 2.0, TILE, world, registry).blocked() {
+                return Some(top);
+            }
+        }
+        None
     }
 
     /// Top-left tile of a closed door blocking the walk direction, plus the

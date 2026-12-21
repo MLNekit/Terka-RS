@@ -108,6 +108,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::IceSlime, SpriteInfo::new(147, 32, 26, 1, 2, true)),
     (NpcType::Frankenstein, SpriteInfo::new(162, 40, 56, 1, 15, false)),
     (NpcType::SwampThing, SpriteInfo::new(166, 40, 50, 1, 13, false)),
+    (NpcType::Wraith, SpriteInfo::new(82, 26, 50, 1, 4, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
