@@ -4,8 +4,9 @@ use terraria_core::time::day_fraction;
 
 /// Daytime sky in display (sRGB) space, measured from a capture of the original.
 const DAY: [f32; 3] = [0.42, 0.50, 0.72];
-/// Night sky in display space.
-const NIGHT: [f32; 3] = [0.02, 0.03, 0.09];
+/// Night sky in display space, the median of a clean sky region in a midnight
+/// capture of the original (1920x1080, spawn, `.cache/parity/reference`).
+const NIGHT: [f32; 3] = [0.027, 0.035, 0.071];
 /// Share of the cycle over which day fades into night.
 const TWILIGHT: f32 = 0.05;
 
@@ -86,6 +87,15 @@ mod tests {
         assert!((horizon[0] - 0.148).abs() < 0.01, "{horizon:?}");
         assert!((horizon[1] - 0.218).abs() < 0.01, "{horizon:?}");
         assert!((horizon[2] - 0.485).abs() < 0.01, "{horizon:?}");
+    }
+
+    #[test]
+    fn midnight_matches_the_measured_night_sky() {
+        let midnight = sky_color(DAY_LENGTH * 0.75);
+        // Linear values of the measured display color 0.027/0.035/0.071.
+        assert!((midnight[0] - 0.00035).abs() < 0.0005, "{midnight:?}");
+        assert!((midnight[1] - 0.00063).abs() < 0.0005, "{midnight:?}");
+        assert!((midnight[2] - 0.00298).abs() < 0.0005, "{midnight:?}");
     }
 
     #[test]
