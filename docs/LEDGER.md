@@ -5429,3 +5429,7 @@
 
 - `interaction::door_drop`: для закрытой и открытой двери стиль извлекается из кадров; стиль 0 (деревянная дверь) дропает предмет 25, прочие стили ещё не размечены. Добыча двери использует его до общей таблицы дропа.
 - Тест `wooden_doors_drop_their_item`; `cargo test -p terraria-client`: 98 passed, clippy чисто.
+
+**Полная проверка workspace**
+
+- `cargo test --workspace`: все наборы passed, 0 failed (включая `server_tcp` после исправления гонки); `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
