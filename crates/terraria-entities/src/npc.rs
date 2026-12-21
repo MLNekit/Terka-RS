@@ -7,7 +7,7 @@
 // Physics coordinates are f32; tile indices are bounded by the world.
 #![allow(clippy::cast_precision_loss)]
 
-use terraria_core::{Rect, SplitMix64};
+use terraria_core::{LiquidKind, Rect, SplitMix64};
 use terraria_world::door::DOOR_CLOSED;
 use terraria_world::world::World;
 
@@ -47,6 +47,8 @@ const ANTLION_RANGE: f32 = 30.0 * TILE;
 const CLIMB_SPEED: f32 = 90.0;
 /// Seconds between Corruptor Vile Spit shots (the original's 180 ticks).
 const CORRUPTOR_INTERVAL: f32 = 3.0;
+/// Swimming speed of fish, in pixels per second (not documented).
+const SWIM_SPEED: f32 = 90.0;
 /// Plant head acceleration (the original's 0.035 px/tick²).
 const PLANT_ACCEL: f32 = 126.0;
 /// Extra plant acceleration while moving away from the target.
@@ -147,6 +149,10 @@ enum Ai {
     /// Spider that climbs background walls and walks elsewhere.
     Climber {
         jump_timer: f32,
+    },
+    /// Fish that swims in water and flops on land.
+    Swimmer {
+        timer: f32,
     },
     Corruptor {
         attack_timer: f32,
@@ -448,6 +454,8 @@ pub enum NpcType {
     MotherSlime = 114,
     /// Small slime shed by a Mother Slime.
     BabySlime = 115,
+    /// Water fish that flops on land.
+    Piranha = 116,
 }
 
 impl NpcType {
@@ -533,6 +541,7 @@ impl NpcType {
             Self::Corruptor => "Corruptor",
             Self::MotherSlime => "Mother Slime",
             Self::BabySlime => "Baby Slime",
+            Self::Piranha => "Piranha",
         }
     }
 
@@ -612,6 +621,7 @@ impl NpcType {
             113 => Self::Corruptor,
             114 => Self::MotherSlime,
             115 => Self::BabySlime,
+            116 => Self::Piranha,
             _ => return None,
         })
     }
@@ -656,6 +666,7 @@ impl NpcType {
             Self::Corruptor => Npc::corruptor(id, x, y),
             Self::MotherSlime => Npc::mother_slime(id, x, y),
             Self::BabySlime => Npc::baby_slime(id, x, y),
+            Self::Piranha => Npc::piranha(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -948,6 +959,17 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Piranha: a fish that swims in water and flops on land.
+    ///
+    /// The hitbox is provisional: the original's is not published.
+    #[must_use]
+    pub fn piranha(id: u16, x: f32, y: f32) -> Self {
+        let mut fish = Self::new(id, x, y, 28.0, 22.0, 30, 25);
+        fish.defense = 2;
+        fish.ai = Ai::Swimmer { timer: 0.0 };
+        fish
     }
 
     /// Creates a Mother Slime: a large slime that sheds babies on death.
@@ -2147,6 +2169,9 @@ impl Npc {
             Ai::Corruptor { attack_timer, .. } => {
                 self.update_corruptor(dt, world, registry, target, attack_timer);
             }
+            Ai::Swimmer { timer } => {
+                self.update_swimmer(dt, world, registry, target, timer);
+            }
             Ai::Antlion { attack_timer, .. } => {
                 self.update_antlion(dt, world, registry, target, attack_timer);
             }
@@ -2709,6 +2734,53 @@ impl Npc {
             attack_timer,
             aiming,
         };
+    }
+
+    /// Fish AI: swims toward the target in water, flops with gravity on land.
+    fn update_swimmer(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut timer: f32,
+    ) {
+        timer += dt;
+        if self.in_water(world) {
+            let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+            let (target_x, target_y) = target.unwrap_or(center);
+            let dx = target_x - center.0;
+            let dy = target_y - center.1;
+            let length = (dx * dx + dy * dy).sqrt().max(1.0);
+            // A slight zigzag from the tail beat.
+            let zigzag = (timer * 6.0).sin() * 20.0;
+            self.vx = dx / length * SWIM_SPEED;
+            self.vy = dy / length * SWIM_SPEED * 0.5 + zigzag;
+            if self.vx != 0.0 {
+                self.direction = self.vx.signum();
+            }
+            self.move_x(self.vx * dt, world, registry);
+            self.move_y(self.vy * dt, world, registry);
+            self.on_ground = false;
+        } else {
+            // Out of water it flops on the floor.
+            if self.on_ground {
+                self.vy = -180.0;
+                self.vx = self.direction * 40.0;
+            }
+            self.apply_gravity(dt, world, registry);
+            self.move_x(self.vx * dt, world, registry);
+        }
+        self.ai = Ai::Swimmer { timer };
+    }
+
+    /// Whether the NPC's center is covered by water.
+    fn in_water(&self, world: &World) -> bool {
+        let x = ((self.x + self.width / 2.0) / TILE).max(0.0) as usize;
+        let y = ((self.y + self.height / 2.0) / TILE).max(0.0) as usize;
+        world
+            .tile(x, y)
+            .is_some_and(|tile| tile.liquid > 0 && tile.liquid_kind == LiquidKind::Water)
     }
 
     /// Top edge in pixels of the first solid tile below the NPC.

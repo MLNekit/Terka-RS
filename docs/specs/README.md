@@ -32,3 +32,5 @@
   (NPC 112), статы и текстура.
 - `npc_mother_slime.md` — Mother Slime и Baby Slime: Slime AI, спавн детей
   при смерти, текстуры.
+- `npc_piranha.md` — Piranha: плавание в воде, «flop» на земле, статы и
+  текстура.

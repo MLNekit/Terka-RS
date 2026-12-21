@@ -469,6 +469,38 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn the_piranha_swims_in_water_and_falls_on_land() {
+    let registry = TileRegistry::new(true);
+    let mut world = World::new(40, 20).unwrap();
+    let mut fish = Npc::piranha(1, 100.0, 100.0);
+    let start_y = fish.y();
+    for _ in 0..60 {
+        fish.update_toward(DT, &world, &registry, Some((400.0, 100.0)));
+    }
+    assert!(fish.y() > start_y + 10.0, "piranha did not fall");
+    // Flood the world: it swims horizontally near its depth.
+    for x in 0..40 {
+        for y in 0..20 {
+            let mut tile = *world.tile(x, y).unwrap();
+            tile.liquid = 255;
+            tile.liquid_kind = terraria_core::LiquidKind::Water;
+            world.set_tile(x, y, tile);
+        }
+    }
+    let mut fish = Npc::piranha(2, 100.0, 100.0);
+    let start_y = fish.y();
+    for _ in 0..60 {
+        fish.update_toward(DT, &world, &registry, Some((400.0, 100.0)));
+    }
+    assert!(fish.x() > 100.0, "piranha did not swim");
+    assert!(
+        (fish.y() - start_y).abs() < 30.0,
+        "piranha sank to {}",
+        fish.y()
+    );
+}
+
+#[test]
 fn the_corruptor_spits_only_with_line_of_sight() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);
