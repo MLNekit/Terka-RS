@@ -274,6 +274,56 @@ fn skeleton_defense_halves_damage() {
 }
 
 #[test]
+fn skeleton_archer_stats_match_the_original() {
+    let archer = Npc::skeleton_archer(1, 0.0, 0.0);
+    assert_eq!(archer.life(), 210);
+    assert_eq!(archer.defense(), 14);
+    assert_eq!(archer.contact_damage(), 45);
+    let kind = NpcType::from_id(95).expect("archer id");
+    assert_eq!(kind, NpcType::SkeletonArcher);
+    assert_eq!(kind.name(), "Skeleton Archer");
+}
+
+#[test]
+fn skeleton_archer_shoots_only_with_line_of_sight() {
+    let registry = TileRegistry::new(true);
+    let world = World::new(60, 20).unwrap();
+    let mut archer = Npc::skeleton_archer(1, 100.0, 100.0);
+    let target = (300.0, 100.0);
+    for _ in 0..60 {
+        archer.update_toward(DT, &world, &registry, Some(target));
+    }
+    assert!(archer.take_ranged_attack());
+    // The shot consumed the cooldown.
+    assert!(!archer.take_ranged_attack());
+
+    let mut walled = World::new(60, 20).unwrap();
+    for y in 0..20 {
+        walled.set_tile(
+            12,
+            y,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut blocked = Npc::skeleton_archer(2, 100.0, 100.0);
+    for _ in 0..60 {
+        blocked.update_toward(DT, &walled, &registry, Some(target));
+    }
+    assert!(!blocked.take_ranged_attack());
+}
+
+#[test]
+fn hitting_the_archer_resets_its_draw() {
+    let mut archer = Npc::skeleton_archer(1, 0.0, 0.0);
+    archer.take_damage(1);
+    assert!(!archer.take_ranged_attack());
+}
+
+#[test]
 fn skeleton_requests_a_closed_door() {
     let mut world = World::new(60, 12).unwrap();
     floor(&mut world, 10);

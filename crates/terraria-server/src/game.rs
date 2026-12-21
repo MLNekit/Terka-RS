@@ -74,11 +74,12 @@ const JUNGLE_DAY: [NpcType; 2] = [NpcType::Hornet, NpcType::Slime];
 /// Enemies in a jungle at night.
 const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
-const UNDERGROUND: [NpcType; 4] = [
+const UNDERGROUND: [NpcType; 5] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
     NpcType::Skeleton,
+    NpcType::SkeletonArcher,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -280,6 +281,8 @@ pub struct Hazard {
     pub height: f32,
     /// Damage on contact.
     pub damage: i32,
+    /// Debuff applied on a successful hit.
+    pub debuff: Option<(BuffKind, f32)>,
     /// Remaining lifetime.
     pub life: f32,
 }
@@ -770,6 +773,18 @@ impl GameState {
     }
 
     fn push_hazard(&mut self, x: f32, y: f32, vx: f32, vy: f32, damage: i32) {
+        self.push_hazard_with(x, y, vx, vy, damage, None);
+    }
+
+    fn push_hazard_with(
+        &mut self,
+        x: f32,
+        y: f32,
+        vx: f32,
+        vy: f32,
+        damage: i32,
+        debuff: Option<(BuffKind, f32)>,
+    ) {
         // Negative ids keep hazards apart from player projectile ids.
         let net_id = -self.next_hazard_id;
         self.next_hazard_id = self.next_hazard_id.wrapping_add(1).max(1);
@@ -782,6 +797,7 @@ impl GameState {
             width: 12.0,
             height: 12.0,
             damage,
+            debuff,
             life: 4.0,
         });
     }
@@ -1545,22 +1561,40 @@ impl GameState {
             }
         }
         self.open_npc_doors();
-        let harpy_shots: Vec<(f32, f32)> = self
+        let ranged_shots: Vec<(u16, f32, f32)> = self
             .npcs
             .iter_mut()
             .filter_map(|npc| {
                 if npc.take_ranged_attack() {
-                    Some((npc.x(), npc.y()))
+                    Some((npc.id(), npc.x(), npc.y()))
                 } else {
                     None
                 }
             })
             .collect();
-        for (x, y) in harpy_shots {
-            if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
-                let dx = target_x - x;
-                let dy = target_y - y;
-                let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        for (kind, x, y) in ranged_shots {
+            let Some((target_x, target_y)) = nearest_target(x, y, &targets) else {
+                continue;
+            };
+            let dx = target_x - x;
+            let dy = target_y - y;
+            let length = (dx * dx + dy * dy).sqrt().max(1.0);
+            if kind == NpcType::SkeletonArcher.id() {
+                // Flaming arrows: fast and hard-hitting, one in three burns.
+                let debuff = self
+                    .spawn_rng
+                    .next_u64()
+                    .is_multiple_of(3)
+                    .then_some((BuffKind::OnFire, 7.0));
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 360.0,
+                    dy / length * 360.0,
+                    70,
+                    debuff,
+                );
+            } else {
                 self.push_hazard(x, y, dx / length * 220.0, dy / length * 220.0, 12);
             }
         }
@@ -2042,6 +2076,9 @@ impl GameState {
                 if hazard.bounds().intersects(&player.player.bounds())
                     && player.player.take_damage(hazard.damage)
                 {
+                    if let Some((kind, seconds)) = hazard.debuff {
+                        player.player.buffs_mut().apply(kind, seconds);
+                    }
                     hazard.life = 0.0;
                     break;
                 }

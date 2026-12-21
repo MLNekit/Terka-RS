@@ -189,6 +189,38 @@ pub fn collision_kind(tile: &Tile, registry: &TileRegistry) -> CollisionKind {
     CollisionKind::None
 }
 
+/// Whether the straight segment between two points crosses no solid tile.
+///
+/// The segment is sampled every half tile. Platforms and empty tiles do not
+/// block sight, matching the original's line-of-sight checks.
+#[must_use]
+pub fn line_of_sight(
+    world: &World,
+    registry: &TileRegistry,
+    from: (f32, f32),
+    to: (f32, f32),
+) -> bool {
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+    let distance = (dx * dx + dy * dy).sqrt();
+    let steps = (distance / (TILE / 2.0)).ceil().max(1.0) as usize;
+    for step in 1..steps {
+        let t = step as f32 / steps as f32;
+        let px = (from.0 + dx * t).max(0.0);
+        let py = (from.1 + dy * t).max(0.0);
+        let (tx, ty) = ((px / TILE) as usize, (py / TILE) as usize);
+        let blocked = world.tile(tx, ty).is_some_and(|tile| {
+            matches!(
+                collision_kind(tile, registry),
+                CollisionKind::Solid | CollisionKind::Slope(_) | CollisionKind::HalfBlock
+            )
+        });
+        if blocked {
+            return false;
+        }
+    }
+    true
+}
+
 /// Collision summary for one axis-aligned rectangle.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct RectCollision {
@@ -460,5 +492,22 @@ mod tests {
         assert!(!rect_collision(2.0, 1.0, 8.0, 6.0, &world, &registry).blocked());
         // Reaching into the lower half: blocked.
         assert!(rect_collision(2.0, 9.0, 8.0, 4.0, &world, &registry).blocked());
+    }
+
+    #[test]
+    fn solid_tiles_block_line_of_sight() {
+        let registry = TileRegistry::new(true);
+        let mut world = World::new(10, 10).unwrap();
+        assert!(line_of_sight(&world, &registry, (8.0, 8.0), (150.0, 8.0)));
+        world.set_tile(
+            5,
+            0,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+        assert!(!line_of_sight(&world, &registry, (8.0, 8.0), (150.0, 8.0)));
     }
 }

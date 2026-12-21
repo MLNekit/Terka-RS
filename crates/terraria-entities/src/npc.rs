@@ -11,7 +11,7 @@ use terraria_core::{Rect, SplitMix64};
 use terraria_world::door::DOOR_CLOSED;
 use terraria_world::world::World;
 
-use crate::collision::{TileRegistry, rect_collision};
+use crate::collision::{TileRegistry, line_of_sight, rect_collision};
 use crate::item::ItemStack;
 use crate::loot::{LootEntry, LootTable};
 use crate::player::Player;
@@ -38,6 +38,14 @@ const SKELETON_LOW_JUMP_SPEED: f32 = 420.0;
 /// Terraria item id of the Hook. The prototype's item registry does not
 /// define it yet, so it drops as an unnamed item until the registry grows.
 const ITEM_HOOK: u16 = 2585;
+/// Skeleton Archer shooting range (the original's 43.75 tiles).
+const ARCHER_RANGE: f32 = 700.0;
+/// Seconds between Skeleton Archer arrows.
+const ARCHER_SHOOT_INTERVAL: f32 = 1.17;
+/// Windup before the archer's first arrow.
+const ARCHER_FIRST_SHOT: f32 = 0.58;
+/// Cooldown forced when the archer is hit (the original's stunlock window).
+const ARCHER_HIT_COOLDOWN: f32 = 1.08;
 const BOSS_HOVER_HEIGHT: f32 = 160.0;
 const BOSS_HOVER_SPEED: f32 = 100.0;
 const BOSS_CHARGE_SPEED: f32 = 250.0;
@@ -57,6 +65,12 @@ enum Ai {
     },
     Skeleton {
         jump_timer: f32,
+    },
+    SkeletonArcher {
+        jump_timer: f32,
+        attack_timer: f32,
+        /// Whether the archer had a target in range and sight this tick.
+        aiming: bool,
     },
     EyeOfCthulhu {
         phase: u8,
@@ -289,6 +303,8 @@ pub enum NpcType {
     SwampThing = 93,
     /// Underground skeleton fighter.
     Skeleton = 94,
+    /// Underground skeleton that shoots flaming arrows.
+    SkeletonArcher = 95,
 }
 
 impl NpcType {
@@ -353,6 +369,7 @@ impl NpcType {
             Self::Frankenstein => "Frankenstein",
             Self::SwampThing => "Swamp Thing",
             Self::Skeleton => "Skeleton",
+            Self::SkeletonArcher => "Skeleton Archer",
         }
     }
 
@@ -411,6 +428,7 @@ impl NpcType {
             92 => Self::Frankenstein,
             93 => Self::SwampThing,
             94 => Self::Skeleton,
+            95 => Self::SkeletonArcher,
             _ => return None,
         })
     }
@@ -434,6 +452,7 @@ impl NpcType {
             Self::Harpy => Npc::harpy(id, x, y),
             Self::Zombie => Npc::zombie(id, x, y),
             Self::Skeleton => Npc::skeleton(id, x, y),
+            Self::SkeletonArcher => Npc::skeleton_archer(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -589,6 +608,20 @@ impl Npc {
             Vec::new(),
         ));
         skeleton
+    }
+
+    /// Creates a skeleton archer: a fighter that stops and shoots arrows at
+    /// targets in its line of sight.
+    #[must_use]
+    pub fn skeleton_archer(id: u16, x: f32, y: f32) -> Self {
+        let mut archer = Self::new(id, x, y, 18.0, 40.0, 210, 45);
+        archer.defense = 14;
+        archer.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        archer
     }
 
     /// Defense value applied to incoming damage.
@@ -1066,18 +1099,32 @@ impl Npc {
         harpy
     }
 
-    /// Consumes a ranged attack when the harpy's cooldown has elapsed.
+    /// Consumes a ranged attack when the NPC's cooldown has elapsed.
     ///
+    /// The archer only fires while it has a target in range and sight.
     /// Other NPC kinds always return `false`.
     pub fn take_ranged_attack(&mut self) -> bool {
-        let (Ai::Harpy { attack_timer } | Ai::Hornet { attack_timer }) = &mut self.ai else {
-            return false;
-        };
-        if *attack_timer > 0.0 {
-            return false;
+        match &mut self.ai {
+            Ai::Harpy { attack_timer } | Ai::Hornet { attack_timer } => {
+                if *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = 2.0;
+                true
+            }
+            Ai::SkeletonArcher {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = ARCHER_SHOOT_INTERVAL;
+                true
+            }
+            _ => false,
         }
-        *attack_timer = 2.0;
-        true
     }
 
     /// Creates a Wall of Flesh boss prototype.
@@ -1433,6 +1480,10 @@ impl Npc {
         }
         let reduced = (amount - self.defense / 2).max(1);
         self.life = (self.life - reduced).max(0);
+        // A hit resets the archer's draw, opening a stunlock window.
+        if let Ai::SkeletonArcher { attack_timer, .. } = &mut self.ai {
+            *attack_timer = ARCHER_HIT_COOLDOWN;
+        }
         if self.life == 0 {
             self.active = false;
             return true;
@@ -1512,6 +1563,20 @@ impl Npc {
             }
             Ai::Skeleton { jump_timer } => {
                 self.update_skeleton(dt, world, registry, target, jump_timer);
+            }
+            Ai::SkeletonArcher {
+                jump_timer,
+                attack_timer,
+                ..
+            } => {
+                self.update_skeleton_archer(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    jump_timer,
+                    attack_timer,
+                );
             }
             Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
             Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
@@ -1744,6 +1809,64 @@ impl Npc {
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Skeleton { jump_timer };
+    }
+
+    fn update_skeleton_archer(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut jump_timer: f32,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        jump_timer = (jump_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let dx = tx - center.0;
+            let dy = ty - center.1;
+            dx * dx + dy * dy <= ARCHER_RANGE * ARCHER_RANGE
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        if aiming {
+            if let Some((tx, _)) = target {
+                self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
+            }
+            // Plant and draw the bow.
+            self.vx = 0.0;
+        } else {
+            let desired = self.direction * SKELETON_MAX_SPEED;
+            let delta = desired - self.vx;
+            let max_delta = SKELETON_ACCEL * dt;
+            self.vx += delta.clamp(-max_delta, max_delta);
+            if self.move_x(self.vx * dt, world, registry) && self.on_ground {
+                if let Some(door) = self.door_ahead(world) {
+                    self.door_request = Some(door);
+                } else if jump_timer <= 0.0 {
+                    let probe_x = if self.direction > 0.0 {
+                        self.x + self.width
+                    } else {
+                        self.x - TILE
+                    };
+                    let above =
+                        rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
+                    self.vy = if above.blocked() {
+                        -SKELETON_LOW_JUMP_SPEED
+                    } else {
+                        -SKELETON_JUMP_SPEED
+                    };
+                    self.on_ground = false;
+                    jump_timer = 0.4;
+                }
+            }
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::SkeletonArcher {
+            jump_timer,
+            attack_timer,
+            aiming,
+        };
     }
 
     /// Top-left tile of a closed door blocking the walk direction, plus the
