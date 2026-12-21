@@ -267,6 +267,10 @@ pub enum NpcType {
     Everscream = 90,
     /// Snow biome slime.
     IceSlime = 91,
+    /// Solar Eclipse ground enemy.
+    Frankenstein = 92,
+    /// Solar Eclipse ground enemy.
+    SwampThing = 93,
 }
 
 impl NpcType {
@@ -328,6 +332,8 @@ impl NpcType {
             Self::MartianDrone => "Martian Drone",
             Self::Everscream => "Everscream",
             Self::IceSlime => "Ice Slime",
+            Self::Frankenstein => "Frankenstein",
+            Self::SwampThing => "Swamp Thing",
         }
     }
 
@@ -383,6 +389,8 @@ impl NpcType {
             89 => Self::MartianDrone,
             90 => Self::Everscream,
             91 => Self::IceSlime,
+            92 => Self::Frankenstein,
+            93 => Self::SwampThing,
             _ => return None,
         })
     }
@@ -440,6 +448,8 @@ impl NpcType {
             Self::MartianDrone => Npc::martian_drone(id, x, y),
             Self::Everscream => Npc::everscream(id, x, y),
             Self::IceSlime => Npc::ice_slime(id, x, y),
+            Self::Frankenstein => Npc::frankenstein(id, x, y),
+            Self::SwampThing => Npc::swamp_thing(id, x, y),
         }
     }
 
@@ -714,6 +724,24 @@ impl Npc {
         slime.ai = Ai::Slime { jump_timer: 0.0 };
         slime.loot = vec![ItemStack { item: 3, stack: 1 }];
         slime
+    }
+
+    /// Creates Frankenstein: a Solar Eclipse ground chaser.
+    #[must_use]
+    pub fn frankenstein(id: u16, x: f32, y: f32) -> Self {
+        let mut monster = Self::new(id, x, y, 24.0, 46.0, 220, 18);
+        monster.ai = Ai::Zombie { jump_timer: 0.0 };
+        monster.loot = vec![ItemStack { item: 12, stack: 1 }];
+        monster
+    }
+
+    /// Creates a Swamp Thing: a Solar Eclipse ground chaser.
+    #[must_use]
+    pub fn swamp_thing(id: u16, x: f32, y: f32) -> Self {
+        let mut monster = Self::new(id, x, y, 26.0, 44.0, 200, 16);
+        monster.ai = Ai::Zombie { jump_timer: 0.0 };
+        monster.loot = vec![ItemStack { item: 3, stack: 1 }];
+        monster
     }
 
     /// Creates a mothron: the tough solar-eclipse flyer.

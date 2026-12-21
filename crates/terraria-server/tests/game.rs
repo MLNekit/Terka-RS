@@ -718,7 +718,12 @@ fn solar_eclipse_spawns_its_own_enemies() {
     for _ in 0..(12 * 60) {
         game.tick(DT);
     }
-    let allowed = [NpcType::Mothron.id(), NpcType::Vampire.id()];
+    let allowed = [
+        NpcType::Mothron.id(),
+        NpcType::Vampire.id(),
+        NpcType::Frankenstein.id(),
+        NpcType::SwampThing.id(),
+    ];
     let ids: Vec<u16> = game.npcs().iter().map(Npc::id).collect();
     assert_ne!(ids.len(), 0);
     assert!(ids.iter().all(|id| allowed.contains(id)), "{ids:?}");

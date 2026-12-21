@@ -44,7 +44,13 @@ const DESERT_DAY: [NpcType; 2] = [NpcType::Vulture, NpcType::Slime];
 /// Enemies during a blood moon, regardless of biome.
 const BLOOD_MOON: [NpcType; 3] = [NpcType::BloodZombie, NpcType::Drippler, NpcType::DemonEye];
 /// Enemies during a solar eclipse, regardless of biome.
-const SOLAR_ECLIPSE: [NpcType; 3] = [NpcType::Mothron, NpcType::Vampire, NpcType::Vampire];
+const SOLAR_ECLIPSE: [NpcType; 5] = [
+    NpcType::Mothron,
+    NpcType::Vampire,
+    NpcType::Vampire,
+    NpcType::Frankenstein,
+    NpcType::SwampThing,
+];
 /// Enemies spawned by a goblin invasion.
 const GOBLIN_ENEMIES: [NpcType; 1] = [NpcType::Goblin];
 /// Enemies spawned by a Pumpkin Moon.
