@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use terraria_parity::{
     Rect, RgbaImage, Tolerance, band_diffs, best_alignment, compare_images, compare_worlds,
-    diff_image, diff_regions, full_score, ignore_region, locate_template,
+    diff_image, diff_regions, full_score, ignore_region, locate_template, placement,
 };
 
 #[derive(Debug, Parser)]
@@ -155,6 +155,13 @@ fn run_score(
     let (x, y) = at.split_once(',').ok_or("expected --at x,y")?;
     let (x, y) = (x.trim().parse::<u32>()?, y.trim().parse::<u32>()?);
     let full = full_score(&expected, &template, x, y, patch);
+    if let Some((left, top)) = placement(&template, x, y, patch) {
+        println!(
+            "placed at {left},{top} (template {}x{})",
+            template.width(),
+            template.height()
+        );
+    }
     println!("full score {full:.4}");
     Ok(full > 0.5)
 }

@@ -436,6 +436,18 @@ pub fn locate_template(
     refined
 }
 
+/// Top-left where `template` is placed when its most textured patch sits at
+/// `(x, y)`.
+#[must_use]
+pub fn placement(template: &RgbaImage, x: u32, y: u32, patch: u32) -> Option<(u32, u32)> {
+    let patch = patch.min(template.width).min(template.height);
+    if patch < 8 {
+        return None;
+    }
+    let (patch_x, patch_y) = most_textured_patch(template, patch);
+    Some((x.checked_sub(patch_x)?, y.checked_sub(patch_y)?))
+}
+
 /// Correlation between the whole opaque part of `template` and `reference`
 /// when the template's most textured patch is placed at `(x, y)`.
 ///
@@ -451,12 +463,7 @@ pub fn full_score(
     y: u32,
     patch: u32,
 ) -> f64 {
-    let patch = patch.min(template.width).min(template.height);
-    if patch < 8 {
-        return 0.0;
-    }
-    let (patch_x, patch_y) = most_textured_patch(template, patch);
-    let (Some(left), Some(top)) = (x.checked_sub(patch_x), y.checked_sub(patch_y)) else {
+    let Some((left, top)) = placement(template, x, y, patch) else {
         return 0.0;
     };
     if left + template.width > reference.width || top + template.height > reference.height {
