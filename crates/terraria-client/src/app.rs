@@ -1917,8 +1917,13 @@ impl App {
             aim: self.item_aim,
             shoot: self.item_animation_shoot,
         });
-        let mut sprites =
-            player_sprites::player_sprites(&self.player, held, animation, &self.lighting);
+        let mut sprites = player_sprites::player_sprites(
+            &self.player,
+            held,
+            animation,
+            self.frames,
+            &self.lighting,
+        );
         // Remote pose is not synced yet, so they stand; facing comes from the
         // direction flag of the player snapshot.
         for (slot, remote) in &self.remote_players {
@@ -1937,6 +1942,7 @@ impl App {
                 x,
                 None,
                 None,
+                self.frames,
                 &self.lighting,
             );
             for sprite in &mut remote_sprites {

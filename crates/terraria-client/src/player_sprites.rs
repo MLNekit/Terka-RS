@@ -89,6 +89,19 @@ impl ItemAnimation {
     }
 }
 
+/// Eye blink frame of `ticks`: 0 open, 1 half, 2 closed.
+///
+/// Frame durations are still being verified; this blinks briefly every
+/// four seconds.
+#[must_use]
+fn blink_frame(ticks: u64) -> u32 {
+    match ticks % 240 {
+        232 | 236 => 1,
+        233..=235 => 2,
+        _ => 0,
+    }
+}
+
 /// Animation frames of one player pose.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Pose {
@@ -98,6 +111,8 @@ struct Pose {
     legs: u32,
     /// Hair, lagging behind the body.
     hair: u32,
+    /// Eye lid frame.
+    blink: u32,
 }
 
 impl Pose {
@@ -108,6 +123,7 @@ impl Pose {
         x: f32,
         animation: Option<ItemAnimation>,
         facing: f32,
+        ticks: u64,
     ) -> Self {
         let legs = if !on_ground {
             JUMP_FRAME
@@ -122,6 +138,7 @@ impl Pose {
             body,
             legs,
             hair: hair_frame(body),
+            blink: blink_frame(ticks),
         }
     }
 }
@@ -186,6 +203,7 @@ fn layers(pose: Pose, facing: f32) -> Vec<Layer> {
         Layer::new("Player_0_0", (0, pose.body), (0.0, 0.0)),
         Layer::new("Player_0_1", (0, pose.body), (0.0, 0.0)),
         Layer::new("Player_0_2", (0, pose.body), (0.0, 0.0)),
+        Layer::new("Player_0_15", (0, pose.blink), (0.0, 0.0)),
         Layer::new("Player_Hair_1", (0, pose.hair), (0.0, 0.0)),
         Layer::new("Player_0_7", arm, front),
         Layer::new("Player_0_9", arm, front),
@@ -222,6 +240,7 @@ pub fn player_sprites(
     player: &Player,
     held: Option<u16>,
     animation: Option<ItemAnimation>,
+    ticks: u64,
     lighting: &Lighting,
 ) -> Vec<EntitySprite> {
     sprites_for(
@@ -232,6 +251,7 @@ pub fn player_sprites(
         player.x(),
         held,
         animation,
+        ticks,
         lighting,
     )
 }
@@ -247,6 +267,7 @@ pub fn sprites_for(
     x: f32,
     held: Option<u16>,
     animation: Option<ItemAnimation>,
+    ticks: u64,
     lighting: &Lighting,
 ) -> Vec<EntitySprite> {
     let cell = cell(bounds);
@@ -254,7 +275,7 @@ pub fn sprites_for(
         (bounds.x / 16.0).max(0.0) as usize,
         (bounds.y / 16.0).max(0.0) as usize,
     );
-    let pose = Pose::new(on_ground, vx, x, animation, facing);
+    let pose = Pose::new(on_ground, vx, x, animation, facing, ticks);
     let sprite_of = |layer: Layer| EntitySprite {
         texture: SpriteKey::PlayerPart(layer.stem),
         bounds: Rect::new(
@@ -322,6 +343,7 @@ mod tests {
             0.0,
             Some(39),
             None,
+            0,
             &lighting,
         );
         let item = sprites
@@ -337,13 +359,13 @@ mod tests {
 
     #[test]
     fn poses_follow_movement() {
-        let standing = Pose::new(true, 0.0, 0.0, None, 1.0);
-        assert_eq!(standing, Pose { body: 0, legs: 0, hair: 0 });
-        let jumping = Pose::new(false, 0.0, 0.0, None, 1.0);
+        let standing = Pose::new(true, 0.0, 0.0, None, 1.0, 0);
+        assert_eq!(standing, Pose { body: 0, legs: 0, hair: 0, blink: 0 });
+        let jumping = Pose::new(false, 0.0, 0.0, None, 1.0, 0);
         assert_eq!(jumping.body, JUMP_FRAME);
         assert_eq!(jumping.hair, 0);
         for x in [8.0, 80.0, 800.0] {
-            let walking = Pose::new(true, 40.0, x, None, 1.0);
+            let walking = Pose::new(true, 40.0, x, None, 1.0, 0);
             assert!((WALK_START..=WALK_END).contains(&walking.body));
             assert_eq!(walking.legs, walking.body);
         }
@@ -359,7 +381,7 @@ mod tests {
         assert!(swing(1.0).item_rotation(1.0) < -2.0);
         assert!(swing(0.0).item_rotation(1.0) > 1.4);
         // Legs keep their own pose while using an item.
-        let pose = Pose::new(true, 40.0, 80.0, Some(swing(0.5)), 1.0);
+        let pose = Pose::new(true, 40.0, 80.0, Some(swing(0.5)), 1.0, 0);
         assert_eq!(pose.body, 2);
         assert!((WALK_START..=WALK_END).contains(&pose.legs));
     }
@@ -372,6 +394,17 @@ mod tests {
         assert_eq!(shoot((0.0, 1.0)).frame(1.0), 4);
         // A left-facing player aiming up still raises the arm.
         assert_eq!(shoot((0.0, -1.0)).frame(-1.0), 2);
+    }
+
+    #[test]
+    fn the_eyes_blink_briefly() {
+        assert_eq!(blink_frame(0), 0);
+        assert_eq!(blink_frame(232), 1);
+        assert_eq!(blink_frame(234), 2);
+        assert_eq!(blink_frame(236), 1);
+        assert_eq!(blink_frame(237), 0);
+        // The cycle repeats every four seconds.
+        assert_eq!(blink_frame(240 + 234), 2);
     }
 
     #[test]
@@ -394,7 +427,7 @@ mod tests {
 
     #[test]
     fn layers_mirror_the_arm_offsets() {
-        let pose = Pose { body: 7, legs: 7, hair: 1 };
+        let pose = Pose { body: 7, legs: 7, hair: 1, blink: 0 };
         let right = layers(pose, 1.0);
         let left = layers(pose, -1.0);
         let back = |list: &[Layer]| list[1].offset;
@@ -407,7 +440,7 @@ mod tests {
 
     #[test]
     fn hair_is_drawn_behind_and_in_front() {
-        let list = layers(Pose { body: 0, legs: 0, hair: 0 }, 1.0);
+        let list = layers(Pose { body: 0, legs: 0, hair: 0, blink: 0 }, 1.0);
         let is_hair = |layer: &Layer| layer.stem == "Player_Hair_1";
         assert_eq!(list.iter().position(is_hair), Some(0));
         assert!(list.iter().rposition(is_hair).is_some_and(|index| index > 5));
