@@ -162,6 +162,23 @@ pub fn door_drop(tile: &Tile) -> Option<u16> {
     }
 }
 
+/// Shape field after one hammer hit.
+///
+/// The cycle is full block → half block → slope 1 → 2 → 3 → 4 → full.
+#[must_use]
+pub fn hammer_shape(shape: u32) -> u32 {
+    match shape {
+        0..=4 => shape + 1,
+        _ => 0,
+    }
+}
+
+/// Hammer power of an item, or `None` when it is not a hammer.
+#[must_use]
+pub fn hammer_power(item: u16) -> Option<u16> {
+    (item == 46).then_some(100)
+}
+
 /// Wall placed by an item, or `None` when the item is not a wall.
 #[must_use]
 pub fn item_places_wall(item: u16) -> Option<u16> {
@@ -310,6 +327,19 @@ mod tests {
         assert_eq!(door_drop(&door(18, 108)), None);
         assert_eq!(door_drop(&door(54, 0)), None);
         assert_eq!(door_drop(&Tile::default()), None);
+    }
+
+    #[test]
+    fn the_hammer_cycles_through_every_shape() {
+        let mut shape = 0;
+        let mut seen = Vec::new();
+        for _ in 0..6 {
+            shape = hammer_shape(shape);
+            seen.push(shape);
+        }
+        assert_eq!(seen, [1, 2, 3, 4, 5, 0]);
+        assert_eq!(hammer_power(46), Some(100));
+        assert_eq!(hammer_power(13), None);
     }
 
     #[test]

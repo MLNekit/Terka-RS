@@ -451,6 +451,13 @@ fn default_item_registry() -> ItemRegistry {
             icon: Some(30),
             weapon: None,
         },
+        ItemDefinition {
+            id: 46,
+            name: "Copper Hammer",
+            max_stack: 1,
+            icon: None,
+            weapon: None,
+        },
     ])
 }
 
@@ -756,6 +763,7 @@ impl App {
         inventory.add(13, 1, &item_registry);
         inventory.add(5, 50, &item_registry);
         inventory.add(45, 50, &item_registry);
+        inventory.add(46, 1, &item_registry);
         chest::seed_chest_loot(&mut loaded.world, &item_registry);
         let drops = starting_drops(spawn_x, spawn_y);
         let tree_styles = TreeStyles::new(
@@ -1015,7 +1023,9 @@ impl App {
         self.place_timer = (self.place_timer - FIXED_DT).max(0.0);
         if self.mouse_left && !self.try_summon() && !self.try_consume() && !self.try_equip() {
             self.shoot();
-            self.try_mine();
+            if !self.try_hammer() {
+                self.try_mine();
+            }
         }
         if self.mouse_right
             && !self.try_wire()
@@ -1604,6 +1614,36 @@ impl App {
             }
         }
         self.place_timer = PLACE_INTERVAL;
+        true
+    }
+
+    /// Hammers the solid tile under the cursor, cycling its block shape.
+    fn try_hammer(&mut self) -> bool {
+        if self.mine_timer > 0.0 {
+            return false;
+        }
+        let Some(stack) = self.inventory.selected() else {
+            return false;
+        };
+        if interaction::hammer_power(stack.item).is_none() {
+            return false;
+        }
+        let Some((x, y)) = self.cursor_tile() else {
+            return false;
+        };
+        let Some(tile) = self.world.tile(x, y).copied() else {
+            return false;
+        };
+        if !tile.is_active() || !self.tile_registry.properties(tile.block).solid {
+            return false;
+        }
+        let shape = interaction::hammer_shape(tile.block_shape());
+        let mut hammered = tile;
+        hammered.flags = (hammered.flags & !Tile::SHAPE_MASK) | (shape << 20);
+        self.world.set_tile(x, y, hammered);
+        self.mine_timer = MINE_INTERVAL;
+        self.after_edit(x, y);
+        self.send_tile_edit(x, y);
         true
     }
 
