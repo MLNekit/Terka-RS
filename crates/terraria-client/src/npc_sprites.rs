@@ -212,6 +212,8 @@ pub struct ExtraPart {
     pub stem: &'static str,
     /// Offset from the hitbox center in pixels.
     pub offset: (f32, f32),
+    /// Rotation relative to the NPC's own rotation (the body counter-turns).
+    pub rotation_factor: f32,
 }
 
 /// Extra parts per NPC, drawn behind the main sprite.
@@ -220,6 +222,7 @@ static EXTRA_PARTS: &[(NpcType, &[ExtraPart])] = &[(
     &[ExtraPart {
         stem: "AntlionBody",
         offset: (0.0, 26.0),
+        rotation_factor: -0.3,
     }],
 )];
 
@@ -320,6 +323,7 @@ mod tests {
         assert_eq!(parts.len(), 1);
         assert_eq!(parts[0].stem, "AntlionBody");
         assert_eq!(parts[0].offset, (0.0, 26.0));
+        assert_eq!(parts[0].rotation_factor, -0.3);
         assert_eq!(extra_parts(NpcType::Slime).len(), 0);
     }
 

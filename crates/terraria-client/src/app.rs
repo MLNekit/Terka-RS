@@ -2010,8 +2010,8 @@ impl App {
                     flip_x: npc.direction() < 0.0,
                     tint,
                     natural_size: false,
-                    rotation: 0.0,
-                    pivot: (0.0, 0.0),
+                    rotation: npc.rotation(),
+                    pivot: (center.0, center.1 + 4.0),
                 })
             })
             .collect::<Vec<EntitySprite>>(),
@@ -2046,8 +2046,11 @@ impl App {
                     flip_x: false,
                     tint,
                     natural_size: true,
-                    rotation: 0.0,
-                    pivot: (0.0, 0.0),
+                    rotation: part.rotation_factor * npc.rotation(),
+                    pivot: (
+                        center.0 + part.offset.0,
+                        center.1 + part.offset.1,
+                    ),
                 });
             }
         }

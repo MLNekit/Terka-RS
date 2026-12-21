@@ -633,6 +633,8 @@ pub struct Npc {
     knockback_resist: f32,
     /// Whether the NPC ignores tile collision (ghosts, burrowers).
     no_collision: bool,
+    /// Sprite rotation in radians.
+    rotation: f32,
 }
 
 impl Npc {
@@ -670,6 +672,7 @@ impl Npc {
             knockback: 0.0,
             knockback_resist: 0.0,
             no_collision: false,
+            rotation: 0.0,
         }
     }
 
@@ -1569,6 +1572,17 @@ impl Npc {
     #[must_use]
     pub fn no_collision(&self) -> bool {
         self.no_collision
+    }
+
+    /// Sprite rotation in radians (clockwise on screen).
+    #[must_use]
+    pub fn rotation(&self) -> f32 {
+        self.rotation
+    }
+
+    /// Sets the sprite rotation.
+    pub fn set_rotation(&mut self, rotation: f32) {
+        self.rotation = rotation;
     }
 
     /// Whether the NPC is in an attack state with its own animation frames.
