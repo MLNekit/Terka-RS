@@ -173,7 +173,7 @@ pub fn player_sprites(player: &Player, lighting: &Lighting) -> Vec<EntitySprite>
                 CELL,
                 CELL_HEIGHT,
             ),
-            source: source(layer.cell),
+            source: Some(source(layer.cell)),
             flip_x: facing < 0.0,
             tint,
         })

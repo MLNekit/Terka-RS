@@ -1868,12 +1868,6 @@ impl App {
                 color: [1.0, 0.95, 0.4, 1.0],
             });
         }
-        for drop in &self.drops {
-            overlays.push(Overlay {
-                bounds: drop.bounds(),
-                color: [0.2, 0.9, 0.6, 1.0],
-            });
-        }
         overlays
     }
 
@@ -1908,13 +1902,40 @@ impl App {
                         info.frame_width as f32,
                         info.frame_height as f32,
                     ),
-                    source,
+                    source: Some(source),
                     flip_x: npc.direction() < 0.0,
                     tint,
                 })
             })
             .collect::<Vec<EntitySprite>>(),
         );
+        // World items draw their real icon; unknown items keep the overlay.
+        for drop in &self.drops {
+            let item = drop.item();
+            let Some(icon) = self
+                .item_registry
+                .definition(item.item)
+                .and_then(|definition| definition.icon)
+            else {
+                continue;
+            };
+            let bounds = drop.bounds();
+            let center = (
+                bounds.x + bounds.width / 2.0,
+                bounds.y + bounds.height / 2.0,
+            );
+            let side = 20.0;
+            sprites.push(EntitySprite {
+                texture: SpriteKey::Item(icon),
+                bounds: Rect::new(center.0 - side / 2.0, center.1 - side / 2.0, side, side),
+                source: None,
+                flip_x: false,
+                tint: self.lighting.tint(
+                    (center.0 / TILE_SIZE).max(0.0) as usize,
+                    (center.1 / TILE_SIZE).max(0.0) as usize,
+                ),
+            });
+        }
         sprites
     }
 

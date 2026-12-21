@@ -67,6 +67,8 @@ pub enum SpriteKey {
     Npc(u16),
     /// Player part texture stem, such as `Player_Body_0`.
     PlayerPart(&'static str),
+    /// Terraria item texture id (`Images/Item_<id>.xnb`).
+    Item(u16),
 }
 
 impl SpriteKey {
@@ -74,6 +76,7 @@ impl SpriteKey {
         match self {
             Self::Npc(id) => format!("Images/NPC_{id}.xnb"),
             Self::PlayerPart(stem) => format!("Images/{stem}.xnb"),
+            Self::Item(id) => format!("Images/Item_{id}.xnb"),
         }
     }
 }
@@ -85,8 +88,9 @@ pub struct EntitySprite {
     pub texture: SpriteKey,
     /// Destination rectangle in world pixels.
     pub bounds: Rect,
-    /// Source frame inside the texture sheet, in texture pixels.
-    pub source: Rect,
+    /// Source frame inside the texture sheet, in texture pixels; `None`
+    /// draws the whole texture.
+    pub source: Option<Rect>,
     /// Mirror horizontally when the entity faces left.
     pub flip_x: bool,
     /// RGBA tint (lighting and damage flashes).
@@ -2157,6 +2161,9 @@ fn build_sprite_vertices(
         let Some((width, height)) = size_of(sprite.texture) else {
             continue;
         };
+        let source = sprite
+            .source
+            .unwrap_or_else(|| Rect::new(0.0, 0.0, width as f32, height as f32));
         let group = groups.entry(sprite.texture).or_default();
         push_sprite(
             group,
@@ -2166,10 +2173,10 @@ fn build_sprite_vertices(
             sprite.bounds.bottom(),
             width as f32,
             height as f32,
-            sprite.source.x,
-            sprite.source.y,
-            sprite.source.width,
-            sprite.source.height,
+            source.x,
+            source.y,
+            source.width,
+            source.height,
             sprite.flip_x,
             sprite.tint,
         );
@@ -2360,10 +2367,18 @@ mod tests {
         EntitySprite {
             texture: SpriteKey::Npc(texture_id),
             bounds: Rect::new(0.0, 0.0, 32.0, 40.0),
-            source: Rect::new(0.0, 0.0, 16.0, 20.0),
+            source: Some(Rect::new(0.0, 0.0, 16.0, 20.0)),
             flip_x,
             tint: [1.0; 4],
         }
+    }
+
+    #[test]
+    fn a_sprite_without_a_source_draws_the_whole_sheet() {
+        let mut whole = sprite(1, false);
+        whole.source = None;
+        let groups = build_sprite_vertices(&[whole], |_| Some((64, 80)));
+        assert_eq!(groups[&SpriteKey::Npc(1)].len(), 6);
     }
 
     #[test]
