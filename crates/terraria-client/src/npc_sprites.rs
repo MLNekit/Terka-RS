@@ -113,8 +113,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::GiantWormBody, SpriteInfo::new(11, 18, 30, 1, 1, false)),
     (NpcType::GiantWormTail, SpriteInfo::new(12, 18, 30, 1, 1, false)),
     (NpcType::FaceMonster, SpriteInfo::new(181, 34, 66, 1, 16, false)),
-    // Frames 0-3 cycle; frame 4 is the attack pose and is not wired yet.
-    (NpcType::Antlion, SpriteInfo::new(69, 36, 40, 1, 4, true)),
+    // Frame 0 at rest; frames 2-4 cycle while climbing. Frame 1 is unused.
+    (NpcType::Antlion, SpriteInfo::new(69, 36, 40, 1, 5, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -169,6 +169,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),
+    // Antlion climbs through frames 2-4; the tempo is unconfirmed.
+    (NpcType::Antlion, Anim::new(0, 0, Some(2), 5)),
 ];
 
 /// State animation for `kind`, if the spec confirms one.
@@ -233,21 +235,6 @@ pub fn extra_parts(kind: NpcType) -> &'static [ExtraPart] {
         .iter()
         .find(|(known, _)| *known == kind)
         .map_or(&[], |(_, parts)| parts)
-}
-
-/// Sprite offset from the hitbox center for types whose art is not centered.
-static OFFSETS: &[(NpcType, (f32, f32))] = &[
-    // The Antlion head's origin sits 4 px above the hitbox center.
-    (NpcType::Antlion, (0.0, -4.0)),
-];
-
-/// Sprite offset from the hitbox center, in pixels.
-#[must_use]
-pub fn sprite_offset(kind: NpcType) -> (f32, f32) {
-    OFFSETS
-        .iter()
-        .find(|(known, _)| *known == kind)
-        .map_or((0.0, 0.0), |(_, offset)| *offset)
 }
 
 /// Verified sheet layout for `kind`, if the spec has one.

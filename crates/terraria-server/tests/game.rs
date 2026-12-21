@@ -439,11 +439,25 @@ fn npc_death_spawns_loot() {
 
 #[test]
 fn a_sand_ball_arcs_down_and_leaves_sand() {
-    let mut world = World::new(60, 20).unwrap();
+    let mut world = World::new(60, 30).unwrap();
     for x in 0..world.width() {
         world.set_tile(
             x,
-            10,
+            20,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    // A platform holds the player high above the antlion, inside its
+    // shooting cone.
+    // The platform stays to the right of the player so it does not block the
+    // antlion's line of sight (tile coordinates, the world is 60 tiles wide).
+    for x in 27..30 {
+        world.set_tile(
+            x,
+            5,
             Tile {
                 block: 1,
                 ..Tile::default()
@@ -451,9 +465,9 @@ fn a_sand_ball_arcs_down_and_leaves_sand() {
         );
     }
     let mut game = GameState::new(world, TileRegistry::new(true));
-    game.add_player(0, Player::new(700.0, 40.0));
-    game.add_npc(NpcType::Antlion.spawn(300.0, 10.0 * TILE - 24.0));
-    for _ in 0..(60 * 6) {
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
+    game.add_npc(NpcType::Antlion.spawn(300.0, 20.0 * TILE - 24.0));
+    for _ in 0..(60 * 8) {
         game.tick(DT);
     }
     let sand = (0..game.world().height()).any(|y| {
@@ -668,7 +682,7 @@ fn king_slime_summons_slimes() {
 #[test]
 fn boss_hazard_damages_the_player() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::eye_of_cthulhu(4, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 150));
     game.tick(DT);
@@ -686,7 +700,7 @@ fn boss_hazard_damages_the_player() {
 #[test]
 fn eye_of_cthulhu_fires_a_three_shot_spread() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::eye_of_cthulhu(4, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 150));
     game.tick(DT);
@@ -700,7 +714,7 @@ fn eye_of_cthulhu_fires_a_three_shot_spread() {
 #[test]
 fn king_slime_fires_a_radial_burst() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::king_slime(5, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 1001));
     game.tick(DT);
@@ -714,7 +728,7 @@ fn king_slime_fires_a_radial_burst() {
 #[test]
 fn skeletron_prime_fires_a_ring_and_arm_lasers() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::skeletron_prime(67, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 3000));
     game.tick(DT);
@@ -729,7 +743,7 @@ fn skeletron_prime_fires_a_ring_and_arm_lasers() {
 #[test]
 fn retinazer_fires_a_paired_laser() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::retinazer(68, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 5000));
     game.tick(DT);
@@ -743,7 +757,7 @@ fn retinazer_fires_a_paired_laser() {
 #[test]
 fn spazmatism_fires_a_five_flame_fan() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::spazmatism(69, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 5000));
     game.tick(DT);
@@ -757,7 +771,7 @@ fn spazmatism_fires_a_five_flame_fan() {
 #[test]
 fn lunatic_cultist_fires_a_bolt_spread() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::lunatic_cultist(70, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 2000));
     game.tick(DT);
@@ -771,7 +785,7 @@ fn lunatic_cultist_fires_a_bolt_spread() {
 #[test]
 fn deerclops_fires_an_ice_ring() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::deerclops(71, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 3000));
     game.tick(DT);
@@ -785,7 +799,7 @@ fn deerclops_fires_an_ice_ring() {
 #[test]
 fn martian_saucer_drops_three_bombs() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::martian_saucer(72, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 3500));
     game.tick(DT);
@@ -891,7 +905,7 @@ fn solar_eclipse_spawns_its_own_enemies() {
 #[test]
 fn pumpking_spirals_between_volleys() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::pumpking(79, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 1500));
     game.tick(DT);
@@ -1183,7 +1197,7 @@ fn martian_madness_spawns_the_saucer_from_wave_three() {
 #[test]
 fn everscream_alternates_ring_and_spread() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::everscream(90, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 1500));
     game.tick(DT);
@@ -1275,7 +1289,7 @@ fn prime_arms_die_with_the_head() {
 #[test]
 fn queen_bee_fires_a_five_shot_fan() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::queen_bee(6, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 601));
     game.tick(DT);
@@ -1303,7 +1317,7 @@ fn queen_bee_summons_bats() {
 #[test]
 fn skeletron_fires_a_skull_spread() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::skeletron(8, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 2201));
     game.tick(DT);
@@ -1361,7 +1375,7 @@ fn worm_segments_trail_behind_the_head() {
 #[test]
 fn eater_of_worlds_fires_a_radial_burst() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::eater_of_worlds(9, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 751));
     game.tick(DT);
@@ -1468,7 +1482,7 @@ fn a_giant_worm_spawns_with_a_tail_and_one_pool() {
 #[test]
 fn brain_of_cthulhu_fires_a_four_way_cross() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::brain_of_cthulhu(30, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 501));
     game.tick(DT);
@@ -1496,7 +1510,7 @@ fn brain_of_cthulhu_summons_creepers() {
 #[test]
 fn wall_of_flesh_fires_a_spread() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::wall_of_flesh(50, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 4001));
     game.tick(DT);
@@ -1510,7 +1524,7 @@ fn wall_of_flesh_fires_a_spread() {
 #[test]
 fn duke_fishron_fires_a_bubble_fan() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::duke_fishron(60, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 1501));
     game.tick(DT);
@@ -1645,7 +1659,7 @@ fn a_dead_player_does_not_move() {
 #[test]
 fn queen_slime_fires_a_five_way_burst() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::queen_slime(61, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 751));
     game.tick(DT);
@@ -1690,7 +1704,7 @@ fn the_destroyer_splits_into_another_destroyer_head() {
 #[test]
 fn the_destroyer_fires_a_laser_ring() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::the_destroyer(62, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 1501));
     game.tick(DT);
@@ -1704,7 +1718,7 @@ fn the_destroyer_fires_a_laser_ring() {
 #[test]
 fn plantera_fires_a_thorn_ring() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::plantera(63, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 1501));
     game.tick(DT);
@@ -1718,7 +1732,7 @@ fn plantera_fires_a_thorn_ring() {
 #[test]
 fn golem_fires_a_two_shot_spread() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::golem(64, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 2001));
     game.tick(DT);
@@ -1732,7 +1746,7 @@ fn golem_fires_a_two_shot_spread() {
 #[test]
 fn moon_lord_fires_a_twelve_way_ring() {
     let mut game = state();
-    game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+    game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
     game.add_npc(Npc::moon_lord(65, 100.0, 100.0));
     game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 10001));
     game.tick(DT);
@@ -1764,7 +1778,7 @@ fn empress_of_light_rays_depend_on_time() {
         if let Some(time) = time {
             game.set_time(time);
         }
-        game.add_player(0, Player::new(500.0, 5.0 * TILE - 42.0));
+        game.add_player(0, Player::new(432.0, 5.0 * TILE - 42.0));
         game.add_npc(Npc::empress_of_light(66, 100.0, 100.0));
         game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 2501));
         game.tick(DT);

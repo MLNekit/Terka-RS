@@ -414,6 +414,14 @@ fn antlion_shoots_sand_when_the_target_is_in_sight() {
         fired |= antlion.take_ranged_attack();
     }
     assert!(fired, "the antlion never shot");
+    // The head tilts toward a target above, clamped to ±0.8 rad.
+    assert!(antlion.rotation() > 0.0 && antlion.rotation() <= 0.8);
+    // A target below leaves the rotation frozen.
+    let mut below = Npc::antlion(3, 100.0, 100.0);
+    for _ in 0..10 {
+        below.update_toward(DT, &world, &registry, Some((200.0, 500.0)));
+    }
+    assert_eq!(below.rotation(), 0.0);
 
     // A wall blocks line of sight and the shot.
     let mut walled = World::new(60, 20).unwrap();

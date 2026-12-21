@@ -2266,10 +2266,18 @@ impl Npc {
         let mut aiming = false;
         if let Some((target_x, target_y)) = target {
             self.direction = if target_x >= center.0 { 1.0 } else { -1.0 };
-            // Sand only flies up, within range and line of sight.
-            aiming = target_y < center.1
-                && (target_x - center.0).abs() <= ANTLION_RANGE
-                && line_of_sight(world, registry, center, (target_x, target_y));
+            // The head tilts toward a target above, clamped to ±0.8 rad;
+            // otherwise its rotation is left frozen.
+            if target_y < center.1 {
+                let raw = (target_y - center.1).atan2(target_x - center.0)
+                    + std::f32::consts::FRAC_PI_2;
+                self.rotation = raw.clamp(-0.8, 0.8);
+                // Sand only flies up, within range and line of sight.
+                aiming = raw > -1.2
+                    && raw < 1.2
+                    && (target_x - center.0).abs() <= ANTLION_RANGE
+                    && line_of_sight(world, registry, center, (target_x, target_y));
+            }
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Antlion {
