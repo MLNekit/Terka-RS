@@ -1174,7 +1174,10 @@ impl App {
                     }
                 }
                 ServerMessage::Inventory(sync) => self.apply_server_inventory(&sync),
-                ServerMessage::Time(sync) => self.world_time = sync.time,
+                ServerMessage::Time(sync) => {
+                    self.world_time = sync.time;
+                    self.rain_intensity = sync.rain;
+                }
                 ServerMessage::Event(status) => {
                     self.event = (status.kind != 0).then_some(status);
                 }

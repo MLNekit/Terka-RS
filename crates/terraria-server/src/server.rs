@@ -563,7 +563,8 @@ impl GameServer {
             return Ok(());
         }
         self.last_published_time = time;
-        self.net.broadcast_frame(&TimeSync { time }.to_frame())
+        let rain = self.game.weather().intensity();
+        self.net.broadcast_frame(&TimeSync { time, rain }.to_frame())
     }
 
     fn publish_health(&mut self) -> Result<(), ServerError> {

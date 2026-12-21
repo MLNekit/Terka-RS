@@ -9,7 +9,7 @@ use terraria_entities::player::Player;
 use terraria_entities::projectile::Projectile;
 use terraria_net::npc_sync::NpcSync;
 use terraria_server::GameState;
-use terraria_server::game::Biome;
+use terraria_server::game::{Biome, Weather};
 use terraria_world::world::World;
 
 const DT: f32 = 1.0 / 60.0;
@@ -35,6 +35,38 @@ fn state() -> GameState {
 }
 
 /// Returns the `index`-th worm segment (0 = closest to the head).
+#[test]
+fn weather_cycles_deterministically() {
+    let mut weather = Weather::new(7);
+    assert!(!weather.is_raining());
+    assert_eq!(weather.intensity(), 0.0);
+    let mut saw_rain = false;
+    let mut max_intensity = 0.0f32;
+    for _ in 0..3600 {
+        weather.tick(1.0);
+        saw_rain |= weather.is_raining();
+        max_intensity = max_intensity.max(weather.intensity());
+    }
+    assert!(saw_rain);
+    assert!(max_intensity > 0.0);
+    assert!((0.0..=1.0).contains(&max_intensity));
+    // The same seed replays the same sequence.
+    let mut other = Weather::new(7);
+    for _ in 0..3600 {
+        other.tick(1.0);
+    }
+    assert_eq!(other.intensity(), weather.intensity());
+}
+
+#[test]
+fn the_game_advances_its_weather() {
+    let mut game = state();
+    for _ in 0..800 {
+        game.tick(0.25);
+    }
+    assert!(game.weather().intensity() > 0.0);
+}
+
 fn segment_at(index: usize, head_type: u16, game: &GameState) -> Option<(f32, f32)> {
     let head = game.npcs().iter().find(|npc| npc.id() == head_type)?;
     let (head_x, head_y) = (head.x(), head.y());

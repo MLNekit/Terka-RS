@@ -20,13 +20,18 @@ pub enum TimeSyncError {
     /// The time is not finite or is negative.
     #[error("invalid world time")]
     InvalidTime,
+    /// The rain intensity is not finite or outside `0..=1`.
+    #[error("invalid rain intensity")]
+    InvalidRain,
 }
 
-/// World time in seconds since the cycle start.
+/// World time in seconds since the cycle start, with the rain intensity.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TimeSync {
     /// Simulation time.
     pub time: f32,
+    /// Rain intensity in `0..=1`.
+    pub rain: f32,
 }
 
 impl TimeSync {
@@ -38,10 +43,14 @@ impl TimeSync {
         let mut reader = PacketReader::new(&frame.payload);
         let sync = Self {
             time: reader.f32()?,
+            rain: reader.f32()?,
         };
         reader.finish()?;
         if !sync.time.is_finite() || sync.time < 0.0 {
             return Err(TimeSyncError::InvalidTime);
+        }
+        if !sync.rain.is_finite() || !(0.0..=1.0).contains(&sync.rain) {
+            return Err(TimeSyncError::InvalidRain);
         }
         Ok(sync)
     }
@@ -50,6 +59,7 @@ impl TimeSync {
     pub fn to_frame(&self) -> Frame {
         let mut writer = PacketWriter::new();
         writer.f32(self.time);
+        writer.f32(self.rain);
         Frame::new(TIME_SYNC, writer.into_inner())
     }
 }
@@ -60,7 +70,10 @@ mod tests {
 
     #[test]
     fn time_roundtrips() {
-        let sync = TimeSync { time: 42.5 };
+        let sync = TimeSync {
+            time: 42.5,
+            rain: 0.25,
+        };
         assert_eq!(TimeSync::parse(&sync.to_frame()).unwrap(), sync);
     }
 
@@ -68,8 +81,18 @@ mod tests {
     fn invalid_times_are_rejected() {
         for time in [-1.0, f32::NAN, f32::INFINITY] {
             assert!(matches!(
-                TimeSync::parse(&TimeSync { time }.to_frame()),
+                TimeSync::parse(&TimeSync { time, rain: 0.0 }.to_frame()),
                 Err(TimeSyncError::InvalidTime)
+            ));
+        }
+    }
+
+    #[test]
+    fn invalid_rain_is_rejected() {
+        for rain in [-0.1, 1.1, f32::NAN] {
+            assert!(matches!(
+                TimeSync::parse(&TimeSync { time: 1.0, rain }.to_frame()),
+                Err(TimeSyncError::InvalidRain)
             ));
         }
     }

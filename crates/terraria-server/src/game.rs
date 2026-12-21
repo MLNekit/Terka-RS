@@ -286,6 +286,72 @@ impl Hazard {
     }
 }
 
+/// Rain cycle of a session.
+///
+/// The original randomizes rain at runtime and saves only the current state;
+/// this reproduces the cycle deterministically from a seed.
+#[derive(Debug, Clone)]
+pub struct Weather {
+    raining: bool,
+    intensity: f32,
+    target: f32,
+    timer: f32,
+    rng: SplitMix64,
+}
+
+impl Weather {
+    /// Bounds of a dry spell, in seconds.
+    const DRY: (f32, f32) = (120.0, 600.0);
+    /// Bounds of a rain spell, in seconds.
+    const WET: (f32, f32) = (60.0, 300.0);
+
+    /// Starts a dry spell.
+    #[must_use]
+    pub fn new(seed: u64) -> Self {
+        Self {
+            raining: false,
+            intensity: 0.0,
+            target: 0.0,
+            timer: Self::DRY.0,
+            rng: SplitMix64::new(seed),
+        }
+    }
+
+    /// Current rain intensity in `0..=1`.
+    #[must_use]
+    pub fn intensity(&self) -> f32 {
+        self.intensity
+    }
+
+    /// Whether it is raining.
+    #[must_use]
+    pub fn is_raining(&self) -> bool {
+        self.raining
+    }
+
+    fn span(&mut self, (low, high): (f32, f32)) -> f32 {
+        low + (high - low) * self.rng.next_f32()
+    }
+
+    /// Advances the weather by `dt` seconds.
+    pub fn tick(&mut self, dt: f32) {
+        self.timer -= dt;
+        if self.timer <= 0.0 {
+            if self.raining {
+                self.raining = false;
+                self.target = 0.0;
+                self.timer = self.span(Self::DRY);
+            } else {
+                self.raining = true;
+                self.target = 0.3 + 0.7 * self.rng.next_f32();
+                self.timer = self.span(Self::WET);
+            }
+        }
+        let step = (self.target - self.intensity) * (dt * 0.5).min(1.0);
+        self.intensity = (self.intensity + step).clamp(0.0, 1.0);
+    }
+}
+
 /// Server-owned simulation state.
 // Independent flags: spawn toggle plus day/night event latches.
 #[allow(clippy::struct_excessive_bools)]
@@ -318,6 +384,7 @@ pub struct GameState {
     spawn_timer: f32,
     spawn_rng: SplitMix64,
     time: f32,
+    weather: Weather,
     frame_important: Vec<u8>,
     spawn_point: (f32, f32),
 }
@@ -356,6 +423,7 @@ impl GameState {
             spawn_timer: SPAWN_INTERVAL,
             spawn_rng: SplitMix64::new(0x5EED_5EED_5EED_5EED),
             time: 0.0,
+            weather: Weather::new(0x5EED_1234_5678_9ABC),
             frame_important: Vec::new(),
             spawn_point: (0.0, 0.0),
         }
@@ -392,6 +460,12 @@ impl GameState {
     /// Overrides the simulation clock (time of day).
     pub fn set_time(&mut self, time: f32) {
         self.time = time.max(0.0);
+    }
+
+    /// Current weather.
+    #[must_use]
+    pub fn weather(&self) -> &Weather {
+        &self.weather
     }
 
     /// Sets where dead players respawn.
@@ -1329,6 +1403,7 @@ impl GameState {
             return;
         }
         self.time += dt;
+        self.weather.tick(dt);
         for player in self.players.values_mut() {
             if player.player.is_dead() {
                 player.respawn_timer += dt;
