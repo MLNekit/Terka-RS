@@ -423,7 +423,7 @@ fn skeleton_drops_a_hook_about_one_in_twenty_five() {
         hooks += skeleton
             .roll_loot(&mut rng)
             .iter()
-            .filter(|item| item.item == 2585)
+            .filter(|item| item.item == 118)
             .count() as u32;
     }
     // Expected 40; the band spans about three standard deviations.

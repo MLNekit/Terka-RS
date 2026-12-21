@@ -467,6 +467,14 @@ impl ItemRegistry {
                 icon: None,
                 weapon: None,
             },
+            // A real Terraria id, shared with the Skeleton's rare drop.
+            ItemDefinition {
+                id: 118,
+                name: "Hook",
+                max_stack: 1,
+                icon: Some(118),
+                weapon: None,
+            },
         ])
     }
 }
@@ -489,6 +497,8 @@ mod tests {
         let registry = ItemRegistry::prototype();
         assert_eq!(registry.max_stack(3), Some(99)); // Gel
         assert_eq!(registry.max_stack(1), Some(1)); // Wooden Bow
+        // The Skeleton's rare drop is a real, pickupable item.
+        assert_eq!(registry.max_stack(118), Some(1)); // Hook
         assert!(
             registry
                 .definition(1)

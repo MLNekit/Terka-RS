@@ -35,9 +35,8 @@ const SKELETON_MAX_SPEED: f32 = 60.0;
 const SKELETON_JUMP_SPEED: f32 = 480.0;
 /// Lower jump when there is a ceiling (the original's 7 px/tick).
 const SKELETON_LOW_JUMP_SPEED: f32 = 420.0;
-/// Terraria item id of the Hook. The prototype's item registry does not
-/// define it yet, so it drops as an unnamed item until the registry grows.
-const ITEM_HOOK: u16 = 2585;
+/// Terraria item id of the Hook (the grappling hook accessory).
+const ITEM_HOOK: u16 = 118;
 /// Skeleton Archer shooting range (the original's 43.75 tiles).
 const ARCHER_RANGE: f32 = 700.0;
 /// Seconds between Skeleton Archer arrows.
