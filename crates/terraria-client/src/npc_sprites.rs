@@ -121,6 +121,8 @@ pub struct Anim {
     pub walk_start: Option<u32>,
     /// Ticks per frame.
     pub ticks: u32,
+    /// Bounce the walk cycle (`0,1,2,1`) instead of wrapping.
+    pub ping_pong: bool,
 }
 
 impl Anim {
@@ -130,6 +132,17 @@ impl Anim {
             air,
             walk_start,
             ticks,
+            ping_pong: false,
+        }
+    }
+
+    const fn bouncing(idle: u32, air: u32, walk_start: Option<u32>, ticks: u32) -> Self {
+        Self {
+            idle,
+            air,
+            walk_start,
+            ticks,
+            ping_pong: true,
         }
     }
 }
@@ -146,6 +159,9 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::BloodZombie, Anim::new(1, 1, Some(2), 6)),
     (NpcType::SkeletonArcher, Anim::new(0, 0, Some(6), 6)),
     (NpcType::DarkCaster, Anim::new(0, 2, None, 8)),
+    // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
+    (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
+    (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),
 ];
 
 /// State animation for `kind`, if the spec confirms one.
@@ -168,8 +184,15 @@ pub fn anim_frame(info: &SpriteInfo, anim: &Anim, on_ground: bool, moving: bool,
     match anim.walk_start {
         Some(start) if moving => {
             let end = info.frames.saturating_sub(1);
-            let span = end.saturating_sub(start) + 1;
-            start + phase % span.max(1)
+            let span = (end.saturating_sub(start) + 1).max(1);
+            let step = if anim.ping_pong {
+                let period = (span * 2).saturating_sub(2).max(1);
+                let index = phase % period;
+                if index < span { index } else { period - index }
+            } else {
+                phase % span
+            };
+            start + step
         }
         _ => anim.idle,
     }
@@ -243,6 +266,16 @@ mod tests {
         assert_eq!(anim_frame(&info, &anim, true, true, 0), 2);
         assert_eq!(anim_frame(&info, &anim, true, true, 12), 14);
         assert_eq!(anim_frame(&info, &anim, true, true, 13), 2);
+    }
+
+    #[test]
+    fn zombie_like_walks_bounce() {
+        let info = SpriteInfo::new(3, 38, 48, 1, 3, false);
+        let anim = Anim::bouncing(0, 1, Some(0), 8);
+        let frames: Vec<u32> = (0..5)
+            .map(|phase| anim_frame(&info, &anim, true, true, phase))
+            .collect();
+        assert_eq!(frames, [0, 1, 2, 1, 0]);
     }
 
     #[test]
