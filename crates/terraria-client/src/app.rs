@@ -1938,7 +1938,7 @@ impl App {
             phase: self.item_animation / self.item_animation_max.max(f32::EPSILON),
             aim: self.item_aim,
             shoot: self.item_animation_shoot,
-            drink: self.item_animation_drink,
+            pose: if self.item_animation_drink { player_sprites::UsePose::Drink } else { player_sprites::UsePose::Standard },
         });
         let mut sprites = player_sprites::player_sprites(
             &self.player,

@@ -46,6 +46,18 @@ const ARM_X: [u32; 20] = [
     2, 3, 4, 5, 6, 2, 3, 4, 4, 4, 4, 3, 3, 3, 5, 6, 6, 5, 3, 3,
 ];
 
+/// Pose of an item-use animation.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum UsePose {
+    /// Swing or shoot: the body frame comes from the item style.
+    #[default]
+    Standard,
+    /// Potion drink: neutral body, composite front arm.
+    Drink,
+    /// Food: body frame 3, both arms composite.
+    Eat,
+}
+
 /// Item-use animation of the player.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ItemAnimation {
@@ -55,56 +67,86 @@ pub struct ItemAnimation {
     pub aim: (f32, f32),
     /// Whether the item shoots (bows, guns) instead of swinging.
     pub shoot: bool,
-    /// Drinking a potion: the front arm rises to the mouth.
-    pub drink: bool,
+    /// Which special pose the item uses.
+    pub pose: UsePose,
 }
 
 impl ItemAnimation {
-    /// Body frame of the use pose (1..=4, or 0 while drinking).
+    /// Body frame of the use pose (0..=4).
     #[must_use]
     fn frame(&self, facing: f32) -> u32 {
-        if self.drink {
-            return 0;
-        }
-        if self.shoot {
-            let rotation = self.aim.1.atan2(self.aim.0 * facing);
-            if rotation < -0.75 {
-                2
-            } else if rotation > 0.6 {
-                4
-            } else {
-                3
+        match self.pose {
+            UsePose::Drink => 0,
+            UsePose::Standard if self.shoot => {
+                let rotation = self.aim.1.atan2(self.aim.0 * facing);
+                if rotation < -0.75 {
+                    2
+                } else if rotation > 0.6 {
+                    4
+                } else {
+                    3
+                }
             }
-        } else if self.phase > 2.0 / 3.0 {
-            1
-        } else if self.phase > 1.0 / 3.0 {
-            2
-        } else {
-            3
+            UsePose::Standard if self.phase > 2.0 / 3.0 => 1,
+            UsePose::Standard if self.phase > 1.0 / 3.0 => 2,
+            // Eat and the end of the swing share the forward pose.
+            UsePose::Eat | UsePose::Standard => 3,
         }
     }
 
     /// Rotation of the held item in world radians.
     #[must_use]
     fn item_rotation(&self, facing: f32) -> f32 {
-        if self.drink {
-            let t = (1.0 - self.phase) / 0.7;
-            return t.clamp(0.0, 1.0) * -facing * 2.0 + 0.7 * facing;
-        }
-        if self.shoot {
-            self.aim.1.atan2(self.aim.0)
-        } else {
-            facing * ((self.phase - 0.5) * -3.5 - 0.3)
+        match self.pose {
+            UsePose::Drink => {
+                let t = ((1.0 - self.phase) / 0.7).clamp(0.0, 1.0);
+                t * -facing * 2.0 + 0.7 * facing
+            }
+            UsePose::Eat => 0.0,
+            UsePose::Standard if self.shoot => self.aim.1.atan2(self.aim.0),
+            UsePose::Standard => facing * ((self.phase - 0.5) * -3.5 - 0.3),
         }
     }
 
-    /// Rotation of the composite front arm while drinking, in radians.
+    /// Rotation of the composite arm in radians.
     ///
-    /// `t` runs 0..=1 over the first 70% of the animation.
+    /// For a drink, `t` runs 0..=1 over the first 70% of the animation.
     #[must_use]
-    fn drink_arm_rotation(&self, facing: f32) -> f32 {
-        let t = ((1.0 - self.phase) / 0.7).clamp(0.0, 1.0);
-        facing * (-std::f32::consts::PI / 5.0 - 2.0 * std::f32::consts::PI / 5.0 * t)
+    fn arm_rotation(&self, facing: f32) -> f32 {
+        match self.pose {
+            UsePose::Drink => {
+                let t = ((1.0 - self.phase) / 0.7).clamp(0.0, 1.0);
+                facing * (-std::f32::consts::PI / 5.0 - 2.0 * std::f32::consts::PI / 5.0 * t)
+            }
+            UsePose::Eat => -std::f32::consts::FRAC_PI_2 * facing,
+            UsePose::Standard => 0.0,
+        }
+    }
+
+    /// Atlas row of the arm in the eat pose: the stretch stages.
+    #[must_use]
+    fn eat_stretch_row(&self) -> u32 {
+        let progress = 1.0 - self.phase;
+        if progress <= 0.25 {
+            0
+        } else if progress <= 0.5 {
+            1
+        } else if progress <= 0.75 {
+            2
+        } else {
+            3
+        }
+    }
+
+    /// Distance from the shoulder to the hand for a stretch row.
+    #[must_use]
+    fn stretch_length(row: u32) -> f32 {
+        match row {
+            0 => 10.0,
+            1 => 8.0,
+            2 => 6.0,
+            _ => 4.0,
+        }
     }
 }
 
@@ -365,6 +407,7 @@ pub fn player_sprites(
 
 /// Sprites for any player-shaped entity, such as a remote player.
 #[must_use]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub fn sprites_for(
     bounds: Rect,
     facing: f32,
@@ -405,10 +448,24 @@ pub fn sprites_for(
     let front_arm = ordered.split_off(arm_start);
     let mut sprites: Vec<EntitySprite> = ordered.into_iter().map(sprite_of).collect();
     let center = (bounds.x + bounds.width / 2.0, bounds.y + bounds.height / 2.0);
-    let drink = look.animation.filter(|animation| animation.drink);
+    let composite = look
+        .animation
+        .filter(|animation| animation.pose != UsePose::Standard);
+    let stretch_row = composite.map(|animation| {
+        if animation.pose == UsePose::Eat {
+            animation.eat_stretch_row()
+        } else {
+            0
+        }
+    });
     if let Some(icon) = look.held {
-        let hand = if let Some(animation) = drink {
-            composite_hand(center, animation.drink_arm_rotation(facing), facing, 10.0)
+        let hand = if let Some(animation) = composite {
+            composite_hand(
+                center,
+                animation.arm_rotation(facing),
+                facing,
+                stretch_row.map_or(10.0, ItemAnimation::stretch_length),
+            )
         } else {
             let hand = HAND_POSITIONS
                 .get(pose.body as usize)
@@ -416,15 +473,17 @@ pub fn sprites_for(
                 .unwrap_or(HAND_POSITIONS[0]);
             // The mirrored hand sits on the other side of the cell.
             let hand_x = if facing < 0.0 { CELL - hand.0 } else { hand.0 };
-            (
-                cell.x + FRONT_ARM_X * facing + hand_x,
-                cell.y + hand.1,
-            )
+            (cell.x + FRONT_ARM_X * facing + hand_x, cell.y + hand.1)
         };
-        let position = drink.map_or(hand, |animation| {
-            let t = ((1.0 - animation.phase) / 0.7).clamp(0.0, 1.0);
-            drink_item_position(hand, center, facing, t)
-        });
+        let position = match composite {
+            Some(animation) if animation.pose == UsePose::Drink => {
+                let t = ((1.0 - animation.phase) / 0.7).clamp(0.0, 1.0);
+                drink_item_position(hand, center, facing, t)
+            }
+            // Food is held just past the hand.
+            Some(_) => (hand.0 + facing * 8.0, hand.1 - 4.0),
+            None => hand,
+        };
         sprites.push(EntitySprite {
             texture: SpriteKey::Item(icon),
             bounds: Rect::new(position.0, position.1, 0.0, 0.0),
@@ -438,16 +497,22 @@ pub fn sprites_for(
             pivot: position,
         });
     }
-    if let Some(animation) = drink {
+    if let Some(animation) = composite {
         // One composite arm frame, turned from the shoulder to the mouth.
+        let row = stretch_row.unwrap_or(0);
+        let cell_index = if animation.pose == UsePose::Eat {
+            (5, row)
+        } else {
+            (2, 0)
+        };
         sprites.push(EntitySprite {
             texture: SpriteKey::PlayerPart("Player_0_7"),
             bounds: cell,
-            source: Some(source((2, 0))),
+            source: Some(source(cell_index)),
             flip_x: facing < 0.0,
             tint,
             natural_size: false,
-            rotation: animation.drink_arm_rotation(facing),
+            rotation: animation.arm_rotation(facing),
             pivot: (cell.x + 20.0 - 5.0 * facing, cell.y + 28.0),
         });
     } else {
@@ -509,7 +574,7 @@ mod tests {
 
     #[test]
     fn swing_poses_run_through_frames_one_to_three() {
-        let swing = |phase| ItemAnimation { phase, aim: (1.0, 0.0), shoot: false, drink: false };
+        let swing = |phase| ItemAnimation { phase, aim: (1.0, 0.0), shoot: false, pose: UsePose::Standard };
         assert_eq!(swing(1.0).frame(1.0), 1);
         assert_eq!(swing(0.5).frame(1.0), 2);
         assert_eq!(swing(0.1).frame(1.0), 3);
@@ -524,7 +589,7 @@ mod tests {
 
     #[test]
     fn shoot_poses_follow_the_aim() {
-        let shoot = |aim| ItemAnimation { phase: 0.5, aim, shoot: true, drink: false };
+        let shoot = |aim| ItemAnimation { phase: 0.5, aim, shoot: true, pose: UsePose::Standard };
         assert_eq!(shoot((1.0, 0.0)).frame(1.0), 3);
         assert_eq!(shoot((0.0, -1.0)).frame(1.0), 2);
         assert_eq!(shoot((0.0, 1.0)).frame(1.0), 4);
@@ -554,10 +619,10 @@ mod tests {
             phase: 1.0,
             aim: (1.0, 0.0),
             shoot: false,
-            drink: true,
+            pose: UsePose::Drink,
         };
         // t = 0, facing right: the hand sits below-left of the center.
-        let hand = composite_hand((0.0, 0.0), drink.drink_arm_rotation(1.0), 1.0, 10.0);
+        let hand = composite_hand((0.0, 0.0), drink.arm_rotation(1.0), 1.0, 10.0);
         assert!((hand.0 - -0.55).abs() < 0.01, "{hand:?}");
         assert!((hand.1 - 7.85).abs() < 0.01, "{hand:?}");
         // The item is pushed out from the hand along the facing direction.
@@ -569,6 +634,25 @@ mod tests {
         assert!(drink.item_rotation(1.0) > 0.6);
         let done = ItemAnimation { phase: 0.0, ..drink };
         assert!(done.item_rotation(1.0) < -1.2);
+    }
+
+    #[test]
+    fn the_eat_pose_shortens_the_arm() {
+        let eat = |phase| ItemAnimation {
+            phase,
+            aim: (1.0, 0.0),
+            shoot: false,
+            pose: UsePose::Eat,
+        };
+        // Progress p = 1 - phase selects the stretch stage.
+        assert_eq!(eat(1.0).eat_stretch_row(), 0);
+        assert_eq!(eat(0.6).eat_stretch_row(), 1);
+        assert_eq!(eat(0.4).eat_stretch_row(), 2);
+        assert_eq!(eat(0.1).eat_stretch_row(), 3);
+        assert_eq!(ItemAnimation::stretch_length(0), 10.0);
+        assert_eq!(ItemAnimation::stretch_length(3), 4.0);
+        assert_eq!(eat(0.5).frame(1.0), 3);
+        assert!((eat(0.5).arm_rotation(1.0) + std::f32::consts::FRAC_PI_2).abs() < 0.001);
     }
 
     #[test]
@@ -592,7 +676,7 @@ mod tests {
                 phase: 0.9,
                 aim: (1.0, 0.0),
                 shoot: false,
-                drink: false,
+                pose: UsePose::Standard,
             }),
             ..PlayerLook::default()
         };
