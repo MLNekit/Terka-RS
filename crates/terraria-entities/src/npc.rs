@@ -1398,6 +1398,17 @@ impl Npc {
         self.direction
     }
 
+    /// Whether the NPC is in an attack state with its own animation frames.
+    #[must_use]
+    pub fn attacking(&self) -> bool {
+        matches!(
+            self.ai,
+            Ai::EyeOfCthulhu { charging: true, .. }
+                | Ai::Retinazer { charging: true, .. }
+                | Ai::Spazmatism { charging: true, .. }
+        )
+    }
+
     /// Items dropped when this NPC dies.
     #[must_use]
     pub fn loot(&self) -> &[ItemStack] {

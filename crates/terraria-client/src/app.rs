@@ -1963,7 +1963,14 @@ impl App {
                 let kind = NpcType::from_id(npc.id())?;
                 let info = npc_sprites::sprite_info(kind)?;
                 let moving = npc.vx().abs() > 1.0;
-                let frame = if let Some(anim) = npc_sprites::anim(kind) {
+                // Charging bosses use their attack frames at 7 ticks per frame.
+                let attack = npc
+                    .attacking()
+                    .then(|| npc_sprites::attack_frame(kind, (self.frames / 7) as u32))
+                    .flatten();
+                let frame = if let Some(frame) = attack {
+                    frame
+                } else if let Some(anim) = npc_sprites::anim(kind) {
                     let phase = (self.frames / u64::from(anim.ticks)) as u32;
                     npc_sprites::anim_frame(info, anim, npc.on_ground(), moving, phase)
                 } else {

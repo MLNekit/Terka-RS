@@ -5879,3 +5879,9 @@
 - Активная анимация использования предмета имеет приоритет над позой удержания.
 - Флаг `--selected-slot` для захватов.
 - Проверено: тест `hold_styles_change_the_pose`; скриншот с выбранным факелом отличается от лука у игрока и в HUD (51 draw call); workspace-тесты и clippy зелёные.
+
+**Кадры атаки боссов**
+
+- `Npc::attacking()` истинно для заряжающихся глаз (Eye of Cthulhu, Retinazer, Spazmatism).
+- `npc_sprites::attack_frame`: диапазон кадров 3–5 с темпом 7 тиков на кадр из подтверждённой таблицы семантики; вне атаки остаётся обычная анимация.
+- Проверено: тесты `the_eye_attacks_while_charging` и `attack_frames_stay_inside_their_range`, скриншот после 400 тиков (51 draw call), workspace-тесты и clippy зелёные.

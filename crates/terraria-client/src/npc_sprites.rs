@@ -207,6 +207,21 @@ pub fn sprite_info(kind: NpcType) -> Option<&'static SpriteInfo> {
         .map(|(_, info)| info)
 }
 
+/// Attack frame ranges of the eye bosses (frames 3-5 on their sheets).
+static ATTACKS: &[(NpcType, (u32, u32))] = &[
+    (NpcType::EyeOfCthulhu, (3, 5)),
+    (NpcType::Retinazer, (3, 5)),
+    (NpcType::Spazmatism, (3, 5)),
+];
+
+/// Attack frame at `phase` for `kind`, if it has an attack animation.
+#[must_use]
+pub fn attack_frame(kind: NpcType, phase: u32) -> Option<u32> {
+    let (start, end) = ATTACKS.iter().find(|(known, _)| *known == kind)?.1;
+    let span = end.saturating_sub(start) + 1;
+    Some(start + phase % span.max(1))
+}
+
 /// Frame picked for animation `phase`.
 #[must_use]
 pub fn frame(info: &SpriteInfo, phase: u32) -> u32 {
@@ -248,6 +263,15 @@ mod tests {
             assert!(info.frames > 0, "{kind:?}");
         }
         assert!(sprite_info(NpcType::Skeleton).is_some());
+    }
+
+    #[test]
+    fn attack_frames_stay_inside_their_range() {
+        assert_eq!(attack_frame(NpcType::EyeOfCthulhu, 0), Some(3));
+        assert_eq!(attack_frame(NpcType::EyeOfCthulhu, 1), Some(4));
+        assert_eq!(attack_frame(NpcType::EyeOfCthulhu, 2), Some(5));
+        assert_eq!(attack_frame(NpcType::EyeOfCthulhu, 3), Some(3));
+        assert_eq!(attack_frame(NpcType::Slime, 0), None);
     }
 
     #[test]

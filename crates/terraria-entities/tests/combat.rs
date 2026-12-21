@@ -461,6 +461,19 @@ fn skeleton_types_roundtrip() {
 }
 
 #[test]
+fn the_eye_attacks_while_charging() {
+    let world = World::new(80, 40).unwrap();
+    let mut eye = Npc::eye_of_cthulhu(4, 100.0, 100.0);
+    assert!(!eye.attacking());
+    let mut charged = false;
+    for _ in 0..600 {
+        eye.update_toward(DT, &world, &registry(), Some((500.0, 100.0)));
+        charged |= eye.attacking();
+    }
+    assert!(charged, "the eye never charged");
+}
+
+#[test]
 fn cave_bat_closes_in_on_the_target() {
     let world = World::new(50, 50).unwrap();
     let mut bat = Npc::cave_bat(7, 100.0, 100.0);
