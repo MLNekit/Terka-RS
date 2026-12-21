@@ -5586,3 +5586,23 @@
 
 - `skeleton_requests_a_closed_door` (запрос `(20, 7, true)`), `a_skeleton_opens_a_closed_door` (дверь стала open block 11, опубликовано 6 тайлов), roundtrip `TileEdit` с кадрами и применение кадров на клиенте.
 - `cargo test --workspace` и `cargo clippy --workspace --all-targets -- -D warnings` зелёные.
+
+## 2026-12-21 · M4/M6: общий реестр предметов у клиента и сервера
+
+**Проблема**
+
+- Прототипная таблица предметов жила только в клиенте (`default_item_registry`), а серверный `ItemRegistry` по умолчанию пуст. В мультиплеере сервер не мог подобрать ни один дроп: `Inventory::add` возвращал весь стек как leftover.
+
+**Сделано**
+
+- Таблица перенесена в `terraria_entities::item`: `ItemRegistry::prototype()` — единый источник для клиента и сервера.
+- Клиент использует `ItemRegistry::prototype()`; встроенный сервер (`EmbeddedServer::start`) получает тот же реестр через `GameState::set_item_registry`.
+
+**Проверено**
+
+- `the_prototype_registry_covers_the_builtin_items`: Gel (99), Wooden Bow (1, оружие), у всех встроенных расходников есть запись в реестре.
+- `cargo test --workspace` и `cargo clippy --workspace --all-targets -- -D warnings` зелёные.
+
+**Примечание**
+
+- `cargo fmt --all` переформатировал чужие файлы; форматирование откачено, в коммит входят только целевые изменения.

@@ -135,6 +135,340 @@ impl ItemRegistry {
     pub fn max_stack(&self, id: u16) -> Option<u16> {
         self.definition(id).map(|item| item.max_stack)
     }
+
+    /// The prototype item table shared by the client and the server.
+    #[allow(clippy::too_many_lines)]
+    #[must_use]
+    pub fn prototype() -> Self {
+        Self::from_definitions(vec![
+            ItemDefinition {
+                id: 1,
+                name: "Wooden Bow",
+                max_stack: 1,
+                icon: Some(39),
+                weapon: Some(WeaponStats {
+                    damage: 25,
+                    use_time: 0.2,
+                    projectile_speed: 500.0,
+                }),
+            },
+            ItemDefinition {
+                id: 2,
+                name: "Torch",
+                max_stack: 99,
+                icon: Some(8),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 3,
+                name: "Gel",
+                max_stack: 99,
+                icon: Some(23),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 4,
+                name: "Demonite Ore",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 5,
+                name: "Dirt Block",
+                max_stack: 999,
+                icon: Some(2),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 6,
+                name: "Stone Block",
+                max_stack: 999,
+                icon: Some(3),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 7,
+                name: "Wood",
+                max_stack: 999,
+                icon: Some(9),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 8,
+                name: "Sand Block",
+                max_stack: 999,
+                icon: Some(42),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 9,
+                name: "Copper Ore",
+                max_stack: 999,
+                icon: Some(12),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 10,
+                name: "Iron Ore",
+                max_stack: 999,
+                icon: Some(13),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 11,
+                name: "Silver Ore",
+                max_stack: 999,
+                icon: Some(14),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 12,
+                name: "Gold Ore",
+                max_stack: 999,
+                icon: Some(15),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 13,
+                name: "Copper Pickaxe",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 14,
+                name: "Work Bench",
+                max_stack: 99,
+                icon: Some(36),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 15,
+                name: "Slime Crown",
+                max_stack: 20,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 16,
+                name: "Lesser Healing Potion",
+                max_stack: 30,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 17,
+                name: "Healing Potion",
+                max_stack: 30,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 18,
+                name: "Goblin Battle Standard",
+                max_stack: 20,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 19,
+                name: "Suspicious Looking Eye",
+                max_stack: 20,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 20,
+                name: "Abeemination",
+                max_stack: 20,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 21,
+                name: "Mechanical Skull",
+                max_stack: 20,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 22,
+                name: "Lihzahrd Power Cell",
+                max_stack: 20,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 23,
+                name: "Pumpkin Moon Medallion",
+                max_stack: 20,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 24,
+                name: "Naughty Present",
+                max_stack: 20,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 25,
+                name: "Pirate Map",
+                max_stack: 20,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 26,
+                name: "Iron Helmet",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 27,
+                name: "Iron Chainmail",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 28,
+                name: "Iron Greaves",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 29,
+                name: "Copper Helmet",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 30,
+                name: "Copper Chainmail",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 31,
+                name: "Copper Greaves",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 32,
+                name: "Gold Helmet",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 33,
+                name: "Gold Chainmail",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 34,
+                name: "Gold Greaves",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 35,
+                name: "Shackle",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 36,
+                name: "Band of Regeneration",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 37,
+                name: "Hermes Boots",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 38,
+                name: "Red Wrench",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 39,
+                name: "Lever",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 40,
+                name: "1 Second Timer",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 41,
+                name: "Blue Wrench",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 42,
+                name: "Green Wrench",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 43,
+                name: "Yellow Wrench",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 44,
+                name: "Martian Beacon",
+                max_stack: 20,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 45,
+                name: "Wood Wall",
+                max_stack: 999,
+                icon: Some(30),
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 46,
+                name: "Copper Hammer",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+        ])
+    }
 }
 
 #[cfg(test)]
@@ -148,6 +482,23 @@ mod tests {
         consumable_effect(16).unwrap().apply(&mut player);
         assert_eq!(player.life(), 90);
         assert!(player.buffs().is_active(BuffKind::Regeneration));
+    }
+
+    #[test]
+    fn the_prototype_registry_covers_the_builtin_items() {
+        let registry = ItemRegistry::prototype();
+        assert_eq!(registry.max_stack(3), Some(99)); // Gel
+        assert_eq!(registry.max_stack(1), Some(1)); // Wooden Bow
+        assert!(
+            registry
+                .definition(1)
+                .is_some_and(|item| item.weapon.is_some())
+        );
+        // Every built-in consumable has a registry entry.
+        for id in [16, 18, 23, 24, 25, 44] {
+            assert!(consumable_effect(id).is_some());
+            assert!(registry.definition(id).is_some(), "missing item {id}");
+        }
     }
 
     #[test]

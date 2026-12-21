@@ -10,6 +10,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use terraria_entities::collision::TileRegistry;
+use terraria_entities::item::ItemRegistry;
 use terraria_net::server::{ServerConfig, ServerError};
 use terraria_net::session::SessionRegistry;
 use terraria_net::world_info::WorldInfo;
@@ -54,6 +55,9 @@ impl EmbeddedServer {
         info: &WorldInfo,
     ) -> Result<Self, HostError> {
         let mut game = GameState::new(world.clone(), tile_registry.clone());
+        // The server validates and picks up drops with the same item table
+        // the client displays.
+        game.set_item_registry(ItemRegistry::prototype());
         game.set_spawning(true);
         game.set_frame_important(frame_important.to_vec());
         game.set_spawn_point(
