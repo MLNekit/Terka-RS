@@ -100,6 +100,9 @@ impl TileRegistry {
         for block in [19, 427, 435, 436, 437, 438, 439] {
             registry.set(block, TileProperties::PLATFORM);
         }
+        // Doors: the closed door blocks movement, the open one does not.
+        registry.set(10, TileProperties::SOLID);
+        registry.set(11, TileProperties::NON_SOLID);
         registry
     }
 }
@@ -380,6 +383,13 @@ mod tests {
         for block in [19, 427, 435, 436, 437, 438, 439] {
             assert_eq!(registry.properties(block), TileProperties::PLATFORM);
         }
+    }
+
+    #[test]
+    fn closed_doors_block_and_open_doors_do_not() {
+        let registry = TileRegistry::heuristic_from_frame_important(&[]);
+        assert_eq!(registry.properties(10), TileProperties::SOLID);
+        assert_eq!(registry.properties(11), TileProperties::NON_SOLID);
     }
 
     #[test]

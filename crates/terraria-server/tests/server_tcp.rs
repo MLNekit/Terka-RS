@@ -443,8 +443,12 @@ fn equipped_armor_is_applied_by_the_server() {
         ..EquipSync::default()
     };
     write_frame(&mut client, &invalid.to_frame()).unwrap();
-    for _ in 0..10 {
+    // The frame arrives over TCP asynchronously, so wait for the server to
+    // apply it instead of ticking a fixed number of times.
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while server.game().player(0).unwrap().armor()[1].is_some() {
         server.tick(DT).unwrap();
+        assert!(Instant::now() < deadline, "invalid sync was not processed");
     }
     let player = server.game().player(0).unwrap();
     assert_eq!(player.armor()[0].map(|item| item.item), Some(26));
