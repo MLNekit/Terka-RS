@@ -77,7 +77,9 @@ const JUNGLE_DAY: [NpcType; 2] = [NpcType::Hornet, NpcType::Slime];
 /// Enemies in a jungle at night.
 const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
-const UNDERGROUND: [NpcType; 7] = [
+// The Face Monster is Crimson-only in the original; Crimson is not a
+// modelled biome yet, so it joins the underground roster.
+const UNDERGROUND: [NpcType; 8] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -85,6 +87,7 @@ const UNDERGROUND: [NpcType; 7] = [
     NpcType::SkeletonArcher,
     NpcType::DarkCaster,
     NpcType::GiantWormHead,
+    NpcType::FaceMonster,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;

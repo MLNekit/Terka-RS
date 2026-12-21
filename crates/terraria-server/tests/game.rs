@@ -184,7 +184,7 @@ fn underground_spawns_use_the_underground_table() {
     // The underground roster, including Giant Worm segments.
     for npc in game.npcs() {
         assert!(
-            matches!(npc.id(), 2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100),
+            matches!(npc.id(), 2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100 | 101),
             "unexpected type {}",
             npc.id()
         );

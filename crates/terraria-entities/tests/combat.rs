@@ -401,6 +401,20 @@ fn projectile_kinds_roundtrip() {
 }
 
 #[test]
+fn face_monster_chases_as_a_fighter() {
+    let mut world = World::new(60, 12).unwrap();
+    floor(&mut world, 10);
+    let mut monster = Npc::face_monster(1, 100.0, 10.0 * TILE - 44.0);
+    assert_eq!(monster.life(), 70);
+    assert_eq!(monster.defense(), 10);
+    assert_eq!(monster.contact_damage(), 25);
+    for _ in 0..240 {
+        monster.update_toward(DT, &world, &registry(), Some((500.0, 10.0 * TILE)));
+    }
+    assert!(monster.x() > 120.0, "stuck at {}", monster.x());
+}
+
+#[test]
 fn skeleton_requests_a_closed_door() {
     let mut world = World::new(60, 12).unwrap();
     floor(&mut world, 10);

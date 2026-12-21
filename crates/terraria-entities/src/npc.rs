@@ -35,6 +35,33 @@ const SKELETON_MAX_SPEED: f32 = 60.0;
 const SKELETON_JUMP_SPEED: f32 = 480.0;
 /// Lower jump when there is a ceiling (the original's 7 px/tick).
 const SKELETON_LOW_JUMP_SPEED: f32 = 420.0;
+/// Face Monster walk speed (the original's 8 mph, about 1.5 px/tick).
+const FACE_MONSTER_MAX_SPEED: f32 = 90.0;
+/// Face Monster acceleration: not published, using the fighter default.
+const FACE_MONSTER_ACCEL: f32 = 252.0;
+
+/// Movement constants of a humanoid fighter AI.
+#[derive(Debug, Clone, Copy)]
+struct FighterSpec {
+    max_speed: f32,
+    accel: f32,
+    jump_speed: f32,
+    low_jump_speed: f32,
+}
+
+const SKELETON_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: SKELETON_MAX_SPEED,
+    accel: SKELETON_ACCEL,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
+const FACE_MONSTER_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: FACE_MONSTER_MAX_SPEED,
+    accel: FACE_MONSTER_ACCEL,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
 /// Terraria item id of the Hook (the grappling hook accessory).
 const ITEM_HOOK: u16 = 118;
 /// Skeleton Archer shooting range (the original's 43.75 tiles).
@@ -77,6 +104,9 @@ enum Ai {
         jump_timer: f32,
     },
     Skeleton {
+        jump_timer: f32,
+    },
+    FaceMonster {
         jump_timer: f32,
     },
     SkeletonArcher {
@@ -337,6 +367,8 @@ pub enum NpcType {
     GiantWormBody = 99,
     /// Giant Worm tail segment.
     GiantWormTail = 100,
+    /// Crimson fighter that opens doors.
+    FaceMonster = 101,
 }
 
 impl NpcType {
@@ -407,6 +439,7 @@ impl NpcType {
             Self::GiantWormHead => "Giant Worm",
             Self::GiantWormBody => "Giant Worm Body",
             Self::GiantWormTail => "Giant Worm Tail",
+            Self::FaceMonster => "Face Monster",
         }
     }
 
@@ -471,6 +504,7 @@ impl NpcType {
             98 => Self::GiantWormHead,
             99 => Self::GiantWormBody,
             100 => Self::GiantWormTail,
+            101 => Self::FaceMonster,
             _ => return None,
         })
     }
@@ -500,6 +534,7 @@ impl NpcType {
             Self::GiantWormHead => Npc::giant_worm_head(id, x, y),
             Self::GiantWormBody => Npc::giant_worm_body(id, x, y),
             Self::GiantWormTail => Npc::giant_worm_tail(id, x, y),
+            Self::FaceMonster => Npc::face_monster(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -732,6 +767,18 @@ impl Npc {
         tail.no_collision = true;
         tail.ai = Ai::WormSegment;
         tail
+    }
+
+    /// Creates a Face Monster: a heavy Crimson fighter that opens doors.
+    ///
+    /// The hitbox is a community figure (18×44), not an official one.
+    #[must_use]
+    pub fn face_monster(id: u16, x: f32, y: f32) -> Self {
+        let mut monster = Self::new(id, x, y, 18.0, 44.0, 70, 25);
+        monster.defense = 10;
+        monster.knockback_resist = 0.60;
+        monster.ai = Ai::FaceMonster { jump_timer: 0.0 };
+        monster
     }
 
     /// Defense value applied to incoming damage.
@@ -1685,6 +1732,8 @@ impl Npc {
     }
 
     /// Advances the NPC, optionally chasing a target in world pixels.
+    // One arm per AI variant; splitting would scatter the dispatch.
+    #[allow(clippy::too_many_lines)]
     pub fn update_toward(
         &mut self,
         dt: f32,
@@ -1716,7 +1765,20 @@ impl Npc {
                 self.update_zombie(dt, world, registry, target, jump_timer);
             }
             Ai::Skeleton { jump_timer } => {
-                self.update_skeleton(dt, world, registry, target, jump_timer);
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, SKELETON_FIGHTER);
+                self.ai = Ai::Skeleton { jump_timer: timer };
+            }
+            Ai::FaceMonster { jump_timer } => {
+                let timer = self.update_fighter(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    jump_timer,
+                    FACE_MONSTER_FIGHTER,
+                );
+                self.ai = Ai::FaceMonster { jump_timer: timer };
             }
             Ai::SkeletonArcher {
                 jump_timer,
@@ -1926,14 +1988,18 @@ impl Npc {
         self.ai = Ai::Zombie { jump_timer };
     }
 
-    fn update_skeleton(
+    /// Shared fighter AI: chase, jump over walls, open doors.
+    ///
+    /// Returns the updated jump timer; the caller keeps its AI variant.
+    fn update_fighter(
         &mut self,
         dt: f32,
         world: &World,
         registry: &TileRegistry,
         target: Option<(f32, f32)>,
         mut jump_timer: f32,
-    ) {
+        spec: FighterSpec,
+    ) -> f32 {
         let center_x = self.x + self.width / 2.0;
         if let Some((target_x, _)) = target {
             if target_x > center_x + 4.0 {
@@ -1943,9 +2009,9 @@ impl Npc {
             }
         }
         // Accelerate toward the walk direction, brake toward zero otherwise.
-        let desired = self.direction * SKELETON_MAX_SPEED;
+        let desired = self.direction * spec.max_speed;
         let delta = desired - self.vx;
-        let max_delta = SKELETON_ACCEL * dt;
+        let max_delta = spec.accel * dt;
         self.vx += delta.clamp(-max_delta, max_delta);
         jump_timer = (jump_timer - dt).max(0.0);
         if self.move_x(self.vx * dt, world, registry) && self.on_ground {
@@ -1961,16 +2027,16 @@ impl Npc {
                 };
                 let above = rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
                 self.vy = if above.blocked() {
-                    -SKELETON_LOW_JUMP_SPEED
+                    -spec.low_jump_speed
                 } else {
-                    -SKELETON_JUMP_SPEED
+                    -spec.jump_speed
                 };
                 self.on_ground = false;
                 jump_timer = 0.4;
             }
         }
         self.apply_gravity(dt, world, registry);
-        self.ai = Ai::Skeleton { jump_timer };
+        jump_timer
     }
 
     fn update_skeleton_archer(

@@ -5906,3 +5906,11 @@
 - Голова летит к цели сквозь блоки (`Ai::Flying` + no-collision), сегменты тянет `update_worms`, пул здоровья общий. Подземная таблица спавна: GiantWormHead, спавн идёт цепочкой.
 - Спрайт-листы NPC_10/11/12 добавлены в таблицу.
 - Проверено: `a_giant_worm_spawns_with_a_tail_and_one_pool` (7 NPC, один хвост, урон по хвосту уменьшает общий пул), обновлённые `underground_spawns_use_the_underground_table` и `night_spawns_night_enemies`; `cargo test --workspace` и clippy зелёные.
+
+## 2026-12-21 · M4: Face Monster и общий fighter-AI
+
+- `FighterSpec` (скорость, ускорение, прыжок, низкий прыжок) обобщает гуманоидный AI: `update_fighter` общий для скелета и Face Monster, вариант AI сохраняет вызывающий код.
+- `Npc::face_monster` (18×44 предварительно, 70 HP, урон 25, защита 10, KB resist 0.60), `Ai::FaceMonster`, `NpcType::FaceMonster = 101`, лист NPC_181 (34×66, 16 кадров).
+- Crimson в прототипе не смоделирован, поэтому добавлен в подземную таблицу спавна.
+- Проверено: `face_monster_chases_as_a_fighter`, прежние тесты скелета (двери, прыжки) проходят через общий AI; `cargo test --workspace` и clippy зелёные.
+- Ограничение: ускорение и хитбокс не подтверждены официально.
