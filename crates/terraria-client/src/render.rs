@@ -1417,15 +1417,23 @@ fn tree_base(world: &World, x: usize, y: usize) -> (u16, usize) {
 ///
 /// The groups follow the original's ground ordering: forest, corruption,
 /// jungle, hallow, snow, crimson, jungle below the surface, mushroom.
-fn tree_group(world: &World, x: usize, y: usize) -> usize {
-    match tree_base(world, x, y).0 {
-        23 => 1,               // corrupt grass
-        60 => 2,               // jungle grass
-        109 | 492 => 3,        // hallow grass
-        147 | 161 => 4,        // snow, ice
-        199 => 5,              // crimson grass
-        70 => 7,               // mushroom grass
-        _ => 0,                // forest
+fn tree_group(world: &World, x: usize, y: usize, styles: &TreeStyles) -> usize {
+    let (ground, floor_y) = tree_base(world, x, y);
+    match ground {
+        23 => 1,        // corrupt grass
+        60 => {
+            // Jungle trees use a different group underground.
+            if floor_y as f64 > styles.world_surface {
+                6
+            } else {
+                2
+            }
+        }
+        109 | 492 => 3, // hallow grass
+        147 | 161 => 4, // snow, ice
+        199 => 5,       // crimson grass
+        70 => 7,        // mushroom grass
+        _ => 0,         // forest
     }
 }
 
@@ -1502,7 +1510,7 @@ fn build_grouped_vertices(
                     if tile.block == 5 {
                         // Trunk cells are 20x20, drawn in the group of the
                         // biome two pixels left of the tile.
-                        let group = tree_group(world, x, y);
+                        let group = tree_group(world, x, y, styles);
                         push_sprite(
                             groups.entry(key).or_default(),
                             x as f32 * TILE_SIZE - 2.0,
@@ -2398,12 +2406,16 @@ mod tests {
             block,
             ..Tile::default()
         };
+        let surface = TreeStyles::new([0; 3], &[], 100.0, 4);
         world.set_tile(1, 5, ground(60));
-        assert_eq!(tree_group(&world, 1, 4), 2);
+        assert_eq!(tree_group(&world, 1, 4, &surface), 2);
+        // Jungle trees below the surface use their own group.
+        let underground = TreeStyles::new([0; 3], &[], 2.0, 4);
+        assert_eq!(tree_group(&world, 1, 4, &underground), 6);
         world.set_tile(1, 5, ground(147));
-        assert_eq!(tree_group(&world, 1, 4), 4);
+        assert_eq!(tree_group(&world, 1, 4, &surface), 4);
         world.set_tile(1, 5, ground(2));
-        assert_eq!(tree_group(&world, 1, 4), 0);
+        assert_eq!(tree_group(&world, 1, 4, &surface), 0);
     }
 
     #[test]
