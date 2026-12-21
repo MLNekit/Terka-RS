@@ -205,6 +205,21 @@ pub fn anim_frame(info: &SpriteInfo, anim: &Anim, on_ground: bool, moving: bool,
     }
 }
 
+/// Sprite offset from the hitbox center for types whose art is not centered.
+static OFFSETS: &[(NpcType, (f32, f32))] = &[
+    // The Antlion head's origin sits 4 px above the hitbox center.
+    (NpcType::Antlion, (0.0, -4.0)),
+];
+
+/// Sprite offset from the hitbox center, in pixels.
+#[must_use]
+pub fn sprite_offset(kind: NpcType) -> (f32, f32) {
+    OFFSETS
+        .iter()
+        .find(|(known, _)| *known == kind)
+        .map_or((0.0, 0.0), |(_, offset)| *offset)
+}
+
 /// Verified sheet layout for `kind`, if the spec has one.
 #[must_use]
 pub fn sprite_info(kind: NpcType) -> Option<&'static SpriteInfo> {

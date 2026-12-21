@@ -5922,3 +5922,10 @@
 - `ProjectileType::SandBall = 24` (Projectile_31, 14×14); сервер шлёт hazard 200 px/s с уроном 10. Гравитации и превращения в песчаный блок у hazard пока нет.
 - Спавн: DESERT_DAY.
 - Проверено: `antlion_shoots_sand_when_the_target_is_in_sight` (стреляет; стена блокирует и линию видимости, и выстрел), обновлённый `desert_spawns_desert_enemies`; `cargo test --workspace` и clippy зелёные.
+
+## 2026-12-21 · M4: Antlion, физика Sand Ball и точный хитбокс
+
+- Хитбокс Antlion исправлен на официальный 24×24; спрайт головы сдвинут на 4 px вверх от центра (таблица смещений в `npc_sprites`).
+- Sand Ball: вылет из центра хитбокса, скорость 720 px/s, гравитация 720 px/s², максимум падения 600 px/s, время жизни 5 с. `Hazard` получил поле `gravity`; при столкновении с тайлом снаряд ставит песок (tile 53) в свободную клетку и исчезает.
+- Проверено: `a_sand_ball_arcs_down_and_leaves_sand` (после дуги песок реально поставлен), `antlion_shoots_sand_when_the_target_is_in_sight`; `cargo test --workspace` и clippy зелёные.
+- Ограничения: разброс урона ±15%, точная позиция «рта» и отрисовка тела Antlion не реализованы.

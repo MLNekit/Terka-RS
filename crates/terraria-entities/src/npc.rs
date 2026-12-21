@@ -801,7 +801,7 @@ impl Npc {
     /// takes damage on the head.
     #[must_use]
     pub fn antlion(id: u16, x: f32, y: f32) -> Self {
-        let mut antlion = Self::new(id, x, y, 36.0, 40.0, 45, 10);
+        let mut antlion = Self::new(id, x, y, 24.0, 24.0, 45, 10);
         antlion.defense = 6;
         antlion.knockback_resist = 1.0;
         antlion.ai = Ai::Antlion {

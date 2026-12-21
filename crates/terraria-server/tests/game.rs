@@ -438,6 +438,35 @@ fn npc_death_spawns_loot() {
 }
 
 #[test]
+fn a_sand_ball_arcs_down_and_leaves_sand() {
+    let mut world = World::new(60, 20).unwrap();
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            10,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(700.0, 40.0));
+    game.add_npc(NpcType::Antlion.spawn(300.0, 10.0 * TILE - 24.0));
+    for _ in 0..(60 * 6) {
+        game.tick(DT);
+    }
+    let sand = (0..game.world().height()).any(|y| {
+        (0..game.world().width()).any(|x| {
+            game.world()
+                .tile(x, y)
+                .is_some_and(|tile| tile.is_active() && tile.block == 53)
+        })
+    });
+    assert!(sand, "no sand was placed");
+}
+
+#[test]
 fn a_skeleton_archer_shoots_an_arrow() {
     let mut game = state();
     game.add_player(0, Player::new(600.0, 80.0));

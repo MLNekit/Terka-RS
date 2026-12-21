@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use terraria_core::{LiquidKind, Rect, SplitMix64, Tile};
 use terraria_entities::buffs::BuffKind;
-use terraria_entities::collision::TileRegistry;
+use terraria_entities::collision::{CollisionKind, TileRegistry, collision_kind};
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{ItemRegistry, ItemStack};
@@ -293,6 +293,8 @@ pub struct Hazard {
     pub kind: ProjectileType,
     /// Debuff applied on a successful hit.
     pub debuff: Option<(BuffKind, f32)>,
+    /// Downward acceleration in pixels per second squared; 0 for straight shots.
+    pub gravity: f32,
     /// Remaining lifetime.
     pub life: f32,
 }
@@ -829,7 +831,8 @@ impl GameState {
             damage,
             kind,
             debuff,
-            life: 4.0,
+            gravity: hazard_gravity(kind),
+            life: hazard_life(kind),
         });
     }
 
@@ -1685,12 +1688,12 @@ impl GameState {
                     debuff,
                 );
             } else if kind == NpcType::Antlion.id() {
-                // Sand balls arc up and fall; the hazard has no gravity yet.
+                // Sand balls leave the mouth at 12 px/tick and arc down.
                 self.push_hazard_with(
-                    x,
-                    y,
-                    dx / length * 200.0,
-                    dy / length * 200.0,
+                    x + 12.0,
+                    y + 12.0,
+                    dx / length * 720.0,
+                    dy / length * 720.0,
                     10,
                     ProjectileType::SandBall,
                     None,
@@ -2215,13 +2218,42 @@ impl GameState {
                 }
             }
         }
+        let mut sand = Vec::new();
         for hazard in &mut self.hazards {
-            hazard.x += hazard.vx * dt;
-            hazard.y += hazard.vy * dt;
+            if hazard.gravity > 0.0 {
+                hazard.vy = (hazard.vy + hazard.gravity * dt).min(600.0);
+            }
+            let next_x = hazard.x + hazard.vx * dt;
+            let next_y = hazard.y + hazard.vy * dt;
             hazard.life -= dt;
             if hazard.life <= 0.0 {
                 continue;
             }
+            // Arcing hazards stop on terrain; sand balls leave a sand tile
+            // where they stop.
+            if hazard.gravity > 0.0 {
+                let center = (
+                    (next_x + hazard.width / 2.0).max(0.0),
+                    (next_y + hazard.height / 2.0).max(0.0),
+                );
+                let (tx, ty) = ((center.0 / TILE) as usize, (center.1 / TILE) as usize);
+                let blocked = self.world.tile(tx, ty).is_some_and(|tile| {
+                    collision_kind(tile, &self.tile_registry) != CollisionKind::None
+                });
+                if blocked {
+                    if hazard.kind == ProjectileType::SandBall {
+                        let rest = (
+                            (hazard.x + hazard.width / 2.0).max(0.0),
+                            (hazard.y + hazard.height / 2.0).max(0.0),
+                        );
+                        sand.push(((rest.0 / TILE) as usize, (rest.1 / TILE) as usize));
+                    }
+                    hazard.life = 0.0;
+                    continue;
+                }
+            }
+            hazard.x = next_x;
+            hazard.y = next_y;
             for player in self.players.values_mut() {
                 if hazard.bounds().intersects(&player.player.bounds())
                     && player.player.take_damage(hazard.damage)
@@ -2233,6 +2265,19 @@ impl GameState {
                     break;
                 }
             }
+        }
+        for (x, y) in sand {
+            let Some(tile) = self.world.tile(x, y).copied() else {
+                continue;
+            };
+            if tile.is_active() {
+                continue;
+            }
+            let mut placed = tile;
+            placed.active = true;
+            placed.block = BLOCK_SAND;
+            self.world.set_tile(x, y, placed);
+            self.on_tile_edited(x, y);
         }
         self.hazards.retain(|hazard| hazard.life > 0.0);
         self.update_worms();
@@ -2320,6 +2365,23 @@ fn scan_wire_timers(world: &World) -> Vec<WireTimer> {
         }
     }
     timers
+}
+
+/// Gravity of a hazard kind, in pixels per second squared.
+fn hazard_gravity(kind: ProjectileType) -> f32 {
+    match kind {
+        // Antlion sand balls arc and fall (the original's 0.2 px/tick²).
+        ProjectileType::SandBall => 720.0,
+        _ => 0.0,
+    }
+}
+
+/// Lifetime of a hazard kind in seconds.
+fn hazard_life(kind: ProjectileType) -> f32 {
+    match kind {
+        ProjectileType::SandBall => 5.0,
+        _ => 4.0,
+    }
 }
 
 fn nearest(npc: &Npc, targets: &[(f32, f32)]) -> Option<(f32, f32)> {

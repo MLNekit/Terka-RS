@@ -1990,11 +1990,12 @@ impl App {
                     (center.0 / TILE_SIZE).max(0.0) as usize,
                     (center.1 / TILE_SIZE).max(0.0) as usize,
                 );
+                let offset = npc_sprites::sprite_offset(kind);
                 Some(EntitySprite {
                     texture: SpriteKey::Npc(info.texture_id),
                     bounds: Rect::new(
-                        center.0 - info.frame_width as f32 / 2.0,
-                        center.1 - info.frame_height as f32 / 2.0,
+                        center.0 - info.frame_width as f32 / 2.0 + offset.0,
+                        center.1 - info.frame_height as f32 / 2.0 + offset.1,
                         info.frame_width as f32,
                         info.frame_height as f32,
                     ),
