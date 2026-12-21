@@ -15,7 +15,9 @@
 - [x] XNB-контейнер: заголовок, LZX-декомпрессия, таблица ридеров
 - [x] `Texture2D`: Color, Bgr565, Bgra5551, Bgra4444, DXT1/3/5, Alpha8 → RGBA8
 - [x] `DynamicSpriteFont` (Terraria), `SoundEffect`, `Effect` ридеры
-- [ ] XACT: `TerrariaMusic.xgs`, `Sound Bank.xsb`, `Wave Bank.xwb` (музыка и звуки)
+- [x] XACT: `TerrariaMusic.xgs`, `Sound Bank.xsb`, `Wave Bank.xwb` (музыка и звуки)
+  — проверено `cargo test -p terraria-audio` на установке: 22 unit + интеграционные
+  тесты, включая чтение всех трёх банков
 - [x] каталог ассетов с ленивой загрузкой и кэшем (`AssetCatalog`, `AssetCache`)
 - [x] извлечение в PNG/WAV как инструмент (`assets texture|font|sound|effect`)
 - Критерий выхода: все XNB установки декодируются без ошибок
