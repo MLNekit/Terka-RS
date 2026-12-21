@@ -39,6 +39,9 @@ struct Cli {
     /// Initial camera zoom (1.0 = one world pixel per screen pixel).
     #[arg(long)]
     zoom: Option<f32>,
+    /// Override the time of day as a fraction of the cycle (0.75 = midnight).
+    #[arg(long)]
+    time: Option<f32>,
     /// Music volume input (0..1) fed through the XGS Volume RPC.
     #[arg(long, default_value_t = 1.0)]
     music_volume: f32,
@@ -56,7 +59,7 @@ struct Cli {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let loaded = match (cli.world.as_deref(), cli.generate) {
-        (Some(path), None) => match loader::load(path) {
+        (Some(path), None) => match loader::load_with_time(path, cli.time) {
             Ok(loaded) => loaded,
             Err(err) => {
                 eprintln!("failed to load {}: {err}", path.display());

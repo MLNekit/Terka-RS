@@ -60,6 +60,18 @@ pub struct LoadedWorld {
 
 /// Reads a `.wld` file and copies its tiles into a [`World`].
 pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
+    load_with_time(path, None)
+}
+
+/// Reads a `.wld` file, optionally overriding its time of day.
+///
+/// `time_override` is a fraction of the day/night cycle in `0.0..1.0`
+/// (`0.75` = midnight) and affects both the sky and the world lighting, so a
+/// frame rendered with it matches one from a world saved at that time.
+pub fn load_with_time(
+    path: &Path,
+    time_override: Option<f32>,
+) -> Result<LoadedWorld, LoadError> {
     let bytes = fs::read(path).map_err(|source| LoadError::Io {
         path: path.to_path_buf(),
         source,
@@ -77,7 +89,10 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
             }
         }
     }
-    let time = terraria_core::time::from_save(info.time(), info.day());
+    let time = time_override.map_or_else(
+        || terraria_core::time::from_save(info.time(), info.day()),
+        |fraction| fraction.rem_euclid(1.0) * terraria_core::time::DAY_LENGTH,
+    );
     let lighting = compute_lighting(&world, &tile_registry, time);
     Ok(LoadedWorld {
         world,
