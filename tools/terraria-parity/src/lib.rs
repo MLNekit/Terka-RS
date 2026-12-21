@@ -501,7 +501,6 @@ pub fn placement(template: &RgbaImage, x: u32, y: u32, patch: u32) -> Option<(i6
 /// capture still score. Returns the Pearson correlation of luminance in
 /// `-1..=1`, or `0.0` when nothing overlaps or there are no opaque pixels.
 #[must_use]
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 pub fn full_score(
     reference: &RgbaImage,
     template: &RgbaImage,
@@ -512,6 +511,16 @@ pub fn full_score(
     let Some((left, top)) = placement(template, x, y, patch) else {
         return 0.0;
     };
+    full_score_at(reference, template, left, top)
+}
+
+/// Correlation between the whole opaque part of `template` and `reference`
+/// when the template's top-left corner is at `(left, top)`.
+///
+/// Coordinates may be negative; only the overlapping part is compared.
+#[must_use]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+pub fn full_score_at(reference: &RgbaImage, template: &RgbaImage, left: i64, top: i64) -> f64 {
     let mut pairs = Vec::new();
     for ty in 0..template.height {
         for tx in 0..template.width {
@@ -1208,6 +1217,8 @@ mod tests {
         // The whole texture matches where it was placed.
         let exact = full_score(&reference, &template, 10, 20, 16);
         assert!(exact > 0.99, "{exact}");
+        // The explicit top-left form agrees.
+        assert!((full_score_at(&reference, &template, 10, 20) - exact).abs() < f64::EPSILON);
         // A shifted placement only shares the background.
         let shifted = full_score(&reference, &template, 40, 20, 16);
         assert!(shifted < 0.5, "{shifted}");

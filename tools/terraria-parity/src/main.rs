@@ -8,7 +8,8 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use terraria_parity::{
     Rect, RgbaImage, Tolerance, band_diffs, best_alignment, compare_images, compare_worlds,
-    diff_image, diff_regions, full_score, ignore_region, locate_template, placement, scale_image,
+    diff_image, diff_regions, full_score, full_score_at, ignore_region, locate_template,
+    placement, scale_image,
 };
 
 #[derive(Debug, Parser)]
@@ -75,8 +76,11 @@ enum Command {
         /// Template texture (an exported sprite sheet).
         template: PathBuf,
         /// Patch position found by `locate`, as `x,y`.
+        #[arg(long, conflicts_with = "left")]
+        at: Option<String>,
+        /// Template top-left position, as `x,y` (may be negative).
         #[arg(long)]
-        at: String,
+        left: Option<String>,
         /// Side of the square patch taken from the template.
         #[arg(long, default_value_t = 48)]
         patch: u32,
@@ -154,22 +158,31 @@ fn run_locate(
 fn run_score(
     reference: &Path,
     template: &Path,
-    at: &str,
+    at: Option<&str>,
+    left: Option<&str>,
     patch: u32,
     scale: f32,
 ) -> Result<bool, Box<dyn std::error::Error>> {
     let expected = RgbaImage::from_png(reference)?;
     let template = scale_image(&RgbaImage::from_png(template)?, scale);
-    let (x, y) = at.split_once(',').ok_or("expected --at x,y")?;
-    let (x, y) = (x.trim().parse::<u32>()?, y.trim().parse::<u32>()?);
-    let full = full_score(&expected, &template, x, y, patch);
-    if let Some((left, top)) = placement(&template, x, y, patch) {
-        println!(
-            "placed at {left},{top} (template {}x{})",
-            template.width(),
-            template.height()
-        );
-    }
+    let full = if let Some(spec) = left {
+        let (x, y) = spec.split_once(',').ok_or("expected --left x,y")?;
+        let (x, y) = (x.trim().parse::<i64>()?, y.trim().parse::<i64>()?);
+        full_score_at(&expected, &template, x, y)
+    } else if let Some(spec) = at {
+        let (x, y) = spec.split_once(',').ok_or("expected --at x,y")?;
+        let (x, y) = (x.trim().parse::<u32>()?, y.trim().parse::<u32>()?);
+        if let Some((placed_x, placed_y)) = placement(&template, x, y, patch) {
+            println!(
+                "placed at {placed_x},{placed_y} (template {}x{})",
+                template.width(),
+                template.height()
+            );
+        }
+        full_score(&expected, &template, x, y, patch)
+    } else {
+        return Err("pass --at or --left".into());
+    };
     println!("full score {full:.4}");
     Ok(full > 0.5)
 }
@@ -263,9 +276,17 @@ fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             reference,
             template,
             at,
+            left,
             patch,
             scale,
-        } => run_score(&reference, &template, &at, patch, scale),
+        } => run_score(
+            &reference,
+            &template,
+            at.as_deref(),
+            left.as_deref(),
+            patch,
+            scale,
+        ),
         Command::Align {
             reference,
             actual,
