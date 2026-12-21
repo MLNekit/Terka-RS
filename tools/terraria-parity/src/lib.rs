@@ -305,6 +305,9 @@ pub struct DiffRegion {
     pub reference_color: [f32; 3],
     /// Mean actual color, display RGB in `0..=255`.
     pub actual_color: [f32; 3],
+    /// Signed mean channel difference (reference minus actual): positive means
+    /// our frame is darker than the original.
+    pub bias: [f32; 3],
     /// Mean absolute RGB channel difference.
     pub mean_delta: f64,
 }
@@ -326,7 +329,7 @@ impl std::fmt::Display for DiffRegion {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "region {},{} {}x{} ({:.1}% filled, {} px): reference [{:.0},{:.0},{:.0}], actual [{:.0},{:.0},{:.0}], mean {:.2}",
+            "region {},{} {}x{} ({:.1}% filled, {} px): reference [{:.0},{:.0},{:.0}], actual [{:.0},{:.0},{:.0}], bias [{:+.0},{:+.0},{:+.0}], mean {:.2}",
             self.x,
             self.y,
             self.width,
@@ -339,6 +342,9 @@ impl std::fmt::Display for DiffRegion {
             self.actual_color[0],
             self.actual_color[1],
             self.actual_color[2],
+            self.bias[0],
+            self.bias[1],
+            self.bias[2],
             self.mean_delta,
         )
     }
@@ -432,6 +438,11 @@ pub fn diff_regions(
                 actual_sum[0] as f32 / count,
                 actual_sum[1] as f32 / count,
                 actual_sum[2] as f32 / count,
+            ],
+            bias: [
+                (reference_sum[0] as f32 - actual_sum[0] as f32) / count,
+                (reference_sum[1] as f32 - actual_sum[1] as f32) / count,
+                (reference_sum[2] as f32 - actual_sum[2] as f32) / count,
             ],
             mean_delta: delta_sum as f64 / (f64::from(count) * 3.0),
         });
@@ -836,6 +847,9 @@ mod tests {
         assert!((block.fill() - 1.0).abs() < f64::EPSILON);
         assert!((block.reference_color[0] - 0.0).abs() < f32::EPSILON);
         assert!((block.actual_color[0] - 200.0).abs() < f32::EPSILON);
+        // Reference is black, so the bias is the negated actual color.
+        assert!((block.bias[0] + 200.0).abs() < f32::EPSILON);
+        assert!((block.bias[1] + 100.0).abs() < f32::EPSILON);
         let dot = regions[1];
         assert_eq!((dot.x, dot.y, dot.width, dot.height), (10, 8, 1, 1));
         assert_eq!(dot.pixels, 1);
