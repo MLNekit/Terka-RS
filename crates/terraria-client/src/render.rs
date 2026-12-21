@@ -1285,15 +1285,25 @@ fn tree_frame(tile: &Tile) -> usize {
 pub struct TreeStyles {
     tree_x: [i32; 3],
     variations: Vec<i32>,
+    world_surface: f64,
+    max_tiles_x: i32,
 }
 
 impl TreeStyles {
-    /// Builds the lookup from the world header's tree boundaries and styles.
+    /// Builds the lookup from the world header's tree boundaries, styles,
+    /// surface layer and width.
     #[must_use]
-    pub fn new(tree_x: [i32; 3], variations: &[i32]) -> Self {
+    pub fn new(
+        tree_x: [i32; 3],
+        variations: &[i32],
+        world_surface: f64,
+        max_tiles_x: i32,
+    ) -> Self {
         Self {
             tree_x,
             variations: variations.to_vec(),
+            world_surface,
+            max_tiles_x,
         }
     }
 
@@ -1326,25 +1336,53 @@ impl TreeStyles {
         }
     }
 
-    /// Canopy style for a tree at `x` growing on `ground`.
+    /// Canopy style for a tree at `x` growing on `ground` at `floor_y`.
     ///
-    /// Only the forest mapping is confirmed against the original; other
-    /// biomes use the raw variation until their foliage rules are verified.
+    /// Each family maps its saved variation to a `Tree_Tops` sheet as the
+    /// original does (see `docs/specs/trees.md`).
     #[must_use]
-    pub fn style(&self, x: usize, ground: u16) -> u8 {
+    pub fn style(&self, x: usize, ground: u16, floor_y: usize) -> u8 {
         let variation = self
             .variations
             .get(self.area(x, ground))
             .copied()
             .unwrap_or(0);
-        let style = if matches!(ground, 2 | 477) {
-            match variation {
+        let style = match ground {
+            23 => 1, // corruption
+            60 => {
+                if variation == 1 {
+                    11
+                } else if floor_y as f64 > self.world_surface {
+                    13
+                } else {
+                    2
+                }
+            }
+            147 => {
+                if variation == 0 {
+                    if x.is_multiple_of(10) { 18 } else { 12 }
+                } else if matches!(variation, 2 | 3 | 4 | 5 | 7 | 32 | 42) {
+                    // Side variants: even variations use 16 on the left half,
+                    // odd ones on the right.
+                    let left = x < usize::try_from(self.max_tiles_x).unwrap_or(0) / 2;
+                    if (variation % 2 == 0) == left { 16 } else { 17 }
+                } else {
+                    4
+                }
+            }
+            109 | 492 => match variation {
+                2 | 3 => 20,
+                4 => 19,
+                _ => 3,
+            },
+            199 => 5, // crimson
+            70 => 14, // mushroom
+            // Grass, hallowed grass and unknown grounds use the forest rule.
+            _ => match variation {
                 0 => 0,
                 5 => 10,
                 other => 5 + other,
-            }
-        } else {
-            variation
+            },
         };
         u8::try_from(style.clamp(0, 31)).unwrap_or(0)
     }
@@ -1363,8 +1401,8 @@ fn tree_top_size(style: u8) -> (f32, f32) {
     }
 }
 
-/// Ground block under the trunk at `(x, y)`.
-fn tree_ground(world: &World, x: usize, y: usize) -> u16 {
+/// Ground under the trunk at `(x, y)`: block id and tile Y.
+fn tree_base(world: &World, x: usize, y: usize) -> (u16, usize) {
     let mut ground = y;
     while world
         .tile(x, ground)
@@ -1372,7 +1410,7 @@ fn tree_ground(world: &World, x: usize, y: usize) -> u16 {
     {
         ground += 1;
     }
-    world.tile(x, ground).map_or(0, |tile| tile.block)
+    (world.tile(x, ground).map_or(0, |tile| tile.block), ground)
 }
 
 /// Biome group of a trunk at `(x, y)`, indexing the 8 groups of `Tiles_5`.
@@ -1380,7 +1418,7 @@ fn tree_ground(world: &World, x: usize, y: usize) -> u16 {
 /// The groups follow the original's ground ordering: forest, corruption,
 /// jungle, hallow, snow, crimson, jungle below the surface, mushroom.
 fn tree_group(world: &World, x: usize, y: usize) -> usize {
-    match tree_ground(world, x, y) {
+    match tree_base(world, x, y).0 {
         23 => 1,               // corrupt grass
         60 => 2,               // jungle grass
         109 | 492 => 3,        // hallow grass
@@ -1399,7 +1437,8 @@ fn tree_top_style(world: &World, x: usize, y: usize, styles: &TreeStyles) -> Opt
     if !tile.is_active() || tile.block != 5 || tile.frame_x != 22 || tile.frame_y < 198 {
         return None;
     }
-    Some(styles.style(x, tree_ground(world, x, y)))
+    let (ground, floor_y) = tree_base(world, x, y);
+    Some(styles.style(x, ground, floor_y))
 }
 
 /// Branch of a tree tile: `(right side, frame variant, style)`.
@@ -1421,11 +1460,10 @@ fn tree_branch_cell(
         66 => false,
         _ => return None,
     };
-    Some((
-        right,
-        tree_frame(tile),
-        styles.style(x, tree_ground(world, x, y)),
-    ))
+    // Branch styles look at the column beside the tile.
+    let column = if right { x + 1 } else { x.saturating_sub(1) };
+    let (ground, floor_y) = tree_base(world, x, y);
+    Some((right, tree_frame(tile), styles.style(column, ground, floor_y)))
 }
 
 fn build_grouped_vertices(
@@ -2298,6 +2336,38 @@ mod tests {
         let mut day = Vec::new();
         push_stars(&mut day, &camera, 0.0);
         assert_eq!(day.len(), 0);
+    }
+
+    #[test]
+    fn canopy_styles_follow_each_family() {
+        // RustTest's saved variations.
+        let variations = [2, 4, 0, 0, 1, 5, 0, 2, 3, 2, 5, 2, 0];
+        let styles = TreeStyles::new([2858, 4200, 4200], &variations, 331.0, 4200);
+        // Forest: area 0, variation 2 -> style 7.
+        assert_eq!(styles.style(1000, 2, 200), 7);
+        // Corruption always uses 1.
+        assert_eq!(styles.style(1000, 23, 200), 1);
+        // Jungle: base 2 above the surface, 13 below it.
+        assert_eq!(styles.style(1000, 60, 200), 2);
+        assert_eq!(styles.style(1000, 60, 400), 13);
+        // Crimson and mushroom are fixed.
+        assert_eq!(styles.style(1000, 199, 200), 5);
+        assert_eq!(styles.style(1000, 70, 200), 14);
+        // Hallow: variation 2 -> 20, variation 0 -> 3.
+        assert_eq!(styles.style(1000, 109, 200), 20);
+        // Snow without a stored variation uses 12, or 18 on every tenth x.
+        assert_eq!(styles.style(1001, 147, 200), 12);
+        assert_eq!(styles.style(1000, 147, 200), 18);
+        // Snow side variants: even variation prefers the left half.
+        let mut side = variations;
+        side[6] = 2;
+        let even = TreeStyles::new([2858, 4200, 4200], &side, 331.0, 4200);
+        assert_eq!(even.style(1000, 147, 200), 16);
+        assert_eq!(even.style(3200, 147, 200), 17);
+        side[6] = 3;
+        let odd = TreeStyles::new([2858, 4200, 4200], &side, 331.0, 4200);
+        assert_eq!(odd.style(1000, 147, 200), 17);
+        assert_eq!(odd.style(3200, 147, 200), 16);
     }
 
     #[test]

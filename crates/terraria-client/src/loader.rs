@@ -62,6 +62,8 @@ pub struct LoadedWorld {
     pub tree_top_variations: Vec<i32>,
     /// Rain intensity in `0..=1` from the save, zero when it is not raining.
     pub rain: f32,
+    /// Surface layer in tiles, used by tree and background rules.
+    pub world_surface: f64,
 }
 
 /// Reads a `.wld` file and copies its tiles into a [`World`].
@@ -117,6 +119,7 @@ pub fn load_with_time(
         } else {
             0.0
         },
+        world_surface: info.world_surface(),
     })
 }
 
@@ -138,6 +141,7 @@ pub fn generate_world(config: WorldGenConfig) -> Result<LoadedWorld, LoadError> 
         tree_x: [0; 3],
         tree_top_variations: Vec::new(),
         rain: 0.0,
+        world_surface: 0.0,
     })
 }
 

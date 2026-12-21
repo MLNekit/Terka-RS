@@ -675,8 +675,7 @@ struct App {
     last_sent_inventory: Option<Vec<Option<ItemStack>>>,
     world_time: f32,
     rain_intensity: f32,
-    tree_x: [i32; 3],
-    tree_top_variations: Vec<i32>,
+    tree_styles: TreeStyles,
     event: Option<terraria_net::event_status::EventStatus>,
     world_sync_dirty: bool,
     last_update: Instant,
@@ -749,6 +748,12 @@ impl App {
         inventory.add(5, 50, &item_registry);
         chest::seed_chest_loot(&mut loaded.world, &item_registry);
         let drops = starting_drops(spawn_x, spawn_y);
+        let tree_styles = TreeStyles::new(
+            loaded.tree_x,
+            &loaded.tree_top_variations,
+            loaded.world_surface,
+            i32::try_from(loaded.world.width()).unwrap_or(i32::MAX),
+        );
         Ok(Self {
             world: loaded.world,
             install,
@@ -785,8 +790,7 @@ impl App {
             last_sent_inventory: None,
             world_time: loaded.time,
             rain_intensity: rain.unwrap_or(loaded.rain).clamp(0.0, 1.0),
-            tree_x: loaded.tree_x,
-            tree_top_variations: loaded.tree_top_variations,
+            tree_styles,
             event: None,
             world_sync_dirty: false,
             last_update: Instant::now(),
@@ -2566,7 +2570,7 @@ impl ApplicationHandler for App {
         };
         match Renderer::new(window.clone(), AssetCache::new(catalog)) {
             Ok(mut renderer) => {
-                renderer.set_tree_styles(TreeStyles::new(self.tree_x, &self.tree_top_variations));
+                renderer.set_tree_styles(self.tree_styles.clone());
                 self.renderer = Some(renderer);
             }
             Err(err) => {
