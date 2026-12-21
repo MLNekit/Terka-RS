@@ -1881,13 +1881,14 @@ impl App {
                 let kind = NpcType::from_id(npc.id())?;
                 let info = npc_sprites::sprite_info(kind)?;
                 let moving = npc.vx().abs() > 1.0;
-                let frames = if moving { info.walk } else { info.idle };
                 let phase = if moving {
                     (npc.x().abs() / 8.0) as u32
-                } else {
+                } else if info.animate_when_idle {
                     (self.frames / 12) as u32
+                } else {
+                    0
                 };
-                let source = npc_sprites::frame_rect(info, npc_sprites::frame(frames, phase));
+                let source = npc_sprites::frame_rect(info, npc_sprites::frame(info, phase));
                 let center = (npc.x() + npc.width() / 2.0, npc.y() + npc.height() / 2.0);
                 // Light the sprite like the tile under its center.
                 let tint = self.lighting.tint(

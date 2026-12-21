@@ -96,3 +96,62 @@
   поведенческий источник или покадровый захват оригинала.
 - Вертикального отражения нет; листы нарисованы «лицом вправо».
 - Освещение к спрайтам пока не применяется.
+
+## Разметка кадров остальных NPC
+
+Продолжение таблицы 2 (метод тот же: периоды прозрачных строк/столбцов в реальной текстуре, с проверкой силуэтов соседних ячеек).
+
+| NpcType | текстура | кадр w×h | колонок × рядов | всего | уверенность |
+|---|---|---|---|---|---|
+| Skeletron | NPC_35 | 114×132 | 1×2 | 2 | verified |
+| EaterOfWorlds | NPC_13 | 46×90 | 1×1 | 1 | verified |
+| EaterOfWorldsSegment | NPC_14 | 46×90 | 1×1 | 1 | verified |
+| BrainOfCthulhu | NPC_266 | 200×182 | 1×8 | 8 | verified |
+| Creeper | NPC_267 | 34×34 | 1×1 | 1 | verified |
+| Vulture | NPC_61 | 78×60 | 1×6 | 6 | verified |
+| WallOfFlesh | NPC_113 | 142×106 | 1×2 | 2 | verified |
+| DukeFishron | NPC_370 | 202×162 | 1×8 | 8 | verified |
+| QueenSlime | NPC_657 | 180×122 | 2×16 | 24 из 32 | verified; порядок колонок не подтверждён |
+| TheDestroyer | NPC_134 | 50×102 | 1×1 | 1 | verified |
+| Plantera | NPC_262 | 116×154 | 1×8 | 8 | verified |
+| Golem | NPC_245 | 186×174 | 1×7 | 7 | verified |
+| MoonLord | NPC_398 | 60×82 | 1×5 | 5 | verified (ядро) |
+| EmpressOfLight | NPC_636 | 166×176 | 1×2 | 2 | verified |
+| SkeletronPrime | NPC_127 | 140×156 | 1×6 | 6 | guess (940 = 6×156 + 4) |
+| Retinazer | NPC_125 | 110×200 | 1×6 | 6 | verified |
+| Spazmatism | NPC_126 | 110×200 | 1×6 | 6 | verified |
+| LunaticCultist | NPC_439 | 46×64 | 1×16 | 16 | verified |
+| Deerclops | NPC_668 | 218×240 | 5×5 | 25 | verified |
+| MartianSaucer | NPC_392 | 210×96 | 1×4 | 4 | verified |
+| PrimeArm | NPC_128 | 38×76 | 1×1 | 1 | guess |
+| Goblin | NPC_26 | 40×56 | 1×16 | 16 | verified |
+| BloodZombie | NPC_489 | 40×46 | 1×9 | 9 | verified |
+| Drippler | NPC_490 | 34×44 | 1×8 | 8 | verified |
+| Mothron | NPC_477 | 156×120 | 1×6 | 6 | verified |
+| Vampire | NPC_159 | 40×56 | 1×15 | 15 | verified |
+| Pumpking | NPC_327 | 102×114 | 1×12 | 12 | verified |
+| Scarecrow | NPC_305 | 44×70 | 1×6 | 6 | verified |
+| Hellhound | NPC_329 | 68×44 | 1×10 | 10 | verified |
+| Poltergeist | NPC_330 | 72×82 | 1×8 | 8 | verified |
+| ZombieElf | NPC_338 | 46×48 | 1×15 | 15 | verified |
+| IceQueen | NPC_345 | 250×210 | 1×6 | 6 | verified |
+| GingerbreadMan | NPC_342 | 36×48 | 1×3 | 3 | verified |
+| PirateDeckhand | NPC_212 | 40×56 | 1×16 | 16 | verified |
+| PirateCorsair | NPC_213 | 60×56 | 1×16 | 16 | verified |
+| FlyingDutchman | NPC_491 | 590×534 | 1×1 | 1 | verified (цельный спрайт) |
+| MartianDrone | NPC_388 | 66×36 | 1×2 | 2 | verified |
+| Everscream | NPC_344 | 240×190 | 1×10 | 10 | verified |
+| IceSlime | NPC_147 | 32×26 | 1×2 | 2 | verified |
+| Frankenstein | NPC_162 | 40×56 | 1×15 | 15 | verified |
+| SwampThing | NPC_166 | 40×50 | 1×13 | 13 | verified |
+
+### Спорные листы
+
+- **SkeletronPrime**: лист не делится нацело (6 голов × 2 цветовых варианта, альфа повторяется через 470); нарезка 156 — лучшая, но не точная.
+- **QueenSlime**: две колонки по 180; правая заполнена только 8 рядов.
+- **Deerclops**: полноценная сетка 5×5.
+- **FlyingDutchman**: не сетка, одна цельная картинка.
+- **DukeFishron**: 8×162 плюс 2 строки запаса.
+- **Scarecrow**: период рваный (66–72), принято 70 по монотонности кивка.
+
+Порядок кадров в многоколоночных листах (QueenSlime, Deerclops) в реализации пока row-major; это не подтверждено.
