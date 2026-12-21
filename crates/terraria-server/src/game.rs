@@ -79,7 +79,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 17] = [
+const UNDERGROUND: [NpcType; 18] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -97,6 +97,7 @@ const UNDERGROUND: [NpcType; 17] = [
     NpcType::Corruptor,
     NpcType::MotherSlime,
     NpcType::Piranha,
+    NpcType::BoneSerpentHead,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -632,6 +633,9 @@ impl GameState {
             }
             NpcType::WorldFeederHead => {
                 self.add_world_feeder(x, y);
+            }
+            NpcType::BoneSerpentHead => {
+                self.add_bone_serpent(x, y);
             }
             _ => {
                 self.add_npc(kind.spawn(x, y));
@@ -1412,6 +1416,18 @@ impl GameState {
             x,
             y,
             6,
+        )
+    }
+
+    /// Spawns a Bone Serpent: head, 15 body segments and a tail.
+    pub fn add_bone_serpent(&mut self, x: f32, y: f32) -> usize {
+        self.add_worm_chain(
+            NpcType::BoneSerpentHead,
+            NpcType::BoneSerpentBody,
+            Some(NpcType::BoneSerpentTail),
+            x,
+            y,
+            16,
         )
     }
 

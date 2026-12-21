@@ -130,6 +130,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     // No standalone Baby Slime asset exists; the small slime sheet is reused.
     (NpcType::BabySlime, SpriteInfo::new(1, 32, 26, 1, 2, true)),
     (NpcType::Piranha, SpriteInfo::new(58, 38, 28, 1, 6, true)),
+    (NpcType::BoneSerpentHead, SpriteInfo::new(39, 42, 90, 1, 1, false)),
+    (NpcType::BoneSerpentBody, SpriteInfo::new(40, 42, 90, 1, 1, false)),
+    (NpcType::BoneSerpentTail, SpriteInfo::new(41, 42, 90, 1, 1, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

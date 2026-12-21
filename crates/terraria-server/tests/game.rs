@@ -187,7 +187,7 @@ fn underground_spawns_use_the_underground_table() {
             matches!(
                 npc.id(),
                 2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100 | 101 | 103 | 104 | 105 | 106 | 107
-                    | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 116
+                    | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 116 | 117 | 118 | 119
             ),
             "unexpected type {}",
             npc.id()
@@ -1463,6 +1463,22 @@ fn a_mother_slime_sheds_baby_slimes_on_death() {
             .npcs()
             .iter()
             .any(|npc| npc.id() == NpcType::MotherSlime.id())
+    );
+}
+
+#[test]
+fn a_bone_serpent_spawns_as_a_chain_with_a_tail() {
+    let mut game = state();
+    game.add_bone_serpent(300.0, 100.0);
+    assert_eq!(game.worm_count(), 1);
+    // Head + 15 bodies + tail.
+    assert_eq!(game.npcs().len(), 17);
+    assert_eq!(
+        game.npcs()
+            .iter()
+            .filter(|npc| npc.id() == NpcType::BoneSerpentTail.id())
+            .count(),
+        1
     );
 }
 

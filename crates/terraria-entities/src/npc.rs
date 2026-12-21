@@ -456,6 +456,12 @@ pub enum NpcType {
     BabySlime = 115,
     /// Water fish that flops on land.
     Piranha = 116,
+    /// Bone Serpent head.
+    BoneSerpentHead = 117,
+    /// Bone Serpent body segment.
+    BoneSerpentBody = 118,
+    /// Bone Serpent tail segment.
+    BoneSerpentTail = 119,
 }
 
 impl NpcType {
@@ -542,6 +548,9 @@ impl NpcType {
             Self::MotherSlime => "Mother Slime",
             Self::BabySlime => "Baby Slime",
             Self::Piranha => "Piranha",
+            Self::BoneSerpentHead => "Bone Serpent",
+            Self::BoneSerpentBody => "Bone Serpent Body",
+            Self::BoneSerpentTail => "Bone Serpent Tail",
         }
     }
 
@@ -622,6 +631,9 @@ impl NpcType {
             114 => Self::MotherSlime,
             115 => Self::BabySlime,
             116 => Self::Piranha,
+            117 => Self::BoneSerpentHead,
+            118 => Self::BoneSerpentBody,
+            119 => Self::BoneSerpentTail,
             _ => return None,
         })
     }
@@ -667,6 +679,9 @@ impl NpcType {
             Self::MotherSlime => Npc::mother_slime(id, x, y),
             Self::BabySlime => Npc::baby_slime(id, x, y),
             Self::Piranha => Npc::piranha(id, x, y),
+            Self::BoneSerpentHead => Npc::bone_serpent_head(id, x, y),
+            Self::BoneSerpentBody => Npc::bone_serpent_body(id, x, y),
+            Self::BoneSerpentTail => Npc::bone_serpent_tail(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -959,6 +974,36 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Bone Serpent head: an Underworld burrowing worm leader.
+    #[must_use]
+    pub fn bone_serpent_head(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 42.0, 76.0, 300, 36);
+        head.defense = 12;
+        head.no_collision = true;
+        head.ai = Ai::Flying;
+        head
+    }
+
+    /// Creates a Bone Serpent body segment.
+    #[must_use]
+    pub fn bone_serpent_body(id: u16, x: f32, y: f32) -> Self {
+        let mut body = Self::new(id, x, y, 42.0, 24.0, 300, 20);
+        body.defense = 18;
+        body.no_collision = true;
+        body.ai = Ai::WormSegment;
+        body
+    }
+
+    /// Creates a Bone Serpent tail segment.
+    #[must_use]
+    pub fn bone_serpent_tail(id: u16, x: f32, y: f32) -> Self {
+        let mut tail = Self::new(id, x, y, 22.0, 24.0, 300, 16);
+        tail.defense = 18;
+        tail.no_collision = true;
+        tail.ai = Ai::WormSegment;
+        tail
     }
 
     /// Creates a Piranha: a fish that swims in water and flops on land.
