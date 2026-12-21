@@ -368,6 +368,19 @@ pub fn apply_buff_sync(player: &mut Player, slot: u8, sync: &BuffSync) {
     }
 }
 
+/// Filled part of a remote player's health bar.
+#[must_use]
+// HP values are small, so the ratio loses nothing in practice.
+#[allow(clippy::cast_precision_loss)]
+pub fn health_fill(bounds: terraria_core::Rect, hp: i32, max_hp: i32) -> terraria_core::Rect {
+    let fraction = if max_hp <= 0 {
+        0.0
+    } else {
+        (hp as f32 / max_hp as f32).clamp(0.0, 1.0)
+    };
+    terraria_core::Rect::new(bounds.x, bounds.y, bounds.width * fraction, bounds.height)
+}
+
 /// Marker color for a remote player, by their strongest buff.
 ///
 /// Debuffs win over buffs so danger is visible first.
@@ -580,6 +593,16 @@ mod tests {
         apply_npc_sync(&mut npcs, &npc_sync(30.0));
         assert_eq!(npcs.len(), 1);
         assert_eq!(npcs[0].x(), 30.0);
+    }
+
+    #[test]
+    fn remote_health_fill_clamps() {
+        let bounds = terraria_core::Rect::new(10.0, 20.0, 40.0, 4.0);
+        assert_eq!(health_fill(bounds, 50, 100).width, 20.0);
+        assert_eq!(health_fill(bounds, -5, 100).width, 0.0);
+        assert_eq!(health_fill(bounds, 500, 100).width, 40.0);
+        assert_eq!(health_fill(bounds, 50, 0).width, 0.0);
+        assert_eq!(health_fill(bounds, 50, 100).x, 10.0);
     }
 
     #[test]

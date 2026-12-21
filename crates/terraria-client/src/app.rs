@@ -666,6 +666,7 @@ struct App {
     remote_players: HashMap<u8, Interpolated>,
     remote_buffs: HashMap<u8, Vec<terraria_net::buff_sync::BuffEntry>>,
     remote_equips: HashMap<u8, terraria_net::remote_equip::RemoteEquip>,
+    remote_health: HashMap<u8, (i32, i32)>,
     inventory_sync_timer: f32,
     last_sent_inventory: Option<Vec<Option<ItemStack>>>,
     world_time: f32,
@@ -767,6 +768,7 @@ impl App {
             remote_players: HashMap::new(),
             remote_buffs: HashMap::new(),
             remote_equips: HashMap::new(),
+            remote_health: HashMap::new(),
             inventory_sync_timer: 0.0,
             last_sent_inventory: None,
             world_time: loaded.time,
@@ -1134,7 +1136,13 @@ impl App {
                 ServerMessage::ProjectileRemove(removal) => {
                     apply_projectile_remove(&mut self.projectiles, removal.id);
                 }
-                ServerMessage::PlayerHp(hp) => apply_player_hp(&mut self.player, slot, &hp),
+                ServerMessage::PlayerHp(hp) => {
+                    apply_player_hp(&mut self.player, slot, &hp);
+                    if hp.slot != slot {
+                        self.remote_health
+                            .insert(hp.slot, (i32::from(hp.hp), i32::from(hp.max_hp)));
+                    }
+                }
                 ServerMessage::Buffs(sync) => {
                     apply_buff_sync(&mut self.player, slot, &sync);
                     if sync.slot != slot {
@@ -1894,6 +1902,17 @@ impl App {
                 bounds: Rect::new(x, y, PLAYER_WIDTH, PLAYER_HEIGHT),
                 color: multiplayer::buff_tint(&kinds),
             });
+            let bar = Rect::new(x, y - 8.0, PLAYER_WIDTH, 4.0);
+            overlays.push(Overlay {
+                bounds: bar,
+                color: [0.15, 0.02, 0.02, 0.9],
+            });
+            if let Some((hp, max_hp)) = self.remote_health.get(slot) {
+                overlays.push(Overlay {
+                    bounds: multiplayer::health_fill(bar, *hp, *max_hp),
+                    color: [0.2, 0.9, 0.3, 1.0],
+                });
+            }
         }
         for npc in &self.npcs {
             overlays.push(Overlay {
@@ -1981,6 +2000,9 @@ impl App {
         let mut text = Vec::new();
         for (slot, remote) in &self.remote_players {
             let mut parts: Vec<String> = Vec::new();
+            if let Some((hp, max_hp)) = self.remote_health.get(slot) {
+                parts.push(format!("HP {hp}/{max_hp}"));
+            }
             if let Some(equip) = self.remote_equips.get(slot) {
                 for index in 0..5 {
                     let item = equip.item(index);
