@@ -72,6 +72,8 @@ pub enum ProjectileType {
     PineNeedle = 22,
     /// Pumpking flaming scythe.
     FlamingScythe = 23,
+    /// Antlion sand ball.
+    SandBall = 24,
 }
 
 impl ProjectileType {
@@ -109,6 +111,7 @@ impl ProjectileType {
             21 => Self::FrostShard,
             22 => Self::PineNeedle,
             23 => Self::FlamingScythe,
+            24 => Self::SandBall,
             _ => return None,
         })
     }

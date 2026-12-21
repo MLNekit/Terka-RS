@@ -39,6 +39,10 @@ const SKELETON_LOW_JUMP_SPEED: f32 = 420.0;
 const FACE_MONSTER_MAX_SPEED: f32 = 90.0;
 /// Face Monster acceleration: not published, using the fighter default.
 const FACE_MONSTER_ACCEL: f32 = 252.0;
+/// Seconds between Antlion sand balls (the original's 200 ticks).
+const ANTLION_INTERVAL: f32 = 200.0 / 60.0;
+/// Antlion shooting range in pixels.
+const ANTLION_RANGE: f32 = 30.0 * TILE;
 
 /// Movement constants of a humanoid fighter AI.
 #[derive(Debug, Clone, Copy)]
@@ -108,6 +112,11 @@ enum Ai {
     },
     FaceMonster {
         jump_timer: f32,
+    },
+    Antlion {
+        attack_timer: f32,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
     },
     SkeletonArcher {
         jump_timer: f32,
@@ -369,6 +378,8 @@ pub enum NpcType {
     GiantWormTail = 100,
     /// Crimson fighter that opens doors.
     FaceMonster = 101,
+    /// Stationary desert shooter.
+    Antlion = 102,
 }
 
 impl NpcType {
@@ -440,6 +451,7 @@ impl NpcType {
             Self::GiantWormBody => "Giant Worm Body",
             Self::GiantWormTail => "Giant Worm Tail",
             Self::FaceMonster => "Face Monster",
+            Self::Antlion => "Antlion",
         }
     }
 
@@ -505,6 +517,7 @@ impl NpcType {
             99 => Self::GiantWormBody,
             100 => Self::GiantWormTail,
             101 => Self::FaceMonster,
+            102 => Self::Antlion,
             _ => return None,
         })
     }
@@ -535,6 +548,7 @@ impl NpcType {
             Self::GiantWormBody => Npc::giant_worm_body(id, x, y),
             Self::GiantWormTail => Npc::giant_worm_tail(id, x, y),
             Self::FaceMonster => Npc::face_monster(id, x, y),
+            Self::Antlion => Npc::antlion(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -779,6 +793,22 @@ impl Npc {
         monster.knockback_resist = 0.60;
         monster.ai = Ai::FaceMonster { jump_timer: 0.0 };
         monster
+    }
+
+    /// Creates an Antlion: a stationary desert shooter.
+    ///
+    /// The hitbox matches its head frame; the original only damages and
+    /// takes damage on the head.
+    #[must_use]
+    pub fn antlion(id: u16, x: f32, y: f32) -> Self {
+        let mut antlion = Self::new(id, x, y, 36.0, 40.0, 45, 10);
+        antlion.defense = 6;
+        antlion.knockback_resist = 1.0;
+        antlion.ai = Ai::Antlion {
+            attack_timer: ANTLION_INTERVAL,
+            aiming: false,
+        };
+        antlion
     }
 
     /// Defense value applied to incoming damage.
@@ -1292,6 +1322,16 @@ impl Npc {
                 *casts = casts.saturating_add(1);
                 true
             }
+            Ai::Antlion {
+                attack_timer,
+                aiming,
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = ANTLION_INTERVAL;
+                true
+            }
             _ => false,
         }
     }
@@ -1802,6 +1842,9 @@ impl Npc {
                 self.update_dark_caster(dt, world, registry, target, attack_timer, casts);
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
+            Ai::Antlion { attack_timer, .. } => {
+                self.update_antlion(dt, world, registry, target, attack_timer);
+            }
             Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
             Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
             Ai::QueenBee { .. } => self.update_queen_bee(dt, world, registry, target),
@@ -2194,6 +2237,31 @@ impl Npc {
         self.x = self.x.clamp(0.0, max_x.max(0.0));
         self.y = self.y.clamp(0.0, max_y.max(0.0));
         self.on_ground = false;
+    }
+
+    fn update_antlion(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let mut aiming = false;
+        if let Some((target_x, target_y)) = target {
+            self.direction = if target_x >= center.0 { 1.0 } else { -1.0 };
+            // Sand only flies up, within range and line of sight.
+            aiming = target_y < center.1
+                && (target_x - center.0).abs() <= ANTLION_RANGE
+                && line_of_sight(world, registry, center, (target_x, target_y));
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Antlion {
+            attack_timer,
+            aiming,
+        };
     }
 
     /// Top edge in pixels of the first solid tile below the NPC.

@@ -149,6 +149,10 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::FlamingScythe,
         ProjectileSprite::new(329, 106, 84, 1, 0.0, false),
     ),
+    (
+        ProjectileType::SandBall,
+        ProjectileSprite::new(31, 14, 14, 1, 0.0, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

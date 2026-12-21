@@ -44,7 +44,7 @@ const FOREST_DAY: [NpcType; 1] = [NpcType::Slime];
 // The Wraith is Hardmode-only in the original; Hardmode is not modelled yet.
 const FOREST_NIGHT: [NpcType; 3] = [NpcType::Zombie, NpcType::DemonEye, NpcType::Wraith];
 /// Enemies in a desert during the day.
-const DESERT_DAY: [NpcType; 2] = [NpcType::Vulture, NpcType::Slime];
+const DESERT_DAY: [NpcType; 3] = [NpcType::Vulture, NpcType::Slime, NpcType::Antlion];
 /// Enemies during a blood moon, regardless of biome.
 const BLOOD_MOON: [NpcType; 3] = [NpcType::BloodZombie, NpcType::Drippler, NpcType::DemonEye];
 /// Enemies during a solar eclipse, regardless of biome.
@@ -1683,6 +1683,17 @@ impl GameState {
                     70,
                     ProjectileType::Arrow,
                     debuff,
+                );
+            } else if kind == NpcType::Antlion.id() {
+                // Sand balls arc up and fall; the hazard has no gravity yet.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 200.0,
+                    dy / length * 200.0,
+                    10,
+                    ProjectileType::SandBall,
+                    None,
                 );
             } else if kind == NpcType::DarkCaster.id() {
                 // Water spheres pass through walls and fly slower.

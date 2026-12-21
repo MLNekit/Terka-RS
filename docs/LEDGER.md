@@ -5914,3 +5914,11 @@
 - Crimson в прототипе не смоделирован, поэтому добавлен в подземную таблицу спавна.
 - Проверено: `face_monster_chases_as_a_fighter`, прежние тесты скелета (двери, прыжки) проходят через общий AI; `cargo test --workspace` и clippy зелёные.
 - Ограничение: ускорение и хитбокс не подтверждены официально.
+
+## 2026-12-21 · M4: Antlion (стационарный стрелок пустыни)
+
+- Clean-room спека docs/specs/npc_antlion.md: NPC 69, Antlion AI, 45 HP, урон 10, защита 6, KB resist 100%, Sand Ball раз в 200 тиков только вверх при линии видимости, спавн Desert днём.
+- `Npc::antlion` (36×40 по кадру головы, официальный хитбокс не подтверждён), `Ai::Antlion { attack_timer, aiming }`, `NpcType::Antlion = 102`, лист NPC_69 (36×40, кадры 0–3, атака 4 не подключена).
+- `ProjectileType::SandBall = 24` (Projectile_31, 14×14); сервер шлёт hazard 200 px/s с уроном 10. Гравитации и превращения в песчаный блок у hazard пока нет.
+- Спавн: DESERT_DAY.
+- Проверено: `antlion_shoots_sand_when_the_target_is_in_sight` (стреляет; стена блокирует и линию видимости, и выстрел), обновлённый `desert_spawns_desert_enemies`; `cargo test --workspace` и clippy зелёные.

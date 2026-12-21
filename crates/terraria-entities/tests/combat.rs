@@ -401,6 +401,41 @@ fn projectile_kinds_roundtrip() {
 }
 
 #[test]
+fn antlion_shoots_sand_when_the_target_is_in_sight() {
+    let world = World::new(60, 20).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut antlion = Npc::antlion(1, 100.0, 300.0);
+    assert_eq!(antlion.life(), 45);
+    assert_eq!(antlion.defense(), 6);
+    assert_eq!(antlion.contact_damage(), 10);
+    let mut fired = false;
+    for _ in 0..300 {
+        antlion.update_toward(DT, &world, &registry, Some((200.0, 100.0)));
+        fired |= antlion.take_ranged_attack();
+    }
+    assert!(fired, "the antlion never shot");
+
+    // A wall blocks line of sight and the shot.
+    let mut walled = World::new(60, 20).unwrap();
+    for y in 0..20 {
+        walled.set_tile(
+            12,
+            y,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut blocked = Npc::antlion(2, 100.0, 300.0);
+    for _ in 0..300 {
+        blocked.update_toward(DT, &walled, &registry, Some((200.0, 100.0)));
+        assert!(!blocked.take_ranged_attack());
+    }
+}
+
+#[test]
 fn face_monster_chases_as_a_fighter() {
     let mut world = World::new(60, 12).unwrap();
     floor(&mut world, 10);

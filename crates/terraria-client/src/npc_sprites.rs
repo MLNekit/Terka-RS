@@ -113,6 +113,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::GiantWormBody, SpriteInfo::new(11, 18, 30, 1, 1, false)),
     (NpcType::GiantWormTail, SpriteInfo::new(12, 18, 30, 1, 1, false)),
     (NpcType::FaceMonster, SpriteInfo::new(181, 34, 66, 1, 16, false)),
+    // Frames 0-3 cycle; frame 4 is the attack pose and is not wired yet.
+    (NpcType::Antlion, SpriteInfo::new(69, 36, 40, 1, 4, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

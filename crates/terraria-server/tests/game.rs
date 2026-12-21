@@ -266,7 +266,11 @@ fn desert_spawns_desert_enemies() {
     }
     assert!(!game.npcs().is_empty());
     for npc in game.npcs() {
-        assert!(matches!(npc.id(), 2 | 42), "unexpected type {}", npc.id());
+        assert!(
+            matches!(npc.id(), 2 | 42 | 102),
+            "unexpected type {}",
+            npc.id()
+        );
     }
 }
 
