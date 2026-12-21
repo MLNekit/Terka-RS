@@ -1,0 +1,163 @@
+//! Falling tiles: sand and relatives drop when unsupported.
+//!
+//! One pass moves each unsupported falling tile down by one tile, scanning
+//! bottom-up so a stack moves as a unit without duplicating. Liquids do not
+//! hold a tile; the destination keeps its wall, paint and liquid.
+
+use crate::liquids::TileRegion;
+use crate::world::World;
+
+/// Tile ids that fall when unsupported.
+///
+/// Sand is confirmed from the project's world data; the other classic variants
+/// follow the public tile ids and are pending a clean-room spec.
+const FALLING: [u16; 4] = [53, 112, 116, 234];
+
+/// Whether `block` falls when the tile below is empty.
+#[must_use]
+pub fn is_falling(block: u16) -> bool {
+    FALLING.contains(&block)
+}
+
+/// Moves unsupported falling tiles in `region` down one tile.
+///
+/// Returns the number of tiles that moved.
+pub fn step(world: &mut World, region: TileRegion) -> usize {
+    let x0 = region.x.min(world.width());
+    let y0 = region.y.min(world.height());
+    let x1 = region.x.saturating_add(region.width).min(world.width());
+    let y1 = region.y.saturating_add(region.height).min(world.height());
+    if y1 <= y0 + 1 || x1 <= x0 {
+        return 0;
+    }
+    let mut moved = 0;
+    // Bottom-up: a moved tile lands in a row that is already processed.
+    for y in (y0..y1 - 1).rev() {
+        for x in x0..x1 {
+            let Some(tile) = world.tile(x, y).copied() else {
+                continue;
+            };
+            if !tile.is_active() || !is_falling(tile.block) {
+                continue;
+            }
+            let Some(below) = world.tile(x, y + 1).copied() else {
+                continue;
+            };
+            if below.is_active() {
+                continue;
+            }
+            let mut landed = below;
+            landed.active = true;
+            landed.block = tile.block;
+            landed.frame_x = tile.frame_x;
+            landed.frame_y = tile.frame_y;
+            let mut vacated = tile;
+            vacated.active = false;
+            vacated.block = 0;
+            vacated.frame_x = 0;
+            vacated.frame_y = 0;
+            world.set_tile(x, y + 1, landed);
+            world.set_tile(x, y, vacated);
+            moved += 1;
+        }
+    }
+    moved
+}
+
+/// Steps `region` until nothing moves, bounded by its height.
+///
+/// Returns the number of tiles that moved in total.
+pub fn settle(world: &mut World, region: TileRegion) -> usize {
+    let mut total = 0;
+    for _ in 0..region.height {
+        let moved = step(world, region);
+        if moved == 0 {
+            break;
+        }
+        total += moved;
+    }
+    total
+}
+
+#[cfg(test)]
+mod tests {
+    use terraria_core::Tile;
+
+    use super::*;
+
+    fn sand() -> Tile {
+        Tile {
+            active: true,
+            block: 53,
+            ..Tile::default()
+        }
+    }
+
+    fn stone() -> Tile {
+        Tile {
+            active: true,
+            block: 1,
+            ..Tile::default()
+        }
+    }
+
+    #[test]
+    fn unsupported_sand_falls_one_tile() {
+        let mut world = World::new(4, 6).unwrap();
+        world.set_tile(1, 2, sand());
+        assert_eq!(step(&mut world, TileRegion::new(0, 0, 4, 6)), 1);
+        assert!(!world.tile(1, 2).unwrap().is_active());
+        assert_eq!(world.tile(1, 3).unwrap().block, 53);
+    }
+
+    #[test]
+    fn supported_sand_stays() {
+        let mut world = World::new(4, 6).unwrap();
+        world.set_tile(1, 2, sand());
+        world.set_tile(1, 3, stone());
+        assert_eq!(step(&mut world, TileRegion::new(0, 0, 4, 6)), 0);
+    }
+
+    #[test]
+    fn a_sand_stack_moves_as_a_unit() {
+        let mut world = World::new(4, 8).unwrap();
+        for y in 2..5 {
+            world.set_tile(1, y, sand());
+        }
+        assert_eq!(step(&mut world, TileRegion::new(0, 0, 4, 8)), 3);
+        for y in 3..6 {
+            assert_eq!(world.tile(1, y).unwrap().block, 53, "row {y}");
+        }
+        assert!(!world.tile(1, 2).unwrap().is_active());
+    }
+
+    #[test]
+    fn sand_keeps_the_destination_wall() {
+        let mut world = World::new(4, 6).unwrap();
+        world.set_tile(1, 2, sand());
+        world.set_tile(
+            1,
+            3,
+            Tile {
+                wall: 9,
+                ..Tile::default()
+            },
+        );
+        step(&mut world, TileRegion::new(0, 0, 4, 6));
+        let landed = world.tile(1, 3).unwrap();
+        assert_eq!(landed.block, 53);
+        assert_eq!(landed.wall, 9);
+    }
+
+    #[test]
+    fn settle_drops_a_column_to_the_floor() {
+        let mut world = World::new(4, 10).unwrap();
+        world.set_tile(2, 1, sand());
+        world.set_tile(2, 2, sand());
+        world.set_tile(2, 9, stone());
+        settle(&mut world, TileRegion::new(0, 0, 4, 10));
+        assert_eq!(world.tile(2, 7).unwrap().block, 53);
+        assert_eq!(world.tile(2, 8).unwrap().block, 53);
+        assert!(!world.tile(2, 1).unwrap().is_active());
+    }
+}

@@ -36,6 +36,7 @@ use terraria_net::projectile_sync::ProjectileSpawn;
 use terraria_net::tile_edit::TileEdit;
 use terraria_net::world_info::WorldInfo;
 use terraria_world::edits;
+use terraria_world::falling;
 use terraria_world::liquids::{self, TileRegion};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
@@ -2057,6 +2058,15 @@ impl App {
 
     /// Settles liquids and relights the columns affected by a tile edit.
     fn after_edit(&mut self, x: usize, y: usize) {
+        // Unsupported sand above the edit drops first, then liquids settle.
+        let fall_top = y.saturating_sub(32);
+        let fall_bottom = (y + 8).min(self.world.height());
+        if fall_bottom > fall_top {
+            falling::settle(
+                &mut self.world,
+                TileRegion::new(x.saturating_sub(2), fall_top, 5, fall_bottom - fall_top),
+            );
+        }
         let top = y.saturating_sub(16);
         let bottom = (y + 128).min(self.world.height());
         if bottom > top {

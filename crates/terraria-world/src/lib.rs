@@ -5,6 +5,7 @@
 
 pub mod chest;
 pub mod edits;
+pub mod falling;
 pub mod generation;
 pub mod lighting;
 pub mod liquids;
