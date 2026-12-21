@@ -115,6 +115,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::FaceMonster, SpriteInfo::new(181, 34, 66, 1, 16, false)),
     // Frame 0 at rest; frames 2-4 cycle while climbing. Frame 1 is unused.
     (NpcType::Antlion, SpriteInfo::new(69, 36, 40, 1, 5, false)),
+    (NpcType::WallCreeper, SpriteInfo::new(164, 70, 30, 1, 5, true)),
+    (NpcType::BloodCrawler, SpriteInfo::new(239, 72, 34, 1, 5, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

@@ -43,6 +43,8 @@ const FACE_MONSTER_ACCEL: f32 = 252.0;
 const ANTLION_INTERVAL: f32 = 200.0 / 60.0;
 /// Antlion shooting range in pixels.
 const ANTLION_RANGE: f32 = 30.0 * TILE;
+/// Climbing speed along walls, in pixels per second.
+const CLIMB_SPEED: f32 = 90.0;
 
 /// Movement constants of a humanoid fighter AI.
 #[derive(Debug, Clone, Copy)]
@@ -63,6 +65,14 @@ const SKELETON_FIGHTER: FighterSpec = FighterSpec {
 const FACE_MONSTER_FIGHTER: FighterSpec = FighterSpec {
     max_speed: FACE_MONSTER_MAX_SPEED,
     accel: FACE_MONSTER_ACCEL,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
+/// Ground movement of the spiders; their speeds are not documented.
+const CLIMBER_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 90.0,
+    accel: 252.0,
     jump_speed: SKELETON_JUMP_SPEED,
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
@@ -117,6 +127,10 @@ enum Ai {
         attack_timer: f32,
         /// Whether a target was in range and sight this tick.
         aiming: bool,
+    },
+    /// Spider that climbs background walls and walks elsewhere.
+    Climber {
+        jump_timer: f32,
     },
     SkeletonArcher {
         jump_timer: f32,
@@ -380,6 +394,10 @@ pub enum NpcType {
     FaceMonster = 101,
     /// Stationary desert shooter.
     Antlion = 102,
+    /// Spider that climbs background walls.
+    WallCreeper = 103,
+    /// Crimson spider variant.
+    BloodCrawler = 104,
 }
 
 impl NpcType {
@@ -452,6 +470,8 @@ impl NpcType {
             Self::GiantWormTail => "Giant Worm Tail",
             Self::FaceMonster => "Face Monster",
             Self::Antlion => "Antlion",
+            Self::WallCreeper => "Wall Creeper",
+            Self::BloodCrawler => "Blood Crawler",
         }
     }
 
@@ -518,6 +538,8 @@ impl NpcType {
             100 => Self::GiantWormTail,
             101 => Self::FaceMonster,
             102 => Self::Antlion,
+            103 => Self::WallCreeper,
+            104 => Self::BloodCrawler,
             _ => return None,
         })
     }
@@ -549,6 +571,8 @@ impl NpcType {
             Self::GiantWormTail => Npc::giant_worm_tail(id, x, y),
             Self::FaceMonster => Npc::face_monster(id, x, y),
             Self::Antlion => Npc::antlion(id, x, y),
+            Self::WallCreeper => Npc::wall_creeper(id, x, y),
+            Self::BloodCrawler => Npc::blood_crawler(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -812,6 +836,30 @@ impl Npc {
             aiming: false,
         };
         antlion
+    }
+
+    /// Creates a Wall Creeper: a spider that climbs background walls.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn wall_creeper(id: u16, x: f32, y: f32) -> Self {
+        let mut spider = Self::new(id, x, y, 50.0, 20.0, 80, 30);
+        spider.defense = 10;
+        spider.knockback_resist = 0.75;
+        spider.ai = Ai::Climber { jump_timer: 0.0 };
+        spider
+    }
+
+    /// Creates a Blood Crawler: the Crimson spider variant.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn blood_crawler(id: u16, x: f32, y: f32) -> Self {
+        let mut spider = Self::new(id, x, y, 50.0, 24.0, 60, 30);
+        spider.defense = 8;
+        spider.knockback_resist = 0.50;
+        spider.ai = Ai::Climber { jump_timer: 0.0 };
+        spider
     }
 
     /// Defense value applied to incoming damage.
@@ -1859,6 +1907,11 @@ impl Npc {
             Ai::Antlion { attack_timer, .. } => {
                 self.update_antlion(dt, world, registry, target, attack_timer);
             }
+            Ai::Climber { jump_timer } => {
+                let timer =
+                    self.update_climber(dt, world, registry, target, jump_timer, CLIMBER_FIGHTER);
+                self.ai = Ai::Climber { jump_timer: timer };
+            }
             Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
             Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
             Ai::QueenBee { .. } => self.update_queen_bee(dt, world, registry, target),
@@ -2284,6 +2337,40 @@ impl Npc {
             attack_timer,
             aiming,
         };
+    }
+
+    /// Spider AI: climbs while a background wall covers it, walks otherwise.
+    fn update_climber(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        jump_timer: f32,
+        spec: FighterSpec,
+    ) -> f32 {
+        if !self.on_wall(world) {
+            return self.update_fighter(dt, world, registry, target, jump_timer, spec);
+        }
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let (target_x, target_y) = target.unwrap_or((center_x, center_y));
+        self.vx = ((target_x - center_x) * 2.0).clamp(-CLIMB_SPEED, CLIMB_SPEED);
+        self.vy = ((target_y - center_y) * 2.0).clamp(-CLIMB_SPEED, CLIMB_SPEED);
+        if self.vx != 0.0 {
+            self.direction = self.vx.signum();
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.on_ground = false;
+        jump_timer
+    }
+
+    /// Whether a background wall covers the NPC's center.
+    fn on_wall(&self, world: &World) -> bool {
+        let x = ((self.x + self.width / 2.0) / TILE).max(0.0) as usize;
+        let y = ((self.y + self.height / 2.0) / TILE).max(0.0) as usize;
+        world.tile(x, y).is_some_and(|tile| tile.wall != 0)
     }
 
     /// Top edge in pixels of the first solid tile below the NPC.

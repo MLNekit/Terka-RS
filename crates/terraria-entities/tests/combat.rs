@@ -386,6 +386,46 @@ fn the_dark_caster_does_not_cast_out_of_range() {
 }
 
 #[test]
+fn spider_stats_match_the_original() {
+    let creeper = Npc::wall_creeper(1, 0.0, 0.0);
+    assert_eq!(creeper.life(), 80);
+    assert_eq!(creeper.defense(), 10);
+    assert_eq!(creeper.contact_damage(), 30);
+    let crawler = Npc::blood_crawler(2, 0.0, 0.0);
+    assert_eq!(crawler.life(), 60);
+    assert_eq!(crawler.defense(), 8);
+    assert_eq!(crawler.contact_damage(), 30);
+    assert_eq!(NpcType::from_id(103), Some(NpcType::WallCreeper));
+    assert_eq!(NpcType::from_id(104), Some(NpcType::BloodCrawler));
+}
+
+#[test]
+fn spiders_climb_walls_and_walk_without_them() {
+    let mut world = World::new(40, 20).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut spider = Npc::wall_creeper(1, 100.0, 200.0);
+    // Without a wall it behaves like a fighter and chases sideways.
+    for _ in 0..60 {
+        spider.update_toward(DT, &world, &registry, Some((400.0, 200.0)));
+    }
+    assert!(spider.x() > 100.0, "spider did not walk: {}", spider.x());
+    // A background wall makes it climb toward a target above.
+    for x in 0..40 {
+        for y in 0..20 {
+            let mut tile = *world.tile(x, y).unwrap();
+            tile.wall = 1;
+            world.set_tile(x, y, tile);
+        }
+    }
+    let start_y = spider.y();
+    for _ in 0..60 {
+        let x = spider.x();
+        spider.update_toward(DT, &world, &registry, Some((x, 0.0)));
+    }
+    assert!(spider.y() < start_y, "spider did not climb: {}", spider.y());
+}
+
+#[test]
 fn projectile_kinds_roundtrip() {
     for id in 0..=23u16 {
         let kind = ProjectileType::from_id(id).expect("known id");
