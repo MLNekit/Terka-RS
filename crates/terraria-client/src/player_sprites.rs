@@ -155,14 +155,32 @@ fn source(cell: (u32, u32)) -> Rect {
 /// Sprites of the player's current pose, lit at the player's position.
 #[must_use]
 pub fn player_sprites(player: &Player, lighting: &Lighting) -> Vec<EntitySprite> {
-    let bounds = player.bounds();
+    sprites_for(
+        player.bounds(),
+        player.facing(),
+        player.on_ground(),
+        player.vx(),
+        player.x(),
+        lighting,
+    )
+}
+
+/// Sprites for any player-shaped entity, such as a remote player.
+#[must_use]
+pub fn sprites_for(
+    bounds: Rect,
+    facing: f32,
+    on_ground: bool,
+    vx: f32,
+    x: f32,
+    lighting: &Lighting,
+) -> Vec<EntitySprite> {
     let cell = cell(bounds);
     let tint = lighting.tint(
         (bounds.x / 16.0).max(0.0) as usize,
         (bounds.y / 16.0).max(0.0) as usize,
     );
-    let facing = player.facing();
-    let pose = Pose::new(player.on_ground(), player.vx(), player.x());
+    let pose = Pose::new(on_ground, vx, x);
     layers(pose, facing)
         .into_iter()
         .map(|layer| EntitySprite {

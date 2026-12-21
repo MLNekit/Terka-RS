@@ -1822,18 +1822,9 @@ impl App {
     }
 
     fn overlays(&self) -> Vec<Overlay> {
-        let mut overlays = Vec::with_capacity(1 + self.npcs.len() + self.projectiles.len());
+        let mut overlays = Vec::with_capacity(self.npcs.len() + self.projectiles.len());
         for (slot, remote) in &self.remote_players {
             let (x, y) = remote.position();
-            let kinds: Vec<u8> = self
-                .remote_buffs
-                .get(slot)
-                .map(|buffs| buffs.iter().map(|buff| buff.kind).collect())
-                .unwrap_or_default();
-            overlays.push(Overlay {
-                bounds: Rect::new(x, y, PLAYER_WIDTH, PLAYER_HEIGHT),
-                color: multiplayer::buff_tint(&kinds),
-            });
             let bar = Rect::new(x, y - 8.0, PLAYER_WIDTH, 4.0);
             overlays.push(Overlay {
                 bounds: bar,
@@ -1874,6 +1865,30 @@ impl App {
     /// Textured sprites for the player and for NPCs with a verified layout.
     fn entity_sprites(&self) -> Vec<EntitySprite> {
         let mut sprites = player_sprites::player_sprites(&self.player, &self.lighting);
+        // Remote facing is not synced yet, so they face right and stand.
+        for (slot, remote) in &self.remote_players {
+            let (x, y) = remote.position();
+            let kinds: Vec<u8> = self
+                .remote_buffs
+                .get(slot)
+                .map(|buffs| buffs.iter().map(|buff| buff.kind).collect())
+                .unwrap_or_default();
+            let tint = multiplayer::buff_tint(&kinds);
+            let mut remote_sprites = player_sprites::sprites_for(
+                Rect::new(x, y, PLAYER_WIDTH, PLAYER_HEIGHT),
+                1.0,
+                true,
+                0.0,
+                x,
+                &self.lighting,
+            );
+            for sprite in &mut remote_sprites {
+                for (channel, buff) in sprite.tint.iter_mut().zip(tint) {
+                    *channel *= buff;
+                }
+            }
+            sprites.extend(remote_sprites);
+        }
         sprites.extend(
             self.npcs
             .iter()
