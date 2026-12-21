@@ -781,6 +781,19 @@ impl GameState {
         self.push_hazard_with(x, y, vx, vy, damage, ProjectileType::Generic, None);
     }
 
+    /// Spawns a hazard of a known projectile kind.
+    fn push_hazard_typed(
+        &mut self,
+        kind: ProjectileType,
+        x: f32,
+        y: f32,
+        vx: f32,
+        vy: f32,
+        damage: i32,
+    ) {
+        self.push_hazard_with(x, y, vx, vy, damage, kind, None);
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn push_hazard_with(
         &mut self,
@@ -1594,7 +1607,7 @@ impl GameState {
         }
         self.open_npc_doors();
         self.despawn_npcs();
-        let ranged_shots: Vec<(u16, f32, f32)> = self
+        let rangedshots: Vec<(u16, f32, f32)> = self
             .npcs
             .iter_mut()
             .filter_map(|npc| {
@@ -1605,7 +1618,7 @@ impl GameState {
                 }
             })
             .collect();
-        for (kind, x, y) in ranged_shots {
+        for (kind, x, y) in rangedshots {
             let Some((target_x, target_y)) = nearest_target(x, y, &targets) else {
                 continue;
             };
@@ -1685,11 +1698,12 @@ impl GameState {
                 if !targets.is_empty() {
                     match id {
                         4 => {
+                            let shot = ProjectileType::EyeLaser;
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.25f32, 0.0, 0.25] {
                                     let angle = base + spread;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 240.0,
@@ -1700,9 +1714,10 @@ impl GameState {
                             }
                         }
                         5 => {
+                            let shot = ProjectileType::Generic;
                             for index in 0..8u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 180.0,
@@ -1712,11 +1727,12 @@ impl GameState {
                             }
                         }
                         6 => {
+                            let shot = ProjectileType::QueenStinger;
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.4f32, -0.2, 0.0, 0.2, 0.4] {
                                     let angle = base + spread;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 260.0,
@@ -1727,11 +1743,12 @@ impl GameState {
                             }
                         }
                         8 => {
+                            let shot = ProjectileType::Skull;
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.3f32, 0.0, 0.3] {
                                     let angle = base + spread;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 200.0,
@@ -1742,9 +1759,10 @@ impl GameState {
                             }
                         }
                         9 => {
+                            let shot = ProjectileType::Generic;
                             for index in 0..6u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 6.0;
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 160.0,
@@ -1754,9 +1772,10 @@ impl GameState {
                             }
                         }
                         30 => {
+                            let shot = ProjectileType::Generic;
                             for index in 0..4u8 {
                                 let angle = f32::from(index) * std::f32::consts::FRAC_PI_2;
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 150.0,
@@ -1766,11 +1785,12 @@ impl GameState {
                             }
                         }
                         50 => {
+                            let shot = ProjectileType::EyeLaser;
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.2f32, 0.0, 0.2] {
                                     let angle = base + spread;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 240.0,
@@ -1781,11 +1801,12 @@ impl GameState {
                             }
                         }
                         60 => {
+                            let shot = ProjectileType::SharknadoBolt;
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.5f32, -0.25, 0.0, 0.25, 0.5] {
                                     let angle = base + spread;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 180.0,
@@ -1796,9 +1817,10 @@ impl GameState {
                             }
                         }
                         61 => {
+                            let shot = ProjectileType::RegalGel;
                             for index in 0..5u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 5.0;
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 170.0,
@@ -1808,9 +1830,10 @@ impl GameState {
                             }
                         }
                         62 => {
+                            let shot = ProjectileType::DeathLaser;
                             for index in 0..8u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 200.0,
@@ -1820,9 +1843,10 @@ impl GameState {
                             }
                         }
                         63 => {
+                            let shot = ProjectileType::ThornBall;
                             for index in 0..10u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 10.0;
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 120.0,
@@ -1832,11 +1856,12 @@ impl GameState {
                             }
                         }
                         64 => {
+                            let shot = ProjectileType::GolemBeam;
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.15f32, 0.15] {
                                     let angle = base + spread;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 260.0,
@@ -1847,9 +1872,10 @@ impl GameState {
                             }
                         }
                         65 => {
+                            let shot = ProjectileType::PhantasmalEye;
                             for index in 0..12u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 12.0;
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 150.0,
@@ -1859,12 +1885,13 @@ impl GameState {
                             }
                         }
                         66 => {
+                            let shot = ProjectileType::PrismaticBolt;
                             // Enraged by daylight: twice as many rays.
                             let rays: u8 = if self.is_night() { 6 } else { 12 };
                             for index in 0..rays {
                                 let angle =
                                     f32::from(index) * std::f32::consts::TAU / f32::from(rays);
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 220.0,
@@ -1874,11 +1901,12 @@ impl GameState {
                             }
                         }
                         67 => {
+                            let shot = ProjectileType::Bomb;
                             // Prime's spinning phase sprays lasers in every
                             // direction.
                             for index in 0..8u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 210.0,
@@ -1906,7 +1934,7 @@ impl GameState {
                                     let dx = target_x - arm_x;
                                     let dy = target_y - arm_y;
                                     let length = (dx * dx + dy * dy).sqrt().max(1.0);
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         arm_x,
                                         arm_y,
                                         dx / length * 280.0,
@@ -1917,12 +1945,13 @@ impl GameState {
                             }
                         }
                         68 => {
+                            let shot = ProjectileType::EyeLaser;
                             // Retinazer's paired lasers.
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.12f32, 0.12] {
                                     let angle = base + spread;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 320.0,
@@ -1933,12 +1962,13 @@ impl GameState {
                             }
                         }
                         69 => {
+                            let shot = ProjectileType::CursedFlame;
                             // Spazmatism's cursed flame fan.
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.5f32, -0.25, 0.0, 0.25, 0.5] {
                                     let angle = base + spread;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 200.0,
@@ -1949,12 +1979,13 @@ impl GameState {
                             }
                         }
                         70 => {
+                            let shot = ProjectileType::Fireball;
                             // Lunatic Cultist's bolt spread.
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.3f32, -0.1, 0.1, 0.3] {
                                     let angle = base + spread;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 260.0,
@@ -1965,10 +1996,11 @@ impl GameState {
                             }
                         }
                         71 => {
+                            let shot = ProjectileType::IceSpike;
                             // Deerclops stomp: a ring of ice shards.
                             for index in 0..6u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 6.0;
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 190.0,
@@ -1978,18 +2010,20 @@ impl GameState {
                             }
                         }
                         72 => {
+                            let shot = ProjectileType::MartianLaser;
                             // Saucer bombing run: three bombs fall below it.
                             for offset in [-60.0f32, 0.0, 60.0] {
-                                self.push_hazard(x + offset, y, offset * 0.6, 260.0, 24);
+                                self.push_hazard_typed(shot, x + offset, y, offset * 0.6, 260.0, 24);
                             }
                         }
                         88 => {
+                            let shot = ProjectileType::Cannonball;
                             // Flying Dutchman's cannon broadside.
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.45f32, -0.15, 0.15, 0.45] {
                                     let angle = base + spread;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 240.0,
@@ -2000,10 +2034,11 @@ impl GameState {
                             }
                         }
                         84 => {
+                            let shot = ProjectileType::FrostShard;
                             // Ice Queen's ring of frost shards.
                             for index in 0..12u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 12.0;
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 170.0,
@@ -2013,12 +2048,13 @@ impl GameState {
                             }
                         }
                         90 => {
+                            let shot = ProjectileType::PineNeedle;
                             // Everscream alternates an ornament ring with an
                             // aimed needle spread.
                             if self.boss_volley.is_multiple_of(2) {
                                 for index in 0..8u8 {
                                     let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 190.0,
@@ -2035,7 +2071,7 @@ impl GameState {
                                 };
                                 for spread in [-0.2f32, 0.0, 0.2] {
                                     let angle = base + spread;
-                                    self.push_hazard(
+                                    self.push_hazard_typed(shot, 
                                         x,
                                         y,
                                         angle.cos() * 300.0,
@@ -2046,13 +2082,14 @@ impl GameState {
                             }
                         }
                         79 => {
+                            let shot = ProjectileType::FlamingScythe;
                             // Pumpking's scythes spiral: each volley is turned
                             // by a fixed step from the previous one.
                             let offset = f32::from(self.boss_volley) * 0.4;
                             for index in 0..10u8 {
                                 let angle =
                                     offset + f32::from(index) * std::f32::consts::TAU / 10.0;
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     angle.cos() * 180.0,
@@ -2062,11 +2099,12 @@ impl GameState {
                             }
                         }
                         _ => {
+                            let shot = ProjectileType::Generic;
                             if let Some((target_x, target_y)) = nearest_target(x, y, &targets) {
                                 let dx = target_x - x;
                                 let dy = target_y - y;
                                 let length = (dx * dx + dy * dy).sqrt().max(1.0);
-                                self.push_hazard(
+                                self.push_hazard_typed(shot, 
                                     x,
                                     y,
                                     dx / length * 240.0,

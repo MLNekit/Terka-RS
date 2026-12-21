@@ -79,6 +79,76 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::Skull,
         ProjectileSprite::new(270, 26, 30, 3, FRAC_PI_2, true),
     ),
+    (
+        ProjectileType::DeathLaser,
+        ProjectileSprite::new(100, 2, 60, 1, FRAC_PI_2, true),
+    ),
+    (
+        ProjectileType::CursedFlame,
+        ProjectileSprite::new(96, 16, 16, 1, 0.0, true),
+    ),
+    // Bombs spin on their own.
+    (
+        ProjectileType::Bomb,
+        ProjectileSprite::new(102, 22, 22, 2, 0.0, false),
+    ),
+    (
+        ProjectileType::QueenStinger,
+        ProjectileSprite::new(719, 10, 18, 1, FRAC_PI_2, true),
+    ),
+    (
+        ProjectileType::SharknadoBolt,
+        ProjectileSprite::new(385, 68, 68, 3, 0.0, true),
+    ),
+    (
+        ProjectileType::RegalGel,
+        ProjectileSprite::new(926, 34, 34, 1, 0.0, true),
+    ),
+    (
+        ProjectileType::ThornBall,
+        ProjectileSprite::new(277, 38, 38, 1, 0.0, true),
+    ),
+    (
+        ProjectileType::GolemBeam,
+        ProjectileSprite::new(259, 8, 48, 1, FRAC_PI_2, true),
+    ),
+    (
+        ProjectileType::PhantasmalEye,
+        ProjectileSprite::new(452, 18, 32, 1, 0.0, true),
+    ),
+    (
+        ProjectileType::PrismaticBolt,
+        ProjectileSprite::new(873, 72, 72, 1, 0.0, true),
+    ),
+    (
+        ProjectileType::Fireball,
+        ProjectileSprite::new(467, 54, 52, 4, 0.0, true),
+    ),
+    (
+        ProjectileType::IceSpike,
+        ProjectileSprite::new(961, 200, 48, 5, 0.0, true),
+    ),
+    (
+        ProjectileType::MartianLaser,
+        ProjectileSprite::new(449, 6, 10, 1, 0.0, true),
+    ),
+    (
+        ProjectileType::Cannonball,
+        ProjectileSprite::new(240, 14, 14, 1, 0.0, true),
+    ),
+    (
+        ProjectileType::FrostShard,
+        ProjectileSprite::new(349, 12, 30, 5, FRAC_PI_2, true),
+    ),
+    (
+        ProjectileType::PineNeedle,
+        ProjectileSprite::new(345, 6, 32, 1, FRAC_PI_2, true),
+    ),
+    // Scythe frames are unconfirmed; one spinning frame.
+    (
+        ProjectileType::FlamingScythe,
+        ProjectileSprite::new(329, 106, 84, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

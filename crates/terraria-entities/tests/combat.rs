@@ -387,16 +387,9 @@ fn the_dark_caster_does_not_cast_out_of_range() {
 
 #[test]
 fn projectile_kinds_roundtrip() {
-    for kind in [
-        ProjectileType::Generic,
-        ProjectileType::Arrow,
-        ProjectileType::EyeLaser,
-        ProjectileType::Feather,
-        ProjectileType::Stinger,
-        ProjectileType::WaterSphere,
-        ProjectileType::Skull,
-    ] {
-        assert_eq!(ProjectileType::from_id(kind.id()), Some(kind));
+    for id in 0..=23u16 {
+        let kind = ProjectileType::from_id(id).expect("known id");
+        assert_eq!(kind.id(), id);
     }
     assert_eq!(ProjectileType::from_id(999), None);
     let projectile = Projectile::new(0.0, 0.0, 1.0, 0.0, 1).with_kind(ProjectileType::Feather);

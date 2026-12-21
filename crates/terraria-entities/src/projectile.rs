@@ -38,6 +38,40 @@ pub enum ProjectileType {
     WaterSphere = 5,
     /// Skeletron skull.
     Skull = 6,
+    /// Destroyer, Retinazer and Wall of Flesh death laser.
+    DeathLaser = 7,
+    /// Spazmatism cursed flame.
+    CursedFlame = 8,
+    /// Skeletron Prime bomb.
+    Bomb = 9,
+    /// Queen Bee stinger.
+    QueenStinger = 10,
+    /// Duke Fishron sharknado bolt.
+    SharknadoBolt = 11,
+    /// Queen Slime regal gel.
+    RegalGel = 12,
+    /// Plantera thorn ball.
+    ThornBall = 13,
+    /// Golem eye beam.
+    GolemBeam = 14,
+    /// Moon Lord phantasmal eye.
+    PhantasmalEye = 15,
+    /// Empress of Light prismatic bolt.
+    PrismaticBolt = 16,
+    /// Lunatic Cultist fireball.
+    Fireball = 17,
+    /// Deerclops ice spike.
+    IceSpike = 18,
+    /// Martian Saucer laser.
+    MartianLaser = 19,
+    /// Flying Dutchman cannonball.
+    Cannonball = 20,
+    /// Ice Queen frost shard.
+    FrostShard = 21,
+    /// Everscream pine needle.
+    PineNeedle = 22,
+    /// Pumpking flaming scythe.
+    FlamingScythe = 23,
 }
 
 impl ProjectileType {
@@ -58,6 +92,23 @@ impl ProjectileType {
             4 => Self::Stinger,
             5 => Self::WaterSphere,
             6 => Self::Skull,
+            7 => Self::DeathLaser,
+            8 => Self::CursedFlame,
+            9 => Self::Bomb,
+            10 => Self::QueenStinger,
+            11 => Self::SharknadoBolt,
+            12 => Self::RegalGel,
+            13 => Self::ThornBall,
+            14 => Self::GolemBeam,
+            15 => Self::PhantasmalEye,
+            16 => Self::PrismaticBolt,
+            17 => Self::Fireball,
+            18 => Self::IceSpike,
+            19 => Self::MartianLaser,
+            20 => Self::Cannonball,
+            21 => Self::FrostShard,
+            22 => Self::PineNeedle,
+            23 => Self::FlamingScythe,
             _ => return None,
         })
     }

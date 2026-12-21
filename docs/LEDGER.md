@@ -5845,3 +5845,11 @@
 - `projectile_sprites`: маппинг на Terraria-текстуры (Projectile_1/83/38/55/27/270), поворот по скорости с поправкой +90°, кадры по строкам; `SpriteKey::Projectile`.
 - `docs/specs/projectiles.md` сохранена из clean-room отчёта (таблицы id, правила отрисовки, поля синхронизации, неподтверждённое).
 - Проверено: тест `projectile_kinds_roundtrip`, roundtrip `ProjectileSpawn` с kind, тесты маппинга/поворота/кадров; скриншот с `--spawn-projectile 1` (46 draw calls, дифф в области снаряда); `cargo test --workspace` и clippy зелёные.
+
+## 2026-12-21 · M4/M5: типы снарядов боссов и их спрайты
+
+- `ProjectileType` расширен 17 типами (DeathLaser, CursedFlame, Bomb, QueenStinger, SharknadoBolt, RegalGel, ThornBall, GolemBeam, PhantasmalEye, PrismaticBolt, Fireball, IceSpike, MartianLaser, Cannonball, FrostShard, PineNeedle, FlamingScythe); `from_id` покрывает 0..=23.
+- В 24 ветках боссов серверного AI тип снаряда выбирается один раз на ветку (`let shot = ...`) и передаётся в `push_hazard_typed`; ветка `_` остаётся `Generic`.
+- `projectile_sprites` знает текстуры новых типов (Projectile_100/96/102/719/385/926/277/259/452/873/467/961/449/240/349/345/329).
+- Проверено: roundtrip id 0..=23, скриншот с `--spawn-projectile 2` (лазер 2×60, 46 draw calls, дифф 60×14), `cargo test --workspace` и clippy зелёные.
+- Ограничение: одна представительная текстура на ветку босса (разные атаки одной ветки не различаются); хитбокс hazard не равен размеру спрайта.
