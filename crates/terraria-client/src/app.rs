@@ -98,6 +98,8 @@ pub struct ClientOptions {
     pub no_entities: bool,
     /// Rain intensity override in `0..=1`.
     pub rain: Option<f32>,
+    /// Item-use animation phase override in `0..=1` (1 = just used).
+    pub item_animation: Option<f32>,
 }
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
@@ -342,6 +344,12 @@ struct App {
     inventory: Inventory,
     item_registry: ItemRegistry,
     weapon_use: WeaponUse,
+    /// Remaining item-use animation in seconds.
+    item_animation: f32,
+    /// Duration of the current item-use animation.
+    item_animation_max: f32,
+    /// Aim direction of the item use.
+    item_aim: (f32, f32),
     mining: MiningProgress,
     mine_timer: f32,
     place_timer: f32,
@@ -401,7 +409,9 @@ impl App {
             no_hud,
             no_entities,
             rain,
+            item_animation,
         } = options;
+        let item_animation = item_animation.map(|phase| phase.clamp(0.0, 1.0));
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.spawn_x, loaded.spawn_y);
         if let Some(zoom) = zoom {
@@ -461,6 +471,9 @@ impl App {
             inventory,
             item_registry,
             weapon_use: WeaponUse::new(),
+            item_animation: item_animation.unwrap_or(0.0),
+            item_animation_max: 1.0,
+            item_aim: (1.0, 0.0),
             mining: MiningProgress::default(),
             mine_timer: 0.0,
             place_timer: 0.0,
@@ -690,6 +703,7 @@ impl App {
             }
         }
         self.weapon_use.update(FIXED_DT);
+        self.item_animation = (self.item_animation - FIXED_DT).max(0.0);
         self.mine_timer = (self.mine_timer - FIXED_DT).max(0.0);
         self.place_timer = (self.place_timer - FIXED_DT).max(0.0);
         if self.mouse_left && !self.try_summon() && !self.try_consume() && !self.try_equip() {
@@ -1133,6 +1147,9 @@ impl App {
         let length = (dx * dx + dy * dy).sqrt().max(1.0);
         let vx = dx / length * weapon.projectile_speed;
         let vy = dy / length * weapon.projectile_speed;
+        self.item_aim = (dx / length, dy / length);
+        self.item_animation_max = weapon.use_time.max(0.1);
+        self.item_animation = self.item_animation_max;
         self.projectiles.push(Projectile::new(
             player_x - 4.0,
             player_y - 4.0,
@@ -1872,7 +1889,13 @@ impl App {
             .selected()
             .and_then(|stack| self.item_registry.definition(stack.item))
             .and_then(|definition| definition.icon);
-        let mut sprites = player_sprites::player_sprites(&self.player, held, &self.lighting);
+        let animation = (self.item_animation > 0.0).then(|| player_sprites::ItemAnimation {
+            phase: self.item_animation / self.item_animation_max.max(f32::EPSILON),
+            aim: self.item_aim,
+            shoot: true,
+        });
+        let mut sprites =
+            player_sprites::player_sprites(&self.player, held, animation, &self.lighting);
         // Remote pose is not synced yet, so they stand; facing comes from the
         // direction flag of the player snapshot.
         for (slot, remote) in &self.remote_players {
@@ -1889,6 +1912,7 @@ impl App {
                 true,
                 0.0,
                 x,
+                None,
                 None,
                 &self.lighting,
             );
@@ -1938,11 +1962,19 @@ impl App {
                     flip_x: npc.direction() < 0.0,
                     tint,
                     natural_size: false,
+                    rotation: 0.0,
+                    pivot: (0.0, 0.0),
                 })
             })
             .collect::<Vec<EntitySprite>>(),
         );
-        // World items draw their real icon; unknown items keep the overlay.
+        sprites.extend(self.drop_sprites());
+        sprites
+    }
+
+    /// World items draw their real icon; unknown items keep the overlay.
+    fn drop_sprites(&self) -> Vec<EntitySprite> {
+        let mut sprites = Vec::new();
         for drop in &self.drops {
             let item = drop.item();
             let Some(icon) = self
@@ -1967,6 +1999,8 @@ impl App {
                     (center.1 / TILE_SIZE).max(0.0) as usize,
                 ),
                 natural_size: true,
+                rotation: 0.0,
+                pivot: (0.0, 0.0),
             });
         }
         sprites

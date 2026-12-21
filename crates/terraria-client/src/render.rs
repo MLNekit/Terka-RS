@@ -97,6 +97,10 @@ pub struct EntitySprite {
     pub tint: [f32; 4],
     /// Draw the texture at its natural pixel size, centered in `bounds`.
     pub natural_size: bool,
+    /// Clockwise rotation in radians around `pivot`.
+    pub rotation: f32,
+    /// Rotation center in world pixels.
+    pub pivot: (f32, f32),
 }
 
 /// An item texture drawn in screen space.
@@ -2187,12 +2191,7 @@ fn build_sprite_vertices(
         let Some((_, group)) = runs.last_mut() else {
             continue;
         };
-        push_sprite(
-            group,
-            destination.x,
-            destination.y,
-            destination.right(),
-            destination.bottom(),
+        let (u0, v0, u1, v1) = sprite_uvs(
             width as f32,
             height as f32,
             source.x,
@@ -2200,10 +2199,38 @@ fn build_sprite_vertices(
             source.width,
             source.height,
             sprite.flip_x,
-            sprite.tint,
         );
+        let corners = [
+            ((destination.x, destination.y), (u0, v0)),
+            ((destination.x, destination.bottom()), (u0, v1)),
+            ((destination.right(), destination.y), (u1, v0)),
+            ((destination.right(), destination.y), (u1, v0)),
+            ((destination.x, destination.bottom()), (u0, v1)),
+            ((destination.right(), destination.bottom()), (u1, v1)),
+        ];
+        for (point, uv) in corners {
+            let position = rotate_point(point, sprite.pivot, sprite.rotation);
+            group.push(Vertex {
+                position: [position.0, position.1],
+                uv: [uv.0, uv.1],
+                color: sprite.tint,
+            });
+        }
     }
     runs
+}
+
+/// Rotates `point` around `pivot` by `angle` radians (clockwise on screen).
+fn rotate_point(point: (f32, f32), pivot: (f32, f32), angle: f32) -> (f32, f32) {
+    if angle == 0.0 {
+        return point;
+    }
+    let (sin, cos) = angle.sin_cos();
+    let (dx, dy) = (point.0 - pivot.0, point.1 - pivot.1);
+    (
+        pivot.0 + dx * cos - dy * sin,
+        pivot.1 + dx * sin + dy * cos,
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2238,6 +2265,31 @@ fn push_rect(
     );
 }
 
+/// Clamped texture coordinates of a source rectangle: `(u0, v0, u1, v1)`.
+#[allow(clippy::too_many_arguments)]
+fn sprite_uvs(
+    texture_width: f32,
+    texture_height: f32,
+    source_x: f32,
+    source_y: f32,
+    source_width: f32,
+    source_height: f32,
+    flip_x: bool,
+) -> (f32, f32, f32, f32) {
+    let width = texture_width.max(1.0);
+    let height = texture_height.max(1.0);
+    let source_width = source_width.min(width);
+    let source_height = source_height.min(height);
+    let sx = source_x.min((width - source_width).max(0.0));
+    let sy = source_y.min((height - source_height).max(0.0));
+    let mut u0 = sx / width;
+    let mut u1 = (sx + source_width) / width;
+    if flip_x {
+        std::mem::swap(&mut u0, &mut u1);
+    }
+    (u0, sy / height, u1, (sy + source_height) / height)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn push_sprite(
     out: &mut Vec<Vertex>,
@@ -2254,19 +2306,15 @@ fn push_sprite(
     flip_x: bool,
     color: [f32; 4],
 ) {
-    let width = texture_width.max(1.0);
-    let height = texture_height.max(1.0);
-    let source_width = source_width.min(width);
-    let source_height = source_height.min(height);
-    let sx = source_x.min((width - source_width).max(0.0));
-    let sy = source_y.min((height - source_height).max(0.0));
-    let mut u0 = sx / width;
-    let mut u1 = (sx + source_width) / width;
-    if flip_x {
-        std::mem::swap(&mut u0, &mut u1);
-    }
-    let v0 = sy / height;
-    let v1 = (sy + source_height) / height;
+    let (u0, v0, u1, v1) = sprite_uvs(
+        texture_width,
+        texture_height,
+        source_x,
+        source_y,
+        source_width,
+        source_height,
+        flip_x,
+    );
     let vertex = |position, uv| Vertex {
         position,
         uv,
@@ -2393,6 +2441,8 @@ mod tests {
             flip_x,
             tint: [1.0; 4],
             natural_size: false,
+            rotation: 0.0,
+            pivot: (0.0, 0.0),
         }
     }
 
@@ -2406,6 +2456,19 @@ mod tests {
         // The 64x80 sheet is centered on the anchor point.
         assert_eq!(quad[0].position, [68.0, 60.0]);
         assert_eq!(quad[5].position, [132.0, 140.0]);
+    }
+
+    #[test]
+    fn rotated_sprites_turn_around_the_pivot() {
+        let mut turned = sprite(1, false);
+        turned.bounds = Rect::new(10.0, -10.0, 20.0, 20.0);
+        turned.pivot = (10.0, 10.0);
+        turned.rotation = std::f32::consts::FRAC_PI_2;
+        let runs = build_sprite_vertices(&[turned], |_| Some((64, 80)));
+        // The top-left corner (10,-10) turns to (30,10) around (10,10).
+        let first = runs[0].1[0].position;
+        assert!((first[0] - 30.0).abs() < 0.01, "{first:?}");
+        assert!((first[1] - 10.0).abs() < 0.01, "{first:?}");
     }
 
     #[test]

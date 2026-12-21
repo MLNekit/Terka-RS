@@ -45,6 +45,9 @@ struct Cli {
     /// Override the rain intensity (0..1) for testing.
     #[arg(long)]
     rain: Option<f32>,
+    /// Override the item-use animation phase (0..1, 1 = just used) for testing.
+    #[arg(long)]
+    item_animation: Option<f32>,
     /// Music volume input (0..1) fed through the XGS Volume RPC.
     #[arg(long, default_value_t = 1.0)]
     music_volume: f32,
@@ -114,6 +117,7 @@ fn main() -> ExitCode {
             no_hud: cli.no_hud,
             no_entities: cli.no_entities,
             rain: cli.rain,
+            item_animation: cli.item_animation,
         },
     ) {
         eprintln!("client error: {err}");

@@ -21,9 +21,15 @@ const CELL_HEIGHT: f32 = 56.0;
 const OFFSET_X: f32 = -10.0;
 /// Vertical offset of the cell from the hitbox's top edge.
 const OFFSET_Y: f32 = -10.0;
-/// Front hand center inside the 40x56 cell, from the alpha bounds of the
-/// `Player_0_9` cell (2,0): x 8..17, y 36..43.
-const HAND: (f32, f32) = (12.5, 39.5);
+/// Front hand center inside the 40x56 cell for body frames 0..=4, matching
+/// the original's hand offset table: neutral, up, up-forward, forward, down.
+const HAND_POSITIONS: [(f32, f32); 5] = [
+    (12.0, 39.0),
+    (10.0, 20.0),
+    (25.0, 20.0),
+    (27.0, 34.0),
+    (25.0, 39.0),
+];
 /// Horizontal offset of the front arm layer in the cell.
 const FRONT_ARM_X: f32 = -5.0;
 /// Jump and fall pose frame.
@@ -39,6 +45,50 @@ const ARM_X: [u32; 20] = [
     2, 3, 4, 5, 6, 2, 3, 4, 4, 4, 4, 3, 3, 3, 5, 6, 6, 5, 3, 3,
 ];
 
+/// Item-use animation of the player.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ItemAnimation {
+    /// Remaining fraction: `1.0` right after use, `0.0` at the end.
+    pub phase: f32,
+    /// Aim direction from the player to the cursor.
+    pub aim: (f32, f32),
+    /// Whether the item shoots (bows, guns) instead of swinging.
+    pub shoot: bool,
+}
+
+impl ItemAnimation {
+    /// Body frame of the use pose (1..=4).
+    #[must_use]
+    fn frame(&self, facing: f32) -> u32 {
+        if self.shoot {
+            let rotation = self.aim.1.atan2(self.aim.0 * facing);
+            if rotation < -0.75 {
+                2
+            } else if rotation > 0.6 {
+                4
+            } else {
+                3
+            }
+        } else if self.phase > 2.0 / 3.0 {
+            1
+        } else if self.phase > 1.0 / 3.0 {
+            2
+        } else {
+            3
+        }
+    }
+
+    /// Rotation of the held item in world radians.
+    #[must_use]
+    fn item_rotation(&self, facing: f32) -> f32 {
+        if self.shoot {
+            self.aim.1.atan2(self.aim.0)
+        } else {
+            facing * ((self.phase - 0.5) * -3.5 - 0.3)
+        }
+    }
+}
+
 /// Animation frames of one player pose.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Pose {
@@ -51,9 +101,15 @@ struct Pose {
 }
 
 impl Pose {
-    /// Pose of a player standing, walking or airborne.
-    fn new(on_ground: bool, vx: f32, x: f32) -> Self {
-        let body = if !on_ground {
+    /// Pose of a player standing, walking, airborne or using an item.
+    fn new(
+        on_ground: bool,
+        vx: f32,
+        x: f32,
+        animation: Option<ItemAnimation>,
+        facing: f32,
+    ) -> Self {
+        let legs = if !on_ground {
             JUMP_FRAME
         } else if vx.abs() > 1.0 {
             let span = WALK_END - WALK_START + 1;
@@ -61,9 +117,10 @@ impl Pose {
         } else {
             0
         };
+        let body = animation.map_or(legs, |animation| animation.frame(facing));
         Self {
             body,
-            legs: body,
+            legs,
             hair: hair_frame(body),
         }
     }
@@ -161,7 +218,12 @@ fn source(cell: (u32, u32)) -> Rect {
 ///
 /// `held` is the item texture id drawn in the front hand, if any.
 #[must_use]
-pub fn player_sprites(player: &Player, held: Option<u16>, lighting: &Lighting) -> Vec<EntitySprite> {
+pub fn player_sprites(
+    player: &Player,
+    held: Option<u16>,
+    animation: Option<ItemAnimation>,
+    lighting: &Lighting,
+) -> Vec<EntitySprite> {
     sprites_for(
         player.bounds(),
         player.facing(),
@@ -169,12 +231,14 @@ pub fn player_sprites(player: &Player, held: Option<u16>, lighting: &Lighting) -
         player.vx(),
         player.x(),
         held,
+        animation,
         lighting,
     )
 }
 
 /// Sprites for any player-shaped entity, such as a remote player.
 #[must_use]
+#[allow(clippy::too_many_arguments)]
 pub fn sprites_for(
     bounds: Rect,
     facing: f32,
@@ -182,6 +246,7 @@ pub fn sprites_for(
     vx: f32,
     x: f32,
     held: Option<u16>,
+    animation: Option<ItemAnimation>,
     lighting: &Lighting,
 ) -> Vec<EntitySprite> {
     let cell = cell(bounds);
@@ -189,7 +254,7 @@ pub fn sprites_for(
         (bounds.x / 16.0).max(0.0) as usize,
         (bounds.y / 16.0).max(0.0) as usize,
     );
-    let pose = Pose::new(on_ground, vx, x);
+    let pose = Pose::new(on_ground, vx, x, animation, facing);
     let sprite_of = |layer: Layer| EntitySprite {
         texture: SpriteKey::PlayerPart(layer.stem),
         bounds: Rect::new(
@@ -202,26 +267,33 @@ pub fn sprites_for(
         flip_x: facing < 0.0,
         tint,
         natural_size: false,
+        rotation: 0.0,
+        pivot: (0.0, 0.0),
     };
     // The original's default weapon order puts the item under the front arm.
     let mut ordered = layers(pose, facing);
     let front_arm = ordered.split_off(ordered.len() - 2);
     let mut sprites: Vec<EntitySprite> = ordered.into_iter().map(sprite_of).collect();
     if let Some(icon) = held {
+        let hand = HAND_POSITIONS
+            .get(pose.body as usize)
+            .copied()
+            .unwrap_or(HAND_POSITIONS[0]);
         // The mirrored hand sits on the other side of the cell.
-        let hand_x = if facing < 0.0 { CELL - HAND.0 } else { HAND.0 };
+        let hand_x = if facing < 0.0 { CELL - hand.0 } else { hand.0 };
+        let pivot = (
+            cell.x + FRONT_ARM_X * facing + hand_x,
+            cell.y + hand.1,
+        );
         sprites.push(EntitySprite {
             texture: SpriteKey::Item(icon),
-            bounds: Rect::new(
-                cell.x + FRONT_ARM_X * facing + hand_x,
-                cell.y + HAND.1,
-                0.0,
-                0.0,
-            ),
+            bounds: Rect::new(pivot.0, pivot.1, 0.0, 0.0),
             source: None,
             flip_x: false,
             tint,
             natural_size: true,
+            rotation: animation.map_or(0.0, |animation| animation.item_rotation(facing)),
+            pivot,
         });
     }
     sprites.extend(front_arm.into_iter().map(sprite_of));
@@ -249,6 +321,7 @@ mod tests {
             0.0,
             0.0,
             Some(39),
+            None,
             &lighting,
         );
         let item = sprites
@@ -264,16 +337,41 @@ mod tests {
 
     #[test]
     fn poses_follow_movement() {
-        let standing = Pose::new(true, 0.0, 0.0);
+        let standing = Pose::new(true, 0.0, 0.0, None, 1.0);
         assert_eq!(standing, Pose { body: 0, legs: 0, hair: 0 });
-        let jumping = Pose::new(false, 0.0, 0.0);
+        let jumping = Pose::new(false, 0.0, 0.0, None, 1.0);
         assert_eq!(jumping.body, JUMP_FRAME);
         assert_eq!(jumping.hair, 0);
         for x in [8.0, 80.0, 800.0] {
-            let walking = Pose::new(true, 40.0, x);
+            let walking = Pose::new(true, 40.0, x, None, 1.0);
             assert!((WALK_START..=WALK_END).contains(&walking.body));
             assert_eq!(walking.legs, walking.body);
         }
+    }
+
+    #[test]
+    fn swing_poses_run_through_frames_one_to_three() {
+        let swing = |phase| ItemAnimation { phase, aim: (1.0, 0.0), shoot: false };
+        assert_eq!(swing(1.0).frame(1.0), 1);
+        assert_eq!(swing(0.5).frame(1.0), 2);
+        assert_eq!(swing(0.1).frame(1.0), 3);
+        // The item starts behind and ends in front of the player.
+        assert!(swing(1.0).item_rotation(1.0) < -2.0);
+        assert!(swing(0.0).item_rotation(1.0) > 1.4);
+        // Legs keep their own pose while using an item.
+        let pose = Pose::new(true, 40.0, 80.0, Some(swing(0.5)), 1.0);
+        assert_eq!(pose.body, 2);
+        assert!((WALK_START..=WALK_END).contains(&pose.legs));
+    }
+
+    #[test]
+    fn shoot_poses_follow_the_aim() {
+        let shoot = |aim| ItemAnimation { phase: 0.5, aim, shoot: true };
+        assert_eq!(shoot((1.0, 0.0)).frame(1.0), 3);
+        assert_eq!(shoot((0.0, -1.0)).frame(1.0), 2);
+        assert_eq!(shoot((0.0, 1.0)).frame(1.0), 4);
+        // A left-facing player aiming up still raises the arm.
+        assert_eq!(shoot((0.0, -1.0)).frame(-1.0), 2);
     }
 
     #[test]
