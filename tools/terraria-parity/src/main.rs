@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use terraria_parity::{
     Rect, RgbaImage, Tolerance, band_diffs, best_alignment, compare_images, compare_worlds,
-    diff_image, diff_regions, ignore_region,
+    diff_image, diff_regions, ignore_region, locate_template,
 };
 
 #[derive(Debug, Parser)]
@@ -48,6 +48,22 @@ enum Command {
         /// Ignore differences inside `x,y,width,height` (repeatable).
         #[arg(long)]
         ignore: Vec<String>,
+    },
+    /// Finds where a template texture appears inside a reference capture.
+    Locate {
+        /// Reference capture from the original game.
+        reference: PathBuf,
+        /// Template texture (an exported sprite sheet).
+        template: PathBuf,
+        /// Side of the square patch taken from the template center.
+        #[arg(long, default_value_t = 48)]
+        patch: u32,
+        /// Coarse search step in pixels.
+        #[arg(long, default_value_t = 2)]
+        step: u32,
+        /// Number of matches to report.
+        #[arg(long, default_value_t = 3)]
+        limit: usize,
     },
     /// Finds the shift of the actual frame that best matches the reference.
     Align {
@@ -92,6 +108,23 @@ fn main() -> ExitCode {
     }
 }
 
+/// Reports where `template` appears inside `reference`; true when confident.
+fn run_locate(
+    reference: &Path,
+    template: &Path,
+    patch: u32,
+    step: u32,
+    limit: usize,
+) -> Result<bool, Box<dyn std::error::Error>> {
+    let expected = RgbaImage::from_png(reference)?;
+    let template = RgbaImage::from_png(template)?;
+    let matches = locate_template(&expected, &template, patch, step, limit);
+    for found in &matches {
+        println!("match {},{} score {:.4}", found.x, found.y, found.score);
+    }
+    Ok(matches.first().is_some_and(|found| found.score > 0.8))
+}
+
 /// Prints the comparison report for an image pair and writes the heatmap.
 fn report_image(
     expected: &RgbaImage,
@@ -130,6 +163,9 @@ fn report_image(
     Ok(passes)
 }
 
+// One cohesive CLI dispatch; splitting it per subcommand would scatter the
+// shared error plumbing.
+#[allow(clippy::too_many_lines)]
 fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
     match cli.command {
         Command::Image {
@@ -166,6 +202,13 @@ fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
                 regions,
             )
         }
+        Command::Locate {
+            reference,
+            template,
+            patch,
+            step,
+            limit,
+        } => run_locate(&reference, &template, patch, step, limit),
         Command::Align {
             reference,
             actual,

@@ -288,6 +288,154 @@ pub fn band_diffs(
     Ok(out)
 }
 
+/// One place where a template patch matches a reference image.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Match {
+    /// Left edge of the patch in the reference.
+    pub x: u32,
+    /// Top edge of the patch in the reference.
+    pub y: u32,
+    /// Zero-mean normalized cross-correlation, `-1..=1`.
+    pub score: f64,
+}
+
+/// Luminance of one RGBA pixel in `0..=255`.
+fn luminance(pixel: [u8; 4]) -> f64 {
+    f64::from(pixel[0]).mul_add(
+        0.299,
+        f64::from(pixel[1]).mul_add(0.587, f64::from(pixel[2]) * 0.114),
+    )
+}
+
+/// Zero-mean normalized cross-correlation of a reference window with a
+/// centered template patch.
+fn zncc(
+    reference: &RgbaImage,
+    x0: u32,
+    y0: u32,
+    patch: u32,
+    centered: &[f64],
+    norm: f64,
+) -> f64 {
+    let mut sum = 0.0;
+    let mut sum_sq = 0.0;
+    let mut dot = 0.0;
+    let mut index = 0;
+    for y in y0..y0 + patch {
+        for x in x0..x0 + patch {
+            let value = luminance(reference.pixel(x, y));
+            sum += value;
+            sum_sq += value * value;
+            dot += value * centered[index];
+            index += 1;
+        }
+    }
+    let count = f64::from(patch) * f64::from(patch);
+    let mean = sum / count;
+    let variance = sum_sq - sum * mean;
+    if variance <= 0.0 || norm == 0.0 {
+        return 0.0;
+    }
+    dot / (variance.sqrt() * norm)
+}
+
+/// Top-left corner of the `patch`-sized window of `template` with the largest
+/// luminance variance, scanning candidates every 8 pixels.
+fn most_textured_patch(template: &RgbaImage, patch: u32) -> (u32, u32) {
+    let max_x = template.width - patch;
+    let max_y = template.height - patch;
+    let count = f64::from(patch) * f64::from(patch);
+    let mut best = (0, 0);
+    let mut best_variance = f64::NEG_INFINITY;
+    let mut y0 = 0;
+    while y0 <= max_y {
+        let mut x0 = 0;
+        while x0 <= max_x {
+            let mut sum = 0.0;
+            let mut sum_sq = 0.0;
+            for y in 0..patch {
+                for x in 0..patch {
+                    let value = luminance(template.pixel(x0 + x, y0 + y));
+                    sum += value;
+                    sum_sq += value * value;
+                }
+            }
+            let variance = sum_sq - sum * sum / count;
+            if variance > best_variance {
+                best_variance = variance;
+                best = (x0, y0);
+            }
+            x0 += 8;
+        }
+        y0 += 8;
+    }
+    best
+}
+
+/// Searches `reference` for the most textured patch of `template`.
+///
+/// Uses zero-mean normalized cross-correlation on luminance, which is
+/// invariant to the brightness and tint a background layer is drawn with. The
+/// coarse pass runs with `step` pixels and the best hit is refined to one-pixel
+/// precision. Returns the best `limit` matches, highest score first.
+#[must_use]
+pub fn locate_template(
+    reference: &RgbaImage,
+    template: &RgbaImage,
+    patch: u32,
+    step: u32,
+    limit: usize,
+) -> Vec<Match> {
+    let patch = patch.min(template.width).min(template.height);
+    if patch < 8 || limit == 0 {
+        return Vec::new();
+    }
+    // A flat patch cannot be located, so use the most textured window.
+    let (patch_x, patch_y) = most_textured_patch(template, patch);
+    let mut samples = Vec::with_capacity((patch * patch) as usize);
+    for y in 0..patch {
+        for x in 0..patch {
+            samples.push(luminance(template.pixel(patch_x + x, patch_y + y)));
+        }
+    }
+    let mean = samples.iter().sum::<f64>() / samples.len() as f64;
+    let centered: Vec<f64> = samples.iter().map(|sample| sample - mean).collect();
+    let norm = centered.iter().map(|value| value * value).sum::<f64>().sqrt();
+    if norm == 0.0 {
+        return Vec::new();
+    }
+    let max_x = reference.width.saturating_sub(patch);
+    let max_y = reference.height.saturating_sub(patch);
+    let step = step.max(1);
+    let mut coarse = Vec::new();
+    let mut y = 0;
+    while y <= max_y {
+        let mut x = 0;
+        while x <= max_x {
+            coarse.push((zncc(reference, x, y, patch, &centered, norm), x, y));
+            x += step;
+        }
+        y += step;
+    }
+    coarse.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let Some(&(_, best_x, best_y)) = coarse.first() else {
+        return Vec::new();
+    };
+    let mut refined = Vec::new();
+    for y in best_y.saturating_sub(step - 1)..=(best_y + step - 1).min(max_y) {
+        for x in best_x.saturating_sub(step - 1)..=(best_x + step - 1).min(max_x) {
+            refined.push(Match {
+                x,
+                y,
+                score: zncc(reference, x, y, patch, &centered, norm),
+            });
+        }
+    }
+    refined.sort_by(|a, b| b.score.total_cmp(&a.score));
+    refined.truncate(limit);
+    refined
+}
+
 /// A rectangular region of an image.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rect {
@@ -872,6 +1020,36 @@ mod tests {
         assert_eq!(bands[1].y, 4);
         assert_eq!(bands[1].height, 4);
         assert!((bands[1].fraction() - 1.0 / 16.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn template_matching_recovers_a_known_placement() {
+        let mut reference = RgbaImage::new(80, 60, [10, 10, 20, 255]);
+        let mut template = RgbaImage::new(16, 16, [0, 0, 0, 255]);
+        for y in 0u32..16 {
+            for x in 0u32..16 {
+                let value = x
+                    .wrapping_mul(73)
+                    .wrapping_add(y.wrapping_mul(151))
+                    .wrapping_add(x.wrapping_mul(y).wrapping_mul(37)) as u8;
+                template.set_pixel(
+                    x,
+                    y,
+                    [value, value.wrapping_mul(3), value.wrapping_add(40), 255],
+                );
+            }
+        }
+        for y in 0..16 {
+            for x in 0..16 {
+                reference.set_pixel(10 + x, 20 + y, template.pixel(x, y));
+            }
+        }
+        let hits = locate_template(&reference, &template, 16, 2, 3);
+        let Some(best) = hits.first().copied() else {
+            panic!("expected a match, got none");
+        };
+        assert_eq!((best.x, best.y), (10, 20));
+        assert!(best.score > 0.99, "{best:?}");
     }
 
     #[test]
