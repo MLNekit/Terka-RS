@@ -25,6 +25,14 @@ const SLIME_HOP_INTERVAL: f32 = 1.2;
 const FLY_SPEED: f32 = 80.0;
 const BAT_FLY_SPEED: f32 = 110.0;
 const ZOMBIE_JUMP_SPEED: f32 = 320.0;
+/// Skeleton acceleration (the original's 0.07 px/tick²).
+const SKELETON_ACCEL: f32 = 252.0;
+/// Skeleton walk speed (the original's 1 px/tick).
+const SKELETON_MAX_SPEED: f32 = 60.0;
+/// Skeleton jump speed (the original's 8 px/tick).
+const SKELETON_JUMP_SPEED: f32 = 480.0;
+/// Lower jump when there is a ceiling (the original's 7 px/tick).
+const SKELETON_LOW_JUMP_SPEED: f32 = 420.0;
 const BOSS_HOVER_HEIGHT: f32 = 160.0;
 const BOSS_HOVER_SPEED: f32 = 100.0;
 const BOSS_CHARGE_SPEED: f32 = 250.0;
@@ -40,6 +48,9 @@ enum Ai {
         timer: f32,
     },
     Zombie {
+        jump_timer: f32,
+    },
+    Skeleton {
         jump_timer: f32,
     },
     EyeOfCthulhu {
@@ -271,6 +282,8 @@ pub enum NpcType {
     Frankenstein = 92,
     /// Solar Eclipse ground enemy.
     SwampThing = 93,
+    /// Underground skeleton fighter.
+    Skeleton = 94,
 }
 
 impl NpcType {
@@ -334,6 +347,7 @@ impl NpcType {
             Self::IceSlime => "Ice Slime",
             Self::Frankenstein => "Frankenstein",
             Self::SwampThing => "Swamp Thing",
+            Self::Skeleton => "Skeleton",
         }
     }
 
@@ -391,6 +405,7 @@ impl NpcType {
             91 => Self::IceSlime,
             92 => Self::Frankenstein,
             93 => Self::SwampThing,
+            94 => Self::Skeleton,
             _ => return None,
         })
     }
@@ -413,6 +428,7 @@ impl NpcType {
             Self::Creeper => Npc::creeper(id, x, y),
             Self::Harpy => Npc::harpy(id, x, y),
             Self::Zombie => Npc::zombie(id, x, y),
+            Self::Skeleton => Npc::skeleton(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -485,6 +501,7 @@ pub struct Npc {
     life: i32,
     max_life: i32,
     contact_damage: i32,
+    defense: i32,
     direction: f32,
     active: bool,
     on_ground: bool,
@@ -517,6 +534,7 @@ impl Npc {
             life: life.max(1),
             max_life: life.max(1),
             contact_damage: contact_damage.max(0),
+            defense: 0,
             direction: 1.0,
             active: true,
             on_ground: false,
@@ -542,6 +560,22 @@ impl Npc {
         eye.ai = Ai::Flying;
         eye.loot = vec![ItemStack { item: 3, stack: 1 }];
         eye
+    }
+
+    /// Creates a skeleton: a fighter that accelerates toward a target and
+    /// jumps over walls.
+    #[must_use]
+    pub fn skeleton(id: u16, x: f32, y: f32) -> Self {
+        let mut skeleton = Self::new(id, x, y, 18.0, 40.0, 60, 20);
+        skeleton.defense = 8;
+        skeleton.ai = Ai::Skeleton { jump_timer: 0.0 };
+        skeleton
+    }
+
+    /// Defense value applied to incoming damage.
+    #[must_use]
+    pub fn defense(&self) -> i32 {
+        self.defense
     }
 
     /// Creates a zombie: a grounded walker that chases a target.
@@ -1355,11 +1389,15 @@ impl Npc {
     }
 
     /// Applies damage. Returns `true` when this hit killed the NPC.
+    ///
+    /// Defense halves the incoming damage, and at least one point gets
+    /// through.
     pub fn take_damage(&mut self, amount: i32) -> bool {
         if !self.active || amount <= 0 {
             return false;
         }
-        self.life = (self.life - amount).max(0);
+        let reduced = (amount - self.defense / 2).max(1);
+        self.life = (self.life - reduced).max(0);
         if self.life == 0 {
             self.active = false;
             return true;
@@ -1436,6 +1474,9 @@ impl Npc {
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Zombie { jump_timer } => {
                 self.update_zombie(dt, world, registry, target, jump_timer);
+            }
+            Ai::Skeleton { jump_timer } => {
+                self.update_skeleton(dt, world, registry, target, jump_timer);
             }
             Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
             Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
@@ -1621,6 +1662,48 @@ impl Npc {
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Zombie { jump_timer };
+    }
+
+    fn update_skeleton(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut jump_timer: f32,
+    ) {
+        let center_x = self.x + self.width / 2.0;
+        if let Some((target_x, _)) = target {
+            if target_x > center_x + 4.0 {
+                self.direction = 1.0;
+            } else if target_x < center_x - 4.0 {
+                self.direction = -1.0;
+            }
+        }
+        // Accelerate toward the walk direction, brake toward zero otherwise.
+        let desired = self.direction * SKELETON_MAX_SPEED;
+        let delta = desired - self.vx;
+        let max_delta = SKELETON_ACCEL * dt;
+        self.vx += delta.clamp(-max_delta, max_delta);
+        jump_timer = (jump_timer - dt).max(0.0);
+        if self.move_x(self.vx * dt, world, registry) && self.on_ground && jump_timer <= 0.0 {
+            // Jump over the obstacle, lower when there is a ceiling.
+            let probe_x = if self.direction > 0.0 {
+                self.x + self.width
+            } else {
+                self.x - TILE
+            };
+            let above = rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
+            self.vy = if above.blocked() {
+                -SKELETON_LOW_JUMP_SPEED
+            } else {
+                -SKELETON_JUMP_SPEED
+            };
+            self.on_ground = false;
+            jump_timer = 0.4;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Skeleton { jump_timer };
     }
 
     fn update_walker(&mut self, dt: f32, world: &World, registry: &TileRegistry) {

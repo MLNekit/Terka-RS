@@ -243,6 +243,45 @@ fn zombie_chases_the_player() {
 }
 
 #[test]
+fn skeleton_chases_and_jumps_over_a_wall() {
+    let mut world = World::new(60, 12).unwrap();
+    floor(&mut world, 10);
+    for y in 8..10 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut skeleton = Npc::skeleton(1, 100.0, 10.0 * TILE - 40.0);
+    for _ in 0..600 {
+        skeleton.update_toward(DT, &world, &registry(), Some((500.0, 10.0 * TILE)));
+    }
+    assert!(skeleton.x() > 20.0 * TILE, "stuck at {}", skeleton.x());
+}
+
+#[test]
+fn skeleton_defense_halves_damage() {
+    let mut skeleton = Npc::skeleton(1, 0.0, 0.0);
+    assert_eq!(skeleton.defense(), 8);
+    assert!(!skeleton.take_damage(10));
+    // 10 - 8/2 = 6.
+    assert_eq!(skeleton.life(), 54);
+}
+
+#[test]
+fn skeleton_types_roundtrip() {
+    let kind = NpcType::from_id(94).expect("skeleton id");
+    assert_eq!(kind, NpcType::Skeleton);
+    assert_eq!(kind.name(), "Skeleton");
+    assert_eq!(kind.spawn(0.0, 0.0).defense(), 8);
+}
+
+#[test]
 fn cave_bat_closes_in_on_the_target() {
     let world = World::new(50, 50).unwrap();
     let mut bat = Npc::cave_bat(7, 100.0, 100.0);
