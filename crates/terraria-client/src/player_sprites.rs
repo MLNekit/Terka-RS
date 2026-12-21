@@ -55,12 +55,17 @@ pub struct ItemAnimation {
     pub aim: (f32, f32),
     /// Whether the item shoots (bows, guns) instead of swinging.
     pub shoot: bool,
+    /// Drinking a potion: the front arm rises to the mouth.
+    pub drink: bool,
 }
 
 impl ItemAnimation {
-    /// Body frame of the use pose (1..=4).
+    /// Body frame of the use pose (1..=4, or 0 while drinking).
     #[must_use]
     fn frame(&self, facing: f32) -> u32 {
+        if self.drink {
+            return 0;
+        }
         if self.shoot {
             let rotation = self.aim.1.atan2(self.aim.0 * facing);
             if rotation < -0.75 {
@@ -82,12 +87,56 @@ impl ItemAnimation {
     /// Rotation of the held item in world radians.
     #[must_use]
     fn item_rotation(&self, facing: f32) -> f32 {
+        if self.drink {
+            let t = (1.0 - self.phase) / 0.7;
+            return t.clamp(0.0, 1.0) * -facing * 2.0 + 0.7 * facing;
+        }
         if self.shoot {
             self.aim.1.atan2(self.aim.0)
         } else {
             facing * ((self.phase - 0.5) * -3.5 - 0.3)
         }
     }
+
+    /// Rotation of the composite front arm while drinking, in radians.
+    ///
+    /// `t` runs 0..=1 over the first 70% of the animation.
+    #[must_use]
+    fn drink_arm_rotation(&self, facing: f32) -> f32 {
+        let t = ((1.0 - self.phase) / 0.7).clamp(0.0, 1.0);
+        facing * (-std::f32::consts::PI / 5.0 - 2.0 * std::f32::consts::PI / 5.0 * t)
+    }
+}
+
+/// Front hand position of the composite arm, in world pixels.
+///
+/// `center` is the hitbox center, `rotation` the arm angle and `length` the
+/// hand distance (10 for a full-length arm).
+#[must_use]
+fn composite_hand(center: (f32, f32), rotation: f32, facing: f32, length: f32) -> (f32, f32) {
+    let phi = rotation + std::f32::consts::FRAC_PI_2;
+    let (sin, cos) = phi.sin_cos();
+    let (offset_x, extra) = if facing >= 0.0 {
+        (-4.0, 3.0)
+    } else {
+        (4.0, -3.0)
+    };
+    (
+        center.0 + cos * length + offset_x - sin * extra,
+        center.1 + sin * length - 2.0 + cos * extra,
+    )
+}
+
+/// Item position while drinking, from the hand and the hitbox center.
+#[must_use]
+fn drink_item_position(hand: (f32, f32), center: (f32, f32), facing: f32, t: f32) -> (f32, f32) {
+    let t = t.clamp(0.0, 1.0);
+    let k = 1.5 + (1.2 - 1.5) * t;
+    let s = 8.0 + (2.0 - 8.0) * t;
+    (
+        hand.0 + (k - 1.0) * (hand.0 - center.0) + facing * s,
+        hand.1 + (k - 1.0) * (hand.1 - center.1),
+    )
 }
 
 /// Visual state of a player, independent of its position.
@@ -355,20 +404,30 @@ pub fn sprites_for(
         .unwrap_or(ordered.len());
     let front_arm = ordered.split_off(arm_start);
     let mut sprites: Vec<EntitySprite> = ordered.into_iter().map(sprite_of).collect();
+    let center = (bounds.x + bounds.width / 2.0, bounds.y + bounds.height / 2.0);
+    let drink = look.animation.filter(|animation| animation.drink);
     if let Some(icon) = look.held {
-        let hand = HAND_POSITIONS
-            .get(pose.body as usize)
-            .copied()
-            .unwrap_or(HAND_POSITIONS[0]);
-        // The mirrored hand sits on the other side of the cell.
-        let hand_x = if facing < 0.0 { CELL - hand.0 } else { hand.0 };
-        let pivot = (
-            cell.x + FRONT_ARM_X * facing + hand_x,
-            cell.y + hand.1,
-        );
+        let hand = if let Some(animation) = drink {
+            composite_hand(center, animation.drink_arm_rotation(facing), facing, 10.0)
+        } else {
+            let hand = HAND_POSITIONS
+                .get(pose.body as usize)
+                .copied()
+                .unwrap_or(HAND_POSITIONS[0]);
+            // The mirrored hand sits on the other side of the cell.
+            let hand_x = if facing < 0.0 { CELL - hand.0 } else { hand.0 };
+            (
+                cell.x + FRONT_ARM_X * facing + hand_x,
+                cell.y + hand.1,
+            )
+        };
+        let position = drink.map_or(hand, |animation| {
+            let t = ((1.0 - animation.phase) / 0.7).clamp(0.0, 1.0);
+            drink_item_position(hand, center, facing, t)
+        });
         sprites.push(EntitySprite {
             texture: SpriteKey::Item(icon),
-            bounds: Rect::new(pivot.0, pivot.1, 0.0, 0.0),
+            bounds: Rect::new(position.0, position.1, 0.0, 0.0),
             source: None,
             flip_x: false,
             tint,
@@ -376,10 +435,24 @@ pub fn sprites_for(
             rotation: look
                 .animation
                 .map_or(0.0, |animation| animation.item_rotation(facing)),
-            pivot,
+            pivot: position,
         });
     }
-    sprites.extend(front_arm.into_iter().map(sprite_of));
+    if let Some(animation) = drink {
+        // One composite arm frame, turned from the shoulder to the mouth.
+        sprites.push(EntitySprite {
+            texture: SpriteKey::PlayerPart("Player_0_7"),
+            bounds: cell,
+            source: Some(source((2, 0))),
+            flip_x: facing < 0.0,
+            tint,
+            natural_size: false,
+            rotation: animation.drink_arm_rotation(facing),
+            pivot: (cell.x + 20.0 - 5.0 * facing, cell.y + 28.0),
+        });
+    } else {
+        sprites.extend(front_arm.into_iter().map(sprite_of));
+    }
     sprites
 }
 
@@ -436,7 +509,7 @@ mod tests {
 
     #[test]
     fn swing_poses_run_through_frames_one_to_three() {
-        let swing = |phase| ItemAnimation { phase, aim: (1.0, 0.0), shoot: false };
+        let swing = |phase| ItemAnimation { phase, aim: (1.0, 0.0), shoot: false, drink: false };
         assert_eq!(swing(1.0).frame(1.0), 1);
         assert_eq!(swing(0.5).frame(1.0), 2);
         assert_eq!(swing(0.1).frame(1.0), 3);
@@ -451,7 +524,7 @@ mod tests {
 
     #[test]
     fn shoot_poses_follow_the_aim() {
-        let shoot = |aim| ItemAnimation { phase: 0.5, aim, shoot: true };
+        let shoot = |aim| ItemAnimation { phase: 0.5, aim, shoot: true, drink: false };
         assert_eq!(shoot((1.0, 0.0)).frame(1.0), 3);
         assert_eq!(shoot((0.0, -1.0)).frame(1.0), 2);
         assert_eq!(shoot((0.0, 1.0)).frame(1.0), 4);
@@ -476,6 +549,29 @@ mod tests {
     }
 
     #[test]
+    fn the_drink_hand_follows_the_composite_arm() {
+        let drink = ItemAnimation {
+            phase: 1.0,
+            aim: (1.0, 0.0),
+            shoot: false,
+            drink: true,
+        };
+        // t = 0, facing right: the hand sits below-left of the center.
+        let hand = composite_hand((0.0, 0.0), drink.drink_arm_rotation(1.0), 1.0, 10.0);
+        assert!((hand.0 - -0.55).abs() < 0.01, "{hand:?}");
+        assert!((hand.1 - 7.85).abs() < 0.01, "{hand:?}");
+        // The item is pushed out from the hand along the facing direction.
+        let item = drink_item_position(hand, (0.0, 0.0), 1.0, 0.0);
+        assert!((item.0 - hand.0 - 7.725).abs() < 0.01, "{item:?}");
+        assert!((item.1 - hand.1 - 3.925).abs() < 0.01, "{item:?}");
+        // Drinking keeps the neutral body frame and swings the item.
+        assert_eq!(drink.frame(1.0), 0);
+        assert!(drink.item_rotation(1.0) > 0.6);
+        let done = ItemAnimation { phase: 0.0, ..drink };
+        assert!(done.item_rotation(1.0) < -1.2);
+    }
+
+    #[test]
     fn hold_styles_change_the_pose() {
         assert_eq!(hold_frame(1), Some(3)); // torch held forward
         assert_eq!(hold_frame(2), Some(2));
@@ -496,6 +592,7 @@ mod tests {
                 phase: 0.9,
                 aim: (1.0, 0.0),
                 shoot: false,
+                drink: false,
             }),
             ..PlayerLook::default()
         };

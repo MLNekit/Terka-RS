@@ -359,6 +359,8 @@ struct App {
     item_aim: (f32, f32),
     /// Whether the current animation shoots instead of swinging.
     item_animation_shoot: bool,
+    /// Whether the current animation is a potion drink.
+    item_animation_drink: bool,
     mining: MiningProgress,
     mine_timer: f32,
     place_timer: f32,
@@ -502,6 +504,7 @@ impl App {
             item_animation_max: 1.0,
             item_aim: (1.0, 0.0),
             item_animation_shoot: true,
+            item_animation_drink: false,
             mining: MiningProgress::default(),
             mine_timer: 0.0,
             place_timer: 0.0,
@@ -1020,6 +1023,11 @@ impl App {
         effect.apply(&mut self.player);
         self.inventory.take_one(self.inventory.selected_index());
         self.place_timer = 1.0;
+        // A potion raises the composite arm for its 17-tick animation.
+        self.item_animation_max = 17.0 / 60.0;
+        self.item_animation = self.item_animation_max;
+        self.item_animation_shoot = false;
+        self.item_animation_drink = true;
         if let Some(multiplayer) = self.multiplayer.as_mut() {
             let request = terraria_net::consumable_use::ConsumableUse { item: stack.item };
             if multiplayer.send_consumable(&request).is_err() {
@@ -1179,6 +1187,7 @@ impl App {
         self.item_animation_max = weapon.use_time.max(0.1);
         self.item_animation = self.item_animation_max;
         self.item_animation_shoot = true;
+        self.item_animation_drink = false;
         self.projectiles.push(
             Projectile::new(player_x - 4.0, player_y - 4.0, vx, vy, weapon.damage)
                 .with_kind(ProjectileType::Arrow),
@@ -1246,6 +1255,7 @@ impl App {
         self.item_animation_max = MINE_INTERVAL;
         self.item_animation = MINE_INTERVAL;
         self.item_animation_shoot = false;
+        self.item_animation_drink = false;
         if !self.mining.hit(x, y, power, hit_points) {
             return;
         }
@@ -1928,6 +1938,7 @@ impl App {
             phase: self.item_animation / self.item_animation_max.max(f32::EPSILON),
             aim: self.item_aim,
             shoot: self.item_animation_shoot,
+            drink: self.item_animation_drink,
         });
         let mut sprites = player_sprites::player_sprites(
             &self.player,
