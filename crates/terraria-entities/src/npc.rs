@@ -49,6 +49,17 @@ const CLIMB_SPEED: f32 = 90.0;
 const CORRUPTOR_INTERVAL: f32 = 3.0;
 /// Swimming speed of fish, in pixels per second (not documented).
 const SWIM_SPEED: f32 = 90.0;
+/// Distance at which a Lost Girl reveals herself (the original's 12.5 tiles).
+const LOST_GIRL_RANGE: f32 = 200.0;
+/// Nymph walk speed (the original's 10 mph).
+const NYMPH_MAX_SPEED: f32 = 120.0;
+
+const NYMPH_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: NYMPH_MAX_SPEED,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
 /// Plant head acceleration (the original's 0.035 px/tick²).
 const PLANT_ACCEL: f32 = 126.0;
 /// Extra plant acceleration while moving away from the target.
@@ -153,6 +164,12 @@ enum Ai {
     /// Fish that swims in water and flops on land.
     Swimmer {
         timer: f32,
+    },
+    /// Disguised Nymph that stands still until triggered.
+    LostGirl,
+    /// Revealed Nymph, a fast fighter.
+    Nymph {
+        jump_timer: f32,
     },
     Corruptor {
         attack_timer: f32,
@@ -464,6 +481,10 @@ pub enum NpcType {
     BoneSerpentTail = 119,
     /// Flying Crimson enemy.
     Crimera = 120,
+    /// Disguised Nymph.
+    LostGirl = 121,
+    /// Revealed Nymph.
+    Nymph = 122,
 }
 
 impl NpcType {
@@ -554,6 +575,8 @@ impl NpcType {
             Self::BoneSerpentBody => "Bone Serpent Body",
             Self::BoneSerpentTail => "Bone Serpent Tail",
             Self::Crimera => "Crimera",
+            Self::LostGirl => "Lost Girl",
+            Self::Nymph => "Nymph",
         }
     }
 
@@ -638,6 +661,8 @@ impl NpcType {
             118 => Self::BoneSerpentBody,
             119 => Self::BoneSerpentTail,
             120 => Self::Crimera,
+            121 => Self::LostGirl,
+            122 => Self::Nymph,
             _ => return None,
         })
     }
@@ -687,6 +712,8 @@ impl NpcType {
             Self::BoneSerpentBody => Npc::bone_serpent_body(id, x, y),
             Self::BoneSerpentTail => Npc::bone_serpent_tail(id, x, y),
             Self::Crimera => Npc::crimera(id, x, y),
+            Self::LostGirl => Npc::lost_girl(id, x, y),
+            Self::Nymph => Npc::nymph(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -979,6 +1006,37 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Lost Girl: a disguised Nymph that stands still.
+    #[must_use]
+    pub fn lost_girl(id: u16, x: f32, y: f32) -> Self {
+        let mut girl = Self::new(id, x, y, 20.0, 42.0, 250, 10);
+        girl.defense = 30;
+        girl.knockback_resist = 0.50;
+        girl.ai = Ai::LostGirl;
+        girl
+    }
+
+    /// Creates a revealed Nymph: a fast fighter.
+    #[must_use]
+    pub fn nymph(id: u16, x: f32, y: f32) -> Self {
+        let mut nymph = Self::new(id, x, y, 20.0, 42.0, 300, 35);
+        nymph.defense = 16;
+        nymph.knockback_resist = 0.60;
+        nymph.ai = Ai::Nymph { jump_timer: 0.0 };
+        nymph
+    }
+
+    /// Turns the NPC into `kind`, keeping position, velocity, identity and life.
+    pub fn transform(&mut self, kind: NpcType) {
+        let mut next = kind.spawn(self.x, self.y);
+        next.net_id = self.net_id;
+        next.life = self.life.min(next.max_life);
+        next.vx = self.vx;
+        next.vy = self.vy;
+        next.direction = self.direction;
+        *self = next;
     }
 
     /// Creates a Crimera: a flying Crimson enemy.
@@ -2232,6 +2290,12 @@ impl Npc {
             Ai::Swimmer { timer } => {
                 self.update_swimmer(dt, world, registry, target, timer);
             }
+            Ai::LostGirl => self.update_lost_girl(dt, world, registry, target),
+            Ai::Nymph { jump_timer } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, NYMPH_FIGHTER);
+                self.ai = Ai::Nymph { jump_timer: timer };
+            }
             Ai::Antlion { attack_timer, .. } => {
                 self.update_antlion(dt, world, registry, target, attack_timer);
             }
@@ -2841,6 +2905,27 @@ impl Npc {
         world
             .tile(x, y)
             .is_some_and(|tile| tile.liquid > 0 && tile.liquid_kind == LiquidKind::Water)
+    }
+
+    /// Lost Girl AI: stands still until revealed.
+    fn update_lost_girl(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+    ) {
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let revealed = target.is_some_and(|(target_x, target_y)| {
+            let (dx, dy) = (target_x - center.0, target_y - center.1);
+            dx * dx + dy * dy < LOST_GIRL_RANGE * LOST_GIRL_RANGE
+                && line_of_sight(world, registry, center, (target_x, target_y))
+        });
+        self.apply_gravity(dt, world, registry);
+        // Damage, a nearby player or any movement reveals the Nymph.
+        if revealed || self.life < self.max_life || self.vx.abs() > 0.001 || self.vy.abs() > 0.001 {
+            self.transform(NpcType::Nymph);
+        }
     }
 
     /// Top edge in pixels of the first solid tile below the NPC.

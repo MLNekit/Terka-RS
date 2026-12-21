@@ -134,6 +134,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::BoneSerpentBody, SpriteInfo::new(40, 42, 90, 1, 1, false)),
     (NpcType::BoneSerpentTail, SpriteInfo::new(41, 42, 90, 1, 1, false)),
     (NpcType::Crimera, SpriteInfo::new(173, 42, 80, 1, 2, true)),
+    // The Lost Girl sheet is seven identical static frames.
+    (NpcType::LostGirl, SpriteInfo::new(195, 20, 46, 1, 1, false)),
+    (NpcType::Nymph, SpriteInfo::new(196, 38, 56, 1, 12, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

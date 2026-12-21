@@ -469,6 +469,29 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn the_lost_girl_reveals_the_nymph() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut girl = NpcType::LostGirl.spawn(100.0, 15.0 * TILE - 42.0);
+    assert_eq!(girl.life(), 250);
+    assert_eq!(girl.defense(), 30);
+    // A far target leaves her disguised.
+    for _ in 0..10 {
+        girl.update_toward(DT, &world, &registry, Some((900.0, 100.0)));
+    }
+    assert_eq!(NpcType::from_id(girl.id()), Some(NpcType::LostGirl));
+    // A nearby target reveals the Nymph, keeping current health.
+    for _ in 0..10 {
+        girl.update_toward(DT, &world, &registry, Some((150.0, 15.0 * TILE)));
+    }
+    assert_eq!(NpcType::from_id(girl.id()), Some(NpcType::Nymph));
+    assert_eq!(girl.contact_damage(), 35);
+    assert_eq!(girl.defense(), 16);
+    assert_eq!(girl.life(), 250);
+}
+
+#[test]
 fn crimera_stats_match_the_original() {
     let crimera = Npc::crimera(1, 0.0, 0.0);
     assert_eq!(crimera.life(), 40);
