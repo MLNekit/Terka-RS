@@ -122,6 +122,7 @@ enum TextureKey {
     TreeTop(u8),
     TreeBranch(u8),
     Background(u16),
+    Cloud(u16),
     Liquid,
 }
 
@@ -133,6 +134,7 @@ impl TextureKey {
             Self::TreeTop(style) => format!("Images/Tree_Tops_{style}.xnb"),
             Self::TreeBranch(style) => format!("Images/Tree_Branches_{style}.xnb"),
             Self::Background(id) => format!("Images/Background_{id}.xnb"),
+            Self::Cloud(id) => format!("Images/Cloud_{id}.xnb"),
             Self::Liquid => String::new(),
         }
     }
@@ -140,9 +142,11 @@ impl TextureKey {
     fn tint(self) -> [f32; 4] {
         match self {
             Self::Wall(_) => [0.55, 0.55, 0.55, 1.0],
-            Self::Block(_) | Self::TreeTop(_) | Self::TreeBranch(_) | Self::Background(_) => {
-                [1.0, 1.0, 1.0, 1.0]
-            }
+            Self::Block(_)
+            | Self::TreeTop(_)
+            | Self::TreeBranch(_)
+            | Self::Background(_)
+            | Self::Cloud(_) => [1.0, 1.0, 1.0, 1.0],
             Self::Liquid => [0.1, 0.3, 0.9, 0.55],
         }
     }
@@ -156,6 +160,7 @@ impl TextureKey {
             Self::Block(id) => block_color(id),
             Self::TreeTop(_) | Self::TreeBranch(_) => [0.2, 0.8, 0.2, 1.0],
             Self::Background(_) => [0.4, 0.5, 0.9, 1.0],
+            Self::Cloud(_) => [0.9, 0.9, 0.9, 1.0],
             Self::Liquid => [0.1, 0.3, 0.9, 0.55],
         }
     }
@@ -246,6 +251,7 @@ pub struct Renderer {
     sky_gradient: ([f32; 4], [f32; 4]),
     background_tint: [f32; 3],
     star_alpha: f32,
+    cloud_tint: [f32; 4],
     tree_styles: TreeStyles,
 }
 
@@ -440,6 +446,7 @@ impl Renderer {
             sky_gradient: ([0.02, 0.03, 0.08, 1.0], [0.03, 0.05, 0.1, 1.0]),
             background_tint: [1.0; 3],
             star_alpha: 0.0,
+            cloud_tint: [1.0; 4],
             tree_styles: TreeStyles::default(),
         })
     }
@@ -475,6 +482,11 @@ impl Renderer {
     /// Sets the opacity of the star field.
     pub fn set_star_alpha(&mut self, alpha: f32) {
         self.star_alpha = alpha;
+    }
+
+    /// Sets the tint multiplied into the cloud sprites.
+    pub fn set_cloud_tint(&mut self, tint: [f32; 4]) {
+        self.cloud_tint = tint;
     }
 
     /// Sets the tint multiplied into the parallax background layers.
@@ -610,6 +622,14 @@ impl Renderer {
         let star_start = vertices.len() as u32;
         push_stars(&mut vertices, camera, self.star_alpha);
         let star_range = star_start..vertices.len() as u32;
+        let mut cloud_draws = Vec::new();
+        push_clouds(
+            &mut vertices,
+            &infos,
+            camera,
+            self.cloud_tint,
+            &mut cloud_draws,
+        );
         let mut draws = Vec::new();
         for (key, mut group) in groups {
             let start = vertices.len() as u32;
@@ -731,6 +751,8 @@ impl Renderer {
         }
         self.last_draw_calls = 1
             + background_draws.len()
+            + usize::from(!star_range.is_empty())
+            + cloud_draws.len()
             + draws.len()
             + usize::from(overlay_range.is_some())
             + usize::from(ui_range.is_some())
@@ -794,6 +816,14 @@ impl Renderer {
             if !star_range.is_empty() {
                 pass.set_bind_group(1, &self.fallback.bind_group, &[]);
                 pass.draw(star_range, 0..1);
+            }
+            for (key, range) in cloud_draws {
+                let bind_group = self
+                    .textures
+                    .get(&key)
+                    .map_or(&self.fallback.bind_group, |entry| &entry.bind_group);
+                pass.set_bind_group(1, bind_group, &[]);
+                pass.draw(range, 0..1);
             }
             pass.set_bind_group(0, &self.camera_bind_group, &[]);
             for (key, range) in draws {
@@ -1193,6 +1223,9 @@ fn visible_keys(world: &World, camera: &Camera, styles: &TreeStyles) -> BTreeSet
     let mut keys = BTreeSet::new();
     for (id, _) in BACKGROUND_LAYERS {
         keys.insert(TextureKey::Background(id));
+    }
+    for (id, ..) in cloud_field(camera) {
+        keys.insert(TextureKey::Cloud(id));
     }
     for y in range.min_y..range.max_y {
         for x in range.min_x..range.max_x {
@@ -1670,6 +1703,86 @@ fn push_backgrounds(
         if end > start {
             draws.push((key, start..end));
         }
+    }
+}
+
+/// Spacing of the cloud field in the virtual sky, in pixels.
+const CLOUD_CELL: (f32, f32) = (512.0, 256.0);
+/// Parallax factor of the cloud field.
+const CLOUD_PARALLAX: f32 = 0.1;
+
+/// Clouds visible from the camera: texture id, left, top and scale.
+///
+/// The original generates its clouds randomly at load and never saves them,
+/// so no exact reproduction is possible; this field matches the distribution
+/// instead: hashed cells give stable positions, types and scales per view.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn cloud_field(camera: &Camera) -> Vec<(u16, f32, f32, f32)> {
+    let (viewport_width, viewport_height) = camera.viewport();
+    let horizon = viewport_height / 2.0 + 21.0;
+    let pan_x = camera.center().0 * CLOUD_PARALLAX;
+    let pan_y = camera.center().1 * CLOUD_PARALLAX;
+    let first_col = ((pan_x - viewport_width / 2.0) / CLOUD_CELL.0).floor() as i64 - 1;
+    let last_col = ((pan_x + viewport_width / 2.0) / CLOUD_CELL.0).ceil() as i64 + 1;
+    let first_row = ((pan_y - viewport_height / 2.0) / CLOUD_CELL.1).floor() as i64 - 1;
+    let last_row = ((pan_y + horizon) / CLOUD_CELL.1).ceil() as i64 + 1;
+    let mut clouds = Vec::new();
+    for row in first_row..=last_row {
+        for col in first_col..=last_col {
+            let hash = star_hash(((col as u64) << 32) ^ (row as u64) ^ 0x9e37_79b9_7f4a_7c15);
+            // Half of the cells hold a cloud.
+            if !hash.is_multiple_of(2) {
+                continue;
+            }
+            let Some(id) = u16::try_from(hash % 42).ok() else {
+                continue;
+            };
+            let offset_x = ((hash >> 8) & 0xff) as f32 / 256.0 * CLOUD_CELL.0;
+            let offset_y = ((hash >> 16) & 0xff) as f32 / 256.0 * CLOUD_CELL.1;
+            let scale = 0.7 + ((hash >> 24) & 0xff) as f32 / 255.0 * 0.6;
+            let x = col as f32 * CLOUD_CELL.0 + offset_x - pan_x + viewport_width / 2.0;
+            let y = row as f32 * CLOUD_CELL.1 + offset_y - pan_y + viewport_height / 2.0;
+            if y < 0.0 || y >= horizon {
+                continue;
+            }
+            clouds.push((id, x, y, scale));
+        }
+    }
+    clouds
+}
+
+/// Pushes the cloud sprites with `tint`, recording one draw per cloud.
+fn push_clouds(
+    out: &mut Vec<Vertex>,
+    infos: &HashMap<TextureKey, TextureInfo>,
+    camera: &Camera,
+    tint: [f32; 4],
+    draws: &mut Vec<(TextureKey, std::ops::Range<u32>)>,
+) {
+    for (id, x, y, scale) in cloud_field(camera) {
+        let key = TextureKey::Cloud(id);
+        let Some(info) = infos.get(&key) else {
+            continue;
+        };
+        let start = out.len() as u32;
+        let width = info.width as f32 * scale;
+        let height = info.height as f32 * scale;
+        push_sprite(
+            out,
+            x,
+            y,
+            x + width,
+            y + height,
+            info.width as f32,
+            info.height as f32,
+            0.0,
+            0.0,
+            info.width as f32,
+            info.height as f32,
+            tint,
+        );
+        let end = out.len() as u32;
+        draws.push((key, start..end));
     }
 }
 

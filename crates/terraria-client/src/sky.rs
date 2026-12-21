@@ -65,6 +65,21 @@ pub fn sky_light(time: f32) -> [u8; 3] {
     ]
 }
 
+/// Linear cloud tint at midnight, from the measured night capture.
+const NIGHT_CLOUD: [f32; 3] = [0.0078, 0.0085, 0.0095];
+
+/// Linear tint of the cloud layer at `time`.
+#[must_use]
+pub fn cloud_tint(time: f32) -> [f32; 4] {
+    let brightness = brightness(time);
+    [
+        NIGHT_CLOUD[0] + (1.0 - NIGHT_CLOUD[0]) * brightness,
+        NIGHT_CLOUD[1] + (1.0 - NIGHT_CLOUD[1]) * brightness,
+        NIGHT_CLOUD[2] + (1.0 - NIGHT_CLOUD[2]) * brightness,
+        1.0,
+    ]
+}
+
 /// Opacity of the star field at `time`: fully visible at midnight, gone during
 /// the day.
 #[must_use]

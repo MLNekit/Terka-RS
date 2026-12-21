@@ -2594,6 +2594,7 @@ impl ApplicationHandler for App {
             renderer.set_sky_gradient(sky::sky_gradient(self.world_time));
             renderer.set_background_tint(sky::background_tint(self.world_time));
             renderer.set_star_alpha(sky::star_alpha(self.world_time));
+            renderer.set_cloud_tint(sky::cloud_tint(self.world_time));
             match renderer.screenshot(
                 &self.world,
                 &self.camera,
@@ -2653,6 +2654,7 @@ impl ApplicationHandler for App {
                 renderer.set_sky_gradient(sky::sky_gradient(self.world_time));
                 renderer.set_background_tint(sky::background_tint(self.world_time));
                 renderer.set_star_alpha(sky::star_alpha(self.world_time));
+                renderer.set_cloud_tint(sky::cloud_tint(self.world_time));
                 if let Err(err) = renderer.render(
                     &self.world,
                     &self.camera,
