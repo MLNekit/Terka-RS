@@ -24,3 +24,5 @@
   вопросы по стеблю и скорости блокируют реализацию.
 - `npc_devourer.md` — Devourer: сегментный червь Corruption с общим пулом,
   текстуры головы/тела/хвоста.
+- `npc_eater_of_souls.md` — Eater of Souls: летающий враг Corruption,
+  варианты, Crimera, статы и кадры.

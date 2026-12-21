@@ -79,7 +79,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 12] = [
+const UNDERGROUND: [NpcType; 13] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -92,6 +92,7 @@ const UNDERGROUND: [NpcType; 12] = [
     NpcType::BloodCrawler,
     NpcType::ManEater,
     NpcType::DevourerHead,
+    NpcType::EaterOfSouls,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;

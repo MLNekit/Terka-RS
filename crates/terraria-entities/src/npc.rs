@@ -427,6 +427,8 @@ pub enum NpcType {
     DevourerBody = 107,
     /// Devourer tail segment.
     DevourerTail = 108,
+    /// Flying Corrupt enemy.
+    EaterOfSouls = 109,
 }
 
 impl NpcType {
@@ -505,6 +507,7 @@ impl NpcType {
             Self::DevourerHead => "Devourer",
             Self::DevourerBody => "Devourer Body",
             Self::DevourerTail => "Devourer Tail",
+            Self::EaterOfSouls => "Eater of Souls",
         }
     }
 
@@ -577,6 +580,7 @@ impl NpcType {
             106 => Self::DevourerHead,
             107 => Self::DevourerBody,
             108 => Self::DevourerTail,
+            109 => Self::EaterOfSouls,
             _ => return None,
         })
     }
@@ -614,6 +618,7 @@ impl NpcType {
             Self::DevourerHead => Npc::devourer_head(id, x, y),
             Self::DevourerBody => Npc::devourer_body(id, x, y),
             Self::DevourerTail => Npc::devourer_tail(id, x, y),
+            Self::EaterOfSouls => Npc::eater_of_souls(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -906,6 +911,16 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates an Eater of Souls: a flying Corrupt enemy.
+    #[must_use]
+    pub fn eater_of_souls(id: u16, x: f32, y: f32) -> Self {
+        let mut eater = Self::new(id, x, y, 30.0, 30.0, 40, 22);
+        eater.defense = 8;
+        eater.knockback_resist = 0.50;
+        eater.ai = Ai::Flying;
+        eater
     }
 
     /// Creates a Devourer head: a burrowing worm leader with a shared pool.

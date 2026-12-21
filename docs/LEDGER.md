@@ -5993,3 +5993,10 @@
 - Clean-room спека docs/specs/npc_devourer.md: Terraria NPC 7/8/9, общий пул 100 HP, урон головы/тела/хвоста 31/16/13, защита 2/6/10, 10–14 сегментов, Worm AI сквозь блоки.
 - `NpcType::DevourerHead/Body/Tail = 106/107/108` с конструкторами (хитбоксы по видимому контенту, предварительно), `GameState::add_devourer` (голова, девять тел, хвост) и общая диспетчеризация сегментных спавнов; листы NPC_7/8/9; подземная таблица.
 - Проверено: `a_devourer_spawns_as_a_chain_with_a_tail` (11 NPC, один хвост), обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.
+
+## 2026-12-21 · M4: Eater of Souls
+
+- Clean-room спека docs/specs/npc_eater_of_souls.md: Terraria NPC 6, Flying AI, 40 HP, урон 22, защита 8, KB resist 50%, хитбокс 30×30, без гравитации, но со столкновением с блоками; варианты −11/−12 и Crimera.
+- `Npc::eater_of_souls`, `NpcType::EaterOfSouls = 109`, лист NPC_6 (2 кадра), подземная таблица спавна; `Ai::Flying` (прямое преследование).
+- Проверено: `the_eater_of_souls_chases_but_cannot_pass_walls` (движется к цели, но не проходит стену), обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.
+- Ограничения: кружение/рывок и точные ускорения не реализованы (не официальны), варианты и Crimera не добавлены.

@@ -469,6 +469,32 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn the_eater_of_souls_chases_but_cannot_pass_walls() {
+    let mut world = World::new(60, 20).unwrap();
+    for y in 0..20 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let registry = TileRegistry::new(true);
+    let mut eater = Npc::eater_of_souls(1, 100.0, 100.0);
+    assert_eq!(eater.life(), 40);
+    assert_eq!(eater.defense(), 8);
+    assert_eq!(eater.contact_damage(), 22);
+    for _ in 0..300 {
+        eater.update_toward(DT, &world, &registry, Some((900.0, 100.0)));
+    }
+    assert!(eater.x() > 100.0, "eater did not move");
+    assert!(eater.x() < 20.0 * TILE, "eater passed the wall at {}", eater.x());
+}
+
+#[test]
 fn the_man_eater_dies_with_its_anchor() {
     let mut world = World::new(40, 20).unwrap();
     world.set_tile(
