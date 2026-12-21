@@ -1520,7 +1520,9 @@ impl App {
         };
         let center_x = x as f32 * TILE_SIZE + TILE_SIZE / 2.0;
         let center_y = y as f32 * TILE_SIZE + TILE_SIZE / 2.0;
-        if let Some(item) = interaction::block_drop(removed.tile.block) {
+        if let Some(item) = interaction::door_drop(&removed.tile)
+            .or_else(|| interaction::block_drop(removed.tile.block))
+        {
             self.drops.push(ItemDrop::new(
                 ItemStack { item, stack: 1 },
                 center_x,

@@ -145,6 +145,23 @@ pub fn item_places(item: u16) -> Option<u16> {
     })
 }
 
+/// Item dropped by a door tile, by its style.
+///
+/// The original maps every door style to an item; only the wooden door
+/// (style 0) is identified so far.
+#[must_use]
+pub fn door_drop(tile: &Tile) -> Option<u16> {
+    let style = match tile.block {
+        DOOR_CLOSED => closed_door_style(tile)?.0,
+        DOOR_OPEN => open_door_style(tile)?.0,
+        _ => return None,
+    };
+    match style {
+        0 => Some(25), // Wooden Door
+        _ => None,
+    }
+}
+
 /// Wall placed by an item, or `None` when the item is not a wall.
 #[must_use]
 pub fn item_places_wall(item: u16) -> Option<u16> {
@@ -275,6 +292,24 @@ mod tests {
         assert_eq!(back[2].frame_y, 144);
         // Invalid hinges are rejected.
         assert_eq!(close_door_tiles(&open, 20), None);
+    }
+
+    #[test]
+    fn wooden_doors_drop_their_item() {
+        let door = |frame_x, frame_y| Tile {
+            active: true,
+            block: DOOR_CLOSED,
+            frame_x,
+            frame_y,
+            ..Tile::default()
+        };
+        // Style 0 is the wooden door.
+        assert_eq!(door_drop(&door(0, 0)), Some(25));
+        assert_eq!(door_drop(&door(18, 18)), Some(25));
+        // Other styles are not mapped yet.
+        assert_eq!(door_drop(&door(18, 108)), None);
+        assert_eq!(door_drop(&door(54, 0)), None);
+        assert_eq!(door_drop(&Tile::default()), None);
     }
 
     #[test]
