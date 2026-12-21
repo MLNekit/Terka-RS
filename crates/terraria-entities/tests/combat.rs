@@ -440,6 +440,16 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
             },
         );
     }
+    // The plant is rooted: its anchor tile must exist.
+    world.set_tile(
+        7,
+        8,
+        Tile {
+            active: true,
+            block: 1,
+            ..Tile::default()
+        },
+    );
     let registry = TileRegistry::new(true);
     let mut plant = Npc::man_eater(1, 100.0, 100.0);
     assert!(plant.no_collision());
@@ -456,6 +466,29 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
     let dy = plant.y() + 15.0 - anchor.1;
     let distance = (dx * dx + dy * dy).sqrt();
     assert!(distance < 330.0, "plant strayed {distance} px from its anchor");
+}
+
+#[test]
+fn the_man_eater_dies_with_its_anchor() {
+    let mut world = World::new(40, 20).unwrap();
+    world.set_tile(
+        10,
+        10,
+        Tile {
+            active: true,
+            block: 1,
+            ..Tile::default()
+        },
+    );
+    let registry = TileRegistry::new(true);
+    let mut plant = Npc::man_eater(1, 10.0 * TILE, 10.0 * TILE - 30.0);
+    for _ in 0..10 {
+        plant.update(DT, &world, &registry);
+    }
+    assert!(plant.active());
+    world.set_tile(10, 10, Tile::default());
+    plant.update(DT, &world, &registry);
+    assert!(!plant.active(), "plant survived its anchor");
 }
 
 #[test]

@@ -2465,6 +2465,12 @@ impl Npc {
         mut timer: f32,
     ) {
         let (anchor_x, anchor_y) = anchor;
+        // A plant dies when its anchor tile is gone.
+        let (ax, ay) = ((anchor_x / TILE).max(0.0) as usize, (anchor_y / TILE).max(0.0) as usize);
+        if world.tile(ax, ay).is_none_or(|tile| !tile.is_active()) {
+            self.active = false;
+            return;
+        }
         timer += dt;
         if timer >= PLANT_CYCLE {
             timer -= PLANT_CYCLE;

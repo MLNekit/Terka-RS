@@ -450,7 +450,12 @@ impl App {
             Npc::eye_of_cthulhu(4, spawn_x + 20.0 * TILE_SIZE, spawn_y - 10.0 * TILE_SIZE),
         ];
         if let Some(kind) = spawn_npc.and_then(NpcType::from_id) {
-            npcs.push(kind.spawn(spawn_x + 5.0 * TILE_SIZE, spawn_y - 40.0));
+            // Stand the NPC on the spawn surface, so rooted plants anchor to it.
+            let probe = kind.spawn(0.0, 0.0);
+            npcs.push(kind.spawn(
+                spawn_x + 5.0 * TILE_SIZE,
+                spawn_y - probe.height(),
+            ));
         }
         let (connect, embedded) = Self::start_host(&loaded, connect, host)?;
         let multiplayer = match connect {
