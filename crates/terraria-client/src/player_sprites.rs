@@ -21,6 +21,11 @@ const CELL_HEIGHT: f32 = 56.0;
 const OFFSET_X: f32 = -10.0;
 /// Vertical offset of the cell from the hitbox's top edge.
 const OFFSET_Y: f32 = -10.0;
+/// Front hand center inside the 40x56 cell, from the alpha bounds of the
+/// `Player_0_9` cell (2,0): x 8..17, y 36..43.
+const HAND: (f32, f32) = (12.5, 39.5);
+/// Horizontal offset of the front arm layer in the cell.
+const FRONT_ARM_X: f32 = -5.0;
 /// Jump and fall pose frame.
 const JUMP_FRAME: u32 = 5;
 /// First walk-cycle frame.
@@ -153,14 +158,17 @@ fn source(cell: (u32, u32)) -> Rect {
 }
 
 /// Sprites of the player's current pose, lit at the player's position.
+///
+/// `held` is the item texture id drawn in the front hand, if any.
 #[must_use]
-pub fn player_sprites(player: &Player, lighting: &Lighting) -> Vec<EntitySprite> {
+pub fn player_sprites(player: &Player, held: Option<u16>, lighting: &Lighting) -> Vec<EntitySprite> {
     sprites_for(
         player.bounds(),
         player.facing(),
         player.on_ground(),
         player.vx(),
         player.x(),
+        held,
         lighting,
     )
 }
@@ -173,6 +181,7 @@ pub fn sprites_for(
     on_ground: bool,
     vx: f32,
     x: f32,
+    held: Option<u16>,
     lighting: &Lighting,
 ) -> Vec<EntitySprite> {
     let cell = cell(bounds);
@@ -181,7 +190,7 @@ pub fn sprites_for(
         (bounds.y / 16.0).max(0.0) as usize,
     );
     let pose = Pose::new(on_ground, vx, x);
-    layers(pose, facing)
+    let mut sprites: Vec<EntitySprite> = layers(pose, facing)
         .into_iter()
         .map(|layer| EntitySprite {
             texture: SpriteKey::PlayerPart(layer.stem),
@@ -194,8 +203,27 @@ pub fn sprites_for(
             source: Some(source(layer.cell)),
             flip_x: facing < 0.0,
             tint,
+            natural_size: false,
         })
-        .collect()
+        .collect();
+    if let Some(icon) = held {
+        // The mirrored hand sits on the other side of the cell.
+        let hand_x = if facing < 0.0 { CELL - HAND.0 } else { HAND.0 };
+        sprites.push(EntitySprite {
+            texture: SpriteKey::Item(icon),
+            bounds: Rect::new(
+                cell.x + FRONT_ARM_X * facing + hand_x,
+                cell.y + HAND.1,
+                0.0,
+                0.0,
+            ),
+            source: None,
+            flip_x: false,
+            tint,
+            natural_size: true,
+        });
+    }
+    sprites
 }
 
 #[cfg(test)]

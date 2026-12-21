@@ -95,6 +95,8 @@ pub struct EntitySprite {
     pub flip_x: bool,
     /// RGBA tint (lighting and damage flashes).
     pub tint: [f32; 4],
+    /// Draw the texture at its natural pixel size, centered in `bounds`.
+    pub natural_size: bool,
 }
 
 /// An item texture drawn in screen space.
@@ -2164,13 +2166,24 @@ fn build_sprite_vertices(
         let source = sprite
             .source
             .unwrap_or_else(|| Rect::new(0.0, 0.0, width as f32, height as f32));
+        let destination = if sprite.natural_size {
+            let (width, height) = (width as f32, height as f32);
+            Rect::new(
+                sprite.bounds.x + sprite.bounds.width / 2.0 - width / 2.0,
+                sprite.bounds.y + sprite.bounds.height / 2.0 - height / 2.0,
+                width,
+                height,
+            )
+        } else {
+            sprite.bounds
+        };
         let group = groups.entry(sprite.texture).or_default();
         push_sprite(
             group,
-            sprite.bounds.x,
-            sprite.bounds.y,
-            sprite.bounds.right(),
-            sprite.bounds.bottom(),
+            destination.x,
+            destination.y,
+            destination.right(),
+            destination.bottom(),
             width as f32,
             height as f32,
             source.x,
@@ -2370,7 +2383,20 @@ mod tests {
             source: Some(Rect::new(0.0, 0.0, 16.0, 20.0)),
             flip_x,
             tint: [1.0; 4],
+            natural_size: false,
         }
+    }
+
+    #[test]
+    fn natural_size_centers_the_texture_in_its_anchor() {
+        let mut anchored = sprite(1, false);
+        anchored.bounds = Rect::new(100.0, 100.0, 0.0, 0.0);
+        anchored.natural_size = true;
+        let groups = build_sprite_vertices(&[anchored], |_| Some((64, 80)));
+        let quad = &groups[&SpriteKey::Npc(1)];
+        // The 64x80 sheet is centered on the anchor point.
+        assert_eq!(quad[0].position, [68.0, 60.0]);
+        assert_eq!(quad[5].position, [132.0, 140.0]);
     }
 
     #[test]

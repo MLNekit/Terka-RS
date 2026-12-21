@@ -1864,7 +1864,12 @@ impl App {
 
     /// Textured sprites for the player and for NPCs with a verified layout.
     fn entity_sprites(&self) -> Vec<EntitySprite> {
-        let mut sprites = player_sprites::player_sprites(&self.player, &self.lighting);
+        let held = self
+            .inventory
+            .selected()
+            .and_then(|stack| self.item_registry.definition(stack.item))
+            .and_then(|definition| definition.icon);
+        let mut sprites = player_sprites::player_sprites(&self.player, held, &self.lighting);
         // Remote facing is not synced yet, so they face right and stand.
         for (slot, remote) in &self.remote_players {
             let (x, y) = remote.position();
@@ -1880,6 +1885,7 @@ impl App {
                 true,
                 0.0,
                 x,
+                None,
                 &self.lighting,
             );
             for sprite in &mut remote_sprites {
@@ -1921,6 +1927,7 @@ impl App {
                     source: Some(source),
                     flip_x: npc.direction() < 0.0,
                     tint,
+                    natural_size: false,
                 })
             })
             .collect::<Vec<EntitySprite>>(),
@@ -1940,16 +1947,16 @@ impl App {
                 bounds.x + bounds.width / 2.0,
                 bounds.y + bounds.height / 2.0,
             );
-            let side = 20.0;
             sprites.push(EntitySprite {
                 texture: SpriteKey::Item(icon),
-                bounds: Rect::new(center.0 - side / 2.0, center.1 - side / 2.0, side, side),
+                bounds: Rect::new(center.0, center.1, 0.0, 0.0),
                 source: None,
                 flip_x: false,
                 tint: self.lighting.tint(
                     (center.0 / TILE_SIZE).max(0.0) as usize,
                     (center.1 / TILE_SIZE).max(0.0) as usize,
                 ),
+                natural_size: true,
             });
         }
         sprites
