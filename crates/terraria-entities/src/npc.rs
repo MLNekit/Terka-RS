@@ -554,6 +554,8 @@ pub struct Npc {
     door_request: Option<(usize, usize, bool)>,
     knockback: f32,
     knockback_resist: f32,
+    /// Whether the NPC ignores tile collision (ghosts, burrowers).
+    no_collision: bool,
 }
 
 impl Npc {
@@ -590,6 +592,7 @@ impl Npc {
             door_request: None,
             knockback: 0.0,
             knockback_resist: 0.0,
+            no_collision: false,
         }
     }
 
@@ -1396,6 +1399,19 @@ impl Npc {
     #[must_use]
     pub fn direction(&self) -> f32 {
         self.direction
+    }
+
+    /// Makes the NPC ignore tile collision (ghosts, burrowers).
+    #[must_use]
+    pub fn with_no_collision(mut self) -> Self {
+        self.no_collision = true;
+        self
+    }
+
+    /// Whether the NPC ignores tile collision.
+    #[must_use]
+    pub fn no_collision(&self) -> bool {
+        self.no_collision
     }
 
     /// Whether the NPC is in an attack state with its own animation frames.
@@ -3341,6 +3357,9 @@ impl Npc {
 
     fn move_x(&mut self, dx: f32, world: &World, registry: &TileRegistry) -> bool {
         self.x += dx;
+        if self.no_collision {
+            return false;
+        }
         if rect_collision(self.x, self.y, self.width, self.height, world, registry).blocked() {
             self.x -= dx;
             return true;
@@ -3350,6 +3369,9 @@ impl Npc {
 
     fn move_y(&mut self, dy: f32, world: &World, registry: &TileRegistry) -> bool {
         self.y += dy;
+        if self.no_collision {
+            return false;
+        }
         if rect_collision(self.x, self.y, self.width, self.height, world, registry).blocked() {
             self.y -= dy;
             return true;
@@ -3359,6 +3381,11 @@ impl Npc {
 
     fn apply_gravity(&mut self, dt: f32, world: &World, registry: &TileRegistry) {
         self.vy = (self.vy + GRAVITY * dt).min(MAX_FALL);
+        if self.no_collision {
+            self.y += self.vy * dt;
+            self.on_ground = false;
+            return;
+        }
         let dy = self.vy * dt;
         let steps = (dy.abs() / MAX_SUBSTEP).ceil().max(1.0) as usize;
         let step = dy / steps as f32;

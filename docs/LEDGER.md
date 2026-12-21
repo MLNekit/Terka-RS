@@ -5885,3 +5885,8 @@
 - `Npc::attacking()` истинно для заряжающихся глаз (Eye of Cthulhu, Retinazer, Spazmatism).
 - `npc_sprites::attack_frame`: диапазон кадров 3–5 с темпом 7 тиков на кадр из подтверждённой таблицы семантики; вне атаки остаётся обычная анимация.
 - Проверено: тесты `the_eye_attacks_while_charging` и `attack_frames_stay_inside_their_range`, скриншот после 400 тиков (51 draw call), workspace-тесты и clippy зелёные.
+
+**Движение без коллизии для NPC**
+
+- `Npc::with_no_collision()`/`no_collision()`: `move_x`, `move_y` и гравитация пропускают проверку тайлов; нужно для призраков и червей-землероек.
+- Тест `a_no_collision_npc_passes_through_walls` (призрак проходит стену, обычный ходок разворачивается); clippy зелёный.

@@ -461,6 +461,35 @@ fn skeleton_types_roundtrip() {
 }
 
 #[test]
+fn a_no_collision_npc_passes_through_walls() {
+    let mut world = World::new(40, 10).unwrap();
+    for y in 0..10 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let registry = TileRegistry::new(true);
+    let mut ghost = Npc::new(1, 100.0, 100.0, 18.0, 18.0, 50, 5).with_no_collision();
+    assert!(ghost.no_collision());
+    for _ in 0..300 {
+        ghost.update(DT, &world, &registry);
+    }
+    assert!(ghost.x() > 20.0 * TILE, "ghost stuck at {}", ghost.x());
+    // A colliding walker turns around at the same wall.
+    let mut walker = Npc::new(2, 100.0, 100.0, 18.0, 18.0, 50, 5);
+    for _ in 0..300 {
+        walker.update(DT, &world, &registry);
+    }
+    assert!(walker.x() < 20.0 * TILE, "walker passed the wall");
+}
+
+#[test]
 fn the_eye_attacks_while_charging() {
     let world = World::new(80, 40).unwrap();
     let mut eye = Npc::eye_of_cthulhu(4, 100.0, 100.0);
