@@ -842,14 +842,19 @@ impl GameState {
         // Negative ids keep hazards apart from player projectile ids.
         let net_id = -self.next_hazard_id;
         self.next_hazard_id = self.next_hazard_id.wrapping_add(1).max(1);
+        // The Sand Ball's hitbox is 10x10; its sprite is 14x14.
+        let (width, height) = match kind {
+            ProjectileType::SandBall => (10.0, 10.0),
+            _ => (12.0, 12.0),
+        };
         self.hazards.push(Hazard {
             net_id,
             x,
             y,
             vx,
             vy,
-            width: 12.0,
-            height: 12.0,
+            width,
+            height,
             damage,
             kind,
             debuff,

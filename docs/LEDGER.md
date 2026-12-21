@@ -6037,3 +6037,8 @@
 - `Npc::bone_serpent_head/body/tail`, `NpcType::BoneSerpentHead/Body/Tail = 117/118/119`, `GameState::add_bone_serpent` (голова, 15 тел, хвост), серверный спавн, листы NPC_39/40/41.
 - Проверено: `a_bone_serpent_spawns_as_a_chain_with_a_tail` (17 NPC, один хвост), обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.
 - Ограничения: хитбоксы сегментов не опубликованы, набор иммунитетов требует перепроверки.
+
+**Хитбокс Sand Ball**
+
+- Hazard `SandBall` получил хитбокс 10×10 (спрайт 14×14) вместо общего 12×12, по спеке Antlion.
+- Проверено: `a_sand_ball_arcs_down_and_leaves_sand` проходит, workspace-clippy чистый.
