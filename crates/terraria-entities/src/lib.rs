@@ -11,6 +11,7 @@ pub mod crafting;
 pub mod drop;
 pub mod inventory;
 pub mod item;
+pub mod loot;
 pub mod npc;
 pub mod player;
 pub mod projectile;
