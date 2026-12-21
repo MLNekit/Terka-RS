@@ -423,6 +423,7 @@ fn spiders_climb_walls_and_walk_without_them() {
         spider.update_toward(DT, &world, &registry, Some((x, 0.0)));
     }
     assert!(spider.y() < start_y, "spider did not climb: {}", spider.y());
+    assert!(spider.climbing());
 }
 
 #[test]

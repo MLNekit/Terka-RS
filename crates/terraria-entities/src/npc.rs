@@ -633,6 +633,8 @@ impl NpcType {
 
 /// A hostile NPC with a hitbox, life and contact damage.
 #[derive(Debug, Clone)]
+// Independent flags: activity, ground contact, collision mode and climbing.
+#[allow(clippy::struct_excessive_bools)]
 pub struct Npc {
     id: u16,
     net_id: u16,
@@ -659,6 +661,8 @@ pub struct Npc {
     no_collision: bool,
     /// Sprite rotation in radians.
     rotation: f32,
+    /// Whether the NPC is currently climbing a background wall.
+    climbing: bool,
 }
 
 impl Npc {
@@ -697,6 +701,7 @@ impl Npc {
             knockback_resist: 0.0,
             no_collision: false,
             rotation: 0.0,
+            climbing: false,
         }
     }
 
@@ -1633,6 +1638,12 @@ impl Npc {
         self.rotation = rotation;
     }
 
+    /// Whether the NPC is currently climbing a background wall.
+    #[must_use]
+    pub fn climbing(&self) -> bool {
+        self.climbing
+    }
+
     /// Whether the NPC is in an attack state with its own animation frames.
     #[must_use]
     pub fn attacking(&self) -> bool {
@@ -2349,7 +2360,8 @@ impl Npc {
         jump_timer: f32,
         spec: FighterSpec,
     ) -> f32 {
-        if !self.on_wall(world) {
+        self.climbing = self.on_wall(world);
+        if !self.climbing {
             return self.update_fighter(dt, world, registry, target, jump_timer, spec);
         }
         let center_x = self.x + self.width / 2.0;

@@ -5965,4 +5965,10 @@
 - Clean-room спека docs/specs/npc_spiders.md: Wall Creeper (164/165, 80 HP, урон 30, защита 10) и Blood Crawler (239/240, 60 HP, 30, 8); на земле Fighter AI, на стене Spider AI.
 - `Ai::Climber`: при фоновой стене в центре NPC прилипает и движется к цели без гравитации (90 px/s), иначе общий fighter-AI. `NpcType::WallCreeper = 103`, `BloodCrawler = 104`, листы NPC_164/239, подземная таблица спавна.
 - Проверено: `spider_stats_match_the_original`, `spiders_climb_walls_and_walk_without_them` (без стен идёт за целью, со стеной лезет вверх), обновлённый `underground_spawns_use_the_underground_table`; workspace-тесты и clippy зелёные.
-- Ограничения: стенной вариант в оригинале имеет отдельный id и текстуру (NPC_165/240) — у нас один тип с земной текстурой; точные скорости и хитбоксы не подтверждены.
+- Ограничения: точные скорости и хитбоксы не подтверждены.
+
+**Стенная текстура пауков**
+
+- `Npc.climbing` (выставляется `Ai::Climber`) и `npc_sprites::wall_sprite`: при лазании клиент рисует NPC_165 (Wall Creeper, 62×62) или NPC_240 (Blood Crawler, 68×68).
+- Тесты `wall_variants_are_listed` и проверка `climbing` в `spiders_climb_walls_and_walk_without_them`; workspace-тесты и clippy зелёные.
+- Ограничение: в оригинале стенной вариант — отдельный NPC id со своим хитбоксом; у нас статы и хитбокс общие с земным.

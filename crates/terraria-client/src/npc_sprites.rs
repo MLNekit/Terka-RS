@@ -239,6 +239,21 @@ pub fn extra_parts(kind: NpcType) -> &'static [ExtraPart] {
         .map_or(&[], |(_, parts)| parts)
 }
 
+/// Wall-climbing sheets, which differ from the ground variant.
+static WALL_SPRITES: &[(NpcType, SpriteInfo)] = &[
+    (NpcType::WallCreeper, SpriteInfo::new(165, 62, 62, 1, 4, true)),
+    (NpcType::BloodCrawler, SpriteInfo::new(240, 68, 68, 1, 4, true)),
+];
+
+/// Climbing sheet for `kind`, if it has a separate wall variant.
+#[must_use]
+pub fn wall_sprite(kind: NpcType) -> Option<&'static SpriteInfo> {
+    WALL_SPRITES
+        .iter()
+        .find(|(known, _)| *known == kind)
+        .map(|(_, info)| info)
+}
+
 /// Verified sheet layout for `kind`, if the spec has one.
 #[must_use]
 pub fn sprite_info(kind: NpcType) -> Option<&'static SpriteInfo> {
@@ -304,6 +319,15 @@ mod tests {
             assert!(info.frames > 0, "{kind:?}");
         }
         assert!(sprite_info(NpcType::Skeleton).is_some());
+    }
+
+    #[test]
+    fn wall_variants_are_listed() {
+        let wall = wall_sprite(NpcType::WallCreeper).expect("wall creeper sheet");
+        assert_eq!(wall.texture_id, 165);
+        assert_eq!((wall.frame_width, wall.frame_height), (62, 62));
+        assert!(wall_sprite(NpcType::BloodCrawler).is_some());
+        assert!(wall_sprite(NpcType::Slime).is_none());
     }
 
     #[test]

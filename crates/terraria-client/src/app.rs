@@ -1928,6 +1928,9 @@ impl App {
     }
 
     /// Textured sprites for the player and for NPCs with a verified layout.
+    // One ordered list of every entity layer; the helpers keep each family
+    // separate.
+    #[allow(clippy::too_many_lines)]
     fn entity_sprites(&self) -> Vec<EntitySprite> {
         let held = self
             .inventory
@@ -1979,7 +1982,13 @@ impl App {
             .iter()
             .filter_map(|npc| {
                 let kind = NpcType::from_id(npc.id())?;
-                let info = npc_sprites::sprite_info(kind)?;
+                let base = npc_sprites::sprite_info(kind)?;
+                // Climbing spiders use their wall sheet.
+                let info = if npc.climbing() {
+                    npc_sprites::wall_sprite(kind).unwrap_or(base)
+                } else {
+                    base
+                };
                 let moving = npc.vx().abs() > 1.0;
                 // Charging bosses use their attack frames at 7 ticks per frame.
                 let attack = npc
