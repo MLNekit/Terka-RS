@@ -7,6 +7,12 @@ const DAY: [f32; 3] = [0.42, 0.50, 0.72];
 /// Night sky in display space, the median of a clean sky region in a midnight
 /// capture of the original (1920x1080, spawn, `.cache/parity/reference`).
 const NIGHT: [f32; 3] = [0.027, 0.035, 0.071];
+/// Night ambient sky light as a fraction of daylight, measured from surface
+/// tiles far from light sources in the same night capture.
+const NIGHT_LIGHT: [f32; 3] = [0.075, 0.10, 0.11];
+/// Linear tint of the parallax background at midnight: the per-channel ratio
+/// between the night and day captures over the same background region.
+const NIGHT_BACKGROUND: [f32; 3] = [0.0045, 0.0045, 0.0041];
 /// Share of the cycle over which day fades into night.
 const TWILIGHT: f32 = 0.05;
 
@@ -20,16 +26,56 @@ fn linear(color: [f32; 3]) -> [f32; 3] {
 /// The day phase is fully bright and the night phase fully dark, with a short
 /// twilight fade at both boundaries.
 fn display_color(time: f32) -> [f32; 3] {
-    let fraction = day_fraction(time);
-    let brightness = if fraction < 0.5 {
-        (fraction / TWILIGHT).clamp(0.0, 1.0)
-    } else {
-        (1.0 - (fraction - 0.5) / TWILIGHT).clamp(0.0, 1.0)
-    };
+    let brightness = brightness(time);
     [
         NIGHT[0] + (DAY[0] - NIGHT[0]) * brightness,
         NIGHT[1] + (DAY[1] - NIGHT[1]) * brightness,
         NIGHT[2] + (DAY[2] - NIGHT[2]) * brightness,
+    ]
+}
+
+/// Brightness of the sky in `0.0..=1.0`: full during the day, fading through a
+/// short twilight at both boundaries.
+fn brightness(time: f32) -> f32 {
+    let fraction = day_fraction(time);
+    if fraction < 0.5 {
+        (fraction / TWILIGHT).clamp(0.0, 1.0)
+    } else {
+        (1.0 - (fraction - 0.5) / TWILIGHT).clamp(0.0, 1.0)
+    }
+}
+
+/// Sky light color fed into world lighting at `time`.
+///
+/// Emissive tiles (torches, lava) keep their own brightness; only the ambient
+/// sky contribution scales with the cycle.
+#[must_use]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+pub fn sky_light(time: f32) -> [u8; 3] {
+    let brightness = brightness(time);
+    let channel = |night: f32| {
+        ((night + (1.0 - night) * brightness) * 255.0)
+            .round()
+            .clamp(0.0, 255.0) as u8
+    };
+    [
+        channel(NIGHT_LIGHT[0]),
+        channel(NIGHT_LIGHT[1]),
+        channel(NIGHT_LIGHT[2]),
+    ]
+}
+
+/// Linear tint multiplied into the parallax background layers at `time`.
+///
+/// The layers keep their daytime look at noon and dim to the measured night
+/// tint at midnight.
+#[must_use]
+pub fn background_tint(time: f32) -> [f32; 3] {
+    let brightness = brightness(time);
+    [
+        NIGHT_BACKGROUND[0] + (1.0 - NIGHT_BACKGROUND[0]) * brightness,
+        NIGHT_BACKGROUND[1] + (1.0 - NIGHT_BACKGROUND[1]) * brightness,
+        NIGHT_BACKGROUND[2] + (1.0 - NIGHT_BACKGROUND[2]) * brightness,
     ]
 }
 

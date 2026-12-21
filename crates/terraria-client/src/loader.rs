@@ -77,7 +77,8 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
             }
         }
     }
-    let lighting = compute_lighting(&world, &tile_registry);
+    let time = terraria_core::time::from_save(info.time(), info.day());
+    let lighting = compute_lighting(&world, &tile_registry, time);
     Ok(LoadedWorld {
         world,
         name: info.name().to_owned(),
@@ -87,7 +88,7 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
         lighting,
         frame_important,
         source: Some(path.to_path_buf()),
-        time: terraria_core::time::from_save(info.time(), info.day()),
+        time,
     })
 }
 
@@ -95,7 +96,7 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
 pub fn generate_world(config: WorldGenConfig) -> Result<LoadedWorld, LoadError> {
     let generated = generate(config)?;
     let tile_registry = TileRegistry::heuristic_from_frame_important(&[]);
-    let lighting = compute_lighting(&generated.world, &tile_registry);
+    let lighting = compute_lighting(&generated.world, &tile_registry, 0.0);
     Ok(LoadedWorld {
         world: generated.world,
         name: format!("Generated {}", config.seed),
@@ -166,9 +167,10 @@ pub fn save_edited_world(source: &Path, world: &World, target: &Path) -> Result<
     Ok(())
 }
 
-fn compute_lighting(world: &World, tile_registry: &TileRegistry) -> Lighting {
-    Lighting::compute(
+fn compute_lighting(world: &World, tile_registry: &TileRegistry, time: f32) -> Lighting {
+    Lighting::compute_with_sky(
         world,
+        crate::sky::sky_light(time),
         |tile| light_opaque(tile, tile_registry),
         light_emission,
     )

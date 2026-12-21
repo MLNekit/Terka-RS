@@ -244,6 +244,7 @@ pub struct Renderer {
     last_draw_calls: usize,
     sky_color: [f32; 3],
     sky_gradient: ([f32; 4], [f32; 4]),
+    background_tint: [f32; 3],
 }
 
 impl Renderer {
@@ -435,6 +436,7 @@ impl Renderer {
             last_draw_calls: 0,
             sky_color: [0.03, 0.05, 0.1],
             sky_gradient: ([0.02, 0.03, 0.08, 1.0], [0.03, 0.05, 0.1, 1.0]),
+            background_tint: [1.0; 3],
         })
     }
 
@@ -459,6 +461,11 @@ impl Renderer {
     /// Sets the background color drawn behind the world.
     pub fn set_sky_color(&mut self, color: [f32; 3]) {
         self.sky_color = color;
+    }
+
+    /// Sets the tint multiplied into the parallax background layers.
+    pub fn set_background_tint(&mut self, tint: [f32; 3]) {
+        self.background_tint = tint;
     }
 
     /// Sets the zenith and horizon colors of the sky gradient.
@@ -571,7 +578,13 @@ impl Renderer {
         );
         let background_range = 0..vertices.len() as u32;
         let mut background_draws = Vec::new();
-        push_backgrounds(&mut vertices, &infos, camera, &mut background_draws);
+        push_backgrounds(
+            &mut vertices,
+            &infos,
+            camera,
+            self.background_tint,
+            &mut background_draws,
+        );
         let mut draws = Vec::new();
         for (key, mut group) in groups {
             let start = vertices.len() as u32;
@@ -1455,6 +1468,7 @@ fn push_backgrounds(
     out: &mut Vec<Vertex>,
     infos: &HashMap<TextureKey, TextureInfo>,
     camera: &Camera,
+    tint: [f32; 3],
     draws: &mut Vec<(TextureKey, std::ops::Range<u32>)>,
 ) {
     let (viewport_width, viewport_height) = camera.viewport();
@@ -1490,7 +1504,7 @@ fn push_backgrounds(
                 0.0,
                 width,
                 height,
-                [1.0, 1.0, 1.0, 1.0],
+                [tint[0], tint[1], tint[2], 1.0],
             );
             x += width;
         }

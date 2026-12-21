@@ -33,6 +33,9 @@ struct Cli {
     /// Hide the HUD, overlays, icons and text (for parity captures).
     #[arg(long)]
     no_hud: bool,
+    /// Hide entities (player, NPCs, items, projectiles) for parity captures.
+    #[arg(long)]
+    no_entities: bool,
     /// Initial camera zoom (1.0 = one world pixel per screen pixel).
     #[arg(long)]
     zoom: Option<f32>,
@@ -103,6 +106,7 @@ fn main() -> ExitCode {
             save_edits: cli.save_edits,
             ticks: cli.ticks,
             no_hud: cli.no_hud,
+            no_entities: cli.no_entities,
         },
     ) {
         eprintln!("client error: {err}");

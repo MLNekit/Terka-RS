@@ -91,6 +91,8 @@ pub struct ClientOptions {
     pub ticks: Option<u64>,
     /// Hide the HUD, overlays, icons and text (for parity captures).
     pub no_hud: bool,
+    /// Hide entities (player, NPCs, items, projectiles) for parity captures.
+    pub no_entities: bool,
 }
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
@@ -686,6 +688,7 @@ struct App {
     save_edits: Option<PathBuf>,
     ticks: Option<u64>,
     no_hud: bool,
+    no_entities: bool,
 }
 
 impl App {
@@ -704,6 +707,7 @@ impl App {
             save_edits,
             ticks,
             no_hud,
+            no_entities,
         } = options;
         let mut camera = Camera::new(1280, 720);
         camera.center_tile(loaded.spawn_x, loaded.spawn_y);
@@ -788,6 +792,7 @@ impl App {
             save_edits,
             ticks,
             no_hud,
+            no_entities,
         })
     }
 
@@ -1197,14 +1202,16 @@ impl App {
 
     /// Recomputes lighting after a batch of received tile sections.
     fn relight_world(&mut self) {
+        let time = self.world_time;
         let Self {
             world,
             lighting,
             tile_registry,
             ..
         } = self;
-        *lighting = terraria_world::lighting::Lighting::compute(
+        *lighting = terraria_world::lighting::Lighting::compute_with_sky(
             world,
+            crate::sky::sky_light(time),
             |tile| light_opaque(tile, tile_registry),
             light_emission,
         );
@@ -2561,15 +2568,15 @@ impl ApplicationHandler for App {
             if let Some(ticks) = self.ticks.take() {
                 self.advance_ticks(ticks);
             }
-            let (overlays, ui, icons, text) = if self.no_hud {
-                (Vec::new(), Vec::new(), Vec::new(), Vec::new())
+            let overlays = if self.no_hud || self.no_entities {
+                Vec::new()
             } else {
-                (
-                    self.overlays(),
-                    self.hud(),
-                    self.hud_icons(),
-                    self.hud_text(),
-                )
+                self.overlays()
+            };
+            let (ui, icons, text) = if self.no_hud {
+                (Vec::new(), Vec::new(), Vec::new())
+            } else {
+                (self.hud(), self.hud_icons(), self.hud_text())
             };
             let carried_light = self.carried_light();
             let Some(renderer) = &mut self.renderer else {
@@ -2578,6 +2585,7 @@ impl ApplicationHandler for App {
             };
             renderer.set_sky_color(sky::sky_color(self.world_time));
             renderer.set_sky_gradient(sky::sky_gradient(self.world_time));
+            renderer.set_background_tint(sky::background_tint(self.world_time));
             match renderer.screenshot(
                 &self.world,
                 &self.camera,
@@ -2635,6 +2643,7 @@ impl ApplicationHandler for App {
                 };
                 renderer.set_sky_color(sky::sky_color(self.world_time));
                 renderer.set_sky_gradient(sky::sky_gradient(self.world_time));
+                renderer.set_background_tint(sky::background_tint(self.world_time));
                 if let Err(err) = renderer.render(
                     &self.world,
                     &self.camera,

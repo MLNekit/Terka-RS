@@ -2,12 +2,13 @@
 //!
 //! Exit codes: `0` parity, `1` differences, `2` error.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use terraria_parity::{
     RgbaImage, Tolerance, band_diffs, best_alignment, compare_images, compare_worlds, diff_image,
+    diff_regions,
 };
 
 #[derive(Debug, Parser)]
@@ -41,6 +42,9 @@ enum Command {
         /// Report differences per horizontal band (0 = off).
         #[arg(long, default_value_t = 0)]
         bands: u32,
+        /// Report this many largest connected difference regions (0 = off).
+        #[arg(long, default_value_t = 8)]
+        regions: usize,
     },
     /// Finds the shift of the actual frame that best matches the reference.
     Align {
@@ -85,6 +89,44 @@ fn main() -> ExitCode {
     }
 }
 
+/// Prints the comparison report for an image pair and writes the heatmap.
+fn report_image(
+    expected: &RgbaImage,
+    rendered: &RgbaImage,
+    diff: Option<&Path>,
+    tolerance: Tolerance,
+    bands: u32,
+    regions: usize,
+) -> Result<bool, Box<dyn std::error::Error>> {
+    let difference = compare_images(expected, rendered)?;
+    if bands > 0 {
+        for band in band_diffs(expected, rendered, bands)? {
+            println!(
+                "  rows {}..{}: {}/{} pixels differ ({:.2}%), mean {:.3}",
+                band.y,
+                band.y + band.height,
+                band.different_pixels,
+                band.total_pixels,
+                band.fraction() * 100.0,
+                band.mean_channel_delta()
+            );
+        }
+    }
+    if regions > 0 {
+        for region in diff_regions(expected, rendered, regions)? {
+            println!("  {region}");
+        }
+    }
+    if let Some(path) = diff {
+        diff_image(expected, rendered)?.to_png(path)?;
+        println!("diff heatmap: {}", path.display());
+    }
+    println!("{}", difference.summary());
+    let passes = difference.passes(tolerance);
+    println!("{}", if passes { "PASS" } else { "FAIL" });
+    Ok(passes)
+}
+
 fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
     match cli.command {
         Command::Image {
@@ -94,34 +136,22 @@ fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             max_different_pixels,
             max_channel_delta,
             bands,
+            regions,
         } => {
             let expected = RgbaImage::from_png(&reference)?;
             let rendered = RgbaImage::from_png(&actual)?;
-            let difference = compare_images(&expected, &rendered)?;
-            if bands > 0 {
-                for band in band_diffs(&expected, &rendered, bands)? {
-                    println!(
-                        "  rows {}..{}: {}/{} pixels differ ({:.2}%)",
-                        band.y,
-                        band.y + band.height,
-                        band.different_pixels,
-                        band.total_pixels,
-                        band.fraction() * 100.0
-                    );
-                }
-            }
-            if let Some(path) = diff {
-                diff_image(&expected, &rendered)?.to_png(&path)?;
-                println!("diff heatmap: {}", path.display());
-            }
-            println!("{}", difference.summary());
             let tolerance = Tolerance {
                 max_different_pixels,
                 max_channel_delta,
             };
-            let passes = difference.passes(tolerance);
-            println!("{}", if passes { "PASS" } else { "FAIL" });
-            Ok(passes)
+            report_image(
+                &expected,
+                &rendered,
+                diff.as_deref(),
+                tolerance,
+                bands,
+                regions,
+            )
         }
         Command::Align {
             reference,

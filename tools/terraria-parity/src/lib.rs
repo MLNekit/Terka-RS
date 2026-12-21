@@ -223,6 +223,8 @@ pub struct BandDiff {
     pub different_pixels: u64,
     /// Total pixels in the band.
     pub total_pixels: u64,
+    /// Sum of absolute channel differences in the band.
+    pub channel_delta_sum: u64,
 }
 
 impl BandDiff {
@@ -233,6 +235,16 @@ impl BandDiff {
             0.0
         } else {
             self.different_pixels as f64 / self.total_pixels as f64
+        }
+    }
+
+    /// Mean absolute channel difference in the band, `0..=255`.
+    #[must_use]
+    pub fn mean_channel_delta(&self) -> f64 {
+        if self.total_pixels == 0 {
+            0.0
+        } else {
+            self.channel_delta_sum as f64 / (self.total_pixels as f64 * 4.0)
         }
     }
 }
@@ -250,10 +262,17 @@ pub fn band_diffs(
         let y0 = band * diff.height / bands;
         let y1 = (band + 1) * diff.height / bands;
         let mut different_pixels = 0u64;
+        let mut channel_delta_sum = 0u64;
         for y in y0..y1 {
             for x in 0..diff.width {
-                if expected.pixel(x, y) != actual.pixel(x, y) {
+                let reference = expected.pixel(x, y);
+                let rendered = actual.pixel(x, y);
+                if reference != rendered {
                     different_pixels += 1;
+                }
+                for channel in 0..4 {
+                    channel_delta_sum +=
+                        u64::from(reference[channel].abs_diff(rendered[channel]));
                 }
             }
         }
@@ -263,9 +282,163 @@ pub fn band_diffs(
             height: y1 - y0,
             different_pixels,
             total_pixels,
+            channel_delta_sum,
         });
     }
     Ok(out)
+}
+
+/// One connected region of differing pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DiffRegion {
+    /// Left edge of the bounding box.
+    pub x: u32,
+    /// Top edge of the bounding box.
+    pub y: u32,
+    /// Bounding-box width.
+    pub width: u32,
+    /// Bounding-box height.
+    pub height: u32,
+    /// Differing pixels inside the bounding box.
+    pub pixels: u64,
+    /// Mean reference color, display RGB in `0..=255`.
+    pub reference_color: [f32; 3],
+    /// Mean actual color, display RGB in `0..=255`.
+    pub actual_color: [f32; 3],
+    /// Mean absolute RGB channel difference.
+    pub mean_delta: f64,
+}
+
+impl DiffRegion {
+    /// Share of the bounding box covered by differing pixels, `0..=1`.
+    #[must_use]
+    pub fn fill(&self) -> f64 {
+        let area = f64::from(self.width) * f64::from(self.height);
+        if area == 0.0 {
+            0.0
+        } else {
+            self.pixels as f64 / area
+        }
+    }
+}
+
+impl std::fmt::Display for DiffRegion {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "region {},{} {}x{} ({:.1}% filled, {} px): reference [{:.0},{:.0},{:.0}], actual [{:.0},{:.0},{:.0}], mean {:.2}",
+            self.x,
+            self.y,
+            self.width,
+            self.height,
+            self.fill() * 100.0,
+            self.pixels,
+            self.reference_color[0],
+            self.reference_color[1],
+            self.reference_color[2],
+            self.actual_color[0],
+            self.actual_color[1],
+            self.actual_color[2],
+            self.mean_delta,
+        )
+    }
+}
+
+/// Finds connected regions of differing pixels, largest first.
+///
+/// Pixels are 4-connected. Each region reports its bounding box, fill ratio
+/// and the mean colors of both images, which describes the shape and the
+/// color of a difference without looking at either image.
+pub fn diff_regions(
+    expected: &RgbaImage,
+    actual: &RgbaImage,
+    limit: usize,
+) -> Result<Vec<DiffRegion>, ParityError> {
+    if (expected.width, expected.height) != (actual.width, actual.height) {
+        return Err(ParityError::ImageSize(
+            (expected.width, expected.height),
+            (actual.width, actual.height),
+        ));
+    }
+    let width = expected.width as usize;
+    let height = expected.height as usize;
+    let differs = |index: usize| {
+        let x = (index % width) as u32;
+        let y = (index / width) as u32;
+        expected.pixel(x, y) != actual.pixel(x, y)
+    };
+    let mut visited = vec![false; width * height];
+    let mut regions = Vec::new();
+    for start in 0..width * height {
+        if visited[start] || !differs(start) {
+            continue;
+        }
+        visited[start] = true;
+        let mut stack = vec![start];
+        let (mut min_x, mut min_y) = (usize::MAX, usize::MAX);
+        let (mut max_x, mut max_y) = (0usize, 0usize);
+        let mut pixels = 0u64;
+        let mut reference_sum = [0u64; 3];
+        let mut actual_sum = [0u64; 3];
+        let mut delta_sum = 0u64;
+        while let Some(index) = stack.pop() {
+            let x = index % width;
+            let y = index / width;
+            min_x = min_x.min(x);
+            min_y = min_y.min(y);
+            max_x = max_x.max(x);
+            max_y = max_y.max(y);
+            pixels += 1;
+            let reference = expected.pixel(x as u32, y as u32);
+            let rendered = actual.pixel(x as u32, y as u32);
+            for channel in 0..3 {
+                reference_sum[channel] += u64::from(reference[channel]);
+                actual_sum[channel] += u64::from(rendered[channel]);
+                delta_sum += u64::from(reference[channel].abs_diff(rendered[channel]));
+            }
+            let mut visit = |nx: usize, ny: usize, stack: &mut Vec<usize>| {
+                let next = ny * width + nx;
+                if !visited[next] && differs(next) {
+                    visited[next] = true;
+                    stack.push(next);
+                }
+            };
+            if x > 0 {
+                visit(x - 1, y, &mut stack);
+            }
+            if x + 1 < width {
+                visit(x + 1, y, &mut stack);
+            }
+            if y > 0 {
+                visit(x, y - 1, &mut stack);
+            }
+            if y + 1 < height {
+                visit(x, y + 1, &mut stack);
+            }
+        }
+        let count = pixels as f32;
+        regions.push(DiffRegion {
+            x: min_x as u32,
+            y: min_y as u32,
+            width: (max_x - min_x + 1) as u32,
+            height: (max_y - min_y + 1) as u32,
+            pixels,
+            reference_color: [
+                reference_sum[0] as f32 / count,
+                reference_sum[1] as f32 / count,
+                reference_sum[2] as f32 / count,
+            ],
+            actual_color: [
+                actual_sum[0] as f32 / count,
+                actual_sum[1] as f32 / count,
+                actual_sum[2] as f32 / count,
+            ],
+            mean_delta: delta_sum as f64 / (f64::from(count) * 3.0),
+        });
+    }
+    regions.sort_by_key(|region| std::cmp::Reverse(region.pixels));
+    regions.truncate(limit);
+    Ok(regions)
 }
 
 /// Best translation of one image relative to another.
@@ -642,6 +815,32 @@ mod tests {
         assert_eq!(bands[1].y, 4);
         assert_eq!(bands[1].height, 4);
         assert!((bands[1].fraction() - 1.0 / 16.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn regions_describe_shape_and_color() {
+        let expected = RgbaImage::new(16, 16, [0, 0, 0, 255]);
+        let mut actual = expected.clone();
+        // A 2x2 block at (1, 1) and a single pixel at (10, 8).
+        for y in 1..3 {
+            for x in 1..3 {
+                actual.set_pixel(x, y, [200, 100, 50, 255]);
+            }
+        }
+        actual.set_pixel(10, 8, [0, 0, 80, 255]);
+        let regions = diff_regions(&expected, &actual, 8).unwrap();
+        assert_eq!(regions.len(), 2);
+        let block = regions[0];
+        assert_eq!((block.x, block.y, block.width, block.height), (1, 1, 2, 2));
+        assert_eq!(block.pixels, 4);
+        assert!((block.fill() - 1.0).abs() < f64::EPSILON);
+        assert!((block.reference_color[0] - 0.0).abs() < f32::EPSILON);
+        assert!((block.actual_color[0] - 200.0).abs() < f32::EPSILON);
+        let dot = regions[1];
+        assert_eq!((dot.x, dot.y, dot.width, dot.height), (10, 8, 1, 1));
+        assert_eq!(dot.pixels, 1);
+        // Limiting keeps only the largest region.
+        assert_eq!(diff_regions(&expected, &actual, 1).unwrap().len(), 1);
     }
 
     #[test]

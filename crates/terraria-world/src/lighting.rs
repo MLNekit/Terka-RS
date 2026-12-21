@@ -25,6 +25,8 @@ const AIR_ATTENUATION: u8 = 12;
 pub struct Lighting {
     width: usize,
     height: usize,
+    /// Sky light color seeded in open columns.
+    sky: [u8; 3],
     light: Vec<[u8; 3]>,
 }
 
@@ -38,6 +40,23 @@ impl Lighting {
     /// `is_opaque` decides how strongly a tile blocks light and `emission`
     /// returns a light color for emissive tiles.
     pub fn compute<O, E>(world: &World, is_opaque: O, emission: E) -> Self
+    where
+        O: Fn(&Tile) -> bool,
+        E: Fn(&Tile) -> Option<[u8; 3]>,
+    {
+        Self::compute_with_sky(world, DAYLIGHT, is_opaque, emission)
+    }
+
+    /// Computes lighting for `world` with an explicit sky light color.
+    ///
+    /// Dimming `sky` is how night darkens the world while emissive tiles keep
+    /// their own brightness.
+    pub fn compute_with_sky<O, E>(
+        world: &World,
+        sky: [u8; 3],
+        is_opaque: O,
+        emission: E,
+    ) -> Self
     where
         O: Fn(&Tile) -> bool,
         E: Fn(&Tile) -> Option<[u8; 3]>,
@@ -56,7 +75,7 @@ impl Lighting {
                     break;
                 }
                 let index = y * width + x;
-                light[index] = DAYLIGHT;
+                light[index] = sky;
                 queue.push_back(index);
             }
         }
@@ -97,6 +116,7 @@ impl Lighting {
         Self {
             width,
             height,
+            sky,
             light,
         }
     }
@@ -129,7 +149,7 @@ impl Lighting {
             return;
         }
         if rx0 == 0 && rx1 == width {
-            *self = Self::compute(world, is_opaque, emission);
+            *self = Self::compute_with_sky(world, self.sky, is_opaque, emission);
             return;
         }
 
@@ -149,7 +169,7 @@ impl Lighting {
                     break;
                 }
                 let index = y * width + x;
-                self.light[index] = DAYLIGHT;
+                self.light[index] = self.sky;
                 queue.push_back(index);
             }
         }
