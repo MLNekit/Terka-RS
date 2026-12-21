@@ -56,6 +56,10 @@ pub struct LoadedWorld {
     pub source: Option<PathBuf>,
     /// Cycle time in seconds, from the save when available.
     pub time: f32,
+    /// Forest tree-area boundaries from the save.
+    pub tree_x: [i32; 3],
+    /// Tree-top variation styles from the save.
+    pub tree_top_variations: Vec<i32>,
 }
 
 /// Reads a `.wld` file and copies its tiles into a [`World`].
@@ -104,6 +108,8 @@ pub fn load_with_time(
         frame_important,
         source: Some(path.to_path_buf()),
         time,
+        tree_x: info.tree_x(),
+        tree_top_variations: info.tree_top_variations().to_vec(),
     })
 }
 
@@ -122,6 +128,8 @@ pub fn generate_world(config: WorldGenConfig) -> Result<LoadedWorld, LoadError> 
         frame_important: Vec::new(),
         source: None,
         time: 0.0,
+        tree_x: [0; 3],
+        tree_top_variations: Vec::new(),
     })
 }
 

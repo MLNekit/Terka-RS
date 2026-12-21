@@ -95,8 +95,10 @@ fn parses_a_real_world_header_when_available() {
     assert!(info.rock_layer() > info.world_surface());
     assert!((0..info.max_tiles_x()).contains(&info.dungeon_x()));
     assert!((0..info.max_tiles_y()).contains(&info.dungeon_y()));
+    let variations = info.tree_top_variations();
+    assert!(!variations.is_empty());
     eprintln!(
-        "spawn=({}, {}) surface={} rock={} dungeon=({}, {}) unparsed header={}",
+        "spawn=({}, {}) surface={} rock={} dungeon=({}, {}) unparsed header={} tree tops={variations:?}",
         info.spawn_x(),
         info.spawn_y(),
         info.world_surface(),

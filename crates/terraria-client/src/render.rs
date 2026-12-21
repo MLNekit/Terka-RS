@@ -245,6 +245,7 @@ pub struct Renderer {
     sky_color: [f32; 3],
     sky_gradient: ([f32; 4], [f32; 4]),
     background_tint: [f32; 3],
+    tree_styles: TreeStyles,
 }
 
 impl Renderer {
@@ -437,6 +438,7 @@ impl Renderer {
             sky_color: [0.03, 0.05, 0.1],
             sky_gradient: ([0.02, 0.03, 0.08, 1.0], [0.03, 0.05, 0.1, 1.0]),
             background_tint: [1.0; 3],
+            tree_styles: TreeStyles::default(),
         })
     }
 
@@ -461,6 +463,11 @@ impl Renderer {
     /// Sets the background color drawn behind the world.
     pub fn set_sky_color(&mut self, color: [f32; 3]) {
         self.sky_color = color;
+    }
+
+    /// Sets the saved tree-top styles used to pick canopy sheets.
+    pub fn set_tree_styles(&mut self, styles: TreeStyles) {
+        self.tree_styles = styles;
     }
 
     /// Sets the tint multiplied into the parallax background layers.
@@ -563,7 +570,14 @@ impl Renderer {
         self.ensure_visible_textures(world, camera);
         self.ensure_item_textures(icons);
         let infos = self.texture_infos(world, camera);
-        let groups = build_grouped_vertices(world, camera, &infos, Some(lighting), carried_light);
+        let groups = build_grouped_vertices(
+            world,
+            camera,
+            &infos,
+            Some(lighting),
+            carried_light,
+            &self.tree_styles,
+        );
         // The sky gradient and parallax layers are drawn first, under the
         // world, in screen space.
         let mut vertices = Vec::new();
@@ -945,7 +959,7 @@ impl Renderer {
     }
 
     fn ensure_visible_textures(&mut self, world: &World, camera: &Camera) {
-        for key in visible_keys(world, camera) {
+        for key in visible_keys(world, camera, &self.tree_styles) {
             if self.textures.contains_key(&key) || self.missing.contains(&key) {
                 continue;
             }
@@ -978,7 +992,7 @@ impl Renderer {
 
     fn texture_infos(&self, world: &World, camera: &Camera) -> HashMap<TextureKey, TextureInfo> {
         let mut infos = HashMap::new();
-        for key in visible_keys(world, camera) {
+        for key in visible_keys(world, camera, &self.tree_styles) {
             let info = match self.textures.get(&key) {
                 Some(entry) => TextureInfo {
                     width: entry.width,
@@ -1159,7 +1173,7 @@ fn layout_text(
     quads
 }
 
-fn visible_keys(world: &World, camera: &Camera) -> BTreeSet<TextureKey> {
+fn visible_keys(world: &World, camera: &Camera, styles: &TreeStyles) -> BTreeSet<TextureKey> {
     let range = camera.visible_tiles(world.width(), world.height());
     let mut keys = BTreeSet::new();
     for (id, _) in BACKGROUND_LAYERS {
@@ -1173,10 +1187,10 @@ fn visible_keys(world: &World, camera: &Camera) -> BTreeSet<TextureKey> {
             if tile.is_active() {
                 keys.insert(TextureKey::Block(tile.block));
             }
-            if let Some(style) = tree_top_style(world, x, y) {
+            if let Some(style) = tree_top_style(world, x, y, styles) {
                 keys.insert(TextureKey::TreeTop(style));
             }
-            if let Some(style) = tree_branch_style(world, x, y) {
+            if let Some((_, _, style)) = tree_branch_cell(world, x, y, styles) {
                 keys.insert(TextureKey::TreeBranch(style));
             }
             if tile.wall != 0 {
@@ -1187,57 +1201,145 @@ fn visible_keys(world: &World, camera: &Camera) -> BTreeSet<TextureKey> {
     keys
 }
 
-/// Tree style of a canopy anchor at `(x, y)`, if the tile is the top of a
-/// trunk.
+/// Tree frame variant from the top tile's row: `frameY` 220 is variant 1 and
+/// 242 variant 2, everything else is the base variant.
+fn tree_frame(tile: &Tile) -> usize {
+    match tile.frame_y {
+        220 => 1,
+        242 => 2,
+        _ => 0,
+    }
+}
+
+/// Saved tree-top styles, indexed the way the original does.
+#[derive(Debug, Clone, Default)]
+pub struct TreeStyles {
+    tree_x: [i32; 3],
+    variations: Vec<i32>,
+}
+
+impl TreeStyles {
+    /// Builds the lookup from the world header's tree boundaries and styles.
+    #[must_use]
+    pub fn new(tree_x: [i32; 3], variations: &[i32]) -> Self {
+        Self {
+            tree_x,
+            variations: variations.to_vec(),
+        }
+    }
+
+    /// Area index for a tree at `x` growing on `ground`.
+    ///
+    /// The four forest areas are split by `tree_x`, followed by one area per
+    /// biome in the original's ordering. Ocean sand is not split from beach
+    /// sand yet.
+    fn area(&self, x: usize, ground: u16) -> usize {
+        let x = i32::try_from(x).unwrap_or(i32::MAX);
+        let forest = if x < self.tree_x[0] {
+            0
+        } else if x < self.tree_x[1] {
+            1
+        } else if x < self.tree_x[2] {
+            2
+        } else {
+            3
+        };
+        match ground {
+            23 => 4,        // corrupt grass
+            60 => 5,        // jungle grass
+            147 => 6,       // snow
+            109 | 492 => 7, // hallow grass
+            199 => 8,       // crimson grass
+            53 => 9,        // sand
+            70 => 11,       // mushroom grass
+            633 => 12,      // ash grass
+            _ => forest,    // grass, hallowed grass and unknown grounds
+        }
+    }
+
+    /// Canopy style for a tree at `x` growing on `ground`.
+    ///
+    /// Only the forest mapping is confirmed against the original; other
+    /// biomes use the raw variation until their foliage rules are verified.
+    #[must_use]
+    pub fn style(&self, x: usize, ground: u16) -> u8 {
+        let variation = self
+            .variations
+            .get(self.area(x, ground))
+            .copied()
+            .unwrap_or(0);
+        let style = if matches!(ground, 2 | 477) {
+            match variation {
+                0 => 0,
+                5 => 10,
+                other => 5 + other,
+            }
+        } else {
+            variation
+        };
+        u8::try_from(style.clamp(0, 31)).unwrap_or(0)
+    }
+}
+
+/// Ground block under the trunk at `(x, y)`.
+fn tree_ground(world: &World, x: usize, y: usize) -> u16 {
+    let mut ground = y;
+    while world
+        .tile(x, ground)
+        .is_some_and(|tile| tile.is_active() && tile.block == 5)
+    {
+        ground += 1;
+    }
+    world.tile(x, ground).map_or(0, |tile| tile.block)
+}
+
+/// Biome group of a trunk at `(x, y)`, indexing the 8 groups of `Tiles_5`.
 ///
-/// The style comes from the frame's 44-pixel style block in the tree sheet.
-/// This mapping is a first-pass heuristic, not verified against the original.
-fn tree_top_style(world: &World, x: usize, y: usize) -> Option<u8> {
+/// Only the grounds already identified from the asset notes are mapped:
+/// jungle grass and snow. Every other ground falls back to the forest group.
+fn tree_group(world: &World, x: usize, y: usize) -> usize {
+    match tree_ground(world, x, y) {
+        60 => 2,        // jungle grass
+        147 | 161 => 4, // snow, ice
+        _ => 0,         // forest
+    }
+}
+
+/// Style of the canopy anchored at `(x, y)`, if the tile is one.
+///
+/// The original draws a canopy for `frameX == 22` with `frameY >= 198`.
+fn tree_top_style(world: &World, x: usize, y: usize, styles: &TreeStyles) -> Option<u8> {
     let tile = world.tile(x, y)?;
-    if !tile.is_active() || tile.block != 5 {
+    if !tile.is_active() || tile.block != 5 || tile.frame_x != 22 || tile.frame_y < 198 {
         return None;
     }
-    let above_is_tree = y
-        .checked_sub(1)
-        .and_then(|above| world.tile(x, above))
-        .is_some_and(|above| above.is_active() && above.block == 5);
-    let below_is_tree = world
-        .tile(x, y + 1)
-        .is_some_and(|below| below.is_active() && below.block == 5);
-    if above_is_tree || !below_is_tree {
-        return None;
-    }
-    Some(tree_style(tile))
+    Some(styles.style(x, tree_ground(world, x, y)))
 }
 
-/// Tree style from a tile's frame (first-pass heuristic).
-fn tree_style(tile: &Tile) -> u8 {
-    u8::try_from((tile.frame_x.max(0) / 44) % 32).unwrap_or(0)
-}
-
-/// Branch cell of a tile: style and the atlas column/row.
-fn tree_branch_cell(tile: &Tile) -> (u8, usize, usize) {
-    let frame_x = tile.frame_x.max(0);
-    let col = usize::try_from((frame_x % 44) / 22).unwrap_or(0).min(1);
-    let row = usize::try_from((tile.frame_y.max(0) / 22) % 3).unwrap_or(0);
-    (tree_style(tile), col, row)
-}
-
-/// Style of a branch sprite at `(x, y)`, if the tile is an isolated tree piece.
-fn tree_branch_style(world: &World, x: usize, y: usize) -> Option<u8> {
+/// Branch of a tree tile: `(right side, frame variant, style)`.
+///
+/// The original draws a right branch for `frameX == 44` and a left branch for
+/// `frameX == 66`, both only below `frameY == 198`.
+fn tree_branch_cell(
+    world: &World,
+    x: usize,
+    y: usize,
+    styles: &TreeStyles,
+) -> Option<(bool, usize, u8)> {
     let tile = world.tile(x, y)?;
-    if !tile.is_active() || tile.block != 5 {
+    if !tile.is_active() || tile.block != 5 || tile.frame_y < 198 {
         return None;
     }
-    let tree = |dy: isize| -> bool {
-        y.checked_add_signed(dy)
-            .and_then(|ny| world.tile(x, ny))
-            .is_some_and(|other| other.is_active() && other.block == 5)
+    let right = match tile.frame_x {
+        44 => true,
+        66 => false,
+        _ => return None,
     };
-    if tree(-1) || tree(1) {
-        return None;
-    }
-    Some(tree_branch_cell(tile).0)
+    Some((
+        right,
+        tree_frame(tile),
+        styles.style(x, tree_ground(world, x, y)),
+    ))
 }
 
 fn build_grouped_vertices(
@@ -1246,6 +1348,7 @@ fn build_grouped_vertices(
     infos: &HashMap<TextureKey, TextureInfo>,
     lighting: Option<&Lighting>,
     carried_light: Option<(f32, f32)>,
+    styles: &TreeStyles,
 ) -> BTreeMap<TextureKey, Vec<Vertex>> {
     let range = camera.visible_tiles(world.width(), world.height());
     let mut groups: BTreeMap<TextureKey, Vec<Vertex>> = BTreeMap::new();
@@ -1272,58 +1375,30 @@ fn build_grouped_vertices(
                 if let Some(info) = infos.get(&key) {
                     let (sx, sy) = block_source(tile, world, x, y);
                     let lit = lit_info(info, light);
-                    push_quad(groups.entry(key).or_default(), x, y, &lit, sx, sy);
+                    if tile.block == 5 {
+                        // Trunk cells are 20x20, drawn in the group of the
+                        // biome two pixels left of the tile.
+                        let group = tree_group(world, x, y);
+                        push_sprite(
+                            groups.entry(key).or_default(),
+                            x as f32 * TILE_SIZE - 2.0,
+                            y as f32 * TILE_SIZE,
+                            x as f32 * TILE_SIZE + 18.0,
+                            y as f32 * TILE_SIZE + 20.0,
+                            info.width as f32,
+                            info.height as f32,
+                            sx + 176.0 * (group + 1) as f32,
+                            sy,
+                            20.0,
+                            20.0,
+                            lit.tint,
+                        );
+                    } else {
+                        push_quad(groups.entry(key).or_default(), x, y, &lit, sx, sy);
+                    }
                 }
             }
-            if let Some(style) = tree_top_style(world, x, y) {
-                let key = TextureKey::TreeTop(style);
-                if let Some(info) = infos.get(&key) {
-                    let lit = lit_info(info, light);
-                    // First canopy variant: an 80x80 sprite at the origin,
-                    // anchored with its bottom on the trunk top.
-                    let center_x = x as f32 * TILE_SIZE + TILE_SIZE / 2.0;
-                    let bottom = y as f32 * TILE_SIZE + TILE_SIZE;
-                    push_sprite(
-                        groups.entry(key).or_default(),
-                        center_x - 40.0,
-                        bottom - 80.0,
-                        center_x + 40.0,
-                        bottom,
-                        info.width as f32,
-                        info.height as f32,
-                        0.0,
-                        0.0,
-                        80.0,
-                        80.0,
-                        lit.tint,
-                    );
-                }
-            }
-            if let Some(style) = tree_branch_style(world, x, y) {
-                let key = TextureKey::TreeBranch(style);
-                if let Some(info) = infos.get(&key) {
-                    let (_, col, row) = tree_branch_cell(tile);
-                    let source_x = [8.0f32, 42.0][col];
-                    let source_y = [0.0f32, 42.0, 88.0][row];
-                    let lit = lit_info(info, light);
-                    let left = x as f32 * TILE_SIZE + TILE_SIZE / 2.0 - 17.0;
-                    let top = y as f32 * TILE_SIZE + TILE_SIZE - 38.0;
-                    push_sprite(
-                        groups.entry(key).or_default(),
-                        left,
-                        top,
-                        left + 34.0,
-                        top + 38.0,
-                        info.width as f32,
-                        info.height as f32,
-                        source_x,
-                        source_y,
-                        34.0,
-                        38.0,
-                        lit.tint,
-                    );
-                }
-            }
+            push_tree_foliage(&mut groups, infos, world, x, y, light, styles);
             if tile.liquid > 0 {
                 let info = TextureInfo {
                     width: 1,
@@ -1342,6 +1417,76 @@ fn build_grouped_vertices(
         }
     }
     groups
+}
+
+/// Pushes the canopy and branch sprites of tree tile `(x, y)`.
+fn push_tree_foliage(
+    groups: &mut BTreeMap<TextureKey, Vec<Vertex>>,
+    infos: &HashMap<TextureKey, TextureInfo>,
+    world: &World,
+    x: usize,
+    y: usize,
+    light: [f32; 4],
+    styles: &TreeStyles,
+) {
+    let Some(tile) = world.tile(x, y) else {
+        return;
+    };
+    if let Some(style) = tree_top_style(world, x, y, styles) {
+        let key = TextureKey::TreeTop(style);
+        if let Some(info) = infos.get(&key) {
+            let lit = lit_info(info, light);
+            // Forest tops are 80x80 sprites in 82-pixel cells, one cell per
+            // frame variant, bottom-anchored on the trunk top.
+            let frame = tree_frame(tile) as f32;
+            let center_x = x as f32 * TILE_SIZE + TILE_SIZE / 2.0;
+            let bottom = y as f32 * TILE_SIZE + TILE_SIZE;
+            push_sprite(
+                groups.entry(key).or_default(),
+                center_x - 40.0,
+                bottom - 80.0,
+                center_x + 40.0,
+                bottom,
+                info.width as f32,
+                info.height as f32,
+                frame * 82.0,
+                0.0,
+                80.0,
+                80.0,
+                lit.tint,
+            );
+        }
+    }
+    if let Some((right, frame, style)) = tree_branch_cell(world, x, y, styles) {
+        let key = TextureKey::TreeBranch(style);
+        if let Some(info) = infos.get(&key) {
+            let lit = lit_info(info, light);
+            // 40x40 branch sprites in 42-pixel cells: the left column is the
+            // right branch, the right column the left branch; rows follow the
+            // frame variant.
+            let source_x = if right { 0.0 } else { 42.0 };
+            let left = if right {
+                x as f32 * TILE_SIZE - 24.0
+            } else {
+                x as f32 * TILE_SIZE
+            };
+            let top = y as f32 * TILE_SIZE - 12.0;
+            push_sprite(
+                groups.entry(key).or_default(),
+                left,
+                top,
+                left + 40.0,
+                top + 40.0,
+                info.width as f32,
+                info.height as f32,
+                source_x,
+                frame as f32 * 42.0,
+                40.0,
+                40.0,
+                lit.tint,
+            );
+        }
+    }
 }
 
 /// Radius of a carried torch's light in world pixels.
@@ -1396,10 +1541,8 @@ fn lit_info(info: &TextureInfo, light: [f32; 4]) -> TextureInfo {
 
 fn block_source(tile: &Tile, world: &World, x: usize, y: usize) -> (f32, f32) {
     if tile.frame_x != 0 || tile.frame_y != 0 {
-        // Tree sheet cells are 22 pixels wide with the 16-pixel sprite at x+2.
-        let inset = if tile.block == 5 { 2.0 } else { 0.0 };
         return (
-            f32::from(tile.frame_x.max(0)) + inset,
+            f32::from(tile.frame_x.max(0)),
             f32::from(tile.frame_y.max(0)),
         );
     }
@@ -1785,7 +1928,7 @@ mod tests {
         let camera = Camera::new(64, 64);
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(1), info(288, 270));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None, None);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
         let vertices = groups.get(&TextureKey::Block(1)).unwrap();
         assert_eq!(vertices.len(), 6);
         assert!((vertices[0].uv[0] - 18.0 / 288.0).abs() < 0.0001);
@@ -1806,7 +1949,7 @@ mod tests {
         let camera = Camera::new(64, 64);
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Wall(2), info(468, 180));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None, None);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
         let first = groups[&TextureKey::Wall(2)][0];
         assert!((first.uv[0] - 18.0 / 468.0).abs() < 0.0001);
         assert!((first.uv[1] - 18.0 / 180.0).abs() < 0.0001);
@@ -1828,34 +1971,53 @@ mod tests {
         let camera = Camera::new(64, 64);
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(1), info(288, 270));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None, None);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
         let first = groups[&TextureKey::Block(1)][0];
         assert!((first.uv[0] - 36.0 / 288.0).abs() < 0.0001);
         assert!((first.uv[1] - 18.0 / 270.0).abs() < 0.0001);
     }
 
     #[test]
-    fn only_trunk_tops_anchor_a_canopy() {
+    fn canopy_and_branches_are_recognized_by_their_frames() {
         let mut world = World::new(4, 8).unwrap();
-        for y in 4..7 {
-            world.set_tile(
-                1,
-                y,
-                Tile {
-                    active: true,
-                    block: 5,
-                    frame_x: 44,
-                    ..Tile::default()
-                },
-            );
-        }
-        assert_eq!(tree_top_style(&world, 1, 4), Some(1));
-        assert_eq!(tree_top_style(&world, 1, 5), None);
-        assert_eq!(tree_top_style(&world, 1, 6), None);
+        let canopy = Tile {
+            active: true,
+            block: 5,
+            frame_x: 22,
+            frame_y: 242,
+            ..Tile::default()
+        };
+        let branch = Tile {
+            active: true,
+            block: 5,
+            frame_x: 44,
+            frame_y: 198,
+            ..Tile::default()
+        };
+        let trunk = Tile {
+            active: true,
+            block: 5,
+            frame_x: 0,
+            frame_y: 22,
+            ..Tile::default()
+        };
+        world.set_tile(1, 4, canopy);
+        world.set_tile(1, 5, branch);
+        world.set_tile(1, 6, trunk);
+        // Only the canopy frame anchors a canopy, and its variant comes from
+        // the frame row.
+        let styles = TreeStyles::default();
+        assert_eq!(tree_top_style(&world, 1, 4, &styles), Some(0));
+        assert_eq!(tree_top_style(&world, 1, 5, &styles), None);
+        assert_eq!(tree_top_style(&world, 1, 6, &styles), None);
+        assert_eq!(tree_frame(&canopy), 2);
+        // frameX 44 is a right branch, frameX 0 is not a branch at all.
+        assert_eq!(tree_branch_cell(&world, 1, 5, &styles), Some((true, 0, 0)));
+        assert_eq!(tree_branch_cell(&world, 1, 6, &styles), None);
     }
 
     #[test]
-    fn tree_frames_are_inset_to_the_sprite() {
+    fn tree_frames_start_at_the_sheet_cell() {
         let world = World::new(4, 4).unwrap();
         let tree = Tile {
             active: true,
@@ -1864,8 +2026,7 @@ mod tests {
             frame_y: 22,
             ..Tile::default()
         };
-        // The tree sheet has 22-pixel cells with the sprite at x+2.
-        assert_eq!(block_source(&tree, &world, 0, 0), (46.0, 22.0));
+        assert_eq!(block_source(&tree, &world, 0, 0), (44.0, 22.0));
         let stone = Tile {
             active: true,
             block: 1,
@@ -1904,7 +2065,7 @@ mod tests {
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(3), info(288, 270));
         infos.insert(TextureKey::Wall(2), info(468, 180));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None, None);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
         let keys: Vec<_> = groups.keys().copied().collect();
         assert_eq!(keys, [TextureKey::Wall(2), TextureKey::Block(3)]);
     }
@@ -1927,7 +2088,7 @@ mod tests {
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(3), info(288, 270));
         infos.insert(TextureKey::Wall(2), info(468, 180));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None, None);
+        let groups = build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
         let keys: Vec<_> = groups.keys().copied().collect();
         assert_eq!(
             keys,
@@ -1944,7 +2105,14 @@ mod tests {
     fn empty_air_is_not_emitted() {
         let world = World::new(2, 2).unwrap();
         let camera = Camera::new(64, 64);
-        let groups = build_grouped_vertices(&world, &camera, &HashMap::new(), None, None);
+        let groups = build_grouped_vertices(
+            &world,
+            &camera,
+            &HashMap::new(),
+            None,
+            None,
+            &TreeStyles::default(),
+        );
         assert!(groups.is_empty());
     }
 }

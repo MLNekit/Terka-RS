@@ -57,7 +57,7 @@ use crate::multiplayer::{
     apply_player_hp, apply_projectile_remove, apply_projectile_sync, apply_tile_edit,
     apply_tile_section,
 };
-use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay};
+use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay, TreeStyles};
 use crate::sky;
 
 const FIXED_DT: f32 = 1.0 / 60.0;
@@ -672,6 +672,8 @@ struct App {
     inventory_sync_timer: f32,
     last_sent_inventory: Option<Vec<Option<ItemStack>>>,
     world_time: f32,
+    tree_x: [i32; 3],
+    tree_top_variations: Vec<i32>,
     event: Option<terraria_net::event_status::EventStatus>,
     world_sync_dirty: bool,
     last_update: Instant,
@@ -776,6 +778,8 @@ impl App {
             inventory_sync_timer: 0.0,
             last_sent_inventory: None,
             world_time: loaded.time,
+            tree_x: loaded.tree_x,
+            tree_top_variations: loaded.tree_top_variations,
             event: None,
             world_sync_dirty: false,
             last_update: Instant::now(),
@@ -2554,7 +2558,10 @@ impl ApplicationHandler for App {
             }
         };
         match Renderer::new(window.clone(), AssetCache::new(catalog)) {
-            Ok(renderer) => self.renderer = Some(renderer),
+            Ok(mut renderer) => {
+                renderer.set_tree_styles(TreeStyles::new(self.tree_x, &self.tree_top_variations));
+                self.renderer = Some(renderer);
+            }
             Err(err) => {
                 eprintln!("failed to create renderer: {err}");
                 event_loop.exit();

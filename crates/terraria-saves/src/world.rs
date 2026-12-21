@@ -117,6 +117,8 @@ pub struct WorldInfo {
     dungeon_y: i32,
     crimson: bool,
     hard_mode: bool,
+    tree_x: [i32; 3],
+    tree_top_variations: Vec<i32>,
     unparsed_header_bytes: usize,
 }
 
@@ -209,6 +211,18 @@ impl WorldInfo {
     #[must_use]
     pub fn day(&self) -> bool {
         self.day
+    }
+
+    /// Tree-top variation style per world area, as saved by the original.
+    #[must_use]
+    pub fn tree_top_variations(&self) -> &[i32] {
+        &self.tree_top_variations
+    }
+
+    /// X positions splitting the surface into the four forest tree areas.
+    #[must_use]
+    pub fn tree_x(&self) -> [i32; 3] {
+        self.tree_x
     }
 
     /// Spawn tile X.
@@ -826,9 +840,7 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
     r.take(8)?; // creation time
     r.take(8)?; // last played
     let moon_type = r.u8()?;
-    for _ in 0..3 {
-        r.i32()?; // tree X
-    }
+    let tree_x = [r.i32()?, r.i32()?, r.i32()?];
     for _ in 0..4 {
         r.i32()?; // tree style
     }
@@ -904,7 +916,11 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
     r.bool()?; // combat book used
     r.i32()?; // lantern night cooldown
     skip_bools(&mut r, 3)?; // lantern night genuine, manual, next
-    skip_i32_list(&mut r)?; // tree-top variations
+    let variation_count = checked_count(r.i32()?, 4, r.remaining())?;
+    let mut tree_top_variations = Vec::with_capacity(variation_count);
+    for _ in 0..variation_count {
+        tree_top_variations.push(r.i32()?);
+    }
     r.bool()?; // force Halloween today
     r.bool()?; // force Christmas today
     for _ in 0..4 {
@@ -959,6 +975,8 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
         dungeon_y,
         crimson,
         hard_mode,
+        tree_x,
+        tree_top_variations,
         unparsed_header_bytes: r.remaining(),
     })
 }
