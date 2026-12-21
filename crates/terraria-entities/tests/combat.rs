@@ -4,7 +4,7 @@ use terraria_core::Tile;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::Player;
-use terraria_entities::projectile::Projectile;
+use terraria_entities::projectile::{Projectile, ProjectileType};
 use terraria_world::world::World;
 
 const DT: f32 = 1.0 / 60.0;
@@ -383,6 +383,28 @@ fn the_dark_caster_does_not_cast_out_of_range() {
         caster.update_toward(DT, &world, &registry, Some((3000.0, 100.0)));
         assert!(!caster.take_ranged_attack());
     }
+}
+
+#[test]
+fn projectile_kinds_roundtrip() {
+    for kind in [
+        ProjectileType::Generic,
+        ProjectileType::Arrow,
+        ProjectileType::EyeLaser,
+        ProjectileType::Feather,
+        ProjectileType::Stinger,
+        ProjectileType::WaterSphere,
+        ProjectileType::Skull,
+    ] {
+        assert_eq!(ProjectileType::from_id(kind.id()), Some(kind));
+    }
+    assert_eq!(ProjectileType::from_id(999), None);
+    let projectile = Projectile::new(0.0, 0.0, 1.0, 0.0, 1).with_kind(ProjectileType::Feather);
+    assert_eq!(projectile.kind(), ProjectileType::Feather);
+    assert_eq!(
+        Projectile::new(0.0, 0.0, 1.0, 0.0, 1).kind(),
+        ProjectileType::Generic
+    );
 }
 
 #[test]

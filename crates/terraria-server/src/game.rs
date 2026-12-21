@@ -10,7 +10,7 @@ use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{ItemRegistry, ItemStack};
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
-use terraria_entities::projectile::Projectile;
+use terraria_entities::projectile::{Projectile, ProjectileType};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
 use terraria_world::door::{DOOR_CLOSED, open_door_tiles};
@@ -284,6 +284,8 @@ pub struct Hazard {
     pub height: f32,
     /// Damage on contact.
     pub damage: i32,
+    /// Projectile kind for rendering and sync.
+    pub kind: ProjectileType,
     /// Debuff applied on a successful hit.
     pub debuff: Option<(BuffKind, f32)>,
     /// Remaining lifetime.
@@ -776,9 +778,10 @@ impl GameState {
     }
 
     fn push_hazard(&mut self, x: f32, y: f32, vx: f32, vy: f32, damage: i32) {
-        self.push_hazard_with(x, y, vx, vy, damage, None);
+        self.push_hazard_with(x, y, vx, vy, damage, ProjectileType::Generic, None);
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn push_hazard_with(
         &mut self,
         x: f32,
@@ -786,6 +789,7 @@ impl GameState {
         vx: f32,
         vy: f32,
         damage: i32,
+        kind: ProjectileType,
         debuff: Option<(BuffKind, f32)>,
     ) {
         // Negative ids keep hazards apart from player projectile ids.
@@ -800,6 +804,7 @@ impl GameState {
             width: 12.0,
             height: 12.0,
             damage,
+            kind,
             debuff,
             life: 4.0,
         });
@@ -1620,13 +1625,35 @@ impl GameState {
                     dx / length * 360.0,
                     dy / length * 360.0,
                     70,
+                    ProjectileType::Arrow,
                     debuff,
                 );
             } else if kind == NpcType::DarkCaster.id() {
                 // Water spheres pass through walls and fly slower.
-                self.push_hazard(x, y, dx / length * 180.0, dy / length * 180.0, 20);
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 180.0,
+                    dy / length * 180.0,
+                    20,
+                    ProjectileType::WaterSphere,
+                    None,
+                );
             } else {
-                self.push_hazard(x, y, dx / length * 220.0, dy / length * 220.0, 12);
+                let shot = if kind == NpcType::Hornet.id() {
+                    ProjectileType::Stinger
+                } else {
+                    ProjectileType::Feather
+                };
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 220.0,
+                    dy / length * 220.0,
+                    12,
+                    shot,
+                    None,
+                );
             }
         }
         let boss = self

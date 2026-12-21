@@ -69,6 +69,7 @@ fn a_client_shot_kills_an_npc_and_publishes_loot() {
             vx: 0.0,
             vy: 0.0,
             damage: 100,
+            kind: 0,
         })
         .unwrap();
 

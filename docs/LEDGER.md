@@ -5837,3 +5837,11 @@
 
 - Удар киркой запускает свинг-анимацию (`item_animation_shoot = false`, длительность `MINE_INTERVAL`), поэтому рука и предмет проходят кадры 1→2→3, как в оригинале (кирка использует useStyle Swing).
 - Клиентские тесты и clippy зелёные; кадровая математика свинга покрыта `swing_poses_run_through_frames_one_to_three`.
+
+## 2026-12-21 · M4/M5/M6: тип снаряда, синхронизация и спрайты
+
+- `ProjectileType` (Generic, Arrow, EyeLaser, Feather, Stinger, WaterSphere, Skull) и поле `kind` у `Projectile`; `ProjectileSpawn.kind` в протоколе; клиент, сервер и hazards передают тип.
+- Hazard-и дальних атак получили тип: стрела стрелка, водяная сфера кастера, перо Harpy, жало Hornet.
+- `projectile_sprites`: маппинг на Terraria-текстуры (Projectile_1/83/38/55/27/270), поворот по скорости с поправкой +90°, кадры по строкам; `SpriteKey::Projectile`.
+- `docs/specs/projectiles.md` сохранена из clean-room отчёта (таблицы id, правила отрисовки, поля синхронизации, неподтверждённое).
+- Проверено: тест `projectile_kinds_roundtrip`, roundtrip `ProjectileSpawn` с kind, тесты маппинга/поворота/кадров; скриншот с `--spawn-projectile 1` (46 draw calls, дифф в области снаряда); `cargo test --workspace` и clippy зелёные.

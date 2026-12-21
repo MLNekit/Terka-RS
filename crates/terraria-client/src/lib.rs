@@ -16,5 +16,6 @@ pub mod minimap;
 pub mod multiplayer;
 pub mod npc_sprites;
 pub mod player_sprites;
+pub mod projectile_sprites;
 pub mod render;
 pub mod sky;

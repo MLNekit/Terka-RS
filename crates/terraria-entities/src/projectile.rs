@@ -17,6 +17,52 @@ const KNOCKBACK_SPEED: f32 = 140.0;
 /// Seconds an NPC is pushed before its AI resumes.
 const KNOCKBACK_SECONDS: f32 = 0.18;
 
+/// Kind of projectile, shared by client and server.
+///
+/// Ids are the prototype's own space; the Terraria texture mapping lives in
+/// `docs/specs/projectiles.md`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ProjectileType {
+    /// Unclassified projectile.
+    #[default]
+    Generic = 0,
+    /// Arrow shot by a bow.
+    Arrow = 1,
+    /// Eye of Cthulhu laser.
+    EyeLaser = 2,
+    /// Harpy feather.
+    Feather = 3,
+    /// Hornet stinger.
+    Stinger = 4,
+    /// Dark Caster water sphere.
+    WaterSphere = 5,
+    /// Skeletron skull.
+    Skull = 6,
+}
+
+impl ProjectileType {
+    /// Raw id stored in snapshots.
+    #[must_use]
+    pub fn id(self) -> u16 {
+        self as u16
+    }
+
+    /// Type for a raw id, if known.
+    #[must_use]
+    pub fn from_id(id: u16) -> Option<Self> {
+        Some(match id {
+            0 => Self::Generic,
+            1 => Self::Arrow,
+            2 => Self::EyeLaser,
+            3 => Self::Feather,
+            4 => Self::Stinger,
+            5 => Self::WaterSphere,
+            6 => Self::Skull,
+            _ => return None,
+        })
+    }
+}
+
 /// A moving projectile that damages NPCs and stops on solid tiles.
 #[derive(Debug, Clone)]
 pub struct Projectile {
@@ -31,6 +77,7 @@ pub struct Projectile {
     active: bool,
     net_id: Option<i16>,
     owner: Option<u8>,
+    kind: ProjectileType,
 }
 
 impl Projectile {
@@ -49,7 +96,21 @@ impl Projectile {
             active: true,
             net_id: None,
             owner: None,
+            kind: ProjectileType::Generic,
         }
+    }
+
+    /// Kind of projectile, for sprites and sync.
+    #[must_use]
+    pub fn kind(&self) -> ProjectileType {
+        self.kind
+    }
+
+    /// Sets the projectile kind.
+    #[must_use]
+    pub fn with_kind(mut self, kind: ProjectileType) -> Self {
+        self.kind = kind;
+        self
     }
 
     /// Left edge.

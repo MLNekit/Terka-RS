@@ -12,7 +12,7 @@ use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemStack;
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
-use terraria_entities::projectile::Projectile;
+use terraria_entities::projectile::{Projectile, ProjectileType};
 use terraria_net::boss_summon::BossSummon;
 use terraria_net::buff_sync::BuffSync;
 use terraria_net::chest_sync::ChestSync;
@@ -429,6 +429,7 @@ pub fn apply_projectile_sync(projectiles: &mut Vec<Projectile>, spawn: &Projecti
     }
     projectiles.push(
         Projectile::new(spawn.x, spawn.y, spawn.vx, spawn.vy, spawn.damage)
+            .with_kind(ProjectileType::from_id(spawn.kind).unwrap_or_default())
             .with_net_id(spawn.id)
             .with_owner(spawn.owner),
     );
@@ -1097,6 +1098,7 @@ mod tests {
             vx: 100.0,
             vy: 0.0,
             damage: 25,
+            kind: 0,
         };
         assert!(apply_projectile_sync(&mut projectiles, &spawn));
         assert_eq!(projectiles.len(), 1);

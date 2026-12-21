@@ -69,6 +69,8 @@ pub enum SpriteKey {
     PlayerPart(&'static str),
     /// Terraria item texture id (`Images/Item_<id>.xnb`).
     Item(u16),
+    /// Terraria projectile texture id (`Images/Projectile_<id>.xnb`).
+    Projectile(u16),
 }
 
 impl SpriteKey {
@@ -77,6 +79,7 @@ impl SpriteKey {
             Self::Npc(id) => format!("Images/NPC_{id}.xnb"),
             Self::PlayerPart(stem) => format!("Images/{stem}.xnb"),
             Self::Item(id) => format!("Images/Item_{id}.xnb"),
+            Self::Projectile(id) => format!("Images/Projectile_{id}.xnb"),
         }
     }
 }

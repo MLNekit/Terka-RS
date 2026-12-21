@@ -1,0 +1,80 @@
+# Снаряды: таксономия и отрисовка
+
+Статус: частично подтверждено (id и размеры текстур измерены; поворот и кадры
+частично). Источники: terraria.wiki.gg (Projectile IDs), установка игры только
+на чтение, декодирование XNB инструментами проекта.
+
+## Конвенция ассетов
+
+- `Content/Images/Projectile_<TerrariaId>.xnb`; в клиенте это
+  `SpriteKey::Projectile(id)`.
+- Размер кадра берётся из текстуры (`Main.projFrames`), а не из хитбокса:
+  хитбокс `Projectile` 8×8 и `Hazard` 12×12 не задают размер спрайта.
+
+## Наши типы → Terraria
+
+Внутренние id `ProjectileType` не совпадают с Terraria id.
+
+| наш снаряд | Terraria id | текстура | размер | кадр × число | поворот | уверенность |
+|---|---|---|---|---|---|---|
+| Arrow | 1 Wooden Arrow | Projectile_1 | 14×32 | 14×32 × 1 | по скорости, +90° | id верно; кадр гипотеза |
+| EyeLaser | 83 Eye Laser | Projectile_83 | 2×60 | 2×60 × 1 | по скорости, +90° | аналог, не подтверждено |
+| Feather | 38 Harpy Feather | Projectile_38 | 14×24 | 14×24 × 1 | по скорости, +90° | высокая |
+| Stinger | 55 Stinger | Projectile_55 | 10×18 | 10×18 × 1 | по скорости, +90° | высокая |
+| WaterSphere | 27 Water Bolt | Projectile_27 | 16×16 | 16×16 × 1 | собственный спин | средняя |
+| Skull | 270 Skull | Projectile_270 | 26×90 | 26×30 × 3 | по скорости | высокая |
+
+Стрелок-скелет на сервере стреляет враждебной стрелой (`Projectile_82`,
+Flaming Arrow, 14×32).
+
+## Представительные id для стреляющих NPC
+
+| владелец | Terraria id | размер | кадр × число |
+|---|---|---|---|
+| SkeletonArcher | 82 Flaming Arrow | 14×32 | 1 |
+| Skeletron | 270 Skull | 26×90 | 26×30 × 3 |
+| Wall of Flesh | 83 Eye Laser | 2×60 | 1 |
+| The Destroyer | 100 Death Laser | 2×60 | 1 |
+| Retinazer | 83 / 100 | 2×60 | 1 |
+| Spazmatism | 96 Cursed Flame / 101 Eye Fire | 16×16 | 1 |
+| Skeletron Prime | 102 Bomb (+100 лучи) | 22×48 | 22×22 × 2 |
+| Deerclops | 961 Ice Spike / 962 Debris | 200×240 / 102×136 | 200×48 × 5 / 102×34 × 4 |
+| Martian Saucer | 447 Deathray / 448 Rocket / 449 Laser | 42×48 / 14×84 / 6×10 | 1 / 14×28 × 3 / 1 |
+| Ice Queen | 348 Frost Wave / 349 Frost Shard | 80×48 / 12×150 | 1 / 12×30 × 5 |
+| Everscream | 346 Ornament / 345 Pine Needle | 18×52 / 6×32 | 18×24 × 2 / 1 |
+| Golem | 259 Eye Beam | 8×48 | 1 |
+| Empress of Light | 873 Prismatic Bolt / 919 Ethereal Lance | 72×72 / 120×24 | 1 / 1 |
+
+Остальные владельцы (Plantera, Duke Fishron, Moon Lord, Queen Slime, Pumpking,
+Flying Dutchman, Lunatic Cultist, Martian Drone) — в таблице исследования с
+представительными id и средней уверенностью.
+
+## Общие правила отрисовки
+
+1. Кадр `i` = строка `i` сверху: `source = (0, i·frameHeight, width, frameHeight)`.
+2. `frameCounter` растёт каждый тик; порог зависит от AI.
+3. Поворот чаще всего `atan2(vy, vx)`; для спрайтов, нарисованных «вверх»
+   (стрелы, жало, перо, лазеры 2×60), добавляется +90°.
+4. Зеркалирование: `FlipHorizontally` при отрицательном направлении; симметричным
+   снарядам (шары, вода) не нужно.
+5. Магические орбы и вода обычно не следуют строго за скоростью; бомбы крутятся.
+6. Origin по умолчанию центр кадра; у части снарядов есть `DrawOffsetX`/
+   `DrawOriginOffsetY` (не измерены).
+
+## Что нужно для сетевой синхронизации
+
+`ProjectileSpawn` уже несёт `id, owner, x, y, vx, vy, damage, kind`. Минимум для
+одинакового рисования: `kind` + позиция + скорость (поворот выводится из
+скорости). Для полного паритета пригодятся `frame`/`frame_age`, `rotation` для
+не-скоростных типов, `sprite_direction`, `scale`.
+
+## Не подтверждено
+
+- Число кадров у листов без прозрачных разделителей (`Main.projFrames` задаётся
+  кодом и из текстуры не выводится).
+- Точные origin/DrawOffset по id.
+- Поворот и зеркалирование по конкретным id (применено общее правило).
+- У Eye of Cthulhu нет vanilla-снаряда; 83 — подбор.
+- Точный id водяной сферы Dark Caster (принят 27 по сходству с Water Bolt).
+- Полностью прозрачные `Projectile_433` и `Projectile_922` в этой установке.
+- Тайминги анимации и режимы blend/lighting по id.

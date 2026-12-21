@@ -70,6 +70,7 @@ fn a_projectile_is_forwarded_to_other_clients() {
         vx: 100.0,
         vy: -50.0,
         damage: 25,
+        kind: 0,
     };
     sender_a.send_projectile(&spawn).unwrap();
 

@@ -45,6 +45,8 @@ pub struct ProjectileSpawn {
     pub vy: f32,
     /// Damage per hit.
     pub damage: i32,
+    /// Projectile kind id (`ProjectileType`); 0 is unclassified.
+    pub kind: u16,
 }
 
 impl ProjectileSpawn {
@@ -62,6 +64,7 @@ impl ProjectileSpawn {
             vx: reader.f32()?,
             vy: reader.f32()?,
             damage: reader.i32()?,
+            kind: reader.u16()?,
         };
         reader.finish()?;
         if ![spawn.x, spawn.y, spawn.vx, spawn.vy]
@@ -84,6 +87,7 @@ impl ProjectileSpawn {
         writer.f32(self.vx);
         writer.f32(self.vy);
         writer.i32(self.damage);
+        writer.u16(self.kind);
         Frame::new(PROJECTILE_SPAWN, writer.into_inner())
     }
 }
@@ -128,6 +132,7 @@ mod tests {
             vx: 120.0,
             vy: -30.0,
             damage: 25,
+            kind: 1,
         };
         let frame = spawn.to_frame();
         assert_eq!(ProjectileSpawn::parse(&frame).unwrap(), spawn);
@@ -143,6 +148,7 @@ mod tests {
             vx: 0.0,
             vy: 0.0,
             damage: 1,
+            kind: 0,
         }
         .to_frame();
         frame.id = 13;
@@ -162,6 +168,7 @@ mod tests {
             vx: 0.0,
             vy: 0.0,
             damage: 1,
+            kind: 0,
         };
         spawn.damage = -1;
         assert!(matches!(

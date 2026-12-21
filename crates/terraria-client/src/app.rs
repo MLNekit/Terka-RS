@@ -23,7 +23,7 @@ use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{ItemRegistry, ItemStack, consumable_effect};
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
-use terraria_entities::projectile::Projectile;
+use terraria_entities::projectile::{Projectile, ProjectileType};
 use terraria_entities::weapon::WeaponUse;
 use terraria_net::boss_summon::BossSummon;
 use terraria_net::client::ServerMessage;
@@ -58,6 +58,7 @@ use crate::multiplayer::{
 };
 use crate::npc_sprites;
 use crate::player_sprites;
+use crate::projectile_sprites;
 use crate::render::{
     EntitySprite, ItemIcon, Overlay, Renderer, SpriteKey, TextOverlay, TreeStyles,
 };
@@ -100,6 +101,8 @@ pub struct ClientOptions {
     pub rain: Option<f32>,
     /// Item-use animation phase override in `0..=1` (1 = just used).
     pub item_animation: Option<f32>,
+    /// Spawn one projectile of this kind near the player for captures.
+    pub spawn_projectile: Option<u16>,
 }
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
@@ -412,6 +415,7 @@ impl App {
             no_entities,
             rain,
             item_animation,
+            spawn_projectile,
         } = options;
         let item_animation = item_animation.map(|phase| phase.clamp(0.0, 1.0));
         let mut camera = Camera::new(1280, 720);
@@ -423,6 +427,15 @@ impl App {
         let spawn_y = loaded.spawn_y as f32 * TILE_SIZE;
         let spawn_point = (spawn_x - PLAYER_WIDTH / 2.0, spawn_y - PLAYER_HEIGHT);
         let player = Player::new(spawn_point.0, spawn_point.1);
+        let projectiles: Vec<Projectile> = spawn_projectile
+            .and_then(ProjectileType::from_id)
+            .map(|kind| {
+                vec![
+                    Projectile::new(spawn_point.0 + 40.0, spawn_point.1, 200.0, 0.0, 10)
+                        .with_kind(kind),
+                ]
+            })
+            .unwrap_or_default();
         let mut npcs = vec![
             Npc::slime(2, spawn_x + 8.0 * TILE_SIZE, spawn_y - 40.0),
             Npc::demon_eye(3, spawn_x + 12.0 * TILE_SIZE, spawn_y - 8.0 * TILE_SIZE),
@@ -464,7 +477,7 @@ impl App {
             tile_registry: loaded.tile_registry,
             lighting: loaded.lighting,
             npcs,
-            projectiles: Vec::new(),
+            projectiles,
             drops,
             keys: HashSet::new(),
             mouse_left: false,
@@ -1154,13 +1167,10 @@ impl App {
         self.item_animation_max = weapon.use_time.max(0.1);
         self.item_animation = self.item_animation_max;
         self.item_animation_shoot = true;
-        self.projectiles.push(Projectile::new(
-            player_x - 4.0,
-            player_y - 4.0,
-            vx,
-            vy,
-            weapon.damage,
-        ));
+        self.projectiles.push(
+            Projectile::new(player_x - 4.0, player_y - 4.0, vx, vy, weapon.damage)
+                .with_kind(ProjectileType::Arrow),
+        );
         if let Some(multiplayer) = self.multiplayer.as_mut() {
             let spawn = ProjectileSpawn {
                 id: 0,
@@ -1170,6 +1180,7 @@ impl App {
                 vx,
                 vy,
                 damage: weapon.damage,
+                kind: ProjectileType::Arrow.id(),
             };
             let failed = multiplayer.send_projectile(&spawn).is_err();
             if failed {
@@ -1882,6 +1893,10 @@ impl App {
             });
         }
         for projectile in &self.projectiles {
+            // Projectiles with a verified sheet are drawn as sprites.
+            if projectile_sprites::sprite(projectile.kind()).is_some() {
+                continue;
+            }
             overlays.push(Overlay {
                 bounds: projectile.bounds(),
                 color: [1.0, 0.95, 0.4, 1.0],
@@ -1976,7 +1991,38 @@ impl App {
             })
             .collect::<Vec<EntitySprite>>(),
         );
+        sprites.extend(self.projectile_sprites());
         sprites.extend(self.drop_sprites());
+        sprites
+    }
+
+    /// Projectiles with a verified sheet, rotated along their velocity.
+    fn projectile_sprites(&self) -> Vec<EntitySprite> {
+        let mut sprites = Vec::new();
+        for projectile in &self.projectiles {
+            let Some(sheet) = projectile_sprites::sprite(projectile.kind()) else {
+                continue;
+            };
+            let bounds = projectile.bounds();
+            let center = (
+                bounds.x + bounds.width / 2.0,
+                bounds.y + bounds.height / 2.0,
+            );
+            let frame = (self.frames / 6) as u32;
+            sprites.push(EntitySprite {
+                texture: SpriteKey::Projectile(sheet.texture_id),
+                bounds: Rect::new(center.0, center.1, 0.0, 0.0),
+                source: Some(projectile_sprites::frame_rect(sheet, frame)),
+                flip_x: false,
+                tint: self.lighting.tint(
+                    (center.0 / TILE_SIZE).max(0.0) as usize,
+                    (center.1 / TILE_SIZE).max(0.0) as usize,
+                ),
+                natural_size: true,
+                rotation: projectile_sprites::rotation(sheet, projectile.vx(), projectile.vy()),
+                pivot: center,
+            });
+        }
         sprites
     }
 

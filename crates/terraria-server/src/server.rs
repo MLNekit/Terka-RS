@@ -11,7 +11,7 @@ use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{Consumable, ItemStack, consumable_effect};
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
-use terraria_entities::projectile::Projectile;
+use terraria_entities::projectile::{Projectile, ProjectileType};
 use terraria_net::buff_sync::{BuffEntry, BuffSync};
 use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REMOVE, CHEST_REQUEST, ChestSlot, ChestSync};
 use terraria_net::event_status::EventStatus;
@@ -161,6 +161,7 @@ impl GameServer {
             spawn.id = self.allocate_projectile_id();
             self.game.add_projectile(
                 Projectile::new(spawn.x, spawn.y, spawn.vx, spawn.vy, spawn.damage)
+                    .with_kind(ProjectileType::from_id(spawn.kind).unwrap_or_default())
                     .with_net_id(spawn.id)
                     .with_owner(slot),
             );
@@ -510,6 +511,7 @@ impl GameServer {
                     vx: projectile.vx(),
                     vy: projectile.vy(),
                     damage: projectile.damage(),
+                    kind: projectile.kind().id(),
                 })
             })
             .collect();
@@ -543,6 +545,7 @@ impl GameServer {
                 vx: hazard.vx,
                 vy: hazard.vy,
                 damage: hazard.damage,
+                kind: hazard.kind.id(),
             })
             .collect();
         let current: BTreeSet<i16> = hazards.iter().map(|hazard| hazard.id).collect();
