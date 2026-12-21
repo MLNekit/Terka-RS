@@ -60,11 +60,29 @@ pub struct Overlay {
     pub color: [f32; 4],
 }
 
-/// A textured NPC sprite drawn over the world.
+/// Texture sheet of an entity sprite.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SpriteKey {
+    /// Terraria NPC texture id (`Images/NPC_<id>.xnb`).
+    Npc(u16),
+    /// Player part texture stem, such as `Player_Body_0`.
+    PlayerPart(&'static str),
+}
+
+impl SpriteKey {
+    fn path(self) -> String {
+        match self {
+            Self::Npc(id) => format!("Images/NPC_{id}.xnb"),
+            Self::PlayerPart(stem) => format!("Images/{stem}.xnb"),
+        }
+    }
+}
+
+/// A textured entity sprite drawn over the world.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EntitySprite {
-    /// Terraria NPC texture id (`Images/NPC_<id>.xnb`).
-    pub texture_id: u16,
+    /// Texture sheet this sprite samples.
+    pub texture: SpriteKey,
     /// Destination rectangle in world pixels.
     pub bounds: Rect,
     /// Source frame inside the texture sheet, in texture pixels.
@@ -259,8 +277,8 @@ pub struct Renderer {
     missing: HashSet<TextureKey>,
     item_textures: HashMap<u16, TextureEntry>,
     missing_item_textures: HashSet<u16>,
-    npc_textures: HashMap<u16, TextureEntry>,
-    missing_npc_textures: HashSet<u16>,
+    sprite_textures: HashMap<SpriteKey, TextureEntry>,
+    missing_sprite_textures: HashSet<SpriteKey>,
     assets: AssetCache,
     vertex_buffer: wgpu::Buffer,
     last_draw_calls: usize,
@@ -459,8 +477,8 @@ impl Renderer {
             missing: HashSet::new(),
             item_textures: HashMap::new(),
             missing_item_textures: HashSet::new(),
-            npc_textures: HashMap::new(),
-            missing_npc_textures: HashSet::new(),
+            sprite_textures: HashMap::new(),
+            missing_sprite_textures: HashSet::new(),
             assets,
             vertex_buffer,
             last_draw_calls: 0,
@@ -623,7 +641,7 @@ impl Renderer {
     ) -> Result<(), RenderError> {
         self.ensure_visible_textures(world, camera);
         self.ensure_item_textures(icons);
-        self.ensure_npc_textures(sprites);
+        self.ensure_sprite_textures(sprites);
         let infos = self.texture_infos(world, camera);
         let groups = build_grouped_vertices(
             world,
@@ -676,15 +694,15 @@ impl Renderer {
         }
         // Entity sprites sit in world space over the tiles, grouped by sheet.
         let mut sprite_draws = Vec::new();
-        for (id, mut group) in build_sprite_vertices(sprites, |id| {
-            self.npc_textures
-                .get(&id)
+        for (key, mut group) in build_sprite_vertices(sprites, |key| {
+            self.sprite_textures
+                .get(&key)
                 .map(|entry| (entry.width, entry.height))
         }) {
             let start = vertices.len() as u32;
             vertices.append(&mut group);
             let end = vertices.len() as u32;
-            sprite_draws.push((id, start..end));
+            sprite_draws.push((key, start..end));
         }
         // Rain falls in front of the world, like in the original.
         let rain_start = vertices.len() as u32;
@@ -891,8 +909,8 @@ impl Renderer {
                 pass.set_bind_group(1, bind_group, &[]);
                 pass.draw(range, 0..1);
             }
-            for (id, range) in sprite_draws {
-                if let Some(entry) = self.npc_textures.get(&id) {
+            for (key, range) in sprite_draws {
+                if let Some(entry) = self.sprite_textures.get(&key) {
                     pass.set_bind_group(1, &entry.bind_group, &[]);
                     pass.draw(range, 0..1);
                 }
@@ -1074,13 +1092,14 @@ impl Renderer {
         }
     }
 
-    fn ensure_npc_textures(&mut self, sprites: &[EntitySprite]) {
+    fn ensure_sprite_textures(&mut self, sprites: &[EntitySprite]) {
         for sprite in sprites {
-            let id = sprite.texture_id;
-            if self.npc_textures.contains_key(&id) || self.missing_npc_textures.contains(&id) {
+            let key = sprite.texture;
+            if self.sprite_textures.contains_key(&key) || self.missing_sprite_textures.contains(&key)
+            {
                 continue;
             }
-            let path = format!("Images/NPC_{id}.xnb");
+            let path = key.path();
             match self.assets.load(Path::new(&path)) {
                 Ok(asset) => match &*asset {
                     Asset::Texture(texture) => {
@@ -1093,14 +1112,14 @@ impl Renderer {
                             texture.width(),
                             texture.height(),
                         );
-                        self.npc_textures.insert(id, entry);
+                        self.sprite_textures.insert(key, entry);
                     }
                     _ => {
-                        self.missing_npc_textures.insert(id);
+                        self.missing_sprite_textures.insert(key);
                     }
                 },
                 Err(_) => {
-                    self.missing_npc_textures.insert(id);
+                    self.missing_sprite_textures.insert(key);
                 }
             }
         }
@@ -2125,21 +2144,20 @@ fn push_quad(
     );
 }
 
-#[allow(clippy::too_many_arguments)]
-/// Groups entity sprite quads by texture id.
+/// Groups entity sprite quads by texture sheet.
 ///
-/// `size_of` returns the sheet size for a texture id; sprites whose sheet is
+/// `size_of` returns the sheet size for a key; sprites whose sheet is
 /// unknown are skipped, matching the renderer's missing-texture behavior.
 fn build_sprite_vertices(
     sprites: &[EntitySprite],
-    size_of: impl Fn(u16) -> Option<(u32, u32)>,
-) -> BTreeMap<u16, Vec<Vertex>> {
-    let mut groups: BTreeMap<u16, Vec<Vertex>> = BTreeMap::new();
+    size_of: impl Fn(SpriteKey) -> Option<(u32, u32)>,
+) -> BTreeMap<SpriteKey, Vec<Vertex>> {
+    let mut groups: BTreeMap<SpriteKey, Vec<Vertex>> = BTreeMap::new();
     for sprite in sprites {
-        let Some((width, height)) = size_of(sprite.texture_id) else {
+        let Some((width, height)) = size_of(sprite.texture) else {
             continue;
         };
-        let group = groups.entry(sprite.texture_id).or_default();
+        let group = groups.entry(sprite.texture).or_default();
         push_sprite(
             group,
             sprite.bounds.x,
@@ -2340,7 +2358,7 @@ mod tests {
 
     fn sprite(texture_id: u16, flip_x: bool) -> EntitySprite {
         EntitySprite {
-            texture_id,
+            texture: SpriteKey::Npc(texture_id),
             bounds: Rect::new(0.0, 0.0, 32.0, 40.0),
             source: Rect::new(0.0, 0.0, 16.0, 20.0),
             flip_x,
@@ -2349,12 +2367,22 @@ mod tests {
     }
 
     #[test]
+    fn sprite_keys_name_their_sheets() {
+        assert_eq!(SpriteKey::Npc(21).path(), "Images/NPC_21.xnb");
+        assert_eq!(
+            SpriteKey::PlayerPart("Player_Body_0").path(),
+            "Images/Player_Body_0.xnb"
+        );
+    }
+
+    #[test]
     fn sprite_batches_group_by_sheet() {
         let sprites = [sprite(1, false), sprite(2, false), sprite(1, true)];
-        let groups = build_sprite_vertices(&sprites, |id| (id <= 2).then_some((64, 80)));
+        let groups =
+            build_sprite_vertices(&sprites, |key| (key != SpriteKey::Npc(9)).then_some((64, 80)));
         assert_eq!(groups.len(), 2);
-        assert_eq!(groups[&1].len(), 12);
-        assert_eq!(groups[&2].len(), 6);
+        assert_eq!(groups[&SpriteKey::Npc(1)].len(), 12);
+        assert_eq!(groups[&SpriteKey::Npc(2)].len(), 6);
     }
 
     #[test]
@@ -2367,7 +2395,7 @@ mod tests {
     fn flipped_sprites_mirror_their_uvs() {
         let groups =
             build_sprite_vertices(&[sprite(1, false), sprite(1, true)], |_| Some((64, 80)));
-        let quads = &groups[&1];
+        let quads = &groups[&SpriteKey::Npc(1)];
         assert_eq!(quads[0].uv[0], 0.0);
         // The flipped quad starts from the frame's right edge.
         assert_eq!(quads[6].uv[0], 16.0 / 64.0);

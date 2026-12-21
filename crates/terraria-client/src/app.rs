@@ -57,7 +57,9 @@ use crate::multiplayer::{
     apply_tile_section,
 };
 use crate::npc_sprites;
-use crate::render::{EntitySprite, ItemIcon, Overlay, Renderer, TextOverlay, TreeStyles};
+use crate::render::{
+    EntitySprite, ItemIcon, Overlay, Renderer, SpriteKey, TextOverlay, TreeStyles,
+};
 use crate::sky;
 
 const FIXED_DT: f32 = 1.0 / 60.0;
@@ -1900,7 +1902,7 @@ impl App {
                     (center.1 / TILE_SIZE).max(0.0) as usize,
                 );
                 Some(EntitySprite {
-                    texture_id: info.texture_id,
+                    texture: SpriteKey::Npc(info.texture_id),
                     bounds: Rect::new(
                         center.0 - info.frame_width as f32 / 2.0,
                         center.1 - info.frame_height as f32 / 2.0,
