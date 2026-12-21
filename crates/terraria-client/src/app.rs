@@ -14,7 +14,7 @@ use terraria_audio::xgs::XgsSettings;
 use terraria_audio::xsb::CueMap;
 use terraria_audio::xwb::WaveBank;
 use terraria_audio::{AudioEngine, Sound};
-use terraria_core::{LiquidKind, Rect};
+use terraria_core::{LiquidKind, Rect, Tile};
 use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::crafting::{CraftingRegistry, Recipe};
@@ -1014,7 +1014,11 @@ impl App {
             self.shoot();
             self.try_mine();
         }
-        if self.mouse_right && !self.try_wire() && !self.try_lever() {
+        if self.mouse_right
+            && !self.try_wire()
+            && !self.try_lever()
+            && !self.try_toggle_door()
+        {
             self.try_open_chest();
             self.try_place();
         }
@@ -1658,6 +1662,151 @@ impl App {
         if let Some(multiplayer) = self.multiplayer.as_mut() {
             let _ = multiplayer.send_tile_edit(&edit);
         }
+    }
+
+    /// Opens or closes the door under the cursor, if any.
+    fn try_toggle_door(&mut self) -> bool {
+        let Some((x, y)) = self.cursor_tile() else {
+            return false;
+        };
+        let Some(tile) = self.world.tile(x, y).copied() else {
+            return false;
+        };
+        if !tile.is_active() {
+            return false;
+        }
+        match tile.block {
+            interaction::DOOR_CLOSED => self.open_door_at(x, y),
+            interaction::DOOR_OPEN => self.close_door_at(x, y),
+            _ => false,
+        }
+    }
+
+    /// Swings the closed 1x3 door containing `(x, y)` open, away from the player.
+    fn open_door_at(&mut self, x: usize, y: usize) -> bool {
+        let Some((top, bottom)) = self.world.vertical_run(x, y) else {
+            return false;
+        };
+        if bottom - top != 2 {
+            return false;
+        }
+        let mut closed = [Tile::default(); 3];
+        for (row, slot) in closed.iter_mut().enumerate() {
+            let Some(tile) = self.world.tile(x, top + row).copied() else {
+                return false;
+            };
+            if tile.block != interaction::DOOR_CLOSED {
+                return false;
+            }
+            *slot = tile;
+        }
+        let (player_x, _) = self.player.center();
+        let side = player_x < (x as f32 + 0.5) * TILE_SIZE;
+        // The panel swings into the column beside the door.
+        let target_x = if side {
+            match x.checked_sub(1) {
+                Some(target) => target,
+                None => return false,
+            }
+        } else {
+            x + 1
+        };
+        for row in 0..3 {
+            if self
+                .world
+                .tile(target_x, top + row)
+                .is_some_and(Tile::is_active)
+            {
+                return false;
+            }
+        }
+        let Some(open) = interaction::open_door_tiles(&closed, side) else {
+            return false;
+        };
+        let left = if side { target_x } else { x };
+        for row in 0..3 {
+            for col in 0..2 {
+                self.world
+                    .set_tile(left + col, top + row, open[col * 3 + row]);
+            }
+        }
+        self.after_edit(left, top);
+        self.after_edit(left + 1, top);
+        for row in 0..3 {
+            for col in 0..2 {
+                self.send_tile_edit(left + col, top + row);
+            }
+        }
+        true
+    }
+
+    /// Closes the open 2x3 door containing `(x, y)` when nothing stands in it.
+    fn close_door_at(&mut self, x: usize, y: usize) -> bool {
+        let Some((top, bottom)) = self.world.vertical_run(x, y) else {
+            return false;
+        };
+        if bottom - top != 2 {
+            return false;
+        }
+        let left = x
+            .checked_sub(1)
+            .into_iter()
+            .chain(std::iter::once(x))
+            .find(|&left| {
+                (0..3).all(|row| {
+                    [left, left + 1].into_iter().all(|col| {
+                        self.world
+                            .tile(col, top + row)
+                            .is_some_and(|tile| tile.block == interaction::DOOR_OPEN)
+                    })
+                })
+            });
+        let Some(left) = left else {
+            return false;
+        };
+        // Nothing may stand in the doorway.
+        for row in 0..3 {
+            let bounds = Rect::new(
+                left as f32 * TILE_SIZE,
+                (top + row) as f32 * TILE_SIZE,
+                TILE_SIZE,
+                TILE_SIZE,
+            );
+            if self.player.bounds().intersects(&bounds)
+                || self.npcs.iter().any(|npc| npc.bounds().intersects(&bounds))
+            {
+                return false;
+            }
+        }
+        let mut open = [Tile::default(); 6];
+        for row in 0..3 {
+            for col in 0..2 {
+                if let Some(tile) = self.world.tile(left + col, top + row) {
+                    open[col * 3 + row] = *tile;
+                }
+            }
+        }
+        // The original randomizes the hinge; a stable hash keeps runs equal.
+        let hinge = i16::try_from((left * 31 + top * 17) % 3).unwrap_or(0) * 18;
+        let Some(closed) = interaction::close_door_tiles(&open, hinge) else {
+            return false;
+        };
+        for (row, tile) in closed.into_iter().enumerate() {
+            self.world.set_tile(left, top + row, tile);
+            // The second column of the open door disappears.
+            if let Some(panel) = self.world.tile(left + 1, top + row).copied() {
+                let mut cleared = panel;
+                cleared.active = false;
+                cleared.block = 0;
+                self.world.set_tile(left + 1, top + row, cleared);
+            }
+        }
+        self.after_edit(left, top);
+        for row in 0..3 {
+            self.send_tile_edit(left, top + row);
+            self.send_tile_edit(left + 1, top + row);
+        }
+        true
     }
 
     /// Opens the chest under the cursor, if any.
