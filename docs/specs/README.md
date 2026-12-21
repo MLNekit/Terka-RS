@@ -28,3 +28,5 @@
   варианты, Crimera, статы и кадры.
 - `npc_world_feeder.md` — World Feeder: длинный сегментный червь Hardmode,
   общий пул, текстуры головы/тела/хвоста.
+- `npc_corruptor.md` — Corruptor: летающий стрелок Corruption, Vile Spit
+  (NPC 112), статы и текстура.

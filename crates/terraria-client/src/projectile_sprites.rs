@@ -9,13 +9,14 @@
 use std::f32::consts::FRAC_PI_2;
 
 use terraria_core::Rect;
+use crate::render::SpriteKey;
 use terraria_entities::projectile::ProjectileType;
 
 /// Sheet and drawing behavior of one projectile kind.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ProjectileSprite {
-    /// Terraria texture id (`Images/Projectile_<id>.xnb`).
-    pub texture_id: u16,
+    /// Texture sheet (projectile, or an NPC sheet for projectile-like NPCs).
+    pub texture: SpriteKey,
     /// Frame cell width in texture pixels.
     pub frame_width: u32,
     /// Frame cell height in texture pixels.
@@ -31,7 +32,7 @@ pub struct ProjectileSprite {
 
 impl ProjectileSprite {
     const fn new(
-        texture_id: u16,
+        texture: SpriteKey,
         frame_width: u32,
         frame_height: u32,
         frames: u32,
@@ -39,7 +40,7 @@ impl ProjectileSprite {
         follows_velocity: bool,
     ) -> Self {
         Self {
-            texture_id,
+            texture,
             frame_width,
             frame_height,
             frames,
@@ -56,102 +57,107 @@ impl ProjectileSprite {
 static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
     (
         ProjectileType::Arrow,
-        ProjectileSprite::new(1, 14, 32, 1, FRAC_PI_2, true),
+        ProjectileSprite::new(SpriteKey::Projectile(1), 14, 32, 1, FRAC_PI_2, true),
     ),
     (
         ProjectileType::EyeLaser,
-        ProjectileSprite::new(83, 2, 60, 1, FRAC_PI_2, true),
+        ProjectileSprite::new(SpriteKey::Projectile(83), 2, 60, 1, FRAC_PI_2, true),
     ),
     (
         ProjectileType::Feather,
-        ProjectileSprite::new(38, 14, 24, 1, FRAC_PI_2, true),
+        ProjectileSprite::new(SpriteKey::Projectile(38), 14, 24, 1, FRAC_PI_2, true),
     ),
     (
         ProjectileType::Stinger,
-        ProjectileSprite::new(55, 10, 18, 1, FRAC_PI_2, true),
+        ProjectileSprite::new(SpriteKey::Projectile(55), 10, 18, 1, FRAC_PI_2, true),
     ),
     (
         // Water Bolt spins on its own rather than following its velocity.
         ProjectileType::WaterSphere,
-        ProjectileSprite::new(27, 16, 16, 1, 0.0, false),
+        ProjectileSprite::new(SpriteKey::Projectile(27), 16, 16, 1, 0.0, false),
     ),
     (
         ProjectileType::Skull,
-        ProjectileSprite::new(270, 26, 30, 3, FRAC_PI_2, true),
+        ProjectileSprite::new(SpriteKey::Projectile(270), 26, 30, 3, FRAC_PI_2, true),
     ),
     (
         ProjectileType::DeathLaser,
-        ProjectileSprite::new(100, 2, 60, 1, FRAC_PI_2, true),
+        ProjectileSprite::new(SpriteKey::Projectile(100), 2, 60, 1, FRAC_PI_2, true),
     ),
     (
         ProjectileType::CursedFlame,
-        ProjectileSprite::new(96, 16, 16, 1, 0.0, true),
+        ProjectileSprite::new(SpriteKey::Projectile(96), 16, 16, 1, 0.0, true),
     ),
     // Bombs spin on their own.
     (
         ProjectileType::Bomb,
-        ProjectileSprite::new(102, 22, 22, 2, 0.0, false),
+        ProjectileSprite::new(SpriteKey::Projectile(102), 22, 22, 2, 0.0, false),
     ),
     (
         ProjectileType::QueenStinger,
-        ProjectileSprite::new(719, 10, 18, 1, FRAC_PI_2, true),
+        ProjectileSprite::new(SpriteKey::Projectile(719), 10, 18, 1, FRAC_PI_2, true),
     ),
     (
         ProjectileType::SharknadoBolt,
-        ProjectileSprite::new(385, 68, 68, 3, 0.0, true),
+        ProjectileSprite::new(SpriteKey::Projectile(385), 68, 68, 3, 0.0, true),
     ),
     (
         ProjectileType::RegalGel,
-        ProjectileSprite::new(926, 34, 34, 1, 0.0, true),
+        ProjectileSprite::new(SpriteKey::Projectile(926), 34, 34, 1, 0.0, true),
     ),
     (
         ProjectileType::ThornBall,
-        ProjectileSprite::new(277, 38, 38, 1, 0.0, true),
+        ProjectileSprite::new(SpriteKey::Projectile(277), 38, 38, 1, 0.0, true),
     ),
     (
         ProjectileType::GolemBeam,
-        ProjectileSprite::new(259, 8, 48, 1, FRAC_PI_2, true),
+        ProjectileSprite::new(SpriteKey::Projectile(259), 8, 48, 1, FRAC_PI_2, true),
     ),
     (
         ProjectileType::PhantasmalEye,
-        ProjectileSprite::new(452, 18, 32, 1, 0.0, true),
+        ProjectileSprite::new(SpriteKey::Projectile(452), 18, 32, 1, 0.0, true),
     ),
     (
         ProjectileType::PrismaticBolt,
-        ProjectileSprite::new(873, 72, 72, 1, 0.0, true),
+        ProjectileSprite::new(SpriteKey::Projectile(873), 72, 72, 1, 0.0, true),
     ),
     (
         ProjectileType::Fireball,
-        ProjectileSprite::new(467, 54, 52, 4, 0.0, true),
+        ProjectileSprite::new(SpriteKey::Projectile(467), 54, 52, 4, 0.0, true),
     ),
     (
         ProjectileType::IceSpike,
-        ProjectileSprite::new(961, 200, 48, 5, 0.0, true),
+        ProjectileSprite::new(SpriteKey::Projectile(961), 200, 48, 5, 0.0, true),
     ),
     (
         ProjectileType::MartianLaser,
-        ProjectileSprite::new(449, 6, 10, 1, 0.0, true),
+        ProjectileSprite::new(SpriteKey::Projectile(449), 6, 10, 1, 0.0, true),
     ),
     (
         ProjectileType::Cannonball,
-        ProjectileSprite::new(240, 14, 14, 1, 0.0, true),
+        ProjectileSprite::new(SpriteKey::Projectile(240), 14, 14, 1, 0.0, true),
     ),
     (
         ProjectileType::FrostShard,
-        ProjectileSprite::new(349, 12, 30, 5, FRAC_PI_2, true),
+        ProjectileSprite::new(SpriteKey::Projectile(349), 12, 30, 5, FRAC_PI_2, true),
     ),
     (
         ProjectileType::PineNeedle,
-        ProjectileSprite::new(345, 6, 32, 1, FRAC_PI_2, true),
+        ProjectileSprite::new(SpriteKey::Projectile(345), 6, 32, 1, FRAC_PI_2, true),
     ),
     // Scythe frames are unconfirmed; one spinning frame.
     (
         ProjectileType::FlamingScythe,
-        ProjectileSprite::new(329, 106, 84, 1, 0.0, false),
+        ProjectileSprite::new(SpriteKey::Projectile(329), 106, 84, 1, 0.0, false),
     ),
     (
         ProjectileType::SandBall,
-        ProjectileSprite::new(31, 14, 14, 1, 0.0, true),
+        ProjectileSprite::new(SpriteKey::Projectile(31), 14, 14, 1, 0.0, true),
+    ),
+    // Vile Spit is NPC 112 in the original, not a projectile.
+    (
+        ProjectileType::VileSpit,
+        ProjectileSprite::new(SpriteKey::Npc(112), 16, 16, 1, 0.0, false),
     ),
 ];
 
@@ -199,7 +205,7 @@ mod tests {
         for (kind, sprite) in SPRITES {
             assert!(!seen.contains(kind), "duplicate {kind:?}");
             seen.push(*kind);
-            assert!(sprite.texture_id > 0, "{kind:?}");
+            assert_ne!(sprite.texture, SpriteKey::Projectile(0), "{kind:?}");
             assert!(sprite.frame_width > 0 && sprite.frame_height > 0, "{kind:?}");
             assert!(sprite.frames > 0, "{kind:?}");
         }

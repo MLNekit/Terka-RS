@@ -187,7 +187,7 @@ fn underground_spawns_use_the_underground_table() {
             matches!(
                 npc.id(),
                 2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100 | 101 | 103 | 104 | 105 | 106 | 107
-                    | 108 | 109 | 110 | 111 | 112
+                    | 108 | 109 | 110 | 111 | 112 | 113
             ),
             "unexpected type {}",
             npc.id()

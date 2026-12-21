@@ -2134,7 +2134,7 @@ impl App {
             );
             let frame = (self.frames / 6) as u32;
             sprites.push(EntitySprite {
-                texture: SpriteKey::Projectile(sheet.texture_id),
+                texture: sheet.texture,
                 bounds: Rect::new(center.0, center.1, 0.0, 0.0),
                 source: Some(projectile_sprites::frame_rect(sheet, frame)),
                 flip_x: false,

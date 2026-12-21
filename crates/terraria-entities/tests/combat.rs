@@ -469,6 +469,39 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn the_corruptor_spits_only_with_line_of_sight() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut corruptor = Npc::corruptor(1, 100.0, 100.0);
+    assert_eq!(corruptor.life(), 230);
+    assert_eq!(corruptor.defense(), 32);
+    let mut fired = false;
+    for _ in 0..240 {
+        corruptor.update_toward(DT, &world, &registry, Some((400.0, 100.0)));
+        fired |= corruptor.take_ranged_attack();
+    }
+    assert!(fired, "the corruptor never spat");
+
+    let mut walled = World::new(80, 40).unwrap();
+    for y in 0..40 {
+        walled.set_tile(
+            20,
+            y,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut blocked = Npc::corruptor(2, 100.0, 100.0);
+    for _ in 0..240 {
+        blocked.update_toward(DT, &walled, &registry, Some((400.0, 100.0)));
+        assert!(!blocked.take_ranged_attack());
+    }
+}
+
+#[test]
 fn the_eater_of_souls_chases_but_cannot_pass_walls() {
     let mut world = World::new(60, 20).unwrap();
     for y in 0..20 {

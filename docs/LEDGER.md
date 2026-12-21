@@ -6006,3 +6006,11 @@
 - Clean-room спека docs/specs/npc_world_feeder.md: Terraria NPC 98/99/100, общий пул 500 HP, урон 70/55/40, защита 36/40/44, 22–27 сегментов, Hardmode Corruption.
 - `NpcType::WorldFeederHead/Body/Tail = 110/111/112`, `GameState::add_world_feeder` (голова, 23 тела, хвост), потолок `MAX_WORM_SEGMENTS` поднят до 26, серверный спавн из подземной таблицы, листы NPC_98/99/100.
 - Проверено: `a_world_feeder_spawns_as_a_long_chain` (25 NPC, один хвост), обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.
+
+## 2026-12-21 · M4: Corruptor и Vile Spit
+
+- Clean-room спека docs/specs/npc_corruptor.md: Terraria NPC 94, Flying AI, 230 HP, урон 60, защита 32, KB resist 45%, хитбокс 44×44; Vile Spit — это NPC 112 (не projectile), 420 px/s, урон 65, дебафф Weak 5%.
+- `Npc::corruptor`, `Ai::Corruptor { attack_timer, aiming }` (стрельба при линии видимости раз в 3 с, удар сбрасывает таймер), `NpcType::Corruptor = 113`, лист NPC_94, подземная таблица спавна.
+- `SpriteKey` добавлен в `ProjectileSprite.texture`, поэтому Vile Spit рисуется из NPC-листа 112 (`ProjectileType::VileSpit = 25`); сервер шлёт hazard 420 px/s, урон 65.
+- Проверено: `the_corruptor_spits_only_with_line_of_sight` (плюёт; стена блокирует), workspace-тесты и clippy зелёные.
+- Ограничения: дебафф Weak не реализован (в модели баффов нет ослабления урона), afterimage и точные скорости не реализованы.

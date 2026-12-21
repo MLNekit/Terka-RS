@@ -125,6 +125,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::WorldFeederHead, SpriteInfo::new(98, 34, 48, 1, 1, false)),
     (NpcType::WorldFeederBody, SpriteInfo::new(99, 34, 48, 1, 1, false)),
     (NpcType::WorldFeederTail, SpriteInfo::new(100, 34, 48, 1, 1, false)),
+    (NpcType::Corruptor, SpriteInfo::new(94, 64, 94, 1, 3, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

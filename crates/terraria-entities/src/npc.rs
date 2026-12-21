@@ -45,6 +45,8 @@ const ANTLION_INTERVAL: f32 = 200.0 / 60.0;
 const ANTLION_RANGE: f32 = 30.0 * TILE;
 /// Climbing speed along walls, in pixels per second.
 const CLIMB_SPEED: f32 = 90.0;
+/// Seconds between Corruptor Vile Spit shots (the original's 180 ticks).
+const CORRUPTOR_INTERVAL: f32 = 3.0;
 /// Plant head acceleration (the original's 0.035 px/tick²).
 const PLANT_ACCEL: f32 = 126.0;
 /// Extra plant acceleration while moving away from the target.
@@ -145,6 +147,11 @@ enum Ai {
     /// Spider that climbs background walls and walks elsewhere.
     Climber {
         jump_timer: f32,
+    },
+    Corruptor {
+        attack_timer: f32,
+        /// Whether a target was in sight this tick.
+        aiming: bool,
     },
     /// Plant rooted to an anchor point.
     Plant {
@@ -435,6 +442,8 @@ pub enum NpcType {
     WorldFeederBody = 111,
     /// World Feeder tail segment.
     WorldFeederTail = 112,
+    /// Hardmode flying Corrupt shooter.
+    Corruptor = 113,
 }
 
 impl NpcType {
@@ -517,6 +526,7 @@ impl NpcType {
             Self::WorldFeederHead => "World Feeder",
             Self::WorldFeederBody => "World Feeder Body",
             Self::WorldFeederTail => "World Feeder Tail",
+            Self::Corruptor => "Corruptor",
         }
     }
 
@@ -593,6 +603,7 @@ impl NpcType {
             110 => Self::WorldFeederHead,
             111 => Self::WorldFeederBody,
             112 => Self::WorldFeederTail,
+            113 => Self::Corruptor,
             _ => return None,
         })
     }
@@ -634,6 +645,7 @@ impl NpcType {
             Self::WorldFeederHead => Npc::world_feeder_head(id, x, y),
             Self::WorldFeederBody => Npc::world_feeder_body(id, x, y),
             Self::WorldFeederTail => Npc::world_feeder_tail(id, x, y),
+            Self::Corruptor => Npc::corruptor(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -926,6 +938,19 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Corruptor: a Hardmode flyer that spits Vile Spit.
+    #[must_use]
+    pub fn corruptor(id: u16, x: f32, y: f32) -> Self {
+        let mut corruptor = Self::new(id, x, y, 44.0, 44.0, 230, 60);
+        corruptor.defense = 32;
+        corruptor.knockback_resist = 0.45;
+        corruptor.ai = Ai::Corruptor {
+            attack_timer: CORRUPTOR_INTERVAL,
+            aiming: false,
+        };
+        corruptor
     }
 
     /// Creates an Eater of Souls: a flying Corrupt enemy.
@@ -1535,6 +1560,16 @@ impl Npc {
                 *attack_timer = ANTLION_INTERVAL;
                 true
             }
+            Ai::Corruptor {
+                attack_timer,
+                aiming,
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = CORRUPTOR_INTERVAL;
+                true
+            }
             _ => false,
         }
     }
@@ -1956,6 +1991,10 @@ impl Npc {
         if let Ai::SkeletonArcher { attack_timer, .. } = &mut self.ai {
             *attack_timer = ARCHER_HIT_COOLDOWN;
         }
+        // A hit also delays the Corruptor's next spit.
+        if let Ai::Corruptor { attack_timer, .. } = &mut self.ai {
+            *attack_timer = CORRUPTOR_INTERVAL;
+        }
         if self.life == 0 {
             self.active = false;
             return true;
@@ -2075,6 +2114,9 @@ impl Npc {
                 self.update_dark_caster(dt, world, registry, target, attack_timer, casts);
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
+            Ai::Corruptor { attack_timer, .. } => {
+                self.update_corruptor(dt, world, registry, target, attack_timer);
+            }
             Ai::Antlion { attack_timer, .. } => {
                 self.update_antlion(dt, world, registry, target, attack_timer);
             }
@@ -2618,6 +2660,24 @@ impl Npc {
             anchor_x,
             anchor_y,
             timer,
+        };
+    }
+
+    fn update_corruptor(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|aim| line_of_sight(world, registry, center, aim));
+        self.update_flying(dt, world, registry, target);
+        self.ai = Ai::Corruptor {
+            attack_timer,
+            aiming,
         };
     }
 
