@@ -436,6 +436,70 @@ pub fn locate_template(
     refined
 }
 
+/// Correlation between the whole opaque part of `template` and `reference`
+/// when the template's most textured patch is placed at `(x, y)`.
+///
+/// A background layer that is really drawn scores high over the whole
+/// texture; a coincidental single-patch match does not. Returns the Pearson
+/// correlation of luminance in `-1..=1`, or `0.0` when the template does not
+/// fit or has no opaque pixels.
+#[must_use]
+pub fn full_score(
+    reference: &RgbaImage,
+    template: &RgbaImage,
+    x: u32,
+    y: u32,
+    patch: u32,
+) -> f64 {
+    let patch = patch.min(template.width).min(template.height);
+    if patch < 8 {
+        return 0.0;
+    }
+    let (patch_x, patch_y) = most_textured_patch(template, patch);
+    let (Some(left), Some(top)) = (x.checked_sub(patch_x), y.checked_sub(patch_y)) else {
+        return 0.0;
+    };
+    if left + template.width > reference.width || top + template.height > reference.height {
+        return 0.0;
+    }
+    let mut pairs = Vec::new();
+    for ty in 0..template.height {
+        for tx in 0..template.width {
+            let pixel = template.pixel(tx, ty);
+            if pixel[3] < 32 {
+                continue;
+            }
+            pairs.push((
+                luminance(reference.pixel(left + tx, top + ty)),
+                luminance(pixel),
+            ));
+        }
+    }
+    let count = pairs.len() as f64;
+    if count == 0.0 {
+        return 0.0;
+    }
+    let mut sum_r = 0.0;
+    let mut sum_t = 0.0;
+    for (r, t) in &pairs {
+        sum_r += r;
+        sum_t += t;
+    }
+    let (mean_r, mean_t) = (sum_r / count, sum_t / count);
+    let (mut cov, mut var_r, mut var_t) = (0.0, 0.0, 0.0);
+    for (r, t) in &pairs {
+        let dr = r - mean_r;
+        let dt = t - mean_t;
+        cov += dr * dt;
+        var_r += dr * dr;
+        var_t += dt * dt;
+    }
+    if var_r <= 0.0 || var_t <= 0.0 {
+        return 0.0;
+    }
+    cov / (var_r.sqrt() * var_t.sqrt())
+}
+
 /// A rectangular region of an image.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rect {
@@ -1050,6 +1114,38 @@ mod tests {
         };
         assert_eq!((best.x, best.y), (10, 20));
         assert!(best.score > 0.99, "{best:?}");
+    }
+
+    #[test]
+    fn the_full_score_rejects_coincidental_matches() {
+        let mut reference = RgbaImage::new(80, 60, [10, 10, 20, 255]);
+        let mut template = RgbaImage::new(16, 16, [0, 0, 0, 255]);
+        for y in 0u32..16 {
+            for x in 0u32..16 {
+                let value = x
+                    .wrapping_mul(73)
+                    .wrapping_add(y.wrapping_mul(151))
+                    .wrapping_add(x.wrapping_mul(y).wrapping_mul(37)) as u8;
+                template.set_pixel(
+                    x,
+                    y,
+                    [value, value.wrapping_mul(3), value.wrapping_add(40), 255],
+                );
+            }
+        }
+        for y in 0..16 {
+            for x in 0..16 {
+                reference.set_pixel(10 + x, 20 + y, template.pixel(x, y));
+            }
+        }
+        // The whole texture matches where it was placed.
+        let exact = full_score(&reference, &template, 10, 20, 16);
+        assert!(exact > 0.99, "{exact}");
+        // A shifted placement only shares the background.
+        let shifted = full_score(&reference, &template, 40, 20, 16);
+        assert!(shifted < 0.5, "{shifted}");
+        // Out of bounds is rejected.
+        assert_eq!(full_score(&reference, &template, 75, 20, 16), 0.0);
     }
 
     #[test]

@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use terraria_parity::{
     Rect, RgbaImage, Tolerance, band_diffs, best_alignment, compare_images, compare_worlds,
-    diff_image, diff_regions, ignore_region, locate_template,
+    diff_image, diff_regions, full_score, ignore_region, locate_template,
 };
 
 #[derive(Debug, Parser)]
@@ -122,7 +122,12 @@ fn run_locate(
     for found in &matches {
         println!("match {},{} score {:.4}", found.x, found.y, found.score);
     }
-    Ok(matches.first().is_some_and(|found| found.score > 0.8))
+    let Some(best) = matches.first() else {
+        return Ok(false);
+    };
+    let full = full_score(&expected, &template, best.x, best.y, patch);
+    println!("full score {full:.4}");
+    Ok(best.score > 0.8 && full > 0.5)
 }
 
 /// Prints the comparison report for an image pair and writes the heatmap.
