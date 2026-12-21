@@ -181,9 +181,10 @@ fn underground_spawns_use_the_underground_table() {
         game.tick(DT);
     }
     assert!(!game.npcs().is_empty());
+    // The underground roster, including Giant Worm segments.
     for npc in game.npcs() {
         assert!(
-            matches!(npc.id(), 2 | 7 | 43),
+            matches!(npc.id(), 2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100),
             "unexpected type {}",
             npc.id()
         );
@@ -1392,6 +1393,43 @@ fn worm_dies_when_the_shared_pool_is_empty() {
             .iter()
             .any(|npc| npc.id() == 9 || npc.id() == 10)
     );
+}
+
+#[test]
+fn a_giant_worm_spawns_with_a_tail_and_one_pool() {
+    let mut game = state();
+    // Far enough from the world edge for the whole chain.
+    game.add_giant_worm(300.0, 100.0);
+    assert_eq!(game.worm_count(), 1);
+    // Head + five bodies + tail.
+    assert_eq!(game.npcs().len(), 7);
+    assert_eq!(
+        game.npcs()
+            .iter()
+            .filter(|npc| npc.id() == NpcType::GiantWormTail.id())
+            .count(),
+        1
+    );
+    game.tick(DT);
+    let head_life = |game: &GameState| {
+        game.npcs()
+            .iter()
+            .find(|npc| npc.id() == NpcType::GiantWormHead.id())
+            .unwrap()
+            .life()
+    };
+    let before = head_life(&game);
+    let tail = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.id() == NpcType::GiantWormTail.id())
+        .unwrap();
+    let (x, y) = (tail.x(), tail.y());
+    game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 10));
+    game.tick(DT);
+    // The head's life is synced from the pool at the start of the next tick.
+    game.tick(DT);
+    assert!(head_life(&game) < before, "shared pool did not shrink");
 }
 
 #[test]

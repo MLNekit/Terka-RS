@@ -331,6 +331,12 @@ pub enum NpcType {
     DarkCaster = 96,
     /// Hardmode night ghost that hovers through blocks.
     Wraith = 97,
+    /// Giant Worm head.
+    GiantWormHead = 98,
+    /// Giant Worm body segment.
+    GiantWormBody = 99,
+    /// Giant Worm tail segment.
+    GiantWormTail = 100,
 }
 
 impl NpcType {
@@ -398,6 +404,9 @@ impl NpcType {
             Self::SkeletonArcher => "Skeleton Archer",
             Self::DarkCaster => "Dark Caster",
             Self::Wraith => "Wraith",
+            Self::GiantWormHead => "Giant Worm",
+            Self::GiantWormBody => "Giant Worm Body",
+            Self::GiantWormTail => "Giant Worm Tail",
         }
     }
 
@@ -459,6 +468,9 @@ impl NpcType {
             95 => Self::SkeletonArcher,
             96 => Self::DarkCaster,
             97 => Self::Wraith,
+            98 => Self::GiantWormHead,
+            99 => Self::GiantWormBody,
+            100 => Self::GiantWormTail,
             _ => return None,
         })
     }
@@ -485,6 +497,9 @@ impl NpcType {
             Self::SkeletonArcher => Npc::skeleton_archer(id, x, y),
             Self::DarkCaster => Npc::dark_caster(id, x, y),
             Self::Wraith => Npc::wraith(id, x, y),
+            Self::GiantWormHead => Npc::giant_worm_head(id, x, y),
+            Self::GiantWormBody => Npc::giant_worm_body(id, x, y),
+            Self::GiantWormTail => Npc::giant_worm_tail(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -688,6 +703,35 @@ impl Npc {
         wraith.no_collision = true;
         wraith.ai = Ai::Wraith;
         wraith
+    }
+
+    /// Creates a Giant Worm head: a burrowing leader that ignores tiles.
+    #[must_use]
+    pub fn giant_worm_head(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 18.0, 30.0, 30, 8);
+        head.no_collision = true;
+        head.ai = Ai::Flying;
+        head
+    }
+
+    /// Creates a Giant Worm body segment.
+    #[must_use]
+    pub fn giant_worm_body(id: u16, x: f32, y: f32) -> Self {
+        let mut body = Self::new(id, x, y, 18.0, 30.0, 30, 4);
+        body.defense = 4;
+        body.no_collision = true;
+        body.ai = Ai::WormSegment;
+        body
+    }
+
+    /// Creates a Giant Worm tail segment.
+    #[must_use]
+    pub fn giant_worm_tail(id: u16, x: f32, y: f32) -> Self {
+        let mut tail = Self::new(id, x, y, 18.0, 30.0, 30, 4);
+        tail.defense = 6;
+        tail.no_collision = true;
+        tail.ai = Ai::WormSegment;
+        tail
     }
 
     /// Defense value applied to incoming damage.

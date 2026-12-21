@@ -5898,3 +5898,11 @@
 - Найден и исправлен баг: `f32::signum(0.0) == 1.0` уводил призрака вправо до края мира, где всё считается твёрдым.
 - Giant Worm пока не реализован: ему нужна сегментная цепь с общим пулом (серверная система червей).
 - Проверено: `the_wraith_hovers_two_tiles_over_the_floor`, `the_wraith_chases_through_walls`, `a_no_collision_npc_passes_through_walls`, обновлённый `night_spawns_night_enemies`; `cargo test --workspace` и clippy зелёные.
+
+## 2026-12-21 · M4: Giant Worm в сегментной системе
+
+- `NpcType::GiantWormHead/Body/Tail = 98/99/100` и конструкторы: 18×30 (предварительно), голова 30 HP/урон 8, тело 4/защита 4, хвост 4/защита 6, без коллизии.
+- `GameState::add_worm_chain(head, body, tail, ...)` обобщает прежний `add_worm`: последний сегмент получает тип хвоста. `add_giant_worm` создаёт голову, пять тел и хвост.
+- Голова летит к цели сквозь блоки (`Ai::Flying` + no-collision), сегменты тянет `update_worms`, пул здоровья общий. Подземная таблица спавна: GiantWormHead, спавн идёт цепочкой.
+- Спрайт-листы NPC_10/11/12 добавлены в таблицу.
+- Проверено: `a_giant_worm_spawns_with_a_tail_and_one_pool` (7 NPC, один хвост, урон по хвосту уменьшает общий пул), обновлённые `underground_spawns_use_the_underground_table` и `night_spawns_night_enemies`; `cargo test --workspace` и clippy зелёные.

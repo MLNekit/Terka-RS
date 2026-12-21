@@ -77,13 +77,14 @@ const JUNGLE_DAY: [NpcType; 2] = [NpcType::Hornet, NpcType::Slime];
 /// Enemies in a jungle at night.
 const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
-const UNDERGROUND: [NpcType; 6] = [
+const UNDERGROUND: [NpcType; 7] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
     NpcType::Skeleton,
     NpcType::SkeletonArcher,
     NpcType::DarkCaster,
+    NpcType::GiantWormHead,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -607,7 +608,12 @@ impl GameState {
         let Some((x, y)) = self.find_spawn_spot(x, target_y, height) else {
             return;
         };
-        self.add_npc(kind.spawn(x, y));
+        // Segmented enemies spawn as one chain with a shared pool.
+        if kind == NpcType::GiantWormHead {
+            self.add_giant_worm(x, y);
+        } else {
+            self.add_npc(kind.spawn(x, y));
+        }
     }
 
     /// Picks an enemy for the current depth and time of day.
@@ -1329,6 +1335,23 @@ impl GameState {
     ///
     /// Returns the head's index in the NPC list.
     pub fn add_worm(&mut self, head_kind: NpcType, x: f32, y: f32, segments: usize) -> usize {
+        self.add_worm_chain(head_kind, NpcType::EaterOfWorldsSegment, None, x, y, segments)
+    }
+
+    /// Spawns a segmented worm whose bodies use `body_kind` and whose last
+    /// segment uses `tail_kind`, if any.
+    ///
+    /// The segments share the head's health pool. Returns the head's index in
+    /// the NPC list.
+    pub fn add_worm_chain(
+        &mut self,
+        head_kind: NpcType,
+        body_kind: NpcType,
+        tail_kind: Option<NpcType>,
+        x: f32,
+        y: f32,
+        segments: usize,
+    ) -> usize {
         let head_npc = head_kind.spawn(x, y);
         let max_life = head_npc.max_life();
         let head = self.add_npc(head_npc);
@@ -1336,10 +1359,14 @@ impl GameState {
         let segments = segments.min(usize::from(MAX_WORM_SEGMENTS));
         let mut segment_ids = Vec::with_capacity(segments);
         let mut offset = WORM_SPACING;
-        for _ in 0..segments {
-            let segment = NpcType::EaterOfWorldsSegment.spawn((x - offset).max(0.0), y);
-            let index = self.add_npc(segment);
-            segment_ids.push(self.npcs[index].net_id());
+        for index in 0..segments {
+            let kind = match tail_kind {
+                Some(tail) if index + 1 == segments => tail,
+                _ => body_kind,
+            };
+            let segment = kind.spawn((x - offset).max(0.0), y);
+            let npc = self.add_npc(segment);
+            segment_ids.push(self.npcs[npc].net_id());
             offset += WORM_SPACING;
         }
         self.worms.push(WormState {
@@ -1350,6 +1377,18 @@ impl GameState {
             max_life,
         });
         head
+    }
+
+    /// Spawns a Giant Worm: head, five body segments and a tail.
+    pub fn add_giant_worm(&mut self, x: f32, y: f32) -> usize {
+        self.add_worm_chain(
+            NpcType::GiantWormHead,
+            NpcType::GiantWormBody,
+            Some(NpcType::GiantWormTail),
+            x,
+            y,
+            6,
+        )
     }
 
     /// Number of live worm chains.
