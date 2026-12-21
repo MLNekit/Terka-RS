@@ -65,6 +65,13 @@ pub fn sky_light(time: f32) -> [u8; 3] {
     ]
 }
 
+/// Opacity of the star field at `time`: fully visible at midnight, gone during
+/// the day.
+#[must_use]
+pub fn star_alpha(time: f32) -> f32 {
+    1.0 - brightness(time)
+}
+
 /// Linear tint multiplied into the parallax background layers at `time`.
 ///
 /// The layers keep their daytime look at noon and dim to the measured night

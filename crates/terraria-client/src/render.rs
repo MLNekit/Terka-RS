@@ -245,6 +245,7 @@ pub struct Renderer {
     sky_color: [f32; 3],
     sky_gradient: ([f32; 4], [f32; 4]),
     background_tint: [f32; 3],
+    star_alpha: f32,
     tree_styles: TreeStyles,
 }
 
@@ -438,6 +439,7 @@ impl Renderer {
             sky_color: [0.03, 0.05, 0.1],
             sky_gradient: ([0.02, 0.03, 0.08, 1.0], [0.03, 0.05, 0.1, 1.0]),
             background_tint: [1.0; 3],
+            star_alpha: 0.0,
             tree_styles: TreeStyles::default(),
         })
     }
@@ -468,6 +470,11 @@ impl Renderer {
     /// Sets the saved tree-top styles used to pick canopy sheets.
     pub fn set_tree_styles(&mut self, styles: TreeStyles) {
         self.tree_styles = styles;
+    }
+
+    /// Sets the opacity of the star field.
+    pub fn set_star_alpha(&mut self, alpha: f32) {
+        self.star_alpha = alpha;
     }
 
     /// Sets the tint multiplied into the parallax background layers.
@@ -599,6 +606,10 @@ impl Renderer {
             self.background_tint,
             &mut background_draws,
         );
+        // Stars sit in front of the parallax layers, like in the original.
+        let star_start = vertices.len() as u32;
+        push_stars(&mut vertices, camera, self.star_alpha);
+        let star_range = star_start..vertices.len() as u32;
         let mut draws = Vec::new();
         for (key, mut group) in groups {
             let start = vertices.len() as u32;
@@ -779,6 +790,10 @@ impl Renderer {
                     .map_or(&self.fallback.bind_group, |entry| &entry.bind_group);
                 pass.set_bind_group(1, bind_group, &[]);
                 pass.draw(range, 0..1);
+            }
+            if !star_range.is_empty() {
+                pass.set_bind_group(1, &self.fallback.bind_group, &[]);
+                pass.draw(star_range, 0..1);
             }
             pass.set_bind_group(0, &self.camera_bind_group, &[]);
             for (key, range) in draws {
@@ -1658,6 +1673,79 @@ fn push_backgrounds(
     }
 }
 
+/// Spacing of the star grid in the virtual sky, in pixels.
+const STAR_CELL: f32 = 64.0;
+/// One in this many grid cells holds a star.
+const STAR_DENSITY: u64 = 4;
+/// Parallax factor of the star field.
+const STAR_PARALLAX: f32 = 0.02;
+
+/// A small deterministic integer hash (murmur3 finalizer).
+fn star_hash(value: u64) -> u64 {
+    let mut hash = value;
+    hash ^= hash >> 33;
+    hash = hash.wrapping_mul(0xff51_afd7_ed55_8ccd);
+    hash ^= hash >> 33;
+    hash = hash.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+    hash ^= hash >> 33;
+    hash
+}
+
+/// Pushes a deterministic star field above the horizon, faded by `alpha`.
+///
+/// Star positions come from a hash of their grid cell, so they are stable
+/// across frames and runs without any stored state.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn push_stars(out: &mut Vec<Vertex>, camera: &Camera, alpha: f32) {
+    if alpha <= 0.0 {
+        return;
+    }
+    let (viewport_width, viewport_height) = camera.viewport();
+    let horizon = viewport_height / 2.0 + 21.0;
+    let pan_x = camera.center().0 * STAR_PARALLAX;
+    let pan_y = camera.center().1 * STAR_PARALLAX;
+    let first_col = ((pan_x - viewport_width / 2.0) / STAR_CELL).floor() as i64 - 1;
+    let last_col = ((pan_x + viewport_width / 2.0) / STAR_CELL).ceil() as i64 + 1;
+    let first_row = ((pan_y - viewport_height / 2.0) / STAR_CELL).floor() as i64 - 1;
+    let last_row = ((pan_y + horizon) / STAR_CELL).ceil() as i64 + 1;
+    for row in first_row..=last_row {
+        for col in first_col..=last_col {
+            let hash = star_hash(((col as u64) << 32) ^ (row as u64));
+            if !hash.is_multiple_of(STAR_DENSITY) {
+                continue;
+            }
+            let offset_x = ((hash >> 8) & 0xff) as f32 / 256.0 * STAR_CELL;
+            let offset_y = ((hash >> 16) & 0xff) as f32 / 256.0 * STAR_CELL;
+            let x = col as f32 * STAR_CELL + offset_x - pan_x + viewport_width / 2.0;
+            let y = row as f32 * STAR_CELL + offset_y - pan_y + viewport_height / 2.0;
+            if x < 0.0 || x >= viewport_width || y < 0.0 || y >= horizon {
+                continue;
+            }
+            // The original's stars stay below a display value of 60.
+            let brightness = 0.05 + ((hash >> 24) & 0xff) as f32 / 255.0 * 0.10;
+            let size = if (hash >> 32).trailing_zeros() >= 2 {
+                2.0
+            } else {
+                1.0
+            };
+            push_sprite(
+                out,
+                x,
+                y,
+                x + size,
+                y + size,
+                1.0,
+                1.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                [brightness, brightness, brightness, alpha],
+            );
+        }
+    }
+}
+
 /// Pushes a screen-space quad whose top and bottom edges have their own
 /// colors, sampling the top-left pixel of the texture.
 fn push_gradient(
@@ -1975,6 +2063,19 @@ mod tests {
         let first = groups[&TextureKey::Block(1)][0];
         assert!((first.uv[0] - 36.0 / 288.0).abs() < 0.0001);
         assert!((first.uv[1] - 18.0 / 270.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn the_star_field_is_sparse_but_present() {
+        let camera = Camera::new(1280, 720);
+        let mut night = Vec::new();
+        push_stars(&mut night, &camera, 1.0);
+        // Six vertices per star quad.
+        let stars = night.len() / 6;
+        assert!(stars >= 10, "only {stars} stars");
+        let mut day = Vec::new();
+        push_stars(&mut day, &camera, 0.0);
+        assert_eq!(day.len(), 0);
     }
 
     #[test]
