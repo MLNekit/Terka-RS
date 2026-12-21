@@ -17,18 +17,32 @@
 
 ## Позиционирование (гипотеза из справочника)
 
-Общие выражения:
+Общие выражения (screenPosition — верхняя левая точка видимой области в
+мировых пикселях):
 
 - `bgStartX = int(-IEEERemainder(screenX·parallax, bgWidthScaled) - bgWidthScaled/2)`,
   тайлинг с шагом `bgWidthScaled`.
 - `num3 = -(screenY - 300) / (worldSurface·16)`.
-- `screenPosition = (playerBottomX - 960, playerBottomY - 21 - 540)` для 1920×1080.
+- `scAdj`: `num = worldSurface·16 / (screenY + screenHeight)`;
+  `num2 = max(0, maxTilesY·0.15·16 - screenY) · 0.00025`;
+  `num *= 0.45 - num2²`; затем `num *= -500` при `maxTilesY <= 1200`, `-300` при
+  `<= 1800`, иначе `-150`.
+- `screenPosition = (playerBottomX - 960, playerBottomY - 21 - 540)` для 1920×1080:
+  spawn `(2095, 232)` даёт `(32568, 3151)`.
+
+Y по слоям:
+
+- Background_93: `top = num3·1300 + 1090 + scAdj + 30 - 50`
+- Background_94: `top = num3·1400 + 1260 + scAdj + 30`
+- Background_11: `top = num3·2100 + 2000 + scAdj - 150`
 
 | слой | текстура | parallax | scale | bgStartX | bgTopY |
 |---|---|---|---|---|---|
 | 0 | Background_93 | 0.15 | 2.00 | -1813 | 88.53 |
 | 1 | Background_94 | 0.20 | 2.30 | -625 | 254.70 |
 | 2 | Background_11 | 0.49 | 2.68 | -866 | 437.87 |
+
+Промежуточные значения для этого кадра: `num3 = -0.5383`, `scAdj = -281.64`.
 
 ## Измерения на эталоне
 
