@@ -79,7 +79,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 11] = [
+const UNDERGROUND: [NpcType; 12] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -91,6 +91,7 @@ const UNDERGROUND: [NpcType; 11] = [
     NpcType::WallCreeper,
     NpcType::BloodCrawler,
     NpcType::ManEater,
+    NpcType::DevourerHead,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -617,10 +618,16 @@ impl GameState {
             return;
         };
         // Segmented enemies spawn as one chain with a shared pool.
-        if kind == NpcType::GiantWormHead {
-            self.add_giant_worm(x, y);
-        } else {
-            self.add_npc(kind.spawn(x, y));
+        match kind {
+            NpcType::GiantWormHead => {
+                self.add_giant_worm(x, y);
+            }
+            NpcType::DevourerHead => {
+                self.add_devourer(x, y);
+            }
+            _ => {
+                self.add_npc(kind.spawn(x, y));
+            }
         }
     }
 
@@ -1397,6 +1404,18 @@ impl GameState {
             x,
             y,
             6,
+        )
+    }
+
+    /// Spawns a Devourer: head, nine body segments and a tail.
+    pub fn add_devourer(&mut self, x: f32, y: f32) -> usize {
+        self.add_worm_chain(
+            NpcType::DevourerHead,
+            NpcType::DevourerBody,
+            Some(NpcType::DevourerTail),
+            x,
+            y,
+            10,
         )
     }
 

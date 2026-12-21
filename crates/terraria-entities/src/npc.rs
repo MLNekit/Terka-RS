@@ -421,6 +421,12 @@ pub enum NpcType {
     BloodCrawler = 104,
     /// Plant that reaches through blocks.
     ManEater = 105,
+    /// Devourer head.
+    DevourerHead = 106,
+    /// Devourer body segment.
+    DevourerBody = 107,
+    /// Devourer tail segment.
+    DevourerTail = 108,
 }
 
 impl NpcType {
@@ -496,6 +502,9 @@ impl NpcType {
             Self::WallCreeper => "Wall Creeper",
             Self::BloodCrawler => "Blood Crawler",
             Self::ManEater => "Man Eater",
+            Self::DevourerHead => "Devourer",
+            Self::DevourerBody => "Devourer Body",
+            Self::DevourerTail => "Devourer Tail",
         }
     }
 
@@ -565,6 +574,9 @@ impl NpcType {
             103 => Self::WallCreeper,
             104 => Self::BloodCrawler,
             105 => Self::ManEater,
+            106 => Self::DevourerHead,
+            107 => Self::DevourerBody,
+            108 => Self::DevourerTail,
             _ => return None,
         })
     }
@@ -599,6 +611,9 @@ impl NpcType {
             Self::WallCreeper => Npc::wall_creeper(id, x, y),
             Self::BloodCrawler => Npc::blood_crawler(id, x, y),
             Self::ManEater => Npc::man_eater(id, x, y),
+            Self::DevourerHead => Npc::devourer_head(id, x, y),
+            Self::DevourerBody => Npc::devourer_body(id, x, y),
+            Self::DevourerTail => Npc::devourer_tail(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -891,6 +906,36 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Devourer head: a burrowing worm leader with a shared pool.
+    #[must_use]
+    pub fn devourer_head(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 30.0, 36.0, 100, 31);
+        head.defense = 2;
+        head.no_collision = true;
+        head.ai = Ai::Flying;
+        head
+    }
+
+    /// Creates a Devourer body segment.
+    #[must_use]
+    pub fn devourer_body(id: u16, x: f32, y: f32) -> Self {
+        let mut body = Self::new(id, x, y, 22.0, 26.0, 100, 16);
+        body.defense = 6;
+        body.no_collision = true;
+        body.ai = Ai::WormSegment;
+        body
+    }
+
+    /// Creates a Devourer tail segment.
+    #[must_use]
+    pub fn devourer_tail(id: u16, x: f32, y: f32) -> Self {
+        let mut tail = Self::new(id, x, y, 22.0, 32.0, 100, 13);
+        tail.defense = 10;
+        tail.no_collision = true;
+        tail.ai = Ai::WormSegment;
+        tail
     }
 
     /// Creates a Man Eater: a plant rooted to the ground that reaches for

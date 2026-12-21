@@ -186,7 +186,8 @@ fn underground_spawns_use_the_underground_table() {
         assert!(
             matches!(
                 npc.id(),
-                2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100 | 101 | 103 | 104 | 105
+                2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100 | 101 | 103 | 104 | 105 | 106 | 107
+                    | 108
             ),
             "unexpected type {}",
             npc.id()
@@ -1442,6 +1443,22 @@ fn worm_dies_when_the_shared_pool_is_empty() {
             .npcs()
             .iter()
             .any(|npc| npc.id() == 9 || npc.id() == 10)
+    );
+}
+
+#[test]
+fn a_devourer_spawns_as_a_chain_with_a_tail() {
+    let mut game = state();
+    game.add_devourer(300.0, 100.0);
+    assert_eq!(game.worm_count(), 1);
+    // Head + nine bodies + tail.
+    assert_eq!(game.npcs().len(), 11);
+    assert_eq!(
+        game.npcs()
+            .iter()
+            .filter(|npc| npc.id() == NpcType::DevourerTail.id())
+            .count(),
+        1
     );
 }
 
