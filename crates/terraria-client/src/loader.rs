@@ -64,6 +64,8 @@ pub struct LoadedWorld {
     pub rain: f32,
     /// Surface layer in tiles, used by tree and background rules.
     pub world_surface: f64,
+    /// Saved wind speed, positive to the right.
+    pub wind: f32,
 }
 
 /// Reads a `.wld` file and copies its tiles into a [`World`].
@@ -120,6 +122,7 @@ pub fn load_with_time(
             0.0
         },
         world_surface: info.world_surface(),
+        wind: info.wind_speed(),
     })
 }
 
@@ -142,6 +145,7 @@ pub fn generate_world(config: WorldGenConfig) -> Result<LoadedWorld, LoadError> 
         tree_top_variations: Vec::new(),
         rain: 0.0,
         world_surface: 0.0,
+        wind: 0.0,
     })
 }
 

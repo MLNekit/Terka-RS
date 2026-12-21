@@ -126,6 +126,7 @@ pub struct WorldInfo {
     raining: bool,
     rain_time: i32,
     max_rain: f32,
+    wind_speed: f32,
     sandstorm: bool,
     sandstorm_time_left: i32,
     sandstorm_severity: f32,
@@ -258,6 +259,12 @@ impl WorldInfo {
     #[must_use]
     pub fn max_rain(&self) -> f32 {
         self.max_rain
+    }
+
+    /// Saved wind speed, positive to the right.
+    #[must_use]
+    pub fn wind_speed(&self) -> f32 {
+        self.wind_speed
     }
 
     /// Whether a sandstorm is blowing.
@@ -948,7 +955,7 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
     }
     r.i32()?; // cloud background active
     r.i16()?; // cloud count
-    r.f32()?; // wind speed
+    let wind_speed = r.f32()?;
     skip_string_list(&mut r)?; // angler players who finished today
     r.bool()?; // saved angler
     r.i32()?; // angler quest
@@ -1041,6 +1048,7 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
         raining,
         rain_time,
         max_rain,
+        wind_speed,
         sandstorm,
         sandstorm_time_left,
         sandstorm_severity,

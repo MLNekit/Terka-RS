@@ -296,6 +296,9 @@ pub struct Weather {
     intensity: f32,
     target: f32,
     timer: f32,
+    wind: f32,
+    wind_target: f32,
+    wind_timer: f32,
     rng: SplitMix64,
 }
 
@@ -313,8 +316,17 @@ impl Weather {
             intensity: 0.0,
             target: 0.0,
             timer: Self::DRY.0,
+            wind: 0.0,
+            wind_target: 0.0,
+            wind_timer: 0.0,
             rng: SplitMix64::new(seed),
         }
+    }
+
+    /// Current wind speed, positive to the right.
+    #[must_use]
+    pub fn wind(&self) -> f32 {
+        self.wind
     }
 
     /// Current rain intensity in `0..=1`.
@@ -349,6 +361,13 @@ impl Weather {
         }
         let step = (self.target - self.intensity) * (dt * 0.5).min(1.0);
         self.intensity = (self.intensity + step).clamp(0.0, 1.0);
+        // The wind wanders between -1 and 1, picking a new target every so often.
+        self.wind_timer -= dt;
+        if self.wind_timer <= 0.0 {
+            self.wind_target = self.rng.next_f32() * 2.0 - 1.0;
+            self.wind_timer = 20.0 + self.rng.next_f32() * 60.0;
+        }
+        self.wind += (self.wind_target - self.wind) * (dt * 0.05).min(1.0);
     }
 }
 

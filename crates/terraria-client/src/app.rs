@@ -682,6 +682,7 @@ struct App {
     last_sent_inventory: Option<Vec<Option<ItemStack>>>,
     world_time: f32,
     rain_intensity: f32,
+    wind: f32,
     tree_styles: TreeStyles,
     event: Option<terraria_net::event_status::EventStatus>,
     world_sync_dirty: bool,
@@ -798,6 +799,7 @@ impl App {
             last_sent_inventory: None,
             world_time: loaded.time,
             rain_intensity: rain.unwrap_or(loaded.rain).clamp(0.0, 1.0),
+            wind: loaded.wind,
             tree_styles,
             event: None,
             world_sync_dirty: false,
@@ -1189,6 +1191,7 @@ impl App {
                 ServerMessage::Time(sync) => {
                     self.world_time = sync.time;
                     self.rain_intensity = sync.rain;
+                    self.wind = sync.wind;
                 }
                 ServerMessage::Event(status) => {
                     self.event = (status.kind != 0).then_some(status);
@@ -2777,7 +2780,7 @@ impl ApplicationHandler for App {
             renderer.set_background_tint(sky::background_tint(self.world_time));
             renderer.set_star_alpha(sky::star_alpha(self.world_time));
             renderer.set_cloud_tint(sky::cloud_tint(self.world_time));
-            renderer.set_rain(self.rain_intensity, self.world_time);
+            renderer.set_rain(self.rain_intensity, self.world_time, self.wind);
             match renderer.screenshot(
                 &self.world,
                 &self.camera,
@@ -2838,7 +2841,7 @@ impl ApplicationHandler for App {
                 renderer.set_background_tint(sky::background_tint(self.world_time));
                 renderer.set_star_alpha(sky::star_alpha(self.world_time));
                 renderer.set_cloud_tint(sky::cloud_tint(self.world_time));
-                renderer.set_rain(self.rain_intensity, self.world_time);
+                renderer.set_rain(self.rain_intensity, self.world_time, self.wind);
                 if let Err(err) = renderer.render(
                     &self.world,
                     &self.camera,

@@ -42,6 +42,7 @@ fn a_time_frame_dispatches_as_time() {
     let frame = terraria_net::time_sync::TimeSync {
         time: 10.0,
         rain: 0.0,
+        wind: 0.0,
     }
     .to_frame();
     assert!(matches!(

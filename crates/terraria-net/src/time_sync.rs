@@ -23,6 +23,9 @@ pub enum TimeSyncError {
     /// The rain intensity is not finite or outside `0..=1`.
     #[error("invalid rain intensity")]
     InvalidRain,
+    /// The wind speed is not finite or outside `-10..=10`.
+    #[error("invalid wind speed")]
+    InvalidWind,
 }
 
 /// World time in seconds since the cycle start, with the rain intensity.
@@ -32,6 +35,8 @@ pub struct TimeSync {
     pub time: f32,
     /// Rain intensity in `0..=1`.
     pub rain: f32,
+    /// Wind speed, positive to the right.
+    pub wind: f32,
 }
 
 impl TimeSync {
@@ -44,6 +49,7 @@ impl TimeSync {
         let sync = Self {
             time: reader.f32()?,
             rain: reader.f32()?,
+            wind: reader.f32()?,
         };
         reader.finish()?;
         if !sync.time.is_finite() || sync.time < 0.0 {
@@ -51,6 +57,9 @@ impl TimeSync {
         }
         if !sync.rain.is_finite() || !(0.0..=1.0).contains(&sync.rain) {
             return Err(TimeSyncError::InvalidRain);
+        }
+        if !sync.wind.is_finite() || !(-10.0..=10.0).contains(&sync.wind) {
+            return Err(TimeSyncError::InvalidWind);
         }
         Ok(sync)
     }
@@ -60,6 +69,7 @@ impl TimeSync {
         let mut writer = PacketWriter::new();
         writer.f32(self.time);
         writer.f32(self.rain);
+        writer.f32(self.wind);
         Frame::new(TIME_SYNC, writer.into_inner())
     }
 }
@@ -73,6 +83,7 @@ mod tests {
         let sync = TimeSync {
             time: 42.5,
             rain: 0.25,
+            wind: -0.75,
         };
         assert_eq!(TimeSync::parse(&sync.to_frame()).unwrap(), sync);
     }
@@ -81,7 +92,14 @@ mod tests {
     fn invalid_times_are_rejected() {
         for time in [-1.0, f32::NAN, f32::INFINITY] {
             assert!(matches!(
-                TimeSync::parse(&TimeSync { time, rain: 0.0 }.to_frame()),
+                TimeSync::parse(
+                    &TimeSync {
+                        time,
+                        rain: 0.0,
+                        wind: 0.0
+                    }
+                    .to_frame()
+                ),
                 Err(TimeSyncError::InvalidTime)
             ));
         }
@@ -91,8 +109,32 @@ mod tests {
     fn invalid_rain_is_rejected() {
         for rain in [-0.1, 1.1, f32::NAN] {
             assert!(matches!(
-                TimeSync::parse(&TimeSync { time: 1.0, rain }.to_frame()),
+                TimeSync::parse(
+                    &TimeSync {
+                        time: 1.0,
+                        rain,
+                        wind: 0.0
+                    }
+                    .to_frame()
+                ),
                 Err(TimeSyncError::InvalidRain)
+            ));
+        }
+    }
+
+    #[test]
+    fn invalid_wind_is_rejected() {
+        for wind in [-11.0, 11.0, f32::NAN] {
+            assert!(matches!(
+                TimeSync::parse(
+                    &TimeSync {
+                        time: 1.0,
+                        rain: 0.0,
+                        wind
+                    }
+                    .to_frame()
+                ),
+                Err(TimeSyncError::InvalidWind)
             ));
         }
     }

@@ -254,6 +254,7 @@ pub struct Renderer {
     cloud_tint: [f32; 4],
     rain: f32,
     rain_time: f32,
+    wind: f32,
     tree_styles: TreeStyles,
 }
 
@@ -451,6 +452,7 @@ impl Renderer {
             cloud_tint: [1.0; 4],
             rain: 0.0,
             rain_time: 0.0,
+            wind: 0.0,
             tree_styles: TreeStyles::default(),
         })
     }
@@ -493,10 +495,11 @@ impl Renderer {
         self.cloud_tint = tint;
     }
 
-    /// Sets the rain intensity in `0..=1` and its animation clock.
-    pub fn set_rain(&mut self, intensity: f32, time: f32) {
+    /// Sets the rain intensity in `0..=1`, its animation clock and the wind.
+    pub fn set_rain(&mut self, intensity: f32, time: f32, wind: f32) {
         self.rain = intensity.clamp(0.0, 1.0);
         self.rain_time = time;
+        self.wind = wind;
     }
 
     /// Sets the tint multiplied into the parallax background layers.
@@ -638,6 +641,7 @@ impl Renderer {
             &infos,
             camera,
             self.cloud_tint,
+            self.wind,
             &mut cloud_draws,
         );
         let mut draws = Vec::new();
@@ -649,7 +653,7 @@ impl Renderer {
         }
         // Rain falls in front of the world, like in the original.
         let rain_start = vertices.len() as u32;
-        push_rain(&mut vertices, camera, self.rain, self.rain_time);
+        push_rain(&mut vertices, camera, self.rain, self.rain_time, self.wind);
         let rain_range = rain_start..vertices.len() as u32;
         let overlay_range = if overlays.is_empty() {
             None
@@ -1025,7 +1029,7 @@ impl Renderer {
     }
 
     fn ensure_visible_textures(&mut self, world: &World, camera: &Camera) {
-        for key in visible_keys(world, camera, &self.tree_styles) {
+        for key in visible_keys(world, camera, &self.tree_styles, self.wind) {
             if self.textures.contains_key(&key) || self.missing.contains(&key) {
                 continue;
             }
@@ -1058,7 +1062,7 @@ impl Renderer {
 
     fn texture_infos(&self, world: &World, camera: &Camera) -> HashMap<TextureKey, TextureInfo> {
         let mut infos = HashMap::new();
-        for key in visible_keys(world, camera, &self.tree_styles) {
+        for key in visible_keys(world, camera, &self.tree_styles, self.wind) {
             let info = match self.textures.get(&key) {
                 Some(entry) => TextureInfo {
                     width: entry.width,
@@ -1239,13 +1243,18 @@ fn layout_text(
     quads
 }
 
-fn visible_keys(world: &World, camera: &Camera, styles: &TreeStyles) -> BTreeSet<TextureKey> {
+fn visible_keys(
+    world: &World,
+    camera: &Camera,
+    styles: &TreeStyles,
+    wind: f32,
+) -> BTreeSet<TextureKey> {
     let range = camera.visible_tiles(world.width(), world.height());
     let mut keys = BTreeSet::new();
     for (id, _) in BACKGROUND_LAYERS {
         keys.insert(TextureKey::Background(id));
     }
-    for (id, ..) in cloud_field(camera) {
+    for (id, ..) in cloud_field(camera, wind) {
         keys.insert(TextureKey::Cloud(id));
     }
     for y in range.min_y..range.max_y {
@@ -1923,10 +1932,12 @@ const RAIN_LENGTH: f32 = 14.0;
 /// Like the original, drops are random; the grid hash keeps them stable across
 /// frames while `time` moves them down.
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn push_rain(out: &mut Vec<Vertex>, camera: &Camera, intensity: f32, time: f32) {
+fn push_rain(out: &mut Vec<Vertex>, camera: &Camera, intensity: f32, time: f32, wind: f32) {
     if intensity <= 0.0 {
         return;
     }
+    // The wind slants the streaks sideways.
+    let slant = wind * 6.0;
     let (viewport_width, viewport_height) = camera.viewport();
     let span = viewport_height + 2.0 * RAIN_LENGTH;
     let fall = (time * RAIN_SPEED).rem_euclid(span);
@@ -1939,7 +1950,7 @@ fn push_rain(out: &mut Vec<Vertex>, camera: &Camera, intensity: f32, time: f32) 
             if chance >= intensity {
                 continue;
             }
-            let x = col as f32 * RAIN_CELL + ((hash >> 8) & 0xff) as f32 / 256.0 * RAIN_CELL;
+            let x = col as f32 * RAIN_CELL + ((hash >> 8) & 0xff) as f32 / 256.0 * RAIN_CELL + slant;
             let base = row as f32 * RAIN_CELL + ((hash >> 16) & 0xff) as f32 / 256.0 * RAIN_CELL;
             let y = (base + fall).rem_euclid(span) - RAIN_LENGTH;
             push_sprite(
@@ -1971,7 +1982,7 @@ const CLOUD_PARALLAX: f32 = 0.1;
 /// so no exact reproduction is possible; this field matches the distribution
 /// instead: hashed cells give stable positions, types and scales per view.
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn cloud_field(camera: &Camera) -> Vec<(u16, f32, f32, f32)> {
+fn cloud_field(camera: &Camera, wind: f32) -> Vec<(u16, f32, f32, f32)> {
     let (viewport_width, viewport_height) = camera.viewport();
     let horizon = viewport_height / 2.0 + 21.0;
     let pan_x = camera.center().0 * CLOUD_PARALLAX;
@@ -1994,7 +2005,9 @@ fn cloud_field(camera: &Camera) -> Vec<(u16, f32, f32, f32)> {
             let offset_x = ((hash >> 8) & 0xff) as f32 / 256.0 * CLOUD_CELL.0;
             let offset_y = ((hash >> 16) & 0xff) as f32 / 256.0 * CLOUD_CELL.1;
             let scale = 0.7 + ((hash >> 24) & 0xff) as f32 / 255.0 * 0.6;
-            let x = col as f32 * CLOUD_CELL.0 + offset_x - pan_x + viewport_width / 2.0;
+            // The wind pushes the whole field sideways.
+            let x = col as f32 * CLOUD_CELL.0 + offset_x - pan_x + viewport_width / 2.0
+                + wind * 48.0;
             let y = row as f32 * CLOUD_CELL.1 + offset_y - pan_y + viewport_height / 2.0;
             if y < 0.0 || y >= horizon {
                 continue;
@@ -2011,9 +2024,10 @@ fn push_clouds(
     infos: &HashMap<TextureKey, TextureInfo>,
     camera: &Camera,
     tint: [f32; 4],
+    wind: f32,
     draws: &mut Vec<(TextureKey, std::ops::Range<u32>)>,
 ) {
-    for (id, x, y, scale) in cloud_field(camera) {
+    for (id, x, y, scale) in cloud_field(camera, wind) {
         let key = TextureKey::Cloud(id);
         let Some(info) = infos.get(&key) else {
             continue;
@@ -2436,12 +2450,12 @@ mod tests {
     fn rain_scales_with_intensity_and_moves() {
         let camera = Camera::new(320, 180);
         let mut dry = Vec::new();
-        push_rain(&mut dry, &camera, 0.0, 0.0);
+        push_rain(&mut dry, &camera, 0.0, 0.0, 0.0);
         assert_eq!(dry.len(), 0);
         let mut light = Vec::new();
-        push_rain(&mut light, &camera, 0.25, 0.0);
+        push_rain(&mut light, &camera, 0.25, 0.0, 0.0);
         let mut heavy = Vec::new();
-        push_rain(&mut heavy, &camera, 1.0, 0.0);
+        push_rain(&mut heavy, &camera, 1.0, 0.0, 0.0);
         assert!(
             light.len() < heavy.len(),
             "{} vs {}",
@@ -2449,8 +2463,12 @@ mod tests {
             heavy.len()
         );
         let mut later = Vec::new();
-        push_rain(&mut later, &camera, 1.0, 0.05);
+        push_rain(&mut later, &camera, 1.0, 0.05, 0.0);
         assert_ne!(heavy[0].position, later[0].position);
+        // Wind slants the streaks sideways.
+        let mut windy = Vec::new();
+        push_rain(&mut windy, &camera, 1.0, 0.0, 1.0);
+        assert_ne!(heavy[0].position[0], windy[0].position[0]);
     }
 
     #[test]
