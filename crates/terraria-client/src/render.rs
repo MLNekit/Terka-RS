@@ -1730,8 +1730,8 @@ fn cloud_field(camera: &Camera) -> Vec<(u16, f32, f32, f32)> {
     for row in first_row..=last_row {
         for col in first_col..=last_col {
             let hash = star_hash(((col as u64) << 32) ^ (row as u64) ^ 0x9e37_79b9_7f4a_7c15);
-            // Half of the cells hold a cloud.
-            if !hash.is_multiple_of(2) {
+            // One in four cells holds a cloud.
+            if !hash.is_multiple_of(4) {
                 continue;
             }
             let Some(id) = u16::try_from(hash % 42).ok() else {
