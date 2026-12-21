@@ -289,10 +289,19 @@ pub fn best_alignment(
     actual: &RgbaImage,
     region: (u32, u32, u32, u32),
     max_shift: (i32, i32),
+    mask: Option<&RgbaImage>,
 ) -> Result<Alignment, ParityError> {
     if (expected.width, expected.height) != (actual.width, actual.height) {
         return Err(ParityError::ImageSize(
             (expected.width, expected.height),
+            (actual.width, actual.height),
+        ));
+    }
+    if let Some(mask) = mask
+        && (mask.width, mask.height) != (actual.width, actual.height)
+    {
+        return Err(ParityError::ImageSize(
+            (mask.width, mask.height),
             (actual.width, actual.height),
         ));
     }
@@ -319,6 +328,11 @@ pub fn best_alignment(
                     || sample_y < 0
                     || sample_x >= i64::from(actual.width)
                     || sample_y >= i64::from(actual.height)
+                {
+                    continue;
+                }
+                if let Some(mask) = mask
+                    && mask.pixel(sample_x as u32, sample_y as u32)[3] == 0
                 {
                     continue;
                 }
@@ -645,9 +659,27 @@ mod tests {
             }
         }
         // The actual square sits at +6/+2, so sampling it there aligns.
-        let alignment = best_alignment(&expected, &actual, (0, 0, 64, 64), (12, 12)).unwrap();
+        let alignment = best_alignment(&expected, &actual, (0, 0, 64, 64), (12, 12), None).unwrap();
         assert_eq!((alignment.dx, alignment.dy), (6, 2));
         assert!(alignment.mean_delta < 2.0);
+
+        // With a mask over the actual square the same shift is found.
+        let mut mask = RgbaImage::new(64, 64, [0, 0, 0, 0]);
+        for y in 22..32 {
+            for x in 26..36 {
+                mask.set_pixel(x, y, [255, 255, 255, 255]);
+            }
+        }
+        let masked =
+            best_alignment(&expected, &actual, (0, 0, 64, 64), (12, 12), Some(&mask)).unwrap();
+        // Masked to the square, some shift matches it exactly.
+        assert_eq!(masked.mean_delta, 0.0);
+
+        // An empty mask leaves nothing to compare.
+        let empty = RgbaImage::new(64, 64, [0, 0, 0, 0]);
+        let none =
+            best_alignment(&expected, &actual, (0, 0, 64, 64), (12, 12), Some(&empty)).unwrap();
+        assert_eq!(none.mean_delta, f64::MAX);
     }
 
     #[test]

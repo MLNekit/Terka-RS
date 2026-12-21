@@ -57,6 +57,9 @@ enum Command {
         /// Maximum vertical shift.
         #[arg(long, default_value_t = 64)]
         max_shift_y: i32,
+        /// Optional mask PNG: only pixels opaque in the mask are compared.
+        #[arg(long)]
+        mask: Option<PathBuf>,
     },
     /// Compares the tiles of two .wld saves.
     World {
@@ -126,9 +129,14 @@ fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             region,
             max_shift_x,
             max_shift_y,
+            mask,
         } => {
             let expected = RgbaImage::from_png(&reference)?;
             let rendered = RgbaImage::from_png(&actual)?;
+            let mask = match mask {
+                Some(path) => Some(RgbaImage::from_png(&path)?),
+                None => None,
+            };
             let values: Vec<u32> = region
                 .split(',')
                 .map(|part| part.trim().parse::<u32>())
@@ -141,8 +149,13 @@ fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             } else {
                 (x, y, width, height)
             };
-            let alignment =
-                best_alignment(&expected, &rendered, region, (max_shift_x, max_shift_y))?;
+            let alignment = best_alignment(
+                &expected,
+                &rendered,
+                region,
+                (max_shift_x, max_shift_y),
+                mask.as_ref(),
+            )?;
             println!(
                 "best shift: dx={} dy={} (mean channel delta {:.3})",
                 alignment.dx, alignment.dy, alignment.mean_delta
