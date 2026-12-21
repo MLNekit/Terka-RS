@@ -96,7 +96,8 @@ fn parses_a_real_world_header_when_available() {
     assert!((0..info.max_tiles_x()).contains(&info.dungeon_x()));
     assert!((0..info.max_tiles_y()).contains(&info.dungeon_y()));
     let variations = info.tree_top_variations();
-    assert!(!variations.is_empty());
+    // The original has a fixed 13 tree areas.
+    assert_eq!(variations.len(), 13);
     eprintln!(
         "spawn=({}, {}) surface={} rock={} dungeon=({}, {}) unparsed header={} tree tops={variations:?}",
         info.spawn_x(),
