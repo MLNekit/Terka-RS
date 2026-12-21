@@ -110,6 +110,7 @@ pub struct Player {
     accessory_speed: f32,
     accessory_regen: f32,
     regen_accumulator: f32,
+    facing: f32,
 }
 
 impl Player {
@@ -135,6 +136,7 @@ impl Player {
             accessory_speed: 0.0,
             accessory_regen: 0.0,
             regen_accumulator: 0.0,
+            facing: 1.0,
         }
     }
 
@@ -160,6 +162,12 @@ impl Player {
     #[must_use]
     pub fn vy(&self) -> f32 {
         self.vy
+    }
+
+    /// Facing: `1.0` right, `-1.0` left.
+    #[must_use]
+    pub fn facing(&self) -> f32 {
+        self.facing
     }
 
     /// Hitbox width.
@@ -377,6 +385,7 @@ impl Player {
 
         let direction = i8::from(input.right) - i8::from(input.left);
         if direction != 0 {
+            self.facing = f32::from(direction);
             let target = f32::from(direction) * (MAX_MOVE_SPEED + self.accessory_speed);
             let acceleration = if self.on_ground {
                 MOVE_ACCELERATION

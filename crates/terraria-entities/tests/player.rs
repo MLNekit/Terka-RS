@@ -91,6 +91,35 @@ fn walks_right_on_flat_ground() {
 }
 
 #[test]
+fn faces_the_last_walk_direction() {
+    let mut world = empty_world(20, 10);
+    floor(&mut world, 5);
+    let mut player = Player::new(TILE, 0.0);
+    step(&mut player, &world, Input::default(), 60);
+    assert_eq!(player.facing(), 1.0);
+    step(
+        &mut player,
+        &world,
+        Input {
+            left: true,
+            ..Input::default()
+        },
+        30,
+    );
+    assert_eq!(player.facing(), -1.0);
+    step(
+        &mut player,
+        &world,
+        Input {
+            right: true,
+            ..Input::default()
+        },
+        30,
+    );
+    assert_eq!(player.facing(), 1.0);
+}
+
+#[test]
 fn stops_at_a_wall() {
     let mut world = empty_world(20, 10);
     floor(&mut world, 5);

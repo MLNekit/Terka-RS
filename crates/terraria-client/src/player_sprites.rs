@@ -53,13 +53,14 @@ pub fn player_sprites(player: &Player, lighting: &Lighting) -> Vec<EntitySprite>
         (bounds.x / 16.0).max(0.0) as usize,
         (bounds.y / 16.0).max(0.0) as usize,
     );
+    let flip_x = player.facing() < 0.0;
     LAYERS
         .iter()
         .map(|stem| EntitySprite {
             texture: SpriteKey::PlayerPart(stem),
             bounds: cell,
             source: Rect::new(0.0, 0.0, CELL, CELL_HEIGHT),
-            flip_x: false,
+            flip_x,
             tint,
         })
         .collect()
