@@ -30,3 +30,5 @@
   общий пул, текстуры головы/тела/хвоста.
 - `npc_corruptor.md` — Corruptor: летающий стрелок Corruption, Vile Spit
   (NPC 112), статы и текстура.
+- `npc_mother_slime.md` — Mother Slime и Baby Slime: Slime AI, спавн детей
+  при смерти, текстуры.

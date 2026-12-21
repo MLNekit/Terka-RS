@@ -444,6 +444,10 @@ pub enum NpcType {
     WorldFeederTail = 112,
     /// Hardmode flying Corrupt shooter.
     Corruptor = 113,
+    /// Large slime that sheds babies on death.
+    MotherSlime = 114,
+    /// Small slime shed by a Mother Slime.
+    BabySlime = 115,
 }
 
 impl NpcType {
@@ -527,6 +531,8 @@ impl NpcType {
             Self::WorldFeederBody => "World Feeder Body",
             Self::WorldFeederTail => "World Feeder Tail",
             Self::Corruptor => "Corruptor",
+            Self::MotherSlime => "Mother Slime",
+            Self::BabySlime => "Baby Slime",
         }
     }
 
@@ -604,6 +610,8 @@ impl NpcType {
             111 => Self::WorldFeederBody,
             112 => Self::WorldFeederTail,
             113 => Self::Corruptor,
+            114 => Self::MotherSlime,
+            115 => Self::BabySlime,
             _ => return None,
         })
     }
@@ -646,6 +654,8 @@ impl NpcType {
             Self::WorldFeederBody => Npc::world_feeder_body(id, x, y),
             Self::WorldFeederTail => Npc::world_feeder_tail(id, x, y),
             Self::Corruptor => Npc::corruptor(id, x, y),
+            Self::MotherSlime => Npc::mother_slime(id, x, y),
+            Self::BabySlime => Npc::baby_slime(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -938,6 +948,26 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Mother Slime: a large slime that sheds babies on death.
+    #[must_use]
+    pub fn mother_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 44.0, 34.0, 90, 20);
+        slime.defense = 7;
+        slime.knockback_resist = 0.40;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
+    }
+
+    /// Creates a Baby Slime, the small slime shed by a Mother Slime.
+    #[must_use]
+    pub fn baby_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 32.0, 24.0, 30, 13);
+        slime.defense = 4;
+        slime.knockback_resist = 0.05;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
     }
 
     /// Creates a Corruptor: a Hardmode flyer that spits Vile Spit.

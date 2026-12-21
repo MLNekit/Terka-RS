@@ -79,7 +79,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 15] = [
+const UNDERGROUND: [NpcType; 16] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -95,6 +95,7 @@ const UNDERGROUND: [NpcType; 15] = [
     NpcType::EaterOfSouls,
     NpcType::WorldFeederHead,
     NpcType::Corruptor,
+    NpcType::MotherSlime,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -2336,6 +2337,7 @@ impl GameState {
         self.update_brains();
 
         let mut loot = Vec::new();
+        let mut babies = Vec::new();
         for npc in &self.npcs {
             if npc.active() {
                 continue;
@@ -2343,6 +2345,14 @@ impl GameState {
             let (x, y) = (npc.x(), npc.y());
             for item in npc.roll_loot(&mut self.spawn_rng) {
                 loot.push((item, x, y));
+            }
+            // A Mother Slime sheds one to three Baby Slimes.
+            if npc.id() == NpcType::MotherSlime.id() {
+                let count = 1 + usize::try_from(self.spawn_rng.next_u64() % 3).unwrap_or(0);
+                for index in 0..count {
+                    let shift = f32::from(u8::try_from(index).unwrap_or(0)) - 1.0;
+                    babies.push((x + shift * 20.0, y));
+                }
             }
         }
         for (item, x, y) in loot {
@@ -2355,6 +2365,9 @@ impl GameState {
         }
         self.track_invasion_kills();
         self.npcs.retain(Npc::active);
+        for (x, y) in babies {
+            self.add_npc(NpcType::BabySlime.spawn(x.max(0.0), y));
+        }
         self.projectiles.retain(Projectile::active);
         for drop in &mut self.drops {
             drop.update(dt, &self.world, &self.tile_registry);

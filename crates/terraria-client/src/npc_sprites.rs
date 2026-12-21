@@ -126,6 +126,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::WorldFeederBody, SpriteInfo::new(99, 34, 48, 1, 1, false)),
     (NpcType::WorldFeederTail, SpriteInfo::new(100, 34, 48, 1, 1, false)),
     (NpcType::Corruptor, SpriteInfo::new(94, 64, 94, 1, 3, true)),
+    (NpcType::MotherSlime, SpriteInfo::new(16, 44, 34, 1, 2, true)),
+    // No standalone Baby Slime asset exists; the small slime sheet is reused.
+    (NpcType::BabySlime, SpriteInfo::new(1, 32, 26, 1, 2, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

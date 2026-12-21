@@ -6014,3 +6014,11 @@
 - `SpriteKey` добавлен в `ProjectileSprite.texture`, поэтому Vile Spit рисуется из NPC-листа 112 (`ProjectileType::VileSpit = 25`); сервер шлёт hazard 420 px/s, урон 65.
 - Проверено: `the_corruptor_spits_only_with_line_of_sight` (плюёт; стена блокирует), workspace-тесты и clippy зелёные.
 - Ограничения: дебафф Weak не реализован (в модели баффов нет ослабления урона), afterimage и точные скорости не реализованы.
+
+## 2026-12-21 · M4: Mother Slime и Baby Slime
+
+- Clean-room спека docs/specs/npc_mother_slime.md: NPC 16/‑5, Slime AI, 90/30 HP, урон 20/13, защита 7/4; при смерти Mother спавнит 1–3 Baby.
+- `Npc::mother_slime`/`baby_slime`, `NpcType::MotherSlime = 114`, `BabySlime = 115`, листы NPC_16 (44×34) и NPC_1 (32×26, отдельного ассета Baby нет), Mother в подземной таблице.
+- Серверный хук смерти: 1–3 Baby Slime со смещением −20/0/+20 px детерминированно от spawn_rng.
+- Проверено: `a_mother_slime_sheds_baby_slimes_on_death`, обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.
+- Ограничения: точные смещения/распределение детей, наследование и официальные хитбоксы не подтверждены.

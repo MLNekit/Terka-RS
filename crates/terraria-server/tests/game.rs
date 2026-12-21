@@ -187,7 +187,7 @@ fn underground_spawns_use_the_underground_table() {
             matches!(
                 npc.id(),
                 2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100 | 101 | 103 | 104 | 105 | 106 | 107
-                    | 108 | 109 | 110 | 111 | 112 | 113
+                    | 108 | 109 | 110 | 111 | 112 | 113 | 114
             ),
             "unexpected type {}",
             npc.id()
@@ -1443,6 +1443,26 @@ fn worm_dies_when_the_shared_pool_is_empty() {
             .npcs()
             .iter()
             .any(|npc| npc.id() == 9 || npc.id() == 10)
+    );
+}
+
+#[test]
+fn a_mother_slime_sheds_baby_slimes_on_death() {
+    let mut game = state();
+    game.add_npc(NpcType::MotherSlime.spawn(100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 5000));
+    game.tick(DT);
+    let babies = game
+        .npcs()
+        .iter()
+        .filter(|npc| npc.id() == NpcType::BabySlime.id())
+        .count();
+    assert!((1..=3).contains(&babies), "{babies} babies");
+    assert!(
+        !game
+            .npcs()
+            .iter()
+            .any(|npc| npc.id() == NpcType::MotherSlime.id())
     );
 }
 
