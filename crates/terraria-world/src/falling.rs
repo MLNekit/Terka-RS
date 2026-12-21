@@ -4,6 +4,8 @@
 //! bottom-up so a stack moves as a unit without duplicating. Liquids do not
 //! hold a tile; the destination keeps its wall, paint and liquid.
 
+use terraria_core::Tile;
+
 use crate::liquids::TileRegion;
 use crate::world::World;
 
@@ -42,6 +44,13 @@ pub fn step(world: &mut World, region: TileRegion) -> usize {
                 continue;
             };
             if below.is_active() {
+                // A landing block crushes a half block or slope below it into a
+                // full block, like the original does on impact.
+                if below.block_shape() != 0 {
+                    let mut flattened = below;
+                    flattened.flags &= !Tile::SHAPE_MASK;
+                    world.set_tile(x, y + 1, flattened);
+                }
                 continue;
             }
             let mut landed = below;
@@ -164,6 +173,28 @@ mod tests {
         let landed = world.tile(1, 3).unwrap();
         assert_eq!(landed.block, 53);
         assert_eq!(landed.wall, 9);
+    }
+
+    #[test]
+    fn landing_crushes_a_half_block_below() {
+        let mut world = World::new(4, 6).unwrap();
+        world.set_tile(1, 2, sand());
+        world.set_tile(
+            1,
+            3,
+            Tile {
+                active: true,
+                block: 1,
+                flags: 1 << 20,
+                ..Tile::default()
+            },
+        );
+        assert!(world.tile(1, 3).unwrap().is_half_block());
+        step(&mut world, TileRegion::new(0, 0, 4, 6));
+        assert!(!world.tile(1, 3).unwrap().is_half_block());
+        assert_eq!(world.tile(1, 3).unwrap().block, 1);
+        // The sand rests above the now-full block.
+        assert_eq!(world.tile(1, 2).unwrap().block, 53);
     }
 
     #[test]
