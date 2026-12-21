@@ -55,7 +55,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Slime, SpriteInfo::new(1, 32, 26, 1, 2, true)),
     (NpcType::DemonEye, SpriteInfo::new(2, 38, 24, 1, 2, true)),
     (NpcType::Zombie, SpriteInfo::new(3, 38, 48, 1, 3, false)),
-    (NpcType::CaveBat, SpriteInfo::new(49, 44, 40, 1, 4, true)),
+    // Five frames exist; the game cycles 0-3 and never shows frame 4.
+    (NpcType::CaveBat, SpriteInfo::new(49, 44, 32, 1, 4, true)),
     (NpcType::Harpy, SpriteInfo::new(48, 100, 86, 1, 6, true)),
     (NpcType::Hornet, SpriteInfo::new(42, 48, 40, 1, 3, true)),
     (NpcType::Skeleton, SpriteInfo::new(21, 40, 56, 1, 15, false)),
