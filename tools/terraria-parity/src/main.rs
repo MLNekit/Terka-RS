@@ -65,6 +65,19 @@ enum Command {
         #[arg(long, default_value_t = 3)]
         limit: usize,
     },
+    /// Scores a known match position over the whole texture.
+    Score {
+        /// Reference capture from the original game.
+        reference: PathBuf,
+        /// Template texture (an exported sprite sheet).
+        template: PathBuf,
+        /// Patch position found by `locate`, as `x,y`.
+        #[arg(long)]
+        at: String,
+        /// Side of the square patch taken from the template.
+        #[arg(long, default_value_t = 48)]
+        patch: u32,
+    },
     /// Finds the shift of the actual frame that best matches the reference.
     Align {
         /// Reference capture from the original game.
@@ -128,6 +141,22 @@ fn run_locate(
     let full = full_score(&expected, &template, best.x, best.y, patch);
     println!("full score {full:.4}");
     Ok(best.score > 0.8 && full > 0.5)
+}
+
+/// Scores a known patch position over the whole texture; true when confident.
+fn run_score(
+    reference: &Path,
+    template: &Path,
+    at: &str,
+    patch: u32,
+) -> Result<bool, Box<dyn std::error::Error>> {
+    let expected = RgbaImage::from_png(reference)?;
+    let template = RgbaImage::from_png(template)?;
+    let (x, y) = at.split_once(',').ok_or("expected --at x,y")?;
+    let (x, y) = (x.trim().parse::<u32>()?, y.trim().parse::<u32>()?);
+    let full = full_score(&expected, &template, x, y, patch);
+    println!("full score {full:.4}");
+    Ok(full > 0.5)
 }
 
 /// Prints the comparison report for an image pair and writes the heatmap.
@@ -214,6 +243,12 @@ fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             step,
             limit,
         } => run_locate(&reference, &template, patch, step, limit),
+        Command::Score {
+            reference,
+            template,
+            at,
+            patch,
+        } => run_score(&reference, &template, &at, patch),
         Command::Align {
             reference,
             actual,
