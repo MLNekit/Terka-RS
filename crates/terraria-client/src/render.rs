@@ -1262,6 +1262,11 @@ fn visible_keys(world: &World, camera: &Camera, styles: &TreeStyles) -> BTreeSet
             if let Some((_, _, style)) = tree_branch_cell(world, x, y, styles) {
                 keys.insert(TextureKey::TreeBranch(style));
             }
+            if tile.is_active() && tile.block == 323 && (88..=132).contains(&tile.frame_x) {
+                keys.insert(TextureKey::TreeTop(
+                    palm_canopy(palm_biome(world, x, y)).style,
+                ));
+            }
             if tile.wall != 0 {
                 keys.insert(TextureKey::Wall(tile.wall));
             }
@@ -1401,6 +1406,61 @@ fn tree_top_size(style: u8) -> (f32, f32) {
     }
 }
 
+/// Palm canopy layout for a biome index: sheet style, source row, sprite size
+/// and destination offsets.
+struct PalmCanopy {
+    style: u8,
+    row: f32,
+    width: f32,
+    height: f32,
+    offset_x: f32,
+    offset_y: f32,
+}
+
+/// Palm canopy layout; biomes 0..3 use the ocean sheet, 4..7 the oasis one.
+fn palm_canopy(biome: u8) -> PalmCanopy {
+    if biome < 4 {
+        PalmCanopy {
+            style: 15,
+            row: f32::from(biome) * 82.0,
+            width: 80.0,
+            height: 80.0,
+            offset_x: 32.0,
+            offset_y: 0.0,
+        }
+    } else {
+        PalmCanopy {
+            style: 21,
+            row: f32::from(biome - 4) * 98.0,
+            width: 114.0,
+            height: 98.0,
+            offset_x: 48.0,
+            offset_y: 2.0,
+        }
+    }
+}
+
+/// Palm biome index from the ground under a palm column.
+///
+/// The original adds 4 for oasis palms; the oasis check is not implemented
+/// yet, so every palm is an ocean palm.
+fn palm_biome(world: &World, x: usize, y: usize) -> u8 {
+    let mut ground = y;
+    while world
+        .tile(x, ground)
+        .is_some_and(|tile| tile.is_active() && tile.block == 323)
+    {
+        ground += 1;
+    }
+    match world.tile(x, ground).map(|tile| tile.block) {
+        Some(234) => 1,
+        Some(116) => 2,
+        Some(112) => 3,
+        // Sand and unknown grounds are the base palm biome.
+        _ => 0,
+    }
+}
+
 /// Ground under the trunk at `(x, y)`: block id and tile Y.
 fn tree_base(world: &World, x: usize, y: usize) -> (u16, usize) {
     let mut ground = y;
@@ -1507,7 +1567,25 @@ fn build_grouped_vertices(
                 if let Some(info) = infos.get(&key) {
                     let (sx, sy) = block_source(tile, world, x, y);
                     let lit = lit_info(info, light);
-                    if tile.block == 5 {
+                    if tile.block == 323 {
+                        // Palm trunks are 20x20 with the row of their biome,
+                        // two pixels left of the tile.
+                        let biome = palm_biome(world, x, y);
+                        push_sprite(
+                            groups.entry(key).or_default(),
+                            x as f32 * TILE_SIZE - 2.0,
+                            y as f32 * TILE_SIZE,
+                            x as f32 * TILE_SIZE + 18.0,
+                            y as f32 * TILE_SIZE + 20.0,
+                            info.width as f32,
+                            info.height as f32,
+                            f32::from(tile.frame_x.max(0)),
+                            f32::from(biome) * 22.0,
+                            20.0,
+                            20.0,
+                            lit.tint,
+                        );
+                    } else if tile.block == 5 {
                         // Trunk cells are 20x20, drawn in the group of the
                         // biome two pixels left of the tile.
                         let group = tree_group(world, x, y, styles);
@@ -1564,6 +1642,31 @@ fn push_tree_foliage(
     let Some(tile) = world.tile(x, y) else {
         return;
     };
+    if tile.is_active() && tile.block == 323 && (88..=132).contains(&tile.frame_x) {
+        let canopy = palm_canopy(palm_biome(world, x, y));
+        let key = TextureKey::TreeTop(canopy.style);
+        if let Some(info) = infos.get(&key) {
+            let lit = lit_info(info, light);
+            let column = f32::from((tile.frame_x - 88) / 22).min(2.0);
+            // frameY shifts the canopy horizontally; it is bottom-anchored.
+            let left = x as f32 * TILE_SIZE - canopy.offset_x + f32::from(tile.frame_y.max(0));
+            let top = y as f32 * TILE_SIZE + 16.0 + canopy.offset_y - canopy.height;
+            push_sprite(
+                groups.entry(key).or_default(),
+                left,
+                top,
+                left + canopy.width,
+                top + canopy.height,
+                info.width as f32,
+                info.height as f32,
+                column * (canopy.width + 2.0),
+                canopy.row,
+                canopy.width,
+                canopy.height,
+                lit.tint,
+            );
+        }
+    }
     if let Some(style) = tree_top_style(world, x, y, styles) {
         let key = TextureKey::TreeTop(style);
         if let Some(info) = infos.get(&key) {
@@ -2344,6 +2447,73 @@ mod tests {
         let mut day = Vec::new();
         push_stars(&mut day, &camera, 0.0);
         assert_eq!(day.len(), 0);
+    }
+
+    #[test]
+    fn palm_canopies_use_their_biome_sheet() {
+        let mut world = World::new(8, 16).unwrap();
+        for y in 4..8 {
+            world.set_tile(
+                2,
+                y,
+                Tile {
+                    active: true,
+                    block: 323,
+                    ..Tile::default()
+                },
+            );
+        }
+        world.set_tile(
+            2,
+            8,
+            Tile {
+                active: true,
+                block: 53,
+                ..Tile::default()
+            },
+        );
+        assert_eq!(palm_biome(&world, 2, 4), 0);
+        let ocean = palm_canopy(0);
+        assert_eq!(ocean.style, 15);
+        assert!((ocean.row - 0.0).abs() < f32::EPSILON);
+        let oasis = palm_canopy(5);
+        assert_eq!(oasis.style, 21);
+        assert!((oasis.row - 98.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn palm_canopy_samples_the_column_of_its_frame() {
+        let mut world = World::new(8, 24).unwrap();
+        world.set_tile(
+            0,
+            0,
+            Tile {
+                active: true,
+                block: 323,
+                frame_x: 110,
+                ..Tile::default()
+            },
+        );
+        world.set_tile(
+            0,
+            1,
+            Tile {
+                active: true,
+                block: 53,
+                ..Tile::default()
+            },
+        );
+        let camera = Camera::new(128, 384);
+        let mut infos = HashMap::new();
+        infos.insert(TextureKey::Block(323), info(242, 176));
+        infos.insert(TextureKey::TreeTop(15), info(246, 82));
+        let groups =
+            build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
+        let canopy = groups
+            .get(&TextureKey::TreeTop(15))
+            .expect("palm canopy");
+        // frameX 110 is column 1 of the sheet.
+        assert!((canopy[0].uv[0] - 82.0 / 246.0).abs() < 0.0001);
     }
 
     #[test]
