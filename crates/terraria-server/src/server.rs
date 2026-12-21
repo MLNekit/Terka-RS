@@ -28,6 +28,7 @@ use terraria_net::tile_edit::TileEdit;
 use terraria_net::time_sync::TimeSync;
 use terraria_net::world_info::WorldInfo;
 use terraria_world::chest::{Chest, ChestItem};
+use terraria_world::world::World;
 
 use crate::game::{GameState, InvasionKind};
 use crate::world_sync::{self, WorldSyncError};
@@ -213,6 +214,11 @@ impl GameServer {
         }
         self.apply_summons();
         self.game.tick(dt);
+        for (x, y) in self.game.take_tile_edits() {
+            if let Some(edit) = tile_edit_at(self.game.world(), x, y) {
+                self.net.broadcast_frame(&edit.to_frame())?;
+            }
+        }
         self.publish_time()?;
         self.projectile_snapshot_timer -= dt;
         if self.projectile_snapshot_timer <= 0.0 {
@@ -707,6 +713,23 @@ fn chest_from_slots(slots: &[ChestSlot]) -> Chest {
     )
 }
 
+/// Network form of the current tile at `(x, y)`.
+fn tile_edit_at(world: &World, x: usize, y: usize) -> Option<TileEdit> {
+    let tile = world.tile(x, y)?;
+    Some(TileEdit {
+        x: i16::try_from(x).ok()?,
+        y: i16::try_from(y).ok()?,
+        active: tile.is_active(),
+        block: tile.block,
+        wall: tile.wall,
+        liquid: tile.liquid,
+        liquid_kind: tile.liquid_kind,
+        wire: tile.wire_bits(),
+        frame_x: tile.frame_x,
+        frame_y: tile.frame_y,
+    })
+}
+
 fn tile_from(edit: TileEdit) -> Tile {
     let mut tile = Tile {
         active: edit.active,
@@ -714,6 +737,8 @@ fn tile_from(edit: TileEdit) -> Tile {
         wall: edit.wall,
         liquid: edit.liquid,
         liquid_kind: edit.liquid_kind,
+        frame_x: edit.frame_x,
+        frame_y: edit.frame_y,
         ..Tile::default()
     };
     tile.set_wire_bits(edit.wire);

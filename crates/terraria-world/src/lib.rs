@@ -4,6 +4,7 @@
 #![warn(missing_docs)]
 
 pub mod chest;
+pub mod door;
 pub mod edits;
 pub mod falling;
 pub mod generation;

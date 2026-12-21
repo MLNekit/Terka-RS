@@ -111,6 +111,8 @@ fn a_placed_timer_starts_pulsing() {
         liquid: 0,
         liquid_kind: LiquidKind::None,
         wire: 1,
+        frame_x: 0,
+        frame_y: 0,
     };
     sender.send_tile_edit(&edit).unwrap();
 

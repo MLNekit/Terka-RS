@@ -5572,3 +5572,17 @@
 
 - `skeleton_drops_a_hook_about_one_in_twenty_five` (1000 бросков с фиксированным seed: 20..=60 дропов при ожидании 40), `roll_loot_keeps_guaranteed_drops`.
 - `cargo test --workspace`: все наборы passed; `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+## 2026-12-21 · M4: NPC открывают двери, TileEdit с кадрами
+
+**Сделано**
+
+- Правила дверей вынесены в `terraria-world::door` (общие для клиента, сущностей и сервера); клиент реэкспортирует их, поведение не изменилось.
+- Скелет при упоре в закрытую дверь ставит запрос `(тайл, верх, сторона)` через `Npc::take_door_request`; сервер открывает дверь в авторитетном мире и ставит изменённые тайлы в очередь публикации.
+- `TileEdit` в сети теперь несёт `frame_x`/`frame_y`: двери и мебель синхронизируются между клиентами корректно (раньше кадры терялись).
+- `GameServer` рассылает клиентам тайлы, изменённые симуляцией (NPC), а не только правки игроков.
+
+**Проверено**
+
+- `skeleton_requests_a_closed_door` (запрос `(20, 7, true)`), `a_skeleton_opens_a_closed_door` (дверь стала open block 11, опубликовано 6 тайлов), roundtrip `TileEdit` с кадрами и применение кадров на клиенте.
+- `cargo test --workspace` и `cargo clippy --workspace --all-targets -- -D warnings` зелёные.

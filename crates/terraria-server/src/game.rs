@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use terraria_core::{LiquidKind, Rect, SplitMix64};
+use terraria_core::{LiquidKind, Rect, SplitMix64, Tile};
 use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
@@ -13,6 +13,7 @@ use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::Projectile;
 use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
+use terraria_world::door::{DOOR_CLOSED, open_door_tiles};
 use terraria_world::world::World;
 
 const INVENTORY_SLOTS: usize = 50;
@@ -411,6 +412,7 @@ pub struct GameState {
     weather: Weather,
     frame_important: Vec<u8>,
     spawn_point: (f32, f32),
+    pending_tile_edits: Vec<(usize, usize)>,
 }
 
 impl GameState {
@@ -450,6 +452,7 @@ impl GameState {
             weather: Weather::new(0x5EED_1234_5678_9ABC),
             frame_important: Vec::new(),
             spawn_point: (0.0, 0.0),
+            pending_tile_edits: Vec::new(),
         }
     }
 
@@ -926,6 +929,71 @@ impl GameState {
                 period,
             });
         }
+    }
+
+    /// Drains the tiles changed by the simulation itself (for example by
+    /// NPCs opening doors), so the network layer can forward them.
+    pub fn take_tile_edits(&mut self) -> Vec<(usize, usize)> {
+        std::mem::take(&mut self.pending_tile_edits)
+    }
+
+    /// Opens closed doors that NPCs walked into.
+    fn open_npc_doors(&mut self) {
+        let requests: Vec<(usize, usize, bool)> = self
+            .npcs
+            .iter_mut()
+            .filter_map(Npc::take_door_request)
+            .collect();
+        for (x, top, side) in requests {
+            self.open_door(x, top, side);
+        }
+    }
+
+    /// Swings the closed 1x3 door at `(x, top)` open toward `side`.
+    ///
+    /// Mirrors the client's door rules: the panel occupies the column beside
+    /// the door, which must be free. Changed tiles are queued for clients.
+    fn open_door(&mut self, x: usize, top: usize, side: bool) {
+        let mut closed = [Tile::default(); 3];
+        for (row, slot) in closed.iter_mut().enumerate() {
+            let Some(tile) = self.world.tile(x, top + row).copied() else {
+                return;
+            };
+            if !tile.is_active() || tile.block != DOOR_CLOSED {
+                return;
+            }
+            *slot = tile;
+        }
+        let target_x = if side {
+            let Some(target) = x.checked_sub(1) else {
+                return;
+            };
+            target
+        } else {
+            x + 1
+        };
+        for row in 0..3 {
+            if self
+                .world
+                .tile(target_x, top + row)
+                .is_some_and(Tile::is_active)
+            {
+                return;
+            }
+        }
+        let Some(open) = open_door_tiles(&closed, side) else {
+            return;
+        };
+        let left = if side { target_x } else { x };
+        for row in 0..3 {
+            for col in 0..2 {
+                self.world
+                    .set_tile(left + col, top + row, open[col * 3 + row]);
+                self.pending_tile_edits.push((left + col, top + row));
+            }
+        }
+        self.on_tile_edited(left, top);
+        self.on_tile_edited(left + 1, top);
     }
 
     /// Flips a lever and fires its wire component.
@@ -1476,6 +1544,7 @@ impl GameState {
                 npc.damage_player(&mut player.player);
             }
         }
+        self.open_npc_doors();
         let harpy_shots: Vec<(f32, f32)> = self
             .npcs
             .iter_mut()

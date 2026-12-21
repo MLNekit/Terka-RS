@@ -8,6 +8,7 @@
 #![allow(clippy::cast_precision_loss)]
 
 use terraria_core::{Rect, SplitMix64};
+use terraria_world::door::DOOR_CLOSED;
 use terraria_world::world::World;
 
 use crate::collision::{TileRegistry, rect_collision};
@@ -512,6 +513,7 @@ pub struct Npc {
     ai: Ai,
     loot: Vec<ItemStack>,
     loot_table: Option<LootTable>,
+    door_request: Option<(usize, usize, bool)>,
     knockback: f32,
 }
 
@@ -546,6 +548,7 @@ impl Npc {
             ai: Ai::Walker,
             loot: Vec::new(),
             loot_table: None,
+            door_request: None,
             knockback: 0.0,
         }
     }
@@ -1718,24 +1721,63 @@ impl Npc {
         let max_delta = SKELETON_ACCEL * dt;
         self.vx += delta.clamp(-max_delta, max_delta);
         jump_timer = (jump_timer - dt).max(0.0);
-        if self.move_x(self.vx * dt, world, registry) && self.on_ground && jump_timer <= 0.0 {
-            // Jump over the obstacle, lower when there is a ceiling.
-            let probe_x = if self.direction > 0.0 {
-                self.x + self.width
-            } else {
-                self.x - TILE
-            };
-            let above = rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
-            self.vy = if above.blocked() {
-                -SKELETON_LOW_JUMP_SPEED
-            } else {
-                -SKELETON_JUMP_SPEED
-            };
-            self.on_ground = false;
-            jump_timer = 0.4;
+        if self.move_x(self.vx * dt, world, registry) && self.on_ground {
+            // A closed door is opened instead of jumped over.
+            if let Some(door) = self.door_ahead(world) {
+                self.door_request = Some(door);
+            } else if jump_timer <= 0.0 {
+                // Jump over the obstacle, lower when there is a ceiling.
+                let probe_x = if self.direction > 0.0 {
+                    self.x + self.width
+                } else {
+                    self.x - TILE
+                };
+                let above = rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
+                self.vy = if above.blocked() {
+                    -SKELETON_LOW_JUMP_SPEED
+                } else {
+                    -SKELETON_JUMP_SPEED
+                };
+                self.on_ground = false;
+                jump_timer = 0.4;
+            }
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Skeleton { jump_timer };
+    }
+
+    /// Top-left tile of a closed door blocking the walk direction, plus the
+    /// side the panel should swing to (`true` opens it to the left, away
+    /// from an NPC standing on the left).
+    ///
+    /// Scans the column just ahead of the leading edge over the body's
+    /// rows, then walks up to the top of the 1x3 door run.
+    fn door_ahead(&self, world: &World) -> Option<(usize, usize, bool)> {
+        let front = if self.direction > 0.0 {
+            self.x + self.width + 1.0
+        } else {
+            self.x - 1.0
+        };
+        let column = (front / TILE).floor().max(0.0) as usize;
+        let first = (self.y / TILE).floor().max(0.0) as usize;
+        let last = ((self.y + self.height - 1.0) / TILE).floor().max(0.0) as usize;
+        let door_at = |row: usize| {
+            world
+                .tile(column, row)
+                .is_some_and(|tile| tile.is_active() && tile.block == DOOR_CLOSED)
+        };
+        let mut top = (first..=last).find(|row| door_at(*row))?;
+        while top > 0 && door_at(top - 1) {
+            top -= 1;
+        }
+        let side = self.x + self.width / 2.0 < (column as f32 + 0.5) * TILE;
+        Some((column, top, side))
+    }
+
+    /// Takes the pending door-open request: the door's top-left tile and
+    /// the side its panel should swing to.
+    pub fn take_door_request(&mut self) -> Option<(usize, usize, bool)> {
+        self.door_request.take()
     }
 
     fn update_walker(&mut self, dt: f32, world: &World, registry: &TileRegistry) {

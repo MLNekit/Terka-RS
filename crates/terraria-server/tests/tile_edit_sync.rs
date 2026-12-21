@@ -71,6 +71,8 @@ fn a_tile_edit_is_applied_and_forwarded() {
         liquid: 0,
         liquid_kind: LiquidKind::None,
         wire: 1,
+        frame_x: 0,
+        frame_y: 0,
     };
     sender_a.send_tile_edit(&edit).unwrap();
 
@@ -105,6 +107,8 @@ fn a_tile_edit_is_applied_and_forwarded() {
             liquid: 0,
             liquid_kind: LiquidKind::None,
             wire: 0,
+            frame_x: 0,
+            frame_y: 0,
         })
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(2);

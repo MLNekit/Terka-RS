@@ -429,6 +429,45 @@ fn npc_death_spawns_loot() {
 }
 
 #[test]
+fn a_skeleton_opens_a_closed_door() {
+    let mut world = World::new(60, 12).unwrap();
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            10,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    for (row, frame_y) in [(7, 0), (8, 18), (9, 36)] {
+        world.set_tile(
+            20,
+            row,
+            Tile {
+                active: true,
+                block: 10,
+                frame_y,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(500.0, 10.0 * TILE - 42.0));
+    game.add_npc(Npc::skeleton(1, 100.0, 10.0 * TILE - 40.0));
+    for _ in 0..900 {
+        game.tick(DT);
+    }
+    let tile = game.world().tile(20, 8).unwrap();
+    assert!(tile.is_active());
+    assert_eq!(tile.block, 11, "door was not opened");
+    // Both columns of the open panel are published to clients.
+    assert_eq!(game.take_tile_edits().len(), 6);
+}
+
+#[test]
 fn boss_reaches_phase_two_after_damage() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));

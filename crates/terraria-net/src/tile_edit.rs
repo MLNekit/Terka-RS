@@ -55,6 +55,10 @@ pub struct TileEdit {
     pub liquid_kind: LiquidKind,
     /// Wire bits: `1` red, `2` blue, `4` green, `8` yellow.
     pub wire: u8,
+    /// Horizontal texture frame (doors, furniture, platforms).
+    pub frame_x: i16,
+    /// Vertical texture frame.
+    pub frame_y: i16,
 }
 
 fn liquid_byte(kind: LiquidKind) -> u8 {
@@ -93,6 +97,8 @@ impl TileEdit {
         let liquid = reader.u8()?;
         let liquid_kind = liquid_from(reader.u8()?)?;
         let wire = reader.u8()?;
+        let frame_x = reader.i16()?;
+        let frame_y = reader.i16()?;
         reader.finish()?;
         if x < 0 || y < 0 {
             return Err(TileEditError::InvalidPosition(x, y));
@@ -113,6 +119,8 @@ impl TileEdit {
             liquid,
             liquid_kind,
             wire,
+            frame_x,
+            frame_y,
         })
     }
 
@@ -127,6 +135,8 @@ impl TileEdit {
         writer.u8(self.liquid);
         writer.u8(liquid_byte(self.liquid_kind));
         writer.u8(self.wire);
+        writer.i16(self.frame_x);
+        writer.i16(self.frame_y);
         Frame::new(TILE_EDIT, writer.into_inner())
     }
 }
@@ -145,6 +155,8 @@ mod tests {
             liquid: 120,
             liquid_kind: LiquidKind::Water,
             wire: 0b0101,
+            frame_x: 18,
+            frame_y: 36,
         }
     }
 
@@ -196,8 +208,8 @@ mod tests {
     #[test]
     fn unknown_liquid_kinds_are_rejected() {
         let mut frame = edit().to_frame();
-        // The liquid kind byte sits before the final wire byte.
-        let index = frame.payload.len() - 2;
+        // The liquid kind byte sits before wire, frame_x and frame_y.
+        let index = frame.payload.len() - 6;
         frame.payload[index] = 9;
         assert!(matches!(
             TileEdit::parse(&frame),
@@ -208,7 +220,9 @@ mod tests {
     #[test]
     fn unknown_wire_bits_are_rejected() {
         let mut frame = edit().to_frame();
-        *frame.payload.last_mut().unwrap() = 0b1_0000;
+        // The wire byte sits before frame_x and frame_y.
+        let index = frame.payload.len() - 5;
+        frame.payload[index] = 0b1_0000;
         assert!(matches!(
             TileEdit::parse(&frame),
             Err(TileEditError::InvalidWire(0b1_0000))

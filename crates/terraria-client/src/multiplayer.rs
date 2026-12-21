@@ -465,6 +465,8 @@ pub fn apply_tile_edit(world: &mut World, edit: &TileEdit) -> bool {
         wall: edit.wall,
         liquid: edit.liquid,
         liquid_kind: edit.liquid_kind,
+        frame_x: edit.frame_x,
+        frame_y: edit.frame_y,
         ..terraria_core::Tile::default()
     };
     tile.set_wire_bits(edit.wire);
@@ -1003,6 +1005,8 @@ mod tests {
             liquid: 60,
             liquid_kind: terraria_core::LiquidKind::Water,
             wire: 0b0101,
+            frame_x: 18,
+            frame_y: 36,
         };
         let mut world = World::new(4, 4).unwrap();
         assert!(apply_tile_edit(&mut world, &edit));
@@ -1012,6 +1016,7 @@ mod tests {
         assert_eq!(tile.wall, 1);
         assert_eq!(tile.liquid, 60);
         assert_eq!(tile.wire_bits(), 0b0101);
+        assert_eq!((tile.frame_x, tile.frame_y), (18, 36));
         assert!(!apply_tile_edit(&mut world, &TileEdit { x: 9, ..edit }));
         assert!(!apply_tile_edit(&mut world, &TileEdit { x: -1, ..edit }));
     }

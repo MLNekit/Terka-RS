@@ -1704,6 +1704,8 @@ impl App {
             liquid: tile.liquid,
             liquid_kind: tile.liquid_kind,
             wire: tile.wire_bits(),
+            frame_x: tile.frame_x,
+            frame_y: tile.frame_y,
         };
         if let Some(multiplayer) = self.multiplayer.as_mut() {
             let _ = multiplayer.send_tile_edit(&edit);

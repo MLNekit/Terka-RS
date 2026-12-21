@@ -274,6 +274,34 @@ fn skeleton_defense_halves_damage() {
 }
 
 #[test]
+fn skeleton_requests_a_closed_door() {
+    let mut world = World::new(60, 12).unwrap();
+    floor(&mut world, 10);
+    for (row, frame_y) in [(7, 0), (8, 18), (9, 36)] {
+        world.set_tile(
+            20,
+            row,
+            Tile {
+                active: true,
+                block: 10,
+                frame_y,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut skeleton = Npc::skeleton(1, 100.0, 10.0 * TILE - 40.0);
+    let mut request = None;
+    for _ in 0..600 {
+        skeleton.update_toward(DT, &world, &registry(), Some((500.0, 10.0 * TILE)));
+        if let Some(door) = skeleton.take_door_request() {
+            request = Some(door);
+            break;
+        }
+    }
+    assert_eq!(request, Some((20, 7, true)));
+}
+
+#[test]
 fn skeleton_drops_a_hook_about_one_in_twenty_five() {
     const ROLLS: u32 = 1000;
     let skeleton = Npc::skeleton(1, 0.0, 0.0);
