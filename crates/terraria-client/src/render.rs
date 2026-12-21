@@ -1364,13 +1364,17 @@ fn tree_ground(world: &World, x: usize, y: usize) -> u16 {
 
 /// Biome group of a trunk at `(x, y)`, indexing the 8 groups of `Tiles_5`.
 ///
-/// Only the grounds already identified from the asset notes are mapped:
-/// jungle grass and snow. Every other ground falls back to the forest group.
+/// The groups follow the original's ground ordering: forest, corruption,
+/// jungle, hallow, snow, crimson, jungle below the surface, mushroom.
 fn tree_group(world: &World, x: usize, y: usize) -> usize {
     match tree_ground(world, x, y) {
-        60 => 2,        // jungle grass
-        147 | 161 => 4, // snow, ice
-        _ => 0,         // forest
+        23 => 1,               // corrupt grass
+        60 => 2,               // jungle grass
+        109 | 492 => 3,        // hallow grass
+        147 | 161 => 4,        // snow, ice
+        199 => 5,              // crimson grass
+        70 => 7,               // mushroom grass
+        _ => 0,                // forest
     }
 }
 
@@ -2280,6 +2284,31 @@ mod tests {
         let mut day = Vec::new();
         push_stars(&mut day, &camera, 0.0);
         assert_eq!(day.len(), 0);
+    }
+
+    #[test]
+    fn the_trunk_group_follows_the_ground() {
+        let mut world = World::new(4, 8).unwrap();
+        world.set_tile(
+            1,
+            4,
+            Tile {
+                active: true,
+                block: 5,
+                ..Tile::default()
+            },
+        );
+        let ground = |block| Tile {
+            active: true,
+            block,
+            ..Tile::default()
+        };
+        world.set_tile(1, 5, ground(60));
+        assert_eq!(tree_group(&world, 1, 4), 2);
+        world.set_tile(1, 5, ground(147));
+        assert_eq!(tree_group(&world, 1, 4), 4);
+        world.set_tile(1, 5, ground(2));
+        assert_eq!(tree_group(&world, 1, 4), 0);
     }
 
     #[test]
