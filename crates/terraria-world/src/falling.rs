@@ -7,11 +7,9 @@
 use crate::liquids::TileRegion;
 use crate::world::World;
 
-/// Tile ids that fall when unsupported.
-///
-/// Sand is confirmed from the project's world data; the other classic variants
-/// follow the public tile ids and are pending a clean-room spec.
-const FALLING: [u16; 4] = [53, 112, 116, 234];
+/// Tile ids that fall when unsupported, from the original's falling set:
+/// sand and its variants, silt, slush, the coin piles and the shell pile.
+const FALLING: [u16; 11] = [53, 112, 116, 123, 224, 234, 330, 331, 332, 333, 495];
 
 /// Whether `block` falls when the tile below is empty.
 #[must_use]
@@ -108,6 +106,25 @@ mod tests {
         assert_eq!(step(&mut world, TileRegion::new(0, 0, 4, 6)), 1);
         assert!(!world.tile(1, 2).unwrap().is_active());
         assert_eq!(world.tile(1, 3).unwrap().block, 53);
+    }
+
+    #[test]
+    fn silt_and_slush_fall_too() {
+        let mut world = World::new(4, 6).unwrap();
+        world.set_tile(
+            2,
+            2,
+            Tile {
+                active: true,
+                block: 123,
+                ..Tile::default()
+            },
+        );
+        assert!(is_falling(123));
+        assert!(is_falling(224));
+        assert!(!is_falling(1));
+        assert_eq!(step(&mut world, TileRegion::new(0, 0, 4, 6)), 1);
+        assert_eq!(world.tile(2, 3).unwrap().block, 123);
     }
 
     #[test]
