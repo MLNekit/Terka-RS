@@ -98,6 +98,7 @@ fn parses_a_real_world_header_when_available() {
     let variations = info.tree_top_variations();
     // The original has a fixed 13 tree areas.
     assert_eq!(variations.len(), 13);
+    eprintln!("background styles: {:?}", info.background_styles());
     eprintln!(
         "spawn=({}, {}) surface={} rock={} dungeon=({}, {}) unparsed header={} tree tops={variations:?}",
         info.spawn_x(),

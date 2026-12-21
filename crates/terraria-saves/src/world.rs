@@ -119,6 +119,7 @@ pub struct WorldInfo {
     hard_mode: bool,
     tree_x: [i32; 3],
     tree_top_variations: Vec<i32>,
+    background_styles: [u8; 13],
     unparsed_header_bytes: usize,
 }
 
@@ -223,6 +224,12 @@ impl WorldInfo {
     #[must_use]
     pub fn tree_x(&self) -> [i32; 3] {
         self.tree_x
+    }
+
+    /// Saved background style index per layer (0..7 surface, 8..12 other).
+    #[must_use]
+    pub fn background_styles(&self) -> [u8; 13] {
+        self.background_styles
     }
 
     /// Spawn tile X.
@@ -883,8 +890,9 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
     for _ in 0..3 {
         r.i32()?; // ore tiers
     }
-    for _ in 0..8 {
-        r.u8()?; // background styles 0..7
+    let mut background_styles = [0u8; 13];
+    for style in &mut background_styles[..8] {
+        *style = r.u8()?; // background styles 0..7
     }
     r.i32()?; // cloud background active
     r.i16()?; // cloud count
@@ -910,8 +918,8 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
     r.f32()?; // sandstorm intended severity
     r.bool()?; // saved bartender
     skip_bools(&mut r, 3)?; // DD2 invasions
-    for _ in 0..5 {
-        r.u8()?; // background styles 8..12
+    for style in &mut background_styles[8..] {
+        *style = r.u8()?; // background styles 8..12
     }
     r.bool()?; // combat book used
     r.i32()?; // lantern night cooldown
@@ -977,6 +985,7 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
         hard_mode,
         tree_x,
         tree_top_variations,
+        background_styles,
         unparsed_header_bytes: r.remaining(),
     })
 }
