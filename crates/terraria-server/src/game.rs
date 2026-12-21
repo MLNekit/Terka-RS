@@ -1983,15 +1983,16 @@ impl GameState {
         self.update_prime_arms(dt);
         self.update_brains();
 
-        let loot: Vec<_> = self
-            .npcs
-            .iter()
-            .filter(|npc| !npc.active())
-            .flat_map(|npc| {
-                let (x, y) = (npc.x(), npc.y());
-                npc.loot().iter().map(move |item| (*item, x, y))
-            })
-            .collect();
+        let mut loot = Vec::new();
+        for npc in &self.npcs {
+            if npc.active() {
+                continue;
+            }
+            let (x, y) = (npc.x(), npc.y());
+            for item in npc.roll_loot(&mut self.spawn_rng) {
+                loot.push((item, x, y));
+            }
+        }
         for (item, x, y) in loot {
             let id = self.allocate_drop_id();
             self.drops.push(

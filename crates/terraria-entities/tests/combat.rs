@@ -274,6 +274,30 @@ fn skeleton_defense_halves_damage() {
 }
 
 #[test]
+fn skeleton_drops_a_hook_about_one_in_twenty_five() {
+    const ROLLS: u32 = 1000;
+    let skeleton = Npc::skeleton(1, 0.0, 0.0);
+    let mut rng = terraria_core::SplitMix64::new(12_345);
+    let mut hooks = 0;
+    for _ in 0..ROLLS {
+        hooks += skeleton
+            .roll_loot(&mut rng)
+            .iter()
+            .filter(|item| item.item == 2585)
+            .count() as u32;
+    }
+    // Expected 40; the band spans about three standard deviations.
+    assert!((20..=60).contains(&hooks), "hooks: {hooks}");
+}
+
+#[test]
+fn roll_loot_keeps_guaranteed_drops() {
+    let slime = Npc::slime(2, 0.0, 0.0);
+    let mut rng = terraria_core::SplitMix64::new(9);
+    assert_eq!(slime.roll_loot(&mut rng).as_slice(), slime.loot());
+}
+
+#[test]
 fn skeleton_types_roundtrip() {
     let kind = NpcType::from_id(94).expect("skeleton id");
     assert_eq!(kind, NpcType::Skeleton);

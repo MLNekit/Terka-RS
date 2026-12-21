@@ -7,11 +7,12 @@
 // Physics coordinates are f32; tile indices are bounded by the world.
 #![allow(clippy::cast_precision_loss)]
 
-use terraria_core::Rect;
+use terraria_core::{Rect, SplitMix64};
 use terraria_world::world::World;
 
 use crate::collision::{TileRegistry, rect_collision};
 use crate::item::ItemStack;
+use crate::loot::{LootEntry, LootTable};
 use crate::player::Player;
 
 const GRAVITY: f32 = 1500.0;
@@ -33,6 +34,9 @@ const SKELETON_MAX_SPEED: f32 = 60.0;
 const SKELETON_JUMP_SPEED: f32 = 480.0;
 /// Lower jump when there is a ceiling (the original's 7 px/tick).
 const SKELETON_LOW_JUMP_SPEED: f32 = 420.0;
+/// Terraria item id of the Hook. The prototype's item registry does not
+/// define it yet, so it drops as an unnamed item until the registry grows.
+const ITEM_HOOK: u16 = 2585;
 const BOSS_HOVER_HEIGHT: f32 = 160.0;
 const BOSS_HOVER_SPEED: f32 = 100.0;
 const BOSS_CHARGE_SPEED: f32 = 250.0;
@@ -507,6 +511,7 @@ pub struct Npc {
     on_ground: bool,
     ai: Ai,
     loot: Vec<ItemStack>,
+    loot_table: Option<LootTable>,
     knockback: f32,
 }
 
@@ -540,6 +545,7 @@ impl Npc {
             on_ground: false,
             ai: Ai::Walker,
             loot: Vec::new(),
+            loot_table: None,
             knockback: 0.0,
         }
     }
@@ -569,6 +575,16 @@ impl Npc {
         let mut skeleton = Self::new(id, x, y, 18.0, 40.0, 60, 20);
         skeleton.defense = 8;
         skeleton.ai = Ai::Skeleton { jump_timer: 0.0 };
+        // The original rolls a chain of rare drops; the Hook at 1/25 is the
+        // one confirmed by the spec.
+        skeleton.loot_table = Some(LootTable::new(
+            vec![LootEntry {
+                item: ITEM_HOOK,
+                stack: 1,
+                chance: 1.0 / 25.0,
+            }],
+            Vec::new(),
+        ));
         skeleton
     }
 
@@ -1283,9 +1299,25 @@ impl Npc {
         &self.loot
     }
 
-    /// Replaces the loot table.
+    /// Replaces the guaranteed loot list.
     pub fn set_loot(&mut self, loot: Vec<ItemStack>) {
         self.loot = loot;
+    }
+
+    /// Probabilistic loot table, if this NPC has one.
+    #[must_use]
+    pub fn loot_table(&self) -> Option<&LootTable> {
+        self.loot_table.as_ref()
+    }
+
+    /// Guaranteed loot plus one roll of the probabilistic table.
+    #[must_use]
+    pub fn roll_loot(&self, rng: &mut SplitMix64) -> Vec<ItemStack> {
+        let mut drops = self.loot.clone();
+        if let Some(table) = &self.loot_table {
+            drops.extend(table.roll(rng));
+        }
+        drops
     }
 
     /// NPC type id.
