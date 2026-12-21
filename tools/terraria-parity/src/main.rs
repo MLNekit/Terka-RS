@@ -7,8 +7,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use terraria_parity::{
-    RgbaImage, Tolerance, band_diffs, best_alignment, compare_images, compare_worlds, diff_image,
-    diff_regions,
+    Rect, RgbaImage, Tolerance, band_diffs, best_alignment, compare_images, compare_worlds,
+    diff_image, diff_regions, ignore_region,
 };
 
 #[derive(Debug, Parser)]
@@ -45,6 +45,9 @@ enum Command {
         /// Report this many largest connected difference regions (0 = off).
         #[arg(long, default_value_t = 8)]
         regions: usize,
+        /// Ignore differences inside `x,y,width,height` (repeatable).
+        #[arg(long)]
+        ignore: Vec<String>,
     },
     /// Finds the shift of the actual frame that best matches the reference.
     Align {
@@ -137,9 +140,19 @@ fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             max_channel_delta,
             bands,
             regions,
+            ignore,
         } => {
             let expected = RgbaImage::from_png(&reference)?;
-            let rendered = RgbaImage::from_png(&actual)?;
+            let mut rendered = RgbaImage::from_png(&actual)?;
+            for spec in &ignore {
+                let rect = Rect::parse(spec)
+                    .ok_or_else(|| format!("invalid ignore region {spec}"))?;
+                ignore_region(&expected, &mut rendered, rect);
+                println!(
+                    "ignoring {},{} {}x{}",
+                    rect.x, rect.y, rect.width, rect.height
+                );
+            }
             let tolerance = Tolerance {
                 max_different_pixels,
                 max_channel_delta,

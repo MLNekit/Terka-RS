@@ -288,6 +288,52 @@ pub fn band_diffs(
     Ok(out)
 }
 
+/// A rectangular region of an image.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rect {
+    /// Left edge.
+    pub x: u32,
+    /// Top edge.
+    pub y: u32,
+    /// Width in pixels.
+    pub width: u32,
+    /// Height in pixels.
+    pub height: u32,
+}
+
+impl Rect {
+    /// Parses `x,y,width,height`.
+    #[must_use]
+    pub fn parse(spec: &str) -> Option<Self> {
+        let mut parts = spec.split(',');
+        let mut next = || parts.next()?.trim().parse::<u32>().ok();
+        let rect = Self {
+            x: next()?,
+            y: next()?,
+            width: next()?,
+            height: next()?,
+        };
+        if parts.next().is_some() || rect.width == 0 || rect.height == 0 {
+            return None;
+        }
+        Some(rect)
+    }
+}
+
+/// Copies `expected` into `actual` inside `rect`, excluding it from comparison.
+///
+/// Used to keep known entity regions (the player sprite, for example) out of a
+/// world-only comparison. The exclusion is explicit and reported by the caller.
+pub fn ignore_region(expected: &RgbaImage, actual: &mut RgbaImage, rect: Rect) {
+    let width = expected.width.min(actual.width);
+    let height = expected.height.min(actual.height);
+    for y in rect.y..rect.y.saturating_add(rect.height).min(height) {
+        for x in rect.x..rect.x.saturating_add(rect.width).min(width) {
+            actual.set_pixel(x, y, expected.pixel(x, y));
+        }
+    }
+}
+
 /// One connected region of differing pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DiffRegion {
@@ -826,6 +872,22 @@ mod tests {
         assert_eq!(bands[1].y, 4);
         assert_eq!(bands[1].height, 4);
         assert!((bands[1].fraction() - 1.0 / 16.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn ignored_regions_stop_counting() {
+        let expected = RgbaImage::new(8, 8, [0, 0, 0, 255]);
+        let mut actual = expected.clone();
+        actual.set_pixel(3, 3, [255, 255, 255, 255]);
+        assert_eq!(compare_images(&expected, &actual).unwrap().different_pixels, 1);
+        let rect = Rect::parse("2,2,4,4").unwrap();
+        assert_eq!((rect.x, rect.y, rect.width, rect.height), (2, 2, 4, 4));
+        ignore_region(&expected, &mut actual, rect);
+        assert_eq!(compare_images(&expected, &actual).unwrap().different_pixels, 0);
+        // Malformed or empty specs are rejected.
+        assert_eq!(Rect::parse("1,2,3"), None);
+        assert_eq!(Rect::parse("1,2,0,4"), None);
+        assert_eq!(Rect::parse("1,2,3,4,5"), None);
     }
 
     #[test]
