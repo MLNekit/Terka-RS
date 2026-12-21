@@ -311,6 +311,7 @@ impl GameServer {
                 continue;
             };
             let sync = PlayerSync::new(slot, player.x(), player.y())
+                .with_direction(player.facing())
                 .with_velocity(player.vx(), player.vy());
             snapshots.push(with_sequence(sync, sequence));
         }

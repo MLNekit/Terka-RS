@@ -352,6 +352,7 @@ struct App {
     multiplayer: Option<Multiplayer>,
     embedded: Option<EmbeddedServer>,
     remote_players: HashMap<u8, Interpolated>,
+    remote_facing: HashMap<u8, f32>,
     remote_buffs: HashMap<u8, Vec<terraria_net::buff_sync::BuffEntry>>,
     remote_equips: HashMap<u8, terraria_net::remote_equip::RemoteEquip>,
     remote_health: HashMap<u8, (i32, i32)>,
@@ -470,6 +471,7 @@ impl App {
             multiplayer,
             embedded,
             remote_players: HashMap::new(),
+            remote_facing: HashMap::new(),
             remote_buffs: HashMap::new(),
             remote_equips: HashMap::new(),
             remote_health: HashMap::new(),
@@ -791,6 +793,7 @@ impl App {
                 .entry(sync.slot)
                 .or_insert_with(|| Interpolated::new((sync.x, sync.y)))
                 .set_target((sync.x, sync.y));
+            self.remote_facing.insert(sync.slot, sync.direction());
         }
     }
 
@@ -1870,7 +1873,8 @@ impl App {
             .and_then(|stack| self.item_registry.definition(stack.item))
             .and_then(|definition| definition.icon);
         let mut sprites = player_sprites::player_sprites(&self.player, held, &self.lighting);
-        // Remote facing is not synced yet, so they face right and stand.
+        // Remote pose is not synced yet, so they stand; facing comes from the
+        // direction flag of the player snapshot.
         for (slot, remote) in &self.remote_players {
             let (x, y) = remote.position();
             let kinds: Vec<u8> = self
@@ -1881,7 +1885,7 @@ impl App {
             let tint = multiplayer::buff_tint(&kinds);
             let mut remote_sprites = player_sprites::sprites_for(
                 Rect::new(x, y, PLAYER_WIDTH, PLAYER_HEIGHT),
-                1.0,
+                self.remote_facing.get(slot).copied().unwrap_or(1.0),
                 true,
                 0.0,
                 x,

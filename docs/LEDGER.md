@@ -5811,3 +5811,10 @@
 
 - `Anim.ping_pong`: цикл ходьбы идёт 0→1→2→1 вместо заворота; добавлены Zombie и GingerbreadMan (порог 8 тиков из спеки).
 - Тест `zombie_like_walks_bounce`; клиентские тесты и workspace-clippy зелёные.
+
+**Синхронизация направления игрока (M6)**
+
+- `PlayerSync` моделирует бит направления Terraria (control bit 7): `DIRECTION_RIGHT`, `with_direction(facing)`, `direction()`; клиент и сервер заполняют его из `Player::facing`.
+- Клиент хранит направление удалённых игроков (`remote_facing`) и передаёт его в спрайт: они больше не смотрят всегда вправо.
+- Источник бита: публичная документация протокола (control flags), не декомпилированный код.
+- Тест roundtrip бита через сериализацию; workspace-тесты и clippy зелёные.

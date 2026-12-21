@@ -172,6 +172,7 @@ impl Multiplayer {
     pub fn send_player_input(&mut self, input: Input, player: &Player) -> Result<u32, ClientError> {
         let sequence = self.prediction.record(input);
         let mut sync = PlayerSync::new(self.sender.slot(), player.x(), player.y())
+            .with_direction(player.facing())
             .with_velocity(player.vx(), player.vy());
         sync.control = input.to_control_bits();
         self.sender.send_player(&with_sequence(sync, sequence))?;

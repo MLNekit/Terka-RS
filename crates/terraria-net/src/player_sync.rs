@@ -7,6 +7,8 @@ use crate::packet::{PacketError, PacketReader, PacketWriter};
 
 /// Message id.
 pub const UPDATE_PLAYER: u8 = 13;
+/// Control bit for facing right (Terraria's direction flag, bit 7).
+pub const DIRECTION_RIGHT: u8 = 0x80;
 
 /// Player sync parsing failures.
 #[derive(Debug, Error)]
@@ -70,6 +72,30 @@ impl PlayerSync {
         self.velocity = Some((vx, vy));
         self.pulley |= 4;
         self
+    }
+
+    /// Sets the direction flag from a facing value (`>= 0` faces right).
+    #[must_use]
+    pub fn with_direction(mut self, facing: f32) -> Self {
+        if facing >= 0.0 {
+            self.control |= DIRECTION_RIGHT;
+        } else {
+            self.control &= !DIRECTION_RIGHT;
+        }
+        self
+    }
+
+    /// Facing: `1.0` right, `-1.0` left.
+    ///
+    /// Terraria stores it in bit 7 of the control flags; when the bit is
+    /// unset the player faces left.
+    #[must_use]
+    pub fn direction(&self) -> f32 {
+        if self.control & DIRECTION_RIGHT != 0 {
+            1.0
+        } else {
+            -1.0
+        }
     }
 
     /// Fields after the modelled prefix.
@@ -157,4 +183,22 @@ pub fn with_sequence(sync: PlayerSync, sequence: u32) -> PlayerSync {
 pub fn sequence(sync: &PlayerSync) -> Option<u32> {
     let bytes: [u8; SEQUENCE_LEN] = sync.remainder().get(..SEQUENCE_LEN)?.try_into().ok()?;
     Some(u32::from_le_bytes(bytes))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direction_roundtrips_through_the_control_bits() {
+        let right = PlayerSync::new(0, 0.0, 0.0).with_direction(1.0);
+        assert_eq!(right.direction(), 1.0);
+        assert_eq!(right.control, DIRECTION_RIGHT);
+        let left = PlayerSync::new(0, 0.0, 0.0).with_direction(-1.0);
+        assert_eq!(left.direction(), -1.0);
+        assert_eq!(left.control, 0);
+        // The flag survives serialization.
+        let parsed = PlayerSync::parse(&right.to_frame().unwrap()).unwrap();
+        assert_eq!(parsed.direction(), 1.0);
+    }
 }
