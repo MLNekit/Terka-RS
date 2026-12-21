@@ -1392,6 +1392,12 @@ impl Npc {
         self.vy
     }
 
+    /// Facing: `1.0` right, `-1.0` left.
+    #[must_use]
+    pub fn direction(&self) -> f32 {
+        self.direction
+    }
+
     /// Items dropped when this NPC dies.
     #[must_use]
     pub fn loot(&self) -> &[ItemStack] {

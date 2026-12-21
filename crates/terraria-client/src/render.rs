@@ -60,6 +60,21 @@ pub struct Overlay {
     pub color: [f32; 4],
 }
 
+/// A textured NPC sprite drawn over the world.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EntitySprite {
+    /// Terraria NPC texture id (`Images/NPC_<id>.xnb`).
+    pub texture_id: u16,
+    /// Destination rectangle in world pixels.
+    pub bounds: Rect,
+    /// Source frame inside the texture sheet, in texture pixels.
+    pub source: Rect,
+    /// Mirror horizontally when the entity faces left.
+    pub flip_x: bool,
+    /// RGBA tint (lighting and damage flashes).
+    pub tint: [f32; 4],
+}
+
 /// An item texture drawn in screen space.
 #[derive(Debug, Clone, Copy)]
 pub struct ItemIcon {
@@ -244,6 +259,8 @@ pub struct Renderer {
     missing: HashSet<TextureKey>,
     item_textures: HashMap<u16, TextureEntry>,
     missing_item_textures: HashSet<u16>,
+    npc_textures: HashMap<u16, TextureEntry>,
+    missing_npc_textures: HashSet<u16>,
     assets: AssetCache,
     vertex_buffer: wgpu::Buffer,
     last_draw_calls: usize,
@@ -442,6 +459,8 @@ impl Renderer {
             missing: HashSet::new(),
             item_textures: HashMap::new(),
             missing_item_textures: HashSet::new(),
+            npc_textures: HashMap::new(),
+            missing_npc_textures: HashSet::new(),
             assets,
             vertex_buffer,
             last_draw_calls: 0,
@@ -541,6 +560,7 @@ impl Renderer {
         world: &World,
         camera: &Camera,
         overlays: &[Overlay],
+        sprites: &[EntitySprite],
         ui: &[Overlay],
         icons: &[ItemIcon],
         text: &[TextOverlay],
@@ -575,6 +595,7 @@ impl Renderer {
             world,
             camera,
             overlays,
+            sprites,
             ui,
             icons,
             text,
@@ -593,6 +614,7 @@ impl Renderer {
         world: &World,
         camera: &Camera,
         overlays: &[Overlay],
+        sprites: &[EntitySprite],
         ui: &[Overlay],
         icons: &[ItemIcon],
         text: &[TextOverlay],
@@ -601,6 +623,7 @@ impl Renderer {
     ) -> Result<(), RenderError> {
         self.ensure_visible_textures(world, camera);
         self.ensure_item_textures(icons);
+        self.ensure_npc_textures(sprites);
         let infos = self.texture_infos(world, camera);
         let groups = build_grouped_vertices(
             world,
@@ -650,6 +673,18 @@ impl Renderer {
             vertices.append(&mut group);
             let end = vertices.len() as u32;
             draws.push((key, start..end));
+        }
+        // Entity sprites sit in world space over the tiles, grouped by sheet.
+        let mut sprite_draws = Vec::new();
+        for (id, mut group) in build_sprite_vertices(sprites, |id| {
+            self.npc_textures
+                .get(&id)
+                .map(|entry| (entry.width, entry.height))
+        }) {
+            let start = vertices.len() as u32;
+            vertices.append(&mut group);
+            let end = vertices.len() as u32;
+            sprite_draws.push((id, start..end));
         }
         // Rain falls in front of the world, like in the original.
         let rain_start = vertices.len() as u32;
@@ -722,6 +757,7 @@ impl Renderer {
                     0.0,
                     entry.width as f32,
                     entry.height as f32,
+                    false,
                     [1.0, 1.0, 1.0, 1.0],
                 );
             }
@@ -758,6 +794,7 @@ impl Renderer {
                         quad.glyph.source_y,
                         quad.glyph.width,
                         quad.glyph.height,
+                        false,
                         overlay.color,
                     );
                 }
@@ -773,6 +810,7 @@ impl Renderer {
             + cloud_draws.len()
             + usize::from(!rain_range.is_empty())
             + draws.len()
+            + sprite_draws.len()
             + usize::from(overlay_range.is_some())
             + usize::from(ui_range.is_some())
             + icon_draws.len()
@@ -853,6 +891,12 @@ impl Renderer {
                 pass.set_bind_group(1, bind_group, &[]);
                 pass.draw(range, 0..1);
             }
+            for (id, range) in sprite_draws {
+                if let Some(entry) = self.npc_textures.get(&id) {
+                    pass.set_bind_group(1, &entry.bind_group, &[]);
+                    pass.draw(range, 0..1);
+                }
+            }
             if let Some(range) = overlay_range {
                 pass.set_bind_group(1, &self.fallback.bind_group, &[]);
                 pass.draw(range, 0..1);
@@ -890,6 +934,7 @@ impl Renderer {
         world: &World,
         camera: &Camera,
         overlays: &[Overlay],
+        sprites: &[EntitySprite],
         ui: &[Overlay],
         icons: &[ItemIcon],
         text: &[TextOverlay],
@@ -921,6 +966,7 @@ impl Renderer {
             world,
             camera,
             overlays,
+            sprites,
             ui,
             icons,
             text,
@@ -1023,6 +1069,38 @@ impl Renderer {
                 },
                 Err(_) => {
                     self.missing_item_textures.insert(id);
+                }
+            }
+        }
+    }
+
+    fn ensure_npc_textures(&mut self, sprites: &[EntitySprite]) {
+        for sprite in sprites {
+            let id = sprite.texture_id;
+            if self.npc_textures.contains_key(&id) || self.missing_npc_textures.contains(&id) {
+                continue;
+            }
+            let path = format!("Images/NPC_{id}.xnb");
+            match self.assets.load(Path::new(&path)) {
+                Ok(asset) => match &*asset {
+                    Asset::Texture(texture) => {
+                        let entry = Self::create_texture_entry(
+                            &self.device,
+                            &self.queue,
+                            &self.texture_layout,
+                            &self.sampler,
+                            &texture.to_rgba8(),
+                            texture.width(),
+                            texture.height(),
+                        );
+                        self.npc_textures.insert(id, entry);
+                    }
+                    _ => {
+                        self.missing_npc_textures.insert(id);
+                    }
+                },
+                Err(_) => {
+                    self.missing_npc_textures.insert(id);
                 }
             }
         }
@@ -1580,55 +1658,16 @@ fn build_grouped_vertices(
                         // Palm trunks are 20x20 with the row of their biome,
                         // two pixels left of the tile.
                         let biome = palm_biome(world, x, y);
-                        push_sprite(
-                            groups.entry(key).or_default(),
-                            x as f32 * TILE_SIZE - 2.0,
-                            y as f32 * TILE_SIZE,
-                            x as f32 * TILE_SIZE + 18.0,
-                            y as f32 * TILE_SIZE + 20.0,
-                            info.width as f32,
-                            info.height as f32,
-                            f32::from(tile.frame_x.max(0)),
-                            f32::from(biome) * 22.0,
-                            20.0,
-                            20.0,
-                            lit.tint,
-                        );
+                        push_sprite(groups.entry(key).or_default(), x as f32 * TILE_SIZE - 2.0, y as f32 * TILE_SIZE, x as f32 * TILE_SIZE + 18.0, y as f32 * TILE_SIZE + 20.0, info.width as f32, info.height as f32, f32::from(tile.frame_x.max(0)), f32::from(biome) * 22.0, 20.0, 20.0, false, lit.tint);
                     } else if tile.block == 5 {
                         // Trunk cells are 20x20, drawn in the group of the
                         // biome two pixels left of the tile.
                         let group = tree_group(world, x, y, styles);
-                        push_sprite(
-                            groups.entry(key).or_default(),
-                            x as f32 * TILE_SIZE - 2.0,
-                            y as f32 * TILE_SIZE,
-                            x as f32 * TILE_SIZE + 18.0,
-                            y as f32 * TILE_SIZE + 20.0,
-                            info.width as f32,
-                            info.height as f32,
-                            sx + 176.0 * (group + 1) as f32,
-                            sy,
-                            20.0,
-                            20.0,
-                            lit.tint,
-                        );
+                        push_sprite(groups.entry(key).or_default(), x as f32 * TILE_SIZE - 2.0, y as f32 * TILE_SIZE, x as f32 * TILE_SIZE + 18.0, y as f32 * TILE_SIZE + 20.0, info.width as f32, info.height as f32, sx + 176.0 * (group + 1) as f32, sy, 20.0, 20.0, false, lit.tint);
                     } else if tile.is_half_block() {
                         // The original samples the upper half of the frame and
                         // draws it in the lower half of the tile.
-                        push_sprite(
-                            groups.entry(key).or_default(),
-                            x as f32 * TILE_SIZE,
-                            y as f32 * TILE_SIZE + TILE_SIZE / 2.0,
-                            x as f32 * TILE_SIZE + TILE_SIZE,
-                            y as f32 * TILE_SIZE + TILE_SIZE,
-                            info.width as f32,
-                            info.height as f32,
-                            sx,
-                            sy,
-                            TILE_SIZE,
-                            TILE_SIZE / 2.0,
-                            lit.tint,
-                        );
+                        push_sprite(groups.entry(key).or_default(), x as f32 * TILE_SIZE, y as f32 * TILE_SIZE + TILE_SIZE / 2.0, x as f32 * TILE_SIZE + TILE_SIZE, y as f32 * TILE_SIZE + TILE_SIZE, info.width as f32, info.height as f32, sx, sy, TILE_SIZE, TILE_SIZE / 2.0, false, lit.tint);
                     } else {
                         push_quad(groups.entry(key).or_default(), x, y, &lit, sx, sy);
                     }
@@ -1677,20 +1716,7 @@ fn push_tree_foliage(
             // frameY shifts the canopy horizontally; it is bottom-anchored.
             let left = x as f32 * TILE_SIZE - canopy.offset_x + f32::from(tile.frame_y.max(0));
             let top = y as f32 * TILE_SIZE + 16.0 + canopy.offset_y - canopy.height;
-            push_sprite(
-                groups.entry(key).or_default(),
-                left,
-                top,
-                left + canopy.width,
-                top + canopy.height,
-                info.width as f32,
-                info.height as f32,
-                column * (canopy.width + 2.0),
-                canopy.row,
-                canopy.width,
-                canopy.height,
-                lit.tint,
-            );
+            push_sprite(groups.entry(key).or_default(), left, top, left + canopy.width, top + canopy.height, info.width as f32, info.height as f32, column * (canopy.width + 2.0), canopy.row, canopy.width, canopy.height, false, lit.tint);
         }
     }
     if let Some(style) = tree_top_style(world, x, y, styles) {
@@ -1703,20 +1729,7 @@ fn push_tree_foliage(
             let frame = tree_frame(tile) as f32;
             let center_x = x as f32 * TILE_SIZE + TILE_SIZE / 2.0;
             let bottom = y as f32 * TILE_SIZE + TILE_SIZE;
-            push_sprite(
-                groups.entry(key).or_default(),
-                center_x - top_w / 2.0,
-                bottom - top_h,
-                center_x + top_w / 2.0,
-                bottom,
-                info.width as f32,
-                info.height as f32,
-                frame * (top_w + 2.0),
-                0.0,
-                top_w,
-                top_h,
-                lit.tint,
-            );
+            push_sprite(groups.entry(key).or_default(), center_x - top_w / 2.0, bottom - top_h, center_x + top_w / 2.0, bottom, info.width as f32, info.height as f32, frame * (top_w + 2.0), 0.0, top_w, top_h, false, lit.tint);
         }
     }
     if let Some((right, frame, style)) = tree_branch_cell(world, x, y, styles) {
@@ -1733,20 +1746,7 @@ fn push_tree_foliage(
                 x as f32 * TILE_SIZE
             };
             let top = y as f32 * TILE_SIZE - 12.0;
-            push_sprite(
-                groups.entry(key).or_default(),
-                left,
-                top,
-                left + 40.0,
-                top + 40.0,
-                info.width as f32,
-                info.height as f32,
-                source_x,
-                frame as f32 * 42.0,
-                40.0,
-                40.0,
-                lit.tint,
-            );
+            push_sprite(groups.entry(key).or_default(), left, top, left + 40.0, top + 40.0, info.width as f32, info.height as f32, source_x, frame as f32 * 42.0, 40.0, 40.0, false, lit.tint);
         }
     }
 }
@@ -1897,20 +1897,7 @@ fn push_backgrounds(
         let top = bottom - height;
         let mut x = -pan.rem_euclid(width);
         while x < viewport_width {
-            push_sprite(
-                out,
-                x,
-                top,
-                x + width,
-                top + height,
-                width,
-                height,
-                0.0,
-                0.0,
-                width,
-                height,
-                [tint[0], tint[1], tint[2], 1.0],
-            );
+            push_sprite(out, x, top, x + width, top + height, width, height, 0.0, 0.0, width, height, false, [tint[0], tint[1], tint[2], 1.0]);
             x += width;
         }
         let end = out.len() as u32;
@@ -1953,20 +1940,7 @@ fn push_rain(out: &mut Vec<Vertex>, camera: &Camera, intensity: f32, time: f32, 
             let x = col as f32 * RAIN_CELL + ((hash >> 8) & 0xff) as f32 / 256.0 * RAIN_CELL + slant;
             let base = row as f32 * RAIN_CELL + ((hash >> 16) & 0xff) as f32 / 256.0 * RAIN_CELL;
             let y = (base + fall).rem_euclid(span) - RAIN_LENGTH;
-            push_sprite(
-                out,
-                x,
-                y,
-                x + 2.0,
-                y + RAIN_LENGTH,
-                1.0,
-                1.0,
-                0.0,
-                0.0,
-                1.0,
-                1.0,
-                [0.55, 0.65, 0.85, 0.5 * intensity],
-            );
+            push_sprite(out, x, y, x + 2.0, y + RAIN_LENGTH, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, false, [0.55, 0.65, 0.85, 0.5 * intensity]);
         }
     }
 }
@@ -2035,20 +2009,7 @@ fn push_clouds(
         let start = out.len() as u32;
         let width = info.width as f32 * scale;
         let height = info.height as f32 * scale;
-        push_sprite(
-            out,
-            x,
-            y,
-            x + width,
-            y + height,
-            info.width as f32,
-            info.height as f32,
-            0.0,
-            0.0,
-            info.width as f32,
-            info.height as f32,
-            tint,
-        );
+        push_sprite(out, x, y, x + width, y + height, info.width as f32, info.height as f32, 0.0, 0.0, info.width as f32, info.height as f32, false, tint);
         let end = out.len() as u32;
         draws.push((key, start..end));
     }
@@ -2109,20 +2070,7 @@ fn push_stars(out: &mut Vec<Vertex>, camera: &Camera, alpha: f32) {
             } else {
                 1.0
             };
-            push_sprite(
-                out,
-                x,
-                y,
-                x + size,
-                y + size,
-                1.0,
-                1.0,
-                0.0,
-                0.0,
-                1.0,
-                1.0,
-                [brightness, brightness, brightness, alpha],
-            );
+            push_sprite(out, x, y, x + size, y + size, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, false, [brightness, brightness, brightness, alpha]);
         }
     }
 }
@@ -2178,6 +2126,40 @@ fn push_quad(
 }
 
 #[allow(clippy::too_many_arguments)]
+/// Groups entity sprite quads by texture id.
+///
+/// `size_of` returns the sheet size for a texture id; sprites whose sheet is
+/// unknown are skipped, matching the renderer's missing-texture behavior.
+fn build_sprite_vertices(
+    sprites: &[EntitySprite],
+    size_of: impl Fn(u16) -> Option<(u32, u32)>,
+) -> BTreeMap<u16, Vec<Vertex>> {
+    let mut groups: BTreeMap<u16, Vec<Vertex>> = BTreeMap::new();
+    for sprite in sprites {
+        let Some((width, height)) = size_of(sprite.texture_id) else {
+            continue;
+        };
+        let group = groups.entry(sprite.texture_id).or_default();
+        push_sprite(
+            group,
+            sprite.bounds.x,
+            sprite.bounds.y,
+            sprite.bounds.right(),
+            sprite.bounds.bottom(),
+            width as f32,
+            height as f32,
+            sprite.source.x,
+            sprite.source.y,
+            sprite.source.width,
+            sprite.source.height,
+            sprite.flip_x,
+            sprite.tint,
+        );
+    }
+    groups
+}
+
+#[allow(clippy::too_many_arguments)]
 fn push_rect(
     out: &mut Vec<Vertex>,
     x0: f32,
@@ -2193,7 +2175,19 @@ fn push_rect(
     let frame_w = FRAME.min(width);
     let frame_h = FRAME.min(height);
     push_sprite(
-        out, x0, y0, x1, y1, width, height, source_x, source_y, frame_w, frame_h, info.tint,
+        out,
+        x0,
+        y0,
+        x1,
+        y1,
+        width,
+        height,
+        source_x,
+        source_y,
+        frame_w,
+        frame_h,
+        false,
+        info.tint,
     );
 }
 
@@ -2210,6 +2204,7 @@ fn push_sprite(
     source_y: f32,
     source_width: f32,
     source_height: f32,
+    flip_x: bool,
     color: [f32; 4],
 ) {
     let width = texture_width.max(1.0);
@@ -2218,9 +2213,12 @@ fn push_sprite(
     let source_height = source_height.min(height);
     let sx = source_x.min((width - source_width).max(0.0));
     let sy = source_y.min((height - source_height).max(0.0));
-    let u0 = sx / width;
+    let mut u0 = sx / width;
+    let mut u1 = (sx + source_width) / width;
+    if flip_x {
+        std::mem::swap(&mut u0, &mut u1);
+    }
     let v0 = sy / height;
-    let u1 = (sx + source_width) / width;
     let v1 = (sy + source_height) / height;
     let vertex = |position, uv| Vertex {
         position,
@@ -2338,6 +2336,42 @@ mod tests {
             offset_y: 0.0,
             advance,
         }
+    }
+
+    fn sprite(texture_id: u16, flip_x: bool) -> EntitySprite {
+        EntitySprite {
+            texture_id,
+            bounds: Rect::new(0.0, 0.0, 32.0, 40.0),
+            source: Rect::new(0.0, 0.0, 16.0, 20.0),
+            flip_x,
+            tint: [1.0; 4],
+        }
+    }
+
+    #[test]
+    fn sprite_batches_group_by_sheet() {
+        let sprites = [sprite(1, false), sprite(2, false), sprite(1, true)];
+        let groups = build_sprite_vertices(&sprites, |id| (id <= 2).then_some((64, 80)));
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[&1].len(), 12);
+        assert_eq!(groups[&2].len(), 6);
+    }
+
+    #[test]
+    fn sprite_batches_skip_unknown_sheets() {
+        let groups = build_sprite_vertices(&[sprite(9, false)], |_| None);
+        assert!(groups.is_empty());
+    }
+
+    #[test]
+    fn flipped_sprites_mirror_their_uvs() {
+        let groups =
+            build_sprite_vertices(&[sprite(1, false), sprite(1, true)], |_| Some((64, 80)));
+        let quads = &groups[&1];
+        assert_eq!(quads[0].uv[0], 0.0);
+        // The flipped quad starts from the frame's right edge.
+        assert_eq!(quads[6].uv[0], 16.0 / 64.0);
+        assert_eq!(quads[9].uv[0], 0.0);
     }
 
     #[test]

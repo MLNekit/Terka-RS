@@ -56,7 +56,8 @@ use crate::multiplayer::{
     apply_player_hp, apply_projectile_remove, apply_projectile_sync, apply_tile_edit,
     apply_tile_section,
 };
-use crate::render::{ItemIcon, Overlay, Renderer, TextOverlay, TreeStyles};
+use crate::npc_sprites;
+use crate::render::{EntitySprite, ItemIcon, Overlay, Renderer, TextOverlay, TreeStyles};
 use crate::sky;
 
 const FIXED_DT: f32 = 1.0 / 60.0;
@@ -1847,6 +1848,12 @@ impl App {
             }
         }
         for npc in &self.npcs {
+            // NPCs with a verified sheet are drawn as sprites instead.
+            let sprited = NpcType::from_id(npc.id())
+                .is_some_and(|kind| npc_sprites::sprite_info(kind).is_some());
+            if sprited {
+                continue;
+            }
             overlays.push(Overlay {
                 bounds: npc.bounds(),
                 color: if npc.boss_phase().is_some() {
@@ -1869,6 +1876,43 @@ impl App {
             });
         }
         overlays
+    }
+
+    /// Textured sprites for NPCs with a verified sheet layout.
+    fn entity_sprites(&self) -> Vec<EntitySprite> {
+        self.npcs
+            .iter()
+            .filter_map(|npc| {
+                let kind = NpcType::from_id(npc.id())?;
+                let info = npc_sprites::sprite_info(kind)?;
+                let moving = npc.vx().abs() > 1.0;
+                let frames = if moving { info.walk } else { info.idle };
+                let phase = if moving {
+                    (npc.x().abs() / 8.0) as u32
+                } else {
+                    (self.frames / 12) as u32
+                };
+                let source = npc_sprites::frame_rect(info, npc_sprites::frame(frames, phase));
+                let center = (npc.x() + npc.width() / 2.0, npc.y() + npc.height() / 2.0);
+                // Light the sprite like the tile under its center.
+                let tint = self.lighting.tint(
+                    (center.0 / TILE_SIZE).max(0.0) as usize,
+                    (center.1 / TILE_SIZE).max(0.0) as usize,
+                );
+                Some(EntitySprite {
+                    texture_id: info.texture_id,
+                    bounds: Rect::new(
+                        center.0 - info.frame_width as f32 / 2.0,
+                        center.1 - info.frame_height as f32 / 2.0,
+                        info.frame_width as f32,
+                        info.frame_height as f32,
+                    ),
+                    source,
+                    flip_x: npc.direction() < 0.0,
+                    tint,
+                })
+            })
+            .collect()
     }
 
     /// Clock and day/night label.
@@ -2501,6 +2545,11 @@ impl ApplicationHandler for App {
             } else {
                 self.overlays()
             };
+            let sprites = if self.no_entities {
+                Vec::new()
+            } else {
+                self.entity_sprites()
+            };
             let (ui, icons, text) = if self.no_hud {
                 (Vec::new(), Vec::new(), Vec::new())
             } else {
@@ -2521,6 +2570,7 @@ impl ApplicationHandler for App {
                 &self.world,
                 &self.camera,
                 &overlays,
+                &sprites,
                 &ui,
                 &icons,
                 &text,
@@ -2565,6 +2615,7 @@ impl ApplicationHandler for App {
             }
             WindowEvent::RedrawRequested => {
                 let overlays = self.overlays();
+                let sprites = self.entity_sprites();
                 let ui = self.hud();
                 let icons = self.hud_icons();
                 let text = self.hud_text();
@@ -2582,6 +2633,7 @@ impl ApplicationHandler for App {
                     &self.world,
                     &self.camera,
                     &overlays,
+                    &sprites,
                     &ui,
                     &icons,
                     &text,
