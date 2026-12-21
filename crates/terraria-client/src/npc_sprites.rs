@@ -205,6 +205,33 @@ pub fn anim_frame(info: &SpriteInfo, anim: &Anim, on_ground: bool, moving: bool,
     }
 }
 
+/// Extra texture part drawn with an NPC (decorative bodies and the like).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ExtraPart {
+    /// Texture stem under `Images/`.
+    pub stem: &'static str,
+    /// Offset from the hitbox center in pixels.
+    pub offset: (f32, f32),
+}
+
+/// Extra parts per NPC, drawn behind the main sprite.
+static EXTRA_PARTS: &[(NpcType, &[ExtraPart])] = &[(
+    NpcType::Antlion,
+    &[ExtraPart {
+        stem: "AntlionBody",
+        offset: (0.0, 26.0),
+    }],
+)];
+
+/// Extra parts drawn behind `kind`'s main sprite.
+#[must_use]
+pub fn extra_parts(kind: NpcType) -> &'static [ExtraPart] {
+    EXTRA_PARTS
+        .iter()
+        .find(|(known, _)| *known == kind)
+        .map_or(&[], |(_, parts)| parts)
+}
+
 /// Sprite offset from the hitbox center for types whose art is not centered.
 static OFFSETS: &[(NpcType, (f32, f32))] = &[
     // The Antlion head's origin sits 4 px above the hitbox center.
@@ -285,6 +312,15 @@ mod tests {
             assert!(info.frames > 0, "{kind:?}");
         }
         assert!(sprite_info(NpcType::Skeleton).is_some());
+    }
+
+    #[test]
+    fn extra_parts_are_listed_per_type() {
+        let parts = extra_parts(NpcType::Antlion);
+        assert_eq!(parts.len(), 1);
+        assert_eq!(parts[0].stem, "AntlionBody");
+        assert_eq!(parts[0].offset, (0.0, 26.0));
+        assert_eq!(extra_parts(NpcType::Slime).len(), 0);
     }
 
     #[test]

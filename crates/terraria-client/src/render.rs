@@ -71,13 +71,15 @@ pub enum SpriteKey {
     Item(u16),
     /// Terraria projectile texture id (`Images/Projectile_<id>.xnb`).
     Projectile(u16),
+    /// Any other texture stem under `Images/`.
+    Misc(&'static str),
 }
 
 impl SpriteKey {
     fn path(self) -> String {
         match self {
             Self::Npc(id) => format!("Images/NPC_{id}.xnb"),
-            Self::PlayerPart(stem) => format!("Images/{stem}.xnb"),
+            Self::PlayerPart(stem) | Self::Misc(stem) => format!("Images/{stem}.xnb"),
             Self::Item(id) => format!("Images/Item_{id}.xnb"),
             Self::Projectile(id) => format!("Images/Projectile_{id}.xnb"),
         }

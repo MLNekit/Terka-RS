@@ -105,6 +105,8 @@ pub struct ClientOptions {
     pub spawn_projectile: Option<u16>,
     /// Inventory slot to select at start.
     pub selected_slot: Option<usize>,
+    /// Spawn one NPC of this kind id near the player for captures.
+    pub spawn_npc: Option<u16>,
 }
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
@@ -419,6 +421,7 @@ impl App {
             item_animation,
             spawn_projectile,
             selected_slot,
+            spawn_npc,
         } = options;
         let item_animation = item_animation.map(|phase| phase.clamp(0.0, 1.0));
         let mut camera = Camera::new(1280, 720);
@@ -444,6 +447,9 @@ impl App {
             Npc::demon_eye(3, spawn_x + 12.0 * TILE_SIZE, spawn_y - 8.0 * TILE_SIZE),
             Npc::eye_of_cthulhu(4, spawn_x + 20.0 * TILE_SIZE, spawn_y - 10.0 * TILE_SIZE),
         ];
+        if let Some(kind) = spawn_npc.and_then(NpcType::from_id) {
+            npcs.push(kind.spawn(spawn_x + 5.0 * TILE_SIZE, spawn_y - 40.0));
+        }
         let (connect, embedded) = Self::start_host(&loaded, connect, host)?;
         let multiplayer = match connect {
             Some(address) => {
@@ -1956,6 +1962,7 @@ impl App {
             }
             sprites.extend(remote_sprites);
         }
+        sprites.extend(self.npc_extra_sprites());
         sprites.extend(
             self.npcs
             .iter()
@@ -2011,6 +2018,39 @@ impl App {
         );
         sprites.extend(self.projectile_sprites());
         sprites.extend(self.drop_sprites());
+        sprites
+    }
+
+    /// Decorative NPC parts, drawn behind the main sprites.
+    fn npc_extra_sprites(&self) -> Vec<EntitySprite> {
+        let mut sprites = Vec::new();
+        for npc in &self.npcs {
+            let Some(kind) = NpcType::from_id(npc.id()) else {
+                continue;
+            };
+            let center = (npc.x() + npc.width() / 2.0, npc.y() + npc.height() / 2.0);
+            let tint = self.lighting.tint(
+                (center.0 / TILE_SIZE).max(0.0) as usize,
+                (center.1 / TILE_SIZE).max(0.0) as usize,
+            );
+            for part in npc_sprites::extra_parts(kind) {
+                sprites.push(EntitySprite {
+                    texture: SpriteKey::Misc(part.stem),
+                    bounds: Rect::new(
+                        center.0 + part.offset.0,
+                        center.1 + part.offset.1,
+                        0.0,
+                        0.0,
+                    ),
+                    source: None,
+                    flip_x: false,
+                    tint,
+                    natural_size: true,
+                    rotation: 0.0,
+                    pivot: (0.0, 0.0),
+                });
+            }
+        }
         sprites
     }
 
