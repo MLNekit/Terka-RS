@@ -111,6 +111,8 @@ pub struct WorldInfo {
     rock_layer: f64,
     time: f64,
     day: bool,
+    /// Byte offset of the time field inside the header section.
+    time_offset: usize,
     dungeon_x: i32,
     dungeon_y: i32,
     crimson: bool,
@@ -594,6 +596,25 @@ impl WorldFile {
         })
     }
 
+    /// Overrides the saved time of day in the header section.
+    ///
+    /// The time is an `f64` tick counter followed by a day flag. Returns
+    /// `false` (and changes nothing) when the header is too short.
+    pub fn set_time(&mut self, time: f64, day: bool) -> bool {
+        let offset = self.info.time_offset;
+        let Some(section) = self.sections.first_mut() else {
+            return false;
+        };
+        if offset + 9 > section.len() {
+            return false;
+        }
+        section[offset..offset + 8].copy_from_slice(&time.to_le_bytes());
+        section[offset + 8] = u8::from(day);
+        self.info.time = time;
+        self.info.day = day;
+        true
+    }
+
     /// Serializes the file, recomputing section pointers from the current
     /// sections.
     pub fn to_bytes(&self) -> Result<Vec<u8>, SaveError> {
@@ -824,6 +845,7 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
     let spawn_y = r.i32()?;
     let world_surface = r.f64()?;
     let rock_layer = r.f64()?;
+    let time_offset = r.position();
     let time = r.f64()?;
     let day = r.bool()?;
     r.i32()?; // temporary moon phase
@@ -932,6 +954,7 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
         rock_layer,
         time,
         day,
+        time_offset,
         dungeon_x,
         dungeon_y,
         crimson,

@@ -272,3 +272,25 @@ fn decodes_a_real_world_when_available() {
     let redecoded = world.decode_tiles(&encoded).unwrap();
     assert_eq!(redecoded, tiles);
 }
+
+#[test]
+fn time_can_be_overridden_and_restored_byte_exactly() {
+    let Some(path) = std::env::var_os("TERRARIA_WORLD") else {
+        eprintln!(
+            "skipping time_can_be_overridden_and_restored_byte_exactly: TERRARIA_WORLD not set"
+        );
+        return;
+    };
+    let bytes = std::fs::read(PathBuf::from(path)).unwrap();
+    let mut world = WorldFile::parse(&bytes).unwrap();
+    let (time, day) = (world.info().time(), world.info().day());
+    // Move to night.
+    assert!(world.set_time(16_200.0, false));
+    let written = world.to_bytes().unwrap();
+    let mut reparsed = WorldFile::parse(&written).unwrap();
+    assert!(!reparsed.info().day());
+    assert_eq!(reparsed.info().time(), 16_200.0);
+    // Restoring the original time reproduces the original bytes.
+    assert!(reparsed.set_time(time, day));
+    assert_eq!(reparsed.to_bytes().unwrap(), bytes);
+}
