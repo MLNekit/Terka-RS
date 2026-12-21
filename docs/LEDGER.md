@@ -5391,3 +5391,7 @@
 
 - Тест `walls_go_behind_existing_blocks`: стена ставится за блоком, занятая не перезаписывается.
 - `cargo test -p terraria-world -p terraria-client`: 96 клиентских + все world-наборы passed; clippy чисто.
+
+**Мульти-тайловая основа**
+
+- `World::vertical_run(x, y)`: вертикальный ряд активных тайлов с одинаковым block id, включительно `(top, bottom)`. Нужен для дверей и другой мебели. Тест `vertical_runs_span_multi_tiles`; clippy чисто.

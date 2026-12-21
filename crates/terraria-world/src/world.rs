@@ -136,6 +136,34 @@ impl World {
         true
     }
 
+    /// Vertical run of active tiles with the same block id through `(x, y)`.
+    ///
+    /// Returns the inclusive `(top, bottom)` rows, or `None` when the tile is
+    /// empty or outside the world. Multi-tiles such as doors occupy such runs.
+    #[must_use]
+    pub fn vertical_run(&self, x: usize, y: usize) -> Option<(usize, usize)> {
+        let block = {
+            let tile = self.tile(x, y)?;
+            if !tile.is_active() {
+                return None;
+            }
+            tile.block
+        };
+        let same = |row: usize| {
+            self.tile(x, row)
+                .is_some_and(|tile| tile.is_active() && tile.block == block)
+        };
+        let mut top = y;
+        while top > 0 && same(top - 1) {
+            top -= 1;
+        }
+        let mut bottom = y;
+        while same(bottom + 1) {
+            bottom += 1;
+        }
+        Some((top, bottom))
+    }
+
     /// Chest at `(x, y)`, if any.
     #[must_use]
     pub fn chest(&self, x: usize, y: usize) -> Option<&Chest> {

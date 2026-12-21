@@ -102,3 +102,24 @@ fn chests_outside_the_world_are_rejected() {
     assert!(!world.set_chest(0, 10, Chest::new()));
     assert_eq!(world.chest_count(), 0);
 }
+
+#[test]
+fn vertical_runs_span_multi_tiles() {
+    let mut world = World::new(8, 8).unwrap();
+    let solid = |id| Tile {
+        active: true,
+        block: id,
+        ..Tile::default()
+    };
+    for y in 2..5 {
+        world.set_tile(3, y, solid(10));
+    }
+    // The whole door is one run from any of its tiles.
+    assert_eq!(world.vertical_run(3, 3), Some((2, 4)));
+    assert_eq!(world.vertical_run(3, 2), Some((2, 4)));
+    // A different block ends the run.
+    world.set_tile(3, 0, solid(11));
+    assert_eq!(world.vertical_run(3, 1), None);
+    // Empty tiles have no run.
+    assert_eq!(world.vertical_run(4, 3), None);
+}
