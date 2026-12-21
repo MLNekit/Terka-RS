@@ -46,6 +46,14 @@ const ARCHER_SHOOT_INTERVAL: f32 = 1.17;
 const ARCHER_FIRST_SHOT: f32 = 0.58;
 /// Cooldown forced when the archer is hit (the original's stunlock window).
 const ARCHER_HIT_COOLDOWN: f32 = 1.08;
+/// Seconds between Dark Caster casts.
+const CASTER_INTERVAL: f32 = 1.6;
+/// Casts before the caster teleports.
+const CASTER_CASTS: u8 = 3;
+/// Dark Caster casting range (the original casts from off-screen).
+const CASTER_RANGE: f32 = 640.0;
+/// Horizontal distance of a caster teleport from the target.
+const CASTER_TELEPORT: f32 = 12.0 * TILE;
 const BOSS_HOVER_HEIGHT: f32 = 160.0;
 const BOSS_HOVER_SPEED: f32 = 100.0;
 const BOSS_CHARGE_SPEED: f32 = 250.0;
@@ -70,6 +78,13 @@ enum Ai {
         jump_timer: f32,
         attack_timer: f32,
         /// Whether the archer had a target in range and sight this tick.
+        aiming: bool,
+    },
+    DarkCaster {
+        attack_timer: f32,
+        /// Shots fired since the last teleport.
+        casts: u8,
+        /// Whether a target was in range this tick.
         aiming: bool,
     },
     EyeOfCthulhu {
@@ -305,6 +320,8 @@ pub enum NpcType {
     Skeleton = 94,
     /// Underground skeleton that shoots flaming arrows.
     SkeletonArcher = 95,
+    /// Underground mage that casts water spheres and teleports.
+    DarkCaster = 96,
 }
 
 impl NpcType {
@@ -370,6 +387,7 @@ impl NpcType {
             Self::SwampThing => "Swamp Thing",
             Self::Skeleton => "Skeleton",
             Self::SkeletonArcher => "Skeleton Archer",
+            Self::DarkCaster => "Dark Caster",
         }
     }
 
@@ -429,6 +447,7 @@ impl NpcType {
             93 => Self::SwampThing,
             94 => Self::Skeleton,
             95 => Self::SkeletonArcher,
+            96 => Self::DarkCaster,
             _ => return None,
         })
     }
@@ -453,6 +472,7 @@ impl NpcType {
             Self::Zombie => Npc::zombie(id, x, y),
             Self::Skeleton => Npc::skeleton(id, x, y),
             Self::SkeletonArcher => Npc::skeleton_archer(id, x, y),
+            Self::DarkCaster => Npc::dark_caster(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -625,6 +645,21 @@ impl Npc {
             aiming: false,
         };
         archer
+    }
+
+    /// Creates a dark caster: a mage that fires water spheres and blinks away
+    /// after three casts.
+    #[must_use]
+    pub fn dark_caster(id: u16, x: f32, y: f32) -> Self {
+        let mut caster = Self::new(id, x, y, 18.0, 40.0, 50, 20);
+        caster.defense = 2;
+        caster.knockback_resist = 0.40;
+        caster.ai = Ai::DarkCaster {
+            attack_timer: 1.0,
+            casts: 0,
+            aiming: false,
+        };
+        caster
     }
 
     /// Defense value applied to incoming damage.
@@ -1126,6 +1161,18 @@ impl Npc {
                 *attack_timer = ARCHER_SHOOT_INTERVAL;
                 true
             }
+            Ai::DarkCaster {
+                attack_timer,
+                casts,
+                aiming,
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = CASTER_INTERVAL;
+                *casts = casts.saturating_add(1);
+                true
+            }
             _ => false,
         }
     }
@@ -1583,6 +1630,13 @@ impl Npc {
                     attack_timer,
                 );
             }
+            Ai::DarkCaster {
+                attack_timer,
+                casts,
+                ..
+            } => {
+                self.update_dark_caster(dt, world, registry, target, attack_timer, casts);
+            }
             Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
             Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
             Ai::QueenBee { .. } => self.update_queen_bee(dt, world, registry, target),
@@ -1872,6 +1926,64 @@ impl Npc {
             attack_timer,
             aiming,
         };
+    }
+
+    fn update_dark_caster(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+        mut casts: u8,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center_x = self.x + self.width / 2.0;
+        let center_y = self.y + self.height / 2.0;
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center_x, ty - center_y);
+            dx * dx + dy * dy <= CASTER_RANGE * CASTER_RANGE
+        });
+        if let Some((tx, _)) = target {
+            self.direction = if tx >= center_x { 1.0 } else { -1.0 };
+        }
+        if casts >= CASTER_CASTS && attack_timer <= 0.0 {
+            if let Some(target) = target {
+                self.try_teleport(world, registry, target);
+            }
+            casts = 0;
+            attack_timer = CASTER_INTERVAL;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::DarkCaster {
+            attack_timer,
+            casts,
+            aiming,
+        };
+    }
+
+    /// Blinks to the far side of `target` into a free spot.
+    ///
+    /// Tries the target's height first, then a few tiles above and below.
+    fn try_teleport(&mut self, world: &World, registry: &TileRegistry, target: (f32, f32)) -> bool {
+        let side = if self.x + self.width / 2.0 >= target.0 {
+            -1.0
+        } else {
+            1.0
+        };
+        let x = (target.0 + side * CASTER_TELEPORT - self.width / 2.0).max(0.0);
+        let base_y = target.1 - self.height / 2.0;
+        for offset in [0.0, -TILE, TILE, -2.0 * TILE, 2.0 * TILE] {
+            let y = (base_y + offset).max(0.0);
+            if !rect_collision(x, y, self.width, self.height, world, registry).blocked() {
+                self.x = x;
+                self.y = y;
+                self.vx = 0.0;
+                self.vy = 0.0;
+                return true;
+            }
+        }
+        false
     }
 
     /// Top-left tile of a closed door blocking the walk direction, plus the

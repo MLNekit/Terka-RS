@@ -445,6 +445,22 @@ fn a_skeleton_archer_shoots_an_arrow() {
 }
 
 #[test]
+fn a_dark_caster_casts_a_water_sphere() {
+    let mut game = state();
+    game.add_player(0, Player::new(400.0, 60.0));
+    game.add_npc(NpcType::DarkCaster.spawn(100.0, 60.0));
+    for _ in 0..90 {
+        game.tick(DT);
+    }
+    let sphere = game
+        .hazards()
+        .iter()
+        .find(|hazard| hazard.damage == 20)
+        .expect("no water sphere hazard");
+    assert!(sphere.vx > 0.0, "sphere flies away from the caster");
+}
+
+#[test]
 fn a_skeleton_opens_a_closed_door() {
     let mut world = World::new(60, 12).unwrap();
     for x in 0..world.width() {

@@ -74,12 +74,13 @@ const JUNGLE_DAY: [NpcType; 2] = [NpcType::Hornet, NpcType::Slime];
 /// Enemies in a jungle at night.
 const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
-const UNDERGROUND: [NpcType; 5] = [
+const UNDERGROUND: [NpcType; 6] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
     NpcType::Skeleton,
     NpcType::SkeletonArcher,
+    NpcType::DarkCaster,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -1594,6 +1595,9 @@ impl GameState {
                     70,
                     debuff,
                 );
+            } else if kind == NpcType::DarkCaster.id() {
+                // Water spheres pass through walls and fly slower.
+                self.push_hazard(x, y, dx / length * 180.0, dy / length * 180.0, 20);
             } else {
                 self.push_hazard(x, y, dx / length * 220.0, dy / length * 220.0, 12);
             }

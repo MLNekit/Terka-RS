@@ -337,6 +337,55 @@ fn hitting_the_archer_resets_its_draw() {
 }
 
 #[test]
+fn dark_caster_stats_match_the_original() {
+    let caster = Npc::dark_caster(1, 0.0, 0.0);
+    assert_eq!(caster.life(), 50);
+    assert_eq!(caster.defense(), 2);
+    assert_eq!(caster.contact_damage(), 20);
+    let kind = NpcType::from_id(96).expect("caster id");
+    assert_eq!(kind, NpcType::DarkCaster);
+    assert_eq!(kind.name(), "Dark Caster");
+}
+
+#[test]
+fn the_dark_caster_casts_three_times_then_blinks() {
+    let world = World::new(100, 30).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut caster = Npc::dark_caster(1, 100.0, 100.0);
+    let target = (400.0, 100.0);
+    for cast in 0..3 {
+        let mut shot = false;
+        for _ in 0..200 {
+            caster.update_toward(DT, &world, &registry, Some(target));
+            if caster.take_ranged_attack() {
+                shot = true;
+                break;
+            }
+        }
+        assert!(shot, "cast {cast} never fired");
+    }
+    let before_x = caster.x();
+    for _ in 0..200 {
+        caster.update_toward(DT, &world, &registry, Some(target));
+        if (caster.x() - before_x).abs() > 0.5 {
+            break;
+        }
+    }
+    assert!(caster.x() > target.0, "did not blink past the target");
+}
+
+#[test]
+fn the_dark_caster_does_not_cast_out_of_range() {
+    let world = World::new(400, 30).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut caster = Npc::dark_caster(1, 100.0, 100.0);
+    for _ in 0..120 {
+        caster.update_toward(DT, &world, &registry, Some((3000.0, 100.0)));
+        assert!(!caster.take_ranged_attack());
+    }
+}
+
+#[test]
 fn skeleton_requests_a_closed_door() {
     let mut world = World::new(60, 12).unwrap();
     floor(&mut world, 10);
