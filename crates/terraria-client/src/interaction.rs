@@ -62,6 +62,15 @@ pub fn item_places(item: u16) -> Option<u16> {
     })
 }
 
+/// Wall placed by an item, or `None` when the item is not a wall.
+#[must_use]
+pub fn item_places_wall(item: u16) -> Option<u16> {
+    match item {
+        45 => Some(1), // wood wall
+        _ => None,
+    }
+}
+
 /// Wire color bit toggled by a wiring item.
 ///
 /// `1` red, `2` blue, `4` green, `8` yellow; `None` for other items.
@@ -160,6 +169,13 @@ mod tests {
         assert_eq!(block_drop(132), Some(39));
         assert_eq!(item_places(40), Some(144));
         assert_eq!(block_drop(144), Some(40));
+    }
+
+    #[test]
+    fn wall_items_place_walls() {
+        assert_eq!(item_places_wall(45), Some(1));
+        assert_eq!(item_places_wall(5), None);
+        assert_eq!(item_places(45), None);
     }
 
     #[test]

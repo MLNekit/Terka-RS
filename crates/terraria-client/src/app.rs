@@ -443,6 +443,13 @@ fn default_item_registry() -> ItemRegistry {
             icon: None,
             weapon: None,
         },
+        ItemDefinition {
+            id: 45,
+            name: "Wood Wall",
+            max_stack: 999,
+            icon: Some(30),
+            weapon: None,
+        },
     ])
 }
 
@@ -746,6 +753,7 @@ impl App {
         inventory.add(2, 50, &item_registry);
         inventory.add(13, 1, &item_registry);
         inventory.add(5, 50, &item_registry);
+        inventory.add(45, 50, &item_registry);
         chest::seed_chest_loot(&mut loaded.world, &item_registry);
         let drops = starting_drops(spawn_x, spawn_y);
         let tree_styles = TreeStyles::new(
@@ -1589,7 +1597,7 @@ impl App {
         true
     }
 
-    /// Places the selected block at the cursor when the tile is free.
+    /// Places the selected block or wall at the cursor when the tile is free.
     fn try_place(&mut self) {
         if self.place_timer > 0.0 {
             return;
@@ -1597,10 +1605,19 @@ impl App {
         let Some(stack) = self.inventory.selected() else {
             return;
         };
-        let Some(block) = interaction::item_places(stack.item) else {
+        let Some((x, y)) = self.cursor_tile() else {
             return;
         };
-        let Some((x, y)) = self.cursor_tile() else {
+        if let Some(wall) = interaction::item_places_wall(stack.item) {
+            if edits::place_wall(&mut self.world, x, y, wall) {
+                self.inventory.take_one(self.inventory.selected_index());
+                self.place_timer = PLACE_INTERVAL;
+                self.after_edit(x, y);
+                self.send_tile_edit(x, y);
+            }
+            return;
+        }
+        let Some(block) = interaction::item_places(stack.item) else {
             return;
         };
         let tile_bounds = Rect::new(

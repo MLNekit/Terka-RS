@@ -63,6 +63,23 @@ pub fn place(world: &mut World, x: usize, y: usize, block: u16) -> bool {
     )
 }
 
+/// Places `wall` at `(x, y)` when the tile has no wall.
+///
+/// Blocks and liquids do not prevent wall placement, so a wall can be added
+/// behind existing terrain. Returns `false` when the position is outside the
+/// world or already has a wall.
+pub fn place_wall(world: &mut World, x: usize, y: usize, wall: u16) -> bool {
+    let Some(tile) = world.tile(x, y).copied() else {
+        return false;
+    };
+    if tile.wall != 0 {
+        return false;
+    }
+    let mut placed = tile;
+    placed.wall = wall;
+    world.set_tile(x, y, placed)
+}
+
 #[cfg(test)]
 mod tests {
     use terraria_core::LiquidKind;
@@ -94,6 +111,26 @@ mod tests {
         assert_eq!(left.wall_paint, 3);
         assert_eq!(left.liquid, 120);
         assert_eq!(left.liquid_kind, LiquidKind::Water);
+    }
+
+    #[test]
+    fn walls_go_behind_existing_blocks() {
+        let mut world = World::new(4, 4).unwrap();
+        world.set_tile(
+            1,
+            1,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+        assert!(place_wall(&mut world, 1, 1, 7));
+        let tile = world.tile(1, 1).unwrap();
+        assert_eq!(tile.wall, 7);
+        assert_eq!(tile.block, 1);
+        // An occupied wall is not replaced.
+        assert!(!place_wall(&mut world, 1, 1, 8));
     }
 
     #[test]
