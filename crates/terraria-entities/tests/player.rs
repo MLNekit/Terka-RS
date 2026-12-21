@@ -283,7 +283,7 @@ fn walks_up_a_slope() {
         5,
         Tile {
             block: 1,
-            flags: 1 << 20, // SlopeDownLeft: lower-left triangle solid
+            flags: 2 << 20, // SlopeDownLeft: lower-left triangle solid
             ..Tile::default()
         },
     );

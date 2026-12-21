@@ -5433,3 +5433,23 @@
 **Полная проверка workspace**
 
 - `cargo test --workspace`: все наборы passed, 0 failed (включая `server_tcp` после исправления гонки); `cargo clippy --workspace --all-targets -- -D warnings`: чисто.
+
+## 2026-12-21 · M3/M4: half-block и исправление slope-битов
+
+**Найдено**
+
+- Поле `blockType` (`(flags>>20)&7`): 0 полный блок, 1 half, 2..5 slope 1..4. Прежний разбор трактовал 1..4 как slope, то есть был сдвинут на единицу: half-тайлы считались склонами, а slope 4 терялся.
+
+**Сделано**
+
+- `Tile::block_shape()`/`is_half_block()`; `Slope::from_flags` исправлен (2..5 → slope 1..4, значение 1 → half).
+- Коллизия: `CollisionKind::HalfBlock`, твёрдая только нижняя половина; half приоритетнее slope.
+- Рендер: верхние 8 px кадра рисуются в нижнюю половину тайла.
+
+**Проверено**
+
+- Тесты core/entities/client: half-блоки блокируют только нижнюю половину, склоны разбираются корректно, quad начинается с середины тайла; `cargo test -p terraria-client` 99 passed; clippy чисто.
+
+**Ограничения**
+
+- Цикл молотка (full → half → slope → full) не реализован: в прототипе нет предмета-молотка.

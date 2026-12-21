@@ -55,6 +55,21 @@ impl Tile {
     pub const GREEN_WIRE: u32 = 1 << 19;
     /// Packed-flag bit for yellow wire (documented flag bit 21).
     pub const YELLOW_WIRE: u32 = 1 << 13;
+    /// Mask of the block shape field: `0` full, `1` half block, `2..=5`
+    /// slopes 1..4.
+    pub const SHAPE_MASK: u32 = 0x7 << 20;
+
+    /// Block shape field: `0` full, `1` half block, `2..=5` slopes 1..4.
+    #[must_use]
+    pub fn block_shape(&self) -> u32 {
+        (self.flags & Self::SHAPE_MASK) >> 20
+    }
+
+    /// Whether the tile is a half block: only the lower half is solid.
+    #[must_use]
+    pub fn is_half_block(&self) -> bool {
+        self.block_shape() == 1
+    }
 
     /// Wire bits as `1` red, `2` blue, `4` green, `8` yellow.
     #[must_use]
@@ -140,6 +155,21 @@ mod tests {
         assert_eq!(tile.wire_bits(), 0b1011);
         tile.set_wire_bits(0);
         assert_eq!(tile.wire_bits(), 0);
+    }
+
+    #[test]
+    fn the_shape_field_separates_half_blocks_from_slopes() {
+        let shaped = |shape| Tile {
+            flags: shape << 20,
+            ..Tile::default()
+        };
+        assert_eq!(Tile::default().block_shape(), 0);
+        assert!(!Tile::default().is_half_block());
+        assert!(shaped(1).is_half_block());
+        for slope in 2..=5 {
+            assert_eq!(shaped(slope).block_shape(), slope);
+            assert!(!shaped(slope).is_half_block());
+        }
     }
 
     #[test]

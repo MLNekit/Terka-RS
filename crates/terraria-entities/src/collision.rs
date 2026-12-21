@@ -124,13 +124,15 @@ pub enum Slope {
 
 impl Slope {
     /// Decodes slope bits from the raw flag word.
+    ///
+    /// The shape field is `0` full, `1` half block, `2..=5` slopes 1..4.
     #[must_use]
     pub fn from_flags(flags: u32) -> Self {
         match (flags >> 20) & 0x7 {
-            1 => Self::DownLeft,
-            2 => Self::DownRight,
-            3 => Self::UpLeft,
-            4 => Self::UpRight,
+            2 => Self::DownLeft,
+            3 => Self::DownRight,
+            4 => Self::UpLeft,
+            5 => Self::UpRight,
             _ => Self::None,
         }
     }
@@ -159,6 +161,8 @@ pub enum CollisionKind {
     Platform,
     /// Solid triangle.
     Slope(Slope),
+    /// Only the lower half of the tile is solid.
+    HalfBlock,
 }
 
 /// Resolves a tile's collision kind through the registry and its slope bits.
@@ -169,6 +173,10 @@ pub fn collision_kind(tile: &Tile, registry: &TileRegistry) -> CollisionKind {
     }
     let properties = registry.properties(tile.block);
     if properties.solid {
+        // The half block wins over a slope in the shape field.
+        if tile.is_half_block() {
+            return CollisionKind::HalfBlock;
+        }
         let slope = Slope::from_flags(tile.flags);
         if slope != Slope::None {
             return CollisionKind::Slope(slope);
@@ -242,6 +250,18 @@ pub(crate) fn rect_collision(
                         collision.slope = true;
                     }
                 }
+                CollisionKind::HalfBlock => {
+                    // Only the lower half of the tile blocks movement.
+                    let tile_x = tx as f32 * TILE;
+                    let tile_y = ty as f32 * TILE + TILE / 2.0;
+                    if x < tile_x + TILE
+                        && x + width > tile_x
+                        && y < tile_y + TILE / 2.0
+                        && y + height > tile_y
+                    {
+                        collision.solid = true;
+                    }
+                }
             }
         }
     }
@@ -311,10 +331,13 @@ mod tests {
     #[test]
     fn slope_bits_map_to_orientations() {
         assert_eq!(Slope::from_flags(0), Slope::None);
-        assert_eq!(Slope::from_flags(1 << 20), Slope::DownLeft);
-        assert_eq!(Slope::from_flags(2 << 20), Slope::DownRight);
-        assert_eq!(Slope::from_flags(3 << 20), Slope::UpLeft);
-        assert_eq!(Slope::from_flags(4 << 20), Slope::UpRight);
+        // Shape 1 is a half block, not a slope.
+        assert_eq!(Slope::from_flags(1 << 20), Slope::None);
+        assert_eq!(Slope::from_flags(2 << 20), Slope::DownLeft);
+        assert_eq!(Slope::from_flags(3 << 20), Slope::DownRight);
+        assert_eq!(Slope::from_flags(4 << 20), Slope::UpLeft);
+        assert_eq!(Slope::from_flags(5 << 20), Slope::UpRight);
+        assert_eq!(Slope::from_flags(6 << 20), Slope::None);
     }
 
     #[test]
@@ -406,12 +429,36 @@ mod tests {
         );
         let slope = Tile {
             block: 1,
-            flags: 1 << 20,
+            flags: 2 << 20,
             ..Tile::default()
         };
         assert_eq!(
             collision_kind(&slope, &registry),
             CollisionKind::Slope(Slope::DownLeft)
         );
+    }
+
+    #[test]
+    fn half_blocks_only_block_their_lower_half() {
+        let mut world = World::new(2, 2).unwrap();
+        world.set_tile(
+            0,
+            0,
+            Tile {
+                active: true,
+                block: 1,
+                flags: 1 << 20,
+                ..Tile::default()
+            },
+        );
+        let registry = TileRegistry::new(true);
+        assert_eq!(
+            collision_kind(world.tile(0, 0).unwrap(), &registry),
+            CollisionKind::HalfBlock
+        );
+        // Overlapping only the upper half: free.
+        assert!(!rect_collision(2.0, 1.0, 8.0, 6.0, &world, &registry).blocked());
+        // Reaching into the lower half: blocked.
+        assert!(rect_collision(2.0, 9.0, 8.0, 4.0, &world, &registry).blocked());
     }
 }

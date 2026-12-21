@@ -1603,6 +1603,23 @@ fn build_grouped_vertices(
                             20.0,
                             lit.tint,
                         );
+                    } else if tile.is_half_block() {
+                        // The original samples the upper half of the frame and
+                        // draws it in the lower half of the tile.
+                        push_sprite(
+                            groups.entry(key).or_default(),
+                            x as f32 * TILE_SIZE,
+                            y as f32 * TILE_SIZE + TILE_SIZE / 2.0,
+                            x as f32 * TILE_SIZE + TILE_SIZE,
+                            y as f32 * TILE_SIZE + TILE_SIZE,
+                            info.width as f32,
+                            info.height as f32,
+                            sx,
+                            sy,
+                            TILE_SIZE,
+                            TILE_SIZE / 2.0,
+                            lit.tint,
+                        );
                     } else {
                         push_quad(groups.entry(key).or_default(), x, y, &lit, sx, sy);
                     }
@@ -2586,6 +2603,33 @@ mod tests {
         assert_eq!(tree_group(&world, 1, 4, &surface), 4);
         world.set_tile(1, 5, ground(2));
         assert_eq!(tree_group(&world, 1, 4, &surface), 0);
+    }
+
+    #[test]
+    fn half_blocks_draw_the_upper_frame_in_the_lower_half() {
+        let mut world = World::new(1, 1).unwrap();
+        world.set_tile(
+            0,
+            0,
+            Tile {
+                active: true,
+                block: 1,
+                frame_x: 36,
+                frame_y: 18,
+                flags: 1 << 20,
+                ..Tile::default()
+            },
+        );
+        let camera = Camera::new(64, 64);
+        let mut infos = HashMap::new();
+        infos.insert(TextureKey::Block(1), info(288, 270));
+        let groups =
+            build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
+        let first = groups[&TextureKey::Block(1)][0];
+        assert!((first.uv[0] - 36.0 / 288.0).abs() < 0.0001);
+        assert!((first.uv[1] - 18.0 / 270.0).abs() < 0.0001);
+        // The quad starts at the middle of the tile.
+        assert!((first.position[1] - 8.0).abs() < f32::EPSILON);
     }
 
     #[test]
