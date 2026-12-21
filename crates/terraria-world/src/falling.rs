@@ -19,10 +19,23 @@ pub fn is_falling(block: u16) -> bool {
     FALLING.contains(&block)
 }
 
+/// Damage of a falling block, from the original's falling projectiles
+/// (coin piles do none; they are not distinguished here yet).
+pub const DAMAGE: i32 = 10;
+
 /// Moves unsupported falling tiles in `region` down one tile.
 ///
 /// Returns the number of tiles that moved.
 pub fn step(world: &mut World, region: TileRegion) -> usize {
+    step_inner(world, region, &mut |_, _| {})
+}
+
+/// Like [`step`], reporting the destination of every moved tile to `on_land`.
+fn step_inner(
+    world: &mut World,
+    region: TileRegion,
+    on_land: &mut dyn FnMut(usize, usize),
+) -> usize {
     let x0 = region.x.min(world.width());
     let y0 = region.y.min(world.height());
     let x1 = region.x.saturating_add(region.width).min(world.width());
@@ -65,6 +78,7 @@ pub fn step(world: &mut World, region: TileRegion) -> usize {
             vacated.frame_y = 0;
             world.set_tile(x, y + 1, landed);
             world.set_tile(x, y, vacated);
+            on_land(x, y + 1);
             moved += 1;
         }
     }
@@ -75,9 +89,20 @@ pub fn step(world: &mut World, region: TileRegion) -> usize {
 ///
 /// Returns the number of tiles that moved in total.
 pub fn settle(world: &mut World, region: TileRegion) -> usize {
+    settle_landing(world, region, &mut |_, _| {})
+}
+
+/// Like [`settle`], reporting the destination of every moved tile to `on_land`.
+///
+/// A falling block strikes entities standing where it lands.
+pub fn settle_landing(
+    world: &mut World,
+    region: TileRegion,
+    on_land: &mut dyn FnMut(usize, usize),
+) -> usize {
     let mut total = 0;
     for _ in 0..region.height {
-        let moved = step(world, region);
+        let moved = step_inner(world, region, on_land);
         if moved == 0 {
             break;
         }
@@ -195,6 +220,17 @@ mod tests {
         assert_eq!(world.tile(1, 3).unwrap().block, 1);
         // The sand rests above the now-full block.
         assert_eq!(world.tile(1, 2).unwrap().block, 53);
+    }
+
+    #[test]
+    fn landings_are_reported() {
+        let mut world = World::new(4, 6).unwrap();
+        world.set_tile(1, 2, sand());
+        let mut landings = Vec::new();
+        settle_landing(&mut world, TileRegion::new(0, 0, 4, 6), &mut |x, y| {
+            landings.push((x, y));
+        });
+        assert_eq!(landings, [(1, 3), (1, 4), (1, 5)]);
     }
 
     #[test]

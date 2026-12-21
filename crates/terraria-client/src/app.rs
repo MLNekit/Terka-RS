@@ -2062,10 +2062,29 @@ impl App {
         let fall_top = y.saturating_sub(32);
         let fall_bottom = (y + 8).min(self.world.height());
         if fall_bottom > fall_top {
-            falling::settle(
-                &mut self.world,
-                TileRegion::new(x.saturating_sub(2), fall_top, 5, fall_bottom - fall_top),
-            );
+            let region = TileRegion::new(x.saturating_sub(2), fall_top, 5, fall_bottom - fall_top);
+            let Self {
+                world,
+                player,
+                npcs,
+                ..
+            } = self;
+            falling::settle_landing(world, region, &mut |tx, ty| {
+                let bounds = Rect::new(
+                    tx as f32 * TILE_SIZE,
+                    ty as f32 * TILE_SIZE,
+                    TILE_SIZE,
+                    TILE_SIZE,
+                );
+                if player.bounds().intersects(&bounds) {
+                    let _ = player.take_damage(falling::DAMAGE);
+                }
+                for npc in npcs.iter_mut() {
+                    if npc.bounds().intersects(&bounds) {
+                        let _ = npc.take_damage(falling::DAMAGE);
+                    }
+                }
+            });
         }
         let top = y.saturating_sub(16);
         let bottom = (y + 128).min(self.world.height());
