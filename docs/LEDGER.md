@@ -6000,3 +6000,9 @@
 - `Npc::eater_of_souls`, `NpcType::EaterOfSouls = 109`, лист NPC_6 (2 кадра), подземная таблица спавна; `Ai::Flying` (прямое преследование).
 - Проверено: `the_eater_of_souls_chases_but_cannot_pass_walls` (движется к цели, но не проходит стену), обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.
 - Ограничения: кружение/рывок и точные ускорения не реализованы (не официальны), варианты и Crimera не добавлены.
+
+## 2026-12-21 · M4: World Feeder
+
+- Clean-room спека docs/specs/npc_world_feeder.md: Terraria NPC 98/99/100, общий пул 500 HP, урон 70/55/40, защита 36/40/44, 22–27 сегментов, Hardmode Corruption.
+- `NpcType::WorldFeederHead/Body/Tail = 110/111/112`, `GameState::add_world_feeder` (голова, 23 тела, хвост), потолок `MAX_WORM_SEGMENTS` поднят до 26, серверный спавн из подземной таблицы, листы NPC_98/99/100.
+- Проверено: `a_world_feeder_spawns_as_a_long_chain` (25 NPC, один хвост), обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.

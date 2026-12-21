@@ -187,7 +187,7 @@ fn underground_spawns_use_the_underground_table() {
             matches!(
                 npc.id(),
                 2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100 | 101 | 103 | 104 | 105 | 106 | 107
-                    | 108 | 109
+                    | 108 | 109 | 110 | 111 | 112
             ),
             "unexpected type {}",
             npc.id()
@@ -1443,6 +1443,22 @@ fn worm_dies_when_the_shared_pool_is_empty() {
             .npcs()
             .iter()
             .any(|npc| npc.id() == 9 || npc.id() == 10)
+    );
+}
+
+#[test]
+fn a_world_feeder_spawns_as_a_long_chain() {
+    let mut game = state();
+    game.add_world_feeder(300.0, 100.0);
+    assert_eq!(game.worm_count(), 1);
+    // Head + 23 bodies + tail.
+    assert_eq!(game.npcs().len(), 25);
+    assert_eq!(
+        game.npcs()
+            .iter()
+            .filter(|npc| npc.id() == NpcType::WorldFeederTail.id())
+            .count(),
+        1
     );
 }
 

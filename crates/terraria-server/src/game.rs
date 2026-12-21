@@ -24,8 +24,8 @@ const MAX_NPCS: usize = 100;
 const DESPAWN_RANGE: f32 = 100.0 * 16.0;
 /// Distance between worm segments in pixels.
 const WORM_SPACING: f32 = 20.0;
-/// Maximum body segments spawned with one worm.
-const MAX_WORM_SEGMENTS: u16 = 10;
+/// Maximum body segments spawned with one worm (World Feeder has over 20).
+const MAX_WORM_SEGMENTS: u16 = 26;
 /// Seconds between natural enemy spawns.
 const SPAWN_INTERVAL: f32 = 2.0;
 /// Seconds between invasion spawns.
@@ -79,7 +79,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 13] = [
+const UNDERGROUND: [NpcType; 14] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -93,6 +93,7 @@ const UNDERGROUND: [NpcType; 13] = [
     NpcType::ManEater,
     NpcType::DevourerHead,
     NpcType::EaterOfSouls,
+    NpcType::WorldFeederHead,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -625,6 +626,9 @@ impl GameState {
             }
             NpcType::DevourerHead => {
                 self.add_devourer(x, y);
+            }
+            NpcType::WorldFeederHead => {
+                self.add_world_feeder(x, y);
             }
             _ => {
                 self.add_npc(kind.spawn(x, y));
@@ -1405,6 +1409,18 @@ impl GameState {
             x,
             y,
             6,
+        )
+    }
+
+    /// Spawns a World Feeder: head, 23 body segments and a tail.
+    pub fn add_world_feeder(&mut self, x: f32, y: f32) -> usize {
+        self.add_worm_chain(
+            NpcType::WorldFeederHead,
+            NpcType::WorldFeederBody,
+            Some(NpcType::WorldFeederTail),
+            x,
+            y,
+            24,
         )
     }
 

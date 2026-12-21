@@ -26,3 +26,5 @@
   текстуры головы/тела/хвоста.
 - `npc_eater_of_souls.md` — Eater of Souls: летающий враг Corruption,
   варианты, Crimera, статы и кадры.
+- `npc_world_feeder.md` — World Feeder: длинный сегментный червь Hardmode,
+  общий пул, текстуры головы/тела/хвоста.

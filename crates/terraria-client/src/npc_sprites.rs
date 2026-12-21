@@ -122,6 +122,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::DevourerBody, SpriteInfo::new(8, 30, 48, 1, 1, false)),
     (NpcType::DevourerTail, SpriteInfo::new(9, 30, 48, 1, 1, false)),
     (NpcType::EaterOfSouls, SpriteInfo::new(6, 42, 80, 1, 2, true)),
+    (NpcType::WorldFeederHead, SpriteInfo::new(98, 34, 48, 1, 1, false)),
+    (NpcType::WorldFeederBody, SpriteInfo::new(99, 34, 48, 1, 1, false)),
+    (NpcType::WorldFeederTail, SpriteInfo::new(100, 34, 48, 1, 1, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

@@ -429,6 +429,12 @@ pub enum NpcType {
     DevourerTail = 108,
     /// Flying Corrupt enemy.
     EaterOfSouls = 109,
+    /// World Feeder head.
+    WorldFeederHead = 110,
+    /// World Feeder body segment.
+    WorldFeederBody = 111,
+    /// World Feeder tail segment.
+    WorldFeederTail = 112,
 }
 
 impl NpcType {
@@ -508,6 +514,9 @@ impl NpcType {
             Self::DevourerBody => "Devourer Body",
             Self::DevourerTail => "Devourer Tail",
             Self::EaterOfSouls => "Eater of Souls",
+            Self::WorldFeederHead => "World Feeder",
+            Self::WorldFeederBody => "World Feeder Body",
+            Self::WorldFeederTail => "World Feeder Tail",
         }
     }
 
@@ -581,6 +590,9 @@ impl NpcType {
             107 => Self::DevourerBody,
             108 => Self::DevourerTail,
             109 => Self::EaterOfSouls,
+            110 => Self::WorldFeederHead,
+            111 => Self::WorldFeederBody,
+            112 => Self::WorldFeederTail,
             _ => return None,
         })
     }
@@ -619,6 +631,9 @@ impl NpcType {
             Self::DevourerBody => Npc::devourer_body(id, x, y),
             Self::DevourerTail => Npc::devourer_tail(id, x, y),
             Self::EaterOfSouls => Npc::eater_of_souls(id, x, y),
+            Self::WorldFeederHead => Npc::world_feeder_head(id, x, y),
+            Self::WorldFeederBody => Npc::world_feeder_body(id, x, y),
+            Self::WorldFeederTail => Npc::world_feeder_tail(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -921,6 +936,36 @@ impl Npc {
         eater.knockback_resist = 0.50;
         eater.ai = Ai::Flying;
         eater
+    }
+
+    /// Creates a World Feeder head: a Hardmode burrowing worm leader.
+    #[must_use]
+    pub fn world_feeder_head(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 34.0, 38.0, 500, 70);
+        head.defense = 36;
+        head.no_collision = true;
+        head.ai = Ai::Flying;
+        head
+    }
+
+    /// Creates a World Feeder body segment.
+    #[must_use]
+    pub fn world_feeder_body(id: u16, x: f32, y: f32) -> Self {
+        let mut body = Self::new(id, x, y, 26.0, 26.0, 500, 55);
+        body.defense = 40;
+        body.no_collision = true;
+        body.ai = Ai::WormSegment;
+        body
+    }
+
+    /// Creates a World Feeder tail segment.
+    #[must_use]
+    pub fn world_feeder_tail(id: u16, x: f32, y: f32) -> Self {
+        let mut tail = Self::new(id, x, y, 22.0, 32.0, 500, 40);
+        tail.defense = 44;
+        tail.no_collision = true;
+        tail.ai = Ai::WormSegment;
+        tail
     }
 
     /// Creates a Devourer head: a burrowing worm leader with a shared pool.
