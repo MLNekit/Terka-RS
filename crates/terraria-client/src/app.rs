@@ -103,6 +103,8 @@ pub struct ClientOptions {
     pub item_animation: Option<f32>,
     /// Spawn one projectile of this kind near the player for captures.
     pub spawn_projectile: Option<u16>,
+    /// Inventory slot to select at start.
+    pub selected_slot: Option<usize>,
 }
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
@@ -416,6 +418,7 @@ impl App {
             rain,
             item_animation,
             spawn_projectile,
+            selected_slot,
         } = options;
         let item_animation = item_animation.map(|phase| phase.clamp(0.0, 1.0));
         let mut camera = Camera::new(1280, 720);
@@ -459,6 +462,9 @@ impl App {
         inventory.add(5, 50, &item_registry);
         inventory.add(45, 50, &item_registry);
         inventory.add(46, 1, &item_registry);
+        if let Some(slot) = selected_slot {
+            inventory.select(slot);
+        }
         chest::seed_chest_loot(&mut loaded.world, &item_registry);
         let drops = starting_drops(spawn_x, spawn_y);
         let tree_styles = TreeStyles::new(
@@ -1940,10 +1946,7 @@ impl App {
                 true,
                 0.0,
                 x,
-                None,
-                None,
-                self.frames,
-                false,
+                &player_sprites::PlayerLook::default(),
                 &self.lighting,
             );
             for sprite in &mut remote_sprites {

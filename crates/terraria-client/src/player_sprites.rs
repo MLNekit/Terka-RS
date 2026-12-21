@@ -90,6 +90,50 @@ impl ItemAnimation {
     }
 }
 
+/// Visual state of a player, independent of its position.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct PlayerLook {
+    /// Held item texture id, drawn in the front hand.
+    pub held: Option<u16>,
+    /// Item-use animation, when one is playing.
+    pub animation: Option<ItemAnimation>,
+    /// Elapsed animation ticks.
+    pub ticks: u64,
+    /// Whether debuffs strain the eyes.
+    pub strained: bool,
+    /// Hold style of the held item (`ItemHoldStyleID`).
+    pub hold_style: u8,
+}
+
+/// Body frame of a hold style, when it changes the pose.
+///
+/// From the spec: `HoldFront`, `HoldHeavy` and `HoldGuitar` use frame 3,
+/// `HoldUp` frame 2, `HoldGolfClub` frame 0 and `HoldRadio` frame 11.
+/// `HoldLamp`, `HoldOrb` and `DrinkLiquid` use special composite arms that
+/// are not modelled.
+#[must_use]
+fn hold_frame(style: u8) -> Option<u32> {
+    match style {
+        1 | 3 | 5 => Some(3),
+        2 => Some(2),
+        4 => Some(0),
+        7 => Some(11),
+        _ => None,
+    }
+}
+
+/// Hold style of a prototype item.
+///
+/// Only the Torch is identified so far (`HoldFront`); everything else is
+/// held with the default pose until the item table carries hold styles.
+#[must_use]
+fn hold_style(item: u16) -> u8 {
+    match item {
+        2 => 1, // Torch
+        _ => 0,
+    }
+}
+
 /// Eye blink frame of `ticks`: 0 open, 1 half, 2 closed.
 ///
 /// The normal blink is a 240-tick cycle: open for 234 ticks, then half,
@@ -123,15 +167,7 @@ struct Pose {
 
 impl Pose {
     /// Pose of a player standing, walking, airborne or using an item.
-    fn new(
-        on_ground: bool,
-        vx: f32,
-        x: f32,
-        animation: Option<ItemAnimation>,
-        facing: f32,
-        ticks: u64,
-        strained: bool,
-    ) -> Self {
+    fn new(on_ground: bool, vx: f32, x: f32, look: &PlayerLook, facing: f32) -> Self {
         let legs = if !on_ground {
             JUMP_FRAME
         } else if vx.abs() > 1.0 {
@@ -140,12 +176,16 @@ impl Pose {
         } else {
             0
         };
-        let body = animation.map_or(legs, |animation| animation.frame(facing));
+        let body = look
+            .animation
+            .map(|animation| animation.frame(facing))
+            .or_else(|| hold_frame(look.hold_style))
+            .unwrap_or(legs);
         Self {
             body,
             legs,
             hair: hair_frame(body),
-            blink: blink_frame(ticks, strained),
+            blink: blink_frame(look.ticks, look.strained),
         }
     }
 }
@@ -247,8 +287,6 @@ fn source(cell: (u32, u32)) -> Rect {
 }
 
 /// Sprites of the player's current pose, lit at the player's position.
-///
-/// `held` is the item texture id drawn in the front hand, if any.
 #[must_use]
 pub fn player_sprites(
     player: &Player,
@@ -258,34 +296,33 @@ pub fn player_sprites(
     lighting: &Lighting,
 ) -> Vec<EntitySprite> {
     let buffs = player.buffs();
-    let strained = buffs.is_active(BuffKind::OnFire) || buffs.is_active(BuffKind::Poisoned);
+    let look = PlayerLook {
+        held,
+        animation,
+        ticks,
+        strained: buffs.is_active(BuffKind::OnFire) || buffs.is_active(BuffKind::Poisoned),
+        hold_style: held.map_or(0, hold_style),
+    };
     sprites_for(
         player.bounds(),
         player.facing(),
         player.on_ground(),
         player.vx(),
         player.x(),
-        held,
-        animation,
-        ticks,
-        strained,
+        &look,
         lighting,
     )
 }
 
 /// Sprites for any player-shaped entity, such as a remote player.
 #[must_use]
-#[allow(clippy::too_many_arguments)]
 pub fn sprites_for(
     bounds: Rect,
     facing: f32,
     on_ground: bool,
     vx: f32,
     x: f32,
-    held: Option<u16>,
-    animation: Option<ItemAnimation>,
-    ticks: u64,
-    strained: bool,
+    look: &PlayerLook,
     lighting: &Lighting,
 ) -> Vec<EntitySprite> {
     let cell = cell(bounds);
@@ -293,7 +330,7 @@ pub fn sprites_for(
         (bounds.x / 16.0).max(0.0) as usize,
         (bounds.y / 16.0).max(0.0) as usize,
     );
-    let pose = Pose::new(on_ground, vx, x, animation, facing, ticks, strained);
+    let pose = Pose::new(on_ground, vx, x, look, facing);
     let sprite_of = |layer: Layer| EntitySprite {
         texture: SpriteKey::PlayerPart(layer.stem),
         bounds: Rect::new(
@@ -318,7 +355,7 @@ pub fn sprites_for(
         .unwrap_or(ordered.len());
     let front_arm = ordered.split_off(arm_start);
     let mut sprites: Vec<EntitySprite> = ordered.into_iter().map(sprite_of).collect();
-    if let Some(icon) = held {
+    if let Some(icon) = look.held {
         let hand = HAND_POSITIONS
             .get(pose.body as usize)
             .copied()
@@ -336,7 +373,9 @@ pub fn sprites_for(
             flip_x: false,
             tint,
             natural_size: true,
-            rotation: animation.map_or(0.0, |animation| animation.item_rotation(facing)),
+            rotation: look
+                .animation
+                .map_or(0.0, |animation| animation.item_rotation(facing)),
             pivot,
         });
     }
@@ -364,10 +403,10 @@ mod tests {
             true,
             0.0,
             0.0,
-            Some(39),
-            None,
-            0,
-            false,
+            &PlayerLook {
+                held: Some(39),
+                ..PlayerLook::default()
+            },
             &lighting,
         );
         let item = sprites
@@ -383,13 +422,13 @@ mod tests {
 
     #[test]
     fn poses_follow_movement() {
-        let standing = Pose::new(true, 0.0, 0.0, None, 1.0, 0, false);
+        let standing = Pose::new(true, 0.0, 0.0, &PlayerLook::default(), 1.0);
         assert_eq!(standing, Pose { body: 0, legs: 0, hair: 0, blink: 0 });
-        let jumping = Pose::new(false, 0.0, 0.0, None, 1.0, 0, false);
+        let jumping = Pose::new(false, 0.0, 0.0, &PlayerLook::default(), 1.0);
         assert_eq!(jumping.body, JUMP_FRAME);
         assert_eq!(jumping.hair, 0);
         for x in [8.0, 80.0, 800.0] {
-            let walking = Pose::new(true, 40.0, x, None, 1.0, 0, false);
+            let walking = Pose::new(true, 40.0, x, &PlayerLook::default(), 1.0);
             assert!((WALK_START..=WALK_END).contains(&walking.body));
             assert_eq!(walking.legs, walking.body);
         }
@@ -405,7 +444,7 @@ mod tests {
         assert!(swing(1.0).item_rotation(1.0) < -2.0);
         assert!(swing(0.0).item_rotation(1.0) > 1.4);
         // Legs keep their own pose while using an item.
-        let pose = Pose::new(true, 40.0, 80.0, Some(swing(0.5)), 1.0, 0, false);
+        let pose = Pose::new(true, 40.0, 80.0, &PlayerLook { animation: Some(swing(0.5)), ..PlayerLook::default() }, 1.0);
         assert_eq!(pose.body, 2);
         assert!((WALK_START..=WALK_END).contains(&pose.legs));
     }
@@ -434,6 +473,33 @@ mod tests {
         assert_eq!(blink_frame(19, true), 2);
         assert_eq!(blink_frame(20, true), 1);
         assert_eq!(blink_frame(120, true), 2);
+    }
+
+    #[test]
+    fn hold_styles_change_the_pose() {
+        assert_eq!(hold_frame(1), Some(3)); // torch held forward
+        assert_eq!(hold_frame(2), Some(2));
+        assert_eq!(hold_frame(4), Some(0));
+        assert_eq!(hold_frame(7), Some(11));
+        assert_eq!(hold_frame(0), None);
+        assert_eq!(hold_style(2), 1); // Torch
+        assert_eq!(hold_style(1), 0);
+        let torch = PlayerLook {
+            hold_style: 1,
+            ..PlayerLook::default()
+        };
+        assert_eq!(Pose::new(true, 0.0, 0.0, &torch, 1.0).body, 3);
+        // An active item animation wins over the hold style.
+        let swinging = PlayerLook {
+            hold_style: 1,
+            animation: Some(ItemAnimation {
+                phase: 0.9,
+                aim: (1.0, 0.0),
+                shoot: false,
+            }),
+            ..PlayerLook::default()
+        };
+        assert_eq!(Pose::new(true, 0.0, 0.0, &swinging, 1.0).body, 1);
     }
 
     #[test]

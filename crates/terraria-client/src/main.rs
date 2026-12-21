@@ -51,6 +51,9 @@ struct Cli {
     /// Spawn one projectile of this kind id near the player for captures.
     #[arg(long)]
     spawn_projectile: Option<u16>,
+    /// Inventory slot to select at start.
+    #[arg(long)]
+    selected_slot: Option<usize>,
     /// Music volume input (0..1) fed through the XGS Volume RPC.
     #[arg(long, default_value_t = 1.0)]
     music_volume: f32,
@@ -122,6 +125,7 @@ fn main() -> ExitCode {
             rain: cli.rain,
             item_animation: cli.item_animation,
             spawn_projectile: cli.spawn_projectile,
+            selected_slot: cli.selected_slot,
         },
     ) {
         eprintln!("client error: {err}");
