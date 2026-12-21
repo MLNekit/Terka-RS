@@ -91,13 +91,14 @@ impl ItemAnimation {
 
 /// Eye blink frame of `ticks`: 0 open, 1 half, 2 closed.
 ///
-/// Frame durations are still being verified; this blinks briefly every
-/// four seconds.
+/// The normal blink is a 240-tick cycle: open for 234 ticks, then half,
+/// closed and half for two ticks each. Debuff-driven blinks (storm, damage,
+/// blindness) are not modelled yet.
 #[must_use]
 fn blink_frame(ticks: u64) -> u32 {
     match ticks % 240 {
-        232 | 236 => 1,
-        233..=235 => 2,
+        234..=235 | 238..=239 => 1,
+        236..=237 => 2,
         _ => 0,
     }
 }
@@ -197,6 +198,9 @@ fn layers(pose: Pose, facing: f32) -> Vec<Layer> {
         Layer::new("Player_0_10", (0, pose.legs), (0.0, 0.0)),
         Layer::new("Player_0_11", (0, pose.legs), (0.0, 0.0)),
         Layer::new("Player_0_12", (0, pose.legs), (0.0, 0.0)),
+        // Back shoulder sleeves share the torso layer and have no offset.
+        Layer::new("Player_0_4", (1, 1), (0.0, 0.0)),
+        Layer::new("Player_0_6", (1, 1), (0.0, 0.0)),
         Layer::new("Player_0_3", torso, (0.0, 0.0)),
         Layer::new("Player_0_4", torso, (0.0, 0.0)),
         Layer::new("Player_0_6", torso, (0.0, 0.0)),
@@ -207,6 +211,10 @@ fn layers(pose: Pose, facing: f32) -> Vec<Layer> {
         Layer::new("Player_Hair_1", (0, pose.hair), (0.0, 0.0)),
         Layer::new("Player_0_7", arm, front),
         Layer::new("Player_0_9", arm, front),
+        // The front shoulder sleeve sits over the front arm by default.
+        Layer::new("Player_0_8", (0, 1), (0.0, 0.0)),
+        Layer::new("Player_0_13", (0, 1), (0.0, 0.0)),
+        Layer::new("Player_0_6", (0, 1), (0.0, 0.0)),
     ]
 }
 
@@ -291,9 +299,14 @@ pub fn sprites_for(
         rotation: 0.0,
         pivot: (0.0, 0.0),
     };
-    // The original's default weapon order puts the item under the front arm.
+    // The original's default weapon order puts the item under the front arm
+    // (and its shoulder sleeve), which are the layers from the front arm on.
     let mut ordered = layers(pose, facing);
-    let front_arm = ordered.split_off(ordered.len() - 2);
+    let arm_start = ordered
+        .iter()
+        .rposition(|layer| layer.stem == "Player_0_7")
+        .unwrap_or(ordered.len());
+    let front_arm = ordered.split_off(arm_start);
     let mut sprites: Vec<EntitySprite> = ordered.into_iter().map(sprite_of).collect();
     if let Some(icon) = held {
         let hand = HAND_POSITIONS
@@ -399,12 +412,12 @@ mod tests {
     #[test]
     fn the_eyes_blink_briefly() {
         assert_eq!(blink_frame(0), 0);
-        assert_eq!(blink_frame(232), 1);
-        assert_eq!(blink_frame(234), 2);
-        assert_eq!(blink_frame(236), 1);
-        assert_eq!(blink_frame(237), 0);
+        assert_eq!(blink_frame(234), 1);
+        assert_eq!(blink_frame(236), 2);
+        assert_eq!(blink_frame(238), 1);
+        assert_eq!(blink_frame(240), 0);
         // The cycle repeats every four seconds.
-        assert_eq!(blink_frame(240 + 234), 2);
+        assert_eq!(blink_frame(240 + 236), 2);
     }
 
     #[test]
@@ -430,12 +443,54 @@ mod tests {
         let pose = Pose { body: 7, legs: 7, hair: 1, blink: 0 };
         let right = layers(pose, 1.0);
         let left = layers(pose, -1.0);
-        let back = |list: &[Layer]| list[1].offset;
-        let front = |list: &[Layer]| list[list.len() - 1].offset;
+        let back = |list: &[Layer]| {
+            list.iter()
+                .find(|layer| layer.stem == "Player_0_7")
+                .unwrap()
+                .offset
+        };
+        let front = |list: &[Layer]| {
+            list.iter()
+                .rfind(|layer| layer.stem == "Player_0_7")
+                .unwrap()
+                .offset
+        };
         assert_eq!(back(&right), (6.0, 2.0));
         assert_eq!(back(&left), (-6.0, 2.0));
         assert_eq!(front(&right), (-5.0, 0.0));
         assert_eq!(front(&left), (5.0, 0.0));
+    }
+
+    #[test]
+    fn shoulder_sleeves_wrap_the_arms() {
+        let pose = Pose {
+            body: 0,
+            legs: 0,
+            hair: 0,
+            blink: 0,
+        };
+        let list = layers(pose, 1.0);
+        let back_shoulder = list
+            .iter()
+            .position(|layer| layer.stem == "Player_0_4" && layer.cell == (1, 1))
+            .expect("back shoulder sleeve");
+        let torso = list
+            .iter()
+            .position(|layer| layer.stem == "Player_0_3")
+            .expect("torso");
+        assert!(back_shoulder < torso, "back shoulder under the torso");
+        let front_arm = list
+            .iter()
+            .rposition(|layer| layer.stem == "Player_0_9")
+            .expect("front hand");
+        let front_shoulder = list
+            .iter()
+            .position(|layer| layer.stem == "Player_0_8")
+            .expect("front shoulder sleeve");
+        assert!(
+            front_shoulder > front_arm,
+            "front shoulder over the front arm"
+        );
     }
 
     #[test]
