@@ -110,6 +110,71 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::SwampThing, SpriteInfo::new(166, 40, 50, 1, 13, false)),
 ];
 
+/// State-based animation for NPCs whose sheet mixes poses.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Anim {
+    /// Frame shown at rest.
+    pub idle: u32,
+    /// Frame shown in the air.
+    pub air: u32,
+    /// First walk frame; the walk runs to the last sheet frame.
+    pub walk_start: Option<u32>,
+    /// Ticks per frame.
+    pub ticks: u32,
+}
+
+impl Anim {
+    const fn new(idle: u32, air: u32, walk_start: Option<u32>, ticks: u32) -> Self {
+        Self {
+            idle,
+            air,
+            walk_start,
+            ticks,
+        }
+    }
+}
+
+/// Verified state animations, from the semantics table in the spec.
+static ANIMS: &[(NpcType, Anim)] = &[
+    (NpcType::Skeleton, Anim::new(0, 0, Some(2), 6)),
+    (NpcType::Goblin, Anim::new(0, 1, Some(2), 6)),
+    (NpcType::Vampire, Anim::new(0, 0, Some(2), 6)),
+    (NpcType::Frankenstein, Anim::new(0, 1, Some(2), 6)),
+    (NpcType::PirateDeckhand, Anim::new(0, 1, Some(2), 6)),
+    (NpcType::PirateCorsair, Anim::new(0, 1, Some(2), 6)),
+    (NpcType::ZombieElf, Anim::new(0, 1, Some(2), 6)),
+    (NpcType::BloodZombie, Anim::new(1, 1, Some(2), 6)),
+    (NpcType::SkeletonArcher, Anim::new(0, 0, Some(6), 6)),
+    (NpcType::DarkCaster, Anim::new(0, 2, None, 8)),
+];
+
+/// State animation for `kind`, if the spec confirms one.
+#[must_use]
+pub fn anim(kind: NpcType) -> Option<&'static Anim> {
+    ANIMS
+        .iter()
+        .find(|(known, _)| *known == kind)
+        .map(|(_, anim)| anim)
+}
+
+/// Frame for the current state.
+///
+/// Falls back to the full-sheet cycle when the state has no rule.
+#[must_use]
+pub fn anim_frame(info: &SpriteInfo, anim: &Anim, on_ground: bool, moving: bool, phase: u32) -> u32 {
+    if !on_ground {
+        return anim.air;
+    }
+    match anim.walk_start {
+        Some(start) if moving => {
+            let end = info.frames.saturating_sub(1);
+            let span = end.saturating_sub(start) + 1;
+            start + phase % span.max(1)
+        }
+        _ => anim.idle,
+    }
+}
+
 /// Verified sheet layout for `kind`, if the spec has one.
 #[must_use]
 pub fn sprite_info(kind: NpcType) -> Option<&'static SpriteInfo> {
@@ -167,6 +232,41 @@ mod tests {
         assert_eq!(frame(&INFO, 0), 0);
         assert_eq!(frame(&INFO, 3), 3);
         assert_eq!(frame(&INFO, 4), 0);
+    }
+
+    #[test]
+    fn state_animations_pick_idle_air_and_walk() {
+        let info = SpriteInfo::new(21, 40, 56, 1, 15, false);
+        let anim = Anim::new(0, 0, Some(2), 6);
+        assert_eq!(anim_frame(&info, &anim, true, false, 0), 0);
+        assert_eq!(anim_frame(&info, &anim, false, true, 0), 0);
+        assert_eq!(anim_frame(&info, &anim, true, true, 0), 2);
+        assert_eq!(anim_frame(&info, &anim, true, true, 12), 14);
+        assert_eq!(anim_frame(&info, &anim, true, true, 13), 2);
+    }
+
+    #[test]
+    fn static_casters_keep_their_idle_frame() {
+        let info = SpriteInfo::new(32, 40, 56, 1, 6, false);
+        let anim = Anim::new(0, 2, None, 8);
+        assert_eq!(anim_frame(&info, &anim, true, true, 5), 0);
+        assert_eq!(anim_frame(&info, &anim, false, false, 5), 2);
+    }
+
+    #[test]
+    fn animations_reference_known_sheets() {
+        let mut seen = Vec::new();
+        for (kind, anim) in ANIMS {
+            assert!(!seen.contains(kind), "duplicate animation for {kind:?}");
+            seen.push(*kind);
+            let info = sprite_info(*kind).expect("layout");
+            assert!(anim.ticks > 0, "{kind:?}");
+            assert!(anim.idle < info.frames, "{kind:?}");
+            assert!(anim.air < info.frames, "{kind:?}");
+            if let Some(start) = anim.walk_start {
+                assert!(start < info.frames, "{kind:?}");
+            }
+        }
     }
 
     #[test]
