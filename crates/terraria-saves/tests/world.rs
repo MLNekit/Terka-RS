@@ -100,6 +100,16 @@ fn parses_a_real_world_header_when_available() {
     assert_eq!(variations.len(), 13);
     eprintln!("background styles: {:?}", info.background_styles());
     eprintln!(
+        "weather: rain={} time={} max={} sandstorm={} left={} severity={} intended={}",
+        info.raining(),
+        info.rain_time(),
+        info.max_rain(),
+        info.sandstorm(),
+        info.sandstorm_time_left(),
+        info.sandstorm_severity(),
+        info.sandstorm_intended_severity()
+    );
+    eprintln!(
         "spawn=({}, {}) surface={} rock={} dungeon=({}, {}) unparsed header={} tree tops={variations:?}",
         info.spawn_x(),
         info.spawn_y(),

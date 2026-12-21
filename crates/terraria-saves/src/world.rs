@@ -90,6 +90,9 @@ impl FileFormatHeader {
 ///
 /// The rest of the section is kept in [`WorldFile::sections`] and written back
 /// unchanged, so fields not modelled here are not lost.
+// The flags mirror the save header one to one; grouping them into enums would
+// invent states the format does not have.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone)]
 pub struct WorldInfo {
     name: String,
@@ -120,6 +123,13 @@ pub struct WorldInfo {
     tree_x: [i32; 3],
     tree_top_variations: Vec<i32>,
     background_styles: [u8; 13],
+    raining: bool,
+    rain_time: i32,
+    max_rain: f32,
+    sandstorm: bool,
+    sandstorm_time_left: i32,
+    sandstorm_severity: f32,
+    sandstorm_intended_severity: f32,
     unparsed_header_bytes: usize,
 }
 
@@ -230,6 +240,48 @@ impl WorldInfo {
     #[must_use]
     pub fn background_styles(&self) -> [u8; 13] {
         self.background_styles
+    }
+
+    /// Whether rain is falling.
+    #[must_use]
+    pub fn raining(&self) -> bool {
+        self.raining
+    }
+
+    /// Ticks left until the rain state changes.
+    #[must_use]
+    pub fn rain_time(&self) -> i32 {
+        self.rain_time
+    }
+
+    /// Rain intensity in `0..=1`.
+    #[must_use]
+    pub fn max_rain(&self) -> f32 {
+        self.max_rain
+    }
+
+    /// Whether a sandstorm is blowing.
+    #[must_use]
+    pub fn sandstorm(&self) -> bool {
+        self.sandstorm
+    }
+
+    /// Ticks left until the sandstorm state changes.
+    #[must_use]
+    pub fn sandstorm_time_left(&self) -> i32 {
+        self.sandstorm_time_left
+    }
+
+    /// Current sandstorm severity in `0..=1`.
+    #[must_use]
+    pub fn sandstorm_severity(&self) -> f32 {
+        self.sandstorm_severity
+    }
+
+    /// Sandstorm severity the world is heading to.
+    #[must_use]
+    pub fn sandstorm_intended_severity(&self) -> f32 {
+        self.sandstorm_intended_severity
     }
 
     /// Spawn tile X.
@@ -884,9 +936,9 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
     r.f64()?; // invasion X
     r.f64()?; // slime rain time
     r.u8()?; // sundial cooldown
-    r.bool()?; // raining
-    r.i32()?; // rain time
-    r.f32()?; // max rain
+    let raining = r.bool()?;
+    let rain_time = r.i32()?;
+    let max_rain = r.f32()?;
     for _ in 0..3 {
         r.i32()?; // ore tiers
     }
@@ -912,10 +964,10 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
     skip_bools(&mut r, 2)?; // party manual, party genuine
     r.i32()?; // party cooldown
     skip_i32_list(&mut r)?; // party NPCs
-    r.bool()?; // sandstorm happening
-    r.i32()?; // sandstorm time left
-    r.f32()?; // sandstorm severity
-    r.f32()?; // sandstorm intended severity
+    let sandstorm = r.bool()?;
+    let sandstorm_time_left = r.i32()?;
+    let sandstorm_severity = r.f32()?;
+    let sandstorm_intended_severity = r.f32()?;
     r.bool()?; // saved bartender
     skip_bools(&mut r, 3)?; // DD2 invasions
     for style in &mut background_styles[8..] {
@@ -986,6 +1038,13 @@ fn parse_world_info(section: &[u8]) -> Result<WorldInfo, SaveError> {
         tree_x,
         tree_top_variations,
         background_styles,
+        raining,
+        rain_time,
+        max_rain,
+        sandstorm,
+        sandstorm_time_left,
+        sandstorm_severity,
+        sandstorm_intended_severity,
         unparsed_header_bytes: r.remaining(),
     })
 }
