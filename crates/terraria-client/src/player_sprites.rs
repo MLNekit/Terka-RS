@@ -190,22 +190,23 @@ pub fn sprites_for(
         (bounds.y / 16.0).max(0.0) as usize,
     );
     let pose = Pose::new(on_ground, vx, x);
-    let mut sprites: Vec<EntitySprite> = layers(pose, facing)
-        .into_iter()
-        .map(|layer| EntitySprite {
-            texture: SpriteKey::PlayerPart(layer.stem),
-            bounds: Rect::new(
-                cell.x + layer.offset.0,
-                cell.y + layer.offset.1,
-                CELL,
-                CELL_HEIGHT,
-            ),
-            source: Some(source(layer.cell)),
-            flip_x: facing < 0.0,
-            tint,
-            natural_size: false,
-        })
-        .collect();
+    let sprite_of = |layer: Layer| EntitySprite {
+        texture: SpriteKey::PlayerPart(layer.stem),
+        bounds: Rect::new(
+            cell.x + layer.offset.0,
+            cell.y + layer.offset.1,
+            CELL,
+            CELL_HEIGHT,
+        ),
+        source: Some(source(layer.cell)),
+        flip_x: facing < 0.0,
+        tint,
+        natural_size: false,
+    };
+    // The original's default weapon order puts the item under the front arm.
+    let mut ordered = layers(pose, facing);
+    let front_arm = ordered.split_off(ordered.len() - 2);
+    let mut sprites: Vec<EntitySprite> = ordered.into_iter().map(sprite_of).collect();
     if let Some(icon) = held {
         // The mirrored hand sits on the other side of the cell.
         let hand_x = if facing < 0.0 { CELL - HAND.0 } else { HAND.0 };
@@ -223,6 +224,7 @@ pub fn sprites_for(
             natural_size: true,
         });
     }
+    sprites.extend(front_arm.into_iter().map(sprite_of));
     sprites
 }
 
@@ -234,6 +236,30 @@ mod tests {
     fn the_cell_overhangs_the_hitbox() {
         let bounds = Rect::new(100.0, 50.0, 20.0, 42.0);
         assert_eq!(cell(bounds), Rect::new(90.0, 40.0, 40.0, 56.0));
+    }
+
+    #[test]
+    fn the_held_item_sits_under_the_front_arm() {
+        let world = terraria_world::world::World::new(10, 10).unwrap();
+        let lighting = Lighting::compute(&world, |_| false, |_| None);
+        let sprites = sprites_for(
+            Rect::new(0.0, 0.0, 20.0, 42.0),
+            1.0,
+            true,
+            0.0,
+            0.0,
+            Some(39),
+            &lighting,
+        );
+        let item = sprites
+            .iter()
+            .position(|sprite| sprite.texture == SpriteKey::Item(39))
+            .expect("held item");
+        let front_arm = sprites
+            .iter()
+            .rposition(|sprite| sprite.texture == SpriteKey::PlayerPart("Player_0_7"))
+            .expect("front arm");
+        assert!(front_arm > item, "the front arm covers the item");
     }
 
     #[test]

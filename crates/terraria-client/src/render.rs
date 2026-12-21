@@ -2150,15 +2150,19 @@ fn push_quad(
     );
 }
 
-/// Groups entity sprite quads by texture sheet.
+/// Batches entity sprite quads into runs of the same texture sheet.
+///
+/// The run order follows the sprite order, so layered sprites keep their
+/// intended back-to-front order across different textures; only adjacent
+/// quads of the same sheet share a draw call.
 ///
 /// `size_of` returns the sheet size for a key; sprites whose sheet is
 /// unknown are skipped, matching the renderer's missing-texture behavior.
 fn build_sprite_vertices(
     sprites: &[EntitySprite],
     size_of: impl Fn(SpriteKey) -> Option<(u32, u32)>,
-) -> BTreeMap<SpriteKey, Vec<Vertex>> {
-    let mut groups: BTreeMap<SpriteKey, Vec<Vertex>> = BTreeMap::new();
+) -> Vec<(SpriteKey, Vec<Vertex>)> {
+    let mut runs: Vec<(SpriteKey, Vec<Vertex>)> = Vec::new();
     for sprite in sprites {
         let Some((width, height)) = size_of(sprite.texture) else {
             continue;
@@ -2177,7 +2181,12 @@ fn build_sprite_vertices(
         } else {
             sprite.bounds
         };
-        let group = groups.entry(sprite.texture).or_default();
+        if runs.last().is_none_or(|(key, _)| *key != sprite.texture) {
+            runs.push((sprite.texture, Vec::new()));
+        }
+        let Some((_, group)) = runs.last_mut() else {
+            continue;
+        };
         push_sprite(
             group,
             destination.x,
@@ -2194,7 +2203,7 @@ fn build_sprite_vertices(
             sprite.tint,
         );
     }
-    groups
+    runs
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2392,8 +2401,8 @@ mod tests {
         let mut anchored = sprite(1, false);
         anchored.bounds = Rect::new(100.0, 100.0, 0.0, 0.0);
         anchored.natural_size = true;
-        let groups = build_sprite_vertices(&[anchored], |_| Some((64, 80)));
-        let quad = &groups[&SpriteKey::Npc(1)];
+        let runs = build_sprite_vertices(&[anchored], |_| Some((64, 80)));
+        let quad = &runs[0].1;
         // The 64x80 sheet is centered on the anchor point.
         assert_eq!(quad[0].position, [68.0, 60.0]);
         assert_eq!(quad[5].position, [132.0, 140.0]);
@@ -2403,8 +2412,8 @@ mod tests {
     fn a_sprite_without_a_source_draws_the_whole_sheet() {
         let mut whole = sprite(1, false);
         whole.source = None;
-        let groups = build_sprite_vertices(&[whole], |_| Some((64, 80)));
-        assert_eq!(groups[&SpriteKey::Npc(1)].len(), 6);
+        let runs = build_sprite_vertices(&[whole], |_| Some((64, 80)));
+        assert_eq!(runs[0].1.len(), 6);
     }
 
     #[test]
@@ -2417,26 +2426,37 @@ mod tests {
     }
 
     #[test]
-    fn sprite_batches_group_by_sheet() {
+    fn sprite_batches_keep_layer_order() {
+        // The same sheet on both sides of another one keeps three runs, so
+        // the middle sprite stays on top.
         let sprites = [sprite(1, false), sprite(2, false), sprite(1, true)];
-        let groups =
+        let runs =
             build_sprite_vertices(&sprites, |key| (key != SpriteKey::Npc(9)).then_some((64, 80)));
-        assert_eq!(groups.len(), 2);
-        assert_eq!(groups[&SpriteKey::Npc(1)].len(), 12);
-        assert_eq!(groups[&SpriteKey::Npc(2)].len(), 6);
+        assert_eq!(runs.len(), 3);
+        assert_eq!(runs[0].0, SpriteKey::Npc(1));
+        assert_eq!(runs[0].1.len(), 6);
+        assert_eq!(runs[1].0, SpriteKey::Npc(2));
+        assert_eq!(runs[2].0, SpriteKey::Npc(1));
+        assert_eq!(runs[2].1.len(), 6);
+        // Adjacent quads of one sheet still share a run.
+        let merged = build_sprite_vertices(&[sprite(1, false), sprite(1, true)], |_| {
+            Some((64, 80))
+        });
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].1.len(), 12);
     }
 
     #[test]
     fn sprite_batches_skip_unknown_sheets() {
-        let groups = build_sprite_vertices(&[sprite(9, false)], |_| None);
-        assert!(groups.is_empty());
+        let runs = build_sprite_vertices(&[sprite(9, false)], |_| None);
+        assert_eq!(runs.len(), 0);
     }
 
     #[test]
     fn flipped_sprites_mirror_their_uvs() {
-        let groups =
+        let runs =
             build_sprite_vertices(&[sprite(1, false), sprite(1, true)], |_| Some((64, 80)));
-        let quads = &groups[&SpriteKey::Npc(1)];
+        let quads = &runs[0].1;
         assert_eq!(quads[0].uv[0], 0.0);
         // The flipped quad starts from the frame's right edge.
         assert_eq!(quads[6].uv[0], 16.0 / 64.0);
