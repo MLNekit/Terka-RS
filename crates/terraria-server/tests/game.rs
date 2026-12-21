@@ -500,6 +500,24 @@ fn a_skeleton_opens_a_closed_door() {
 }
 
 #[test]
+fn far_enemies_despawn_but_bosses_stay() {
+    let mut game = state();
+    game.add_player(0, Player::new(100.0, 5.0 * TILE - 42.0));
+    game.add_npc(Npc::slime(2, 200.0, 100.0));
+    game.add_npc(Npc::slime(2, 5000.0, 100.0));
+    game.add_npc(Npc::eye_of_cthulhu(4, 5000.0, 100.0));
+    game.tick(DT);
+    assert!(game.npcs().iter().any(|npc| npc.x() < 1000.0));
+    assert!(
+        !game
+            .npcs()
+            .iter()
+            .any(|npc| npc.x() > 4000.0 && npc.boss_phase().is_none())
+    );
+    assert!(game.npcs().iter().any(|npc| npc.boss_phase().is_some()));
+}
+
+#[test]
 fn boss_reaches_phase_two_after_damage() {
     let mut game = state();
     game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));

@@ -20,6 +20,8 @@ const INVENTORY_SLOTS: usize = 50;
 const DEFAULT_DROP_LIFETIME: f32 = 300.0;
 const SERVANT_INTERVAL: f32 = 3.0;
 const MAX_NPCS: usize = 100;
+/// Distance in pixels beyond which ordinary enemies despawn.
+const DESPAWN_RANGE: f32 = 100.0 * 16.0;
 /// Distance between worm segments in pixels.
 const WORM_SPACING: f32 = 20.0;
 /// Maximum body segments spawned with one worm.
@@ -954,6 +956,30 @@ impl GameState {
         std::mem::take(&mut self.pending_tile_edits)
     }
 
+    /// Removes ordinary enemies that fell out of range of every player.
+    ///
+    /// Bosses stay: their fights are expected to pull players around.
+    fn despawn_npcs(&mut self) {
+        if self.players.is_empty() {
+            return;
+        }
+        let targets: Vec<(f32, f32)> = self
+            .players
+            .values()
+            .map(|entry| entry.player.center())
+            .collect();
+        self.npcs.retain(|npc| {
+            if npc.boss_phase().is_some() {
+                return true;
+            }
+            let center = (npc.x() + npc.width() / 2.0, npc.y() + npc.height() / 2.0);
+            targets.iter().any(|target| {
+                let (dx, dy) = (target.0 - center.0, target.1 - center.1);
+                dx * dx + dy * dy <= DESPAWN_RANGE * DESPAWN_RANGE
+            })
+        });
+    }
+
     /// Opens closed doors that NPCs walked into.
     fn open_npc_doors(&mut self) {
         let requests: Vec<(usize, usize, bool)> = self
@@ -1562,6 +1588,7 @@ impl GameState {
             }
         }
         self.open_npc_doors();
+        self.despawn_npcs();
         let ranged_shots: Vec<(u16, f32, f32)> = self
             .npcs
             .iter_mut()
