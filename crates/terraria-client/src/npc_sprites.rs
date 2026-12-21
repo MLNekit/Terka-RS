@@ -117,6 +117,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Antlion, SpriteInfo::new(69, 36, 40, 1, 5, false)),
     (NpcType::WallCreeper, SpriteInfo::new(164, 70, 30, 1, 5, true)),
     (NpcType::BloodCrawler, SpriteInfo::new(239, 72, 34, 1, 5, true)),
+    (NpcType::ManEater, SpriteInfo::new(43, 52, 36, 1, 3, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -173,6 +174,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),
     // Antlion climbs through frames 2-4; the tempo is unconfirmed.
     (NpcType::Antlion, Anim::new(0, 0, Some(2), 5)),
+    // Man Eater jaws: 0 -> 1 -> 2 -> 1, six ticks per frame.
+    (NpcType::ManEater, Anim::bouncing(0, 0, Some(0), 6)),
 ];
 
 /// State animation for `kind`, if the spec confirms one.

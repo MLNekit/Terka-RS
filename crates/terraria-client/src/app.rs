@@ -1989,7 +1989,8 @@ impl App {
                 } else {
                     base
                 };
-                let moving = npc.vx().abs() > 1.0;
+                // Rooted plants animate regardless of their velocity.
+                let moving = npc.vx().abs() > 1.0 || npc.anchor().is_some();
                 // Charging bosses use their attack frames at 7 ticks per frame.
                 let attack = npc
                     .attacking()
@@ -2071,6 +2072,43 @@ impl App {
                         center.1 + part.offset.1,
                     ),
                 });
+            }
+            // A rooted plant's stem is a chain of segments back to its anchor.
+            if let Some(anchor) = npc.anchor() {
+                let head = center;
+                let (dx, dy) = (anchor.0 - head.0, anchor.1 - head.1);
+                let total = (dx * dx + dy * dy).sqrt();
+                if total > 1.0 {
+                    let direction = (dx / total, dy / total);
+                    let rotation = dy.atan2(dx) - std::f32::consts::FRAC_PI_2;
+                    let mut covered = 0.0;
+                    while covered + 12.0 < total {
+                        let height = (total - 12.0 - covered).min(28.0);
+                        let position = (
+                            head.0 + direction.0 * (covered + height / 2.0),
+                            head.1 + direction.1 * (covered + height / 2.0),
+                        );
+                        sprites.push(EntitySprite {
+                            texture: SpriteKey::Misc("Chain4"),
+                            bounds: Rect::new(
+                                position.0 - 8.0,
+                                position.1 - height / 2.0,
+                                16.0,
+                                height,
+                            ),
+                            source: Some(Rect::new(0.0, 0.0, 16.0, 28.0)),
+                            flip_x: false,
+                            tint: self.lighting.tint(
+                                (position.0 / TILE_SIZE).max(0.0) as usize,
+                                (position.1 / TILE_SIZE).max(0.0) as usize,
+                            ),
+                            natural_size: false,
+                            rotation,
+                            pivot: position,
+                        });
+                        covered += height;
+                    }
+                }
             }
         }
         sprites

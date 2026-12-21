@@ -45,6 +45,20 @@ const ANTLION_INTERVAL: f32 = 200.0 / 60.0;
 const ANTLION_RANGE: f32 = 30.0 * TILE;
 /// Climbing speed along walls, in pixels per second.
 const CLIMB_SPEED: f32 = 90.0;
+/// Plant head acceleration (the original's 0.035 px/tick²).
+const PLANT_ACCEL: f32 = 126.0;
+/// Extra plant acceleration while moving away from the target.
+const PLANT_EXTRA_ACCEL: f32 = 189.0;
+/// Plant head top speed (the original's 3 px/tick).
+const PLANT_MAX_SPEED: f32 = 180.0;
+/// Reach of the plant head in the normal phase.
+const PLANT_RANGE: f32 = 250.0;
+/// Reach of the plant head in the extended phase (normal × 1.3).
+const PLANT_EXTENDED_RANGE: f32 = 325.0;
+/// Length of the normal phase in seconds.
+const PLANT_NORMAL_SECONDS: f32 = 5.0;
+/// Length of one normal + extended cycle in seconds.
+const PLANT_CYCLE: f32 = 7.5;
 
 /// Movement constants of a humanoid fighter AI.
 #[derive(Debug, Clone, Copy)]
@@ -131,6 +145,13 @@ enum Ai {
     /// Spider that climbs background walls and walks elsewhere.
     Climber {
         jump_timer: f32,
+    },
+    /// Plant rooted to an anchor point.
+    Plant {
+        anchor_x: f32,
+        anchor_y: f32,
+        /// Seconds into the 7.5-second normal/extended cycle.
+        timer: f32,
     },
     SkeletonArcher {
         jump_timer: f32,
@@ -398,6 +419,8 @@ pub enum NpcType {
     WallCreeper = 103,
     /// Crimson spider variant.
     BloodCrawler = 104,
+    /// Plant that reaches through blocks.
+    ManEater = 105,
 }
 
 impl NpcType {
@@ -472,6 +495,7 @@ impl NpcType {
             Self::Antlion => "Antlion",
             Self::WallCreeper => "Wall Creeper",
             Self::BloodCrawler => "Blood Crawler",
+            Self::ManEater => "Man Eater",
         }
     }
 
@@ -540,6 +564,7 @@ impl NpcType {
             102 => Self::Antlion,
             103 => Self::WallCreeper,
             104 => Self::BloodCrawler,
+            105 => Self::ManEater,
             _ => return None,
         })
     }
@@ -573,6 +598,7 @@ impl NpcType {
             Self::Antlion => Npc::antlion(id, x, y),
             Self::WallCreeper => Npc::wall_creeper(id, x, y),
             Self::BloodCrawler => Npc::blood_crawler(id, x, y),
+            Self::ManEater => Npc::man_eater(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -865,6 +891,22 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Man Eater: a plant rooted to the ground that reaches for
+    /// players through blocks.
+    #[must_use]
+    pub fn man_eater(id: u16, x: f32, y: f32) -> Self {
+        let mut plant = Self::new(id, x, y, 30.0, 30.0, 110, 34);
+        plant.defense = 10;
+        plant.knockback_resist = 1.0;
+        plant.no_collision = true;
+        plant.ai = Ai::Plant {
+            anchor_x: x + 15.0,
+            anchor_y: y + 30.0,
+            timer: 0.0,
+        };
+        plant
     }
 
     /// Defense value applied to incoming damage.
@@ -1644,6 +1686,19 @@ impl Npc {
         self.climbing
     }
 
+    /// Anchor point of a rooted plant, if any.
+    #[must_use]
+    pub fn anchor(&self) -> Option<(f32, f32)> {
+        match self.ai {
+            Ai::Plant {
+                anchor_x,
+                anchor_y,
+                ..
+            } => Some((anchor_x, anchor_y)),
+            _ => None,
+        }
+    }
+
     /// Whether the NPC is in an attack state with its own animation frames.
     #[must_use]
     pub fn attacking(&self) -> bool {
@@ -1922,6 +1977,20 @@ impl Npc {
                 let timer =
                     self.update_climber(dt, world, registry, target, jump_timer, CLIMBER_FIGHTER);
                 self.ai = Ai::Climber { jump_timer: timer };
+            }
+            Ai::Plant {
+                anchor_x,
+                anchor_y,
+                timer,
+            } => {
+                self.update_plant(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (anchor_x, anchor_y),
+                    timer,
+                );
             }
             Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
             Ai::KingSlime { .. } => self.update_king_slime(dt, world, registry, target),
@@ -2383,6 +2452,62 @@ impl Npc {
         let x = ((self.x + self.width / 2.0) / TILE).max(0.0) as usize;
         let y = ((self.y + self.height / 2.0) / TILE).max(0.0) as usize;
         world.tile(x, y).is_some_and(|tile| tile.wall != 0)
+    }
+
+    /// Plant AI: reach for the target, capped by the anchor's phase reach.
+    fn update_plant(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        anchor: (f32, f32),
+        mut timer: f32,
+    ) {
+        let (anchor_x, anchor_y) = anchor;
+        timer += dt;
+        if timer >= PLANT_CYCLE {
+            timer -= PLANT_CYCLE;
+        }
+        let limit = if timer > PLANT_NORMAL_SECONDS {
+            PLANT_EXTENDED_RANGE
+        } else {
+            PLANT_RANGE
+        };
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (target_x, target_y) = target.unwrap_or(center);
+        // The original aims at the player center minus half the NPC size.
+        let aim = (target_x - self.width / 2.0, target_y - self.height / 2.0);
+        let (ax, ay) = (aim.0 - anchor_x, aim.1 - anchor_y);
+        let length = (ax * ax + ay * ay).sqrt();
+        let aim = if length > limit {
+            (
+                anchor_x + ax / length * limit,
+                anchor_y + ay / length * limit,
+            )
+        } else {
+            aim
+        };
+        let accelerate = |velocity: &mut f32, delta: f32| {
+            let direction = delta.signum();
+            // Moving away from the target doubles the pull back.
+            let acceleration = if *velocity * direction < 0.0 {
+                PLANT_ACCEL + PLANT_EXTRA_ACCEL
+            } else {
+                PLANT_ACCEL
+            };
+            *velocity += direction * acceleration * dt;
+            *velocity = velocity.clamp(-PLANT_MAX_SPEED, PLANT_MAX_SPEED);
+        };
+        accelerate(&mut self.vx, aim.0 - center.0);
+        accelerate(&mut self.vy, aim.1 - center.1);
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Plant {
+            anchor_x,
+            anchor_y,
+            timer,
+        };
     }
 
     /// Top edge in pixels of the first solid tile below the NPC.

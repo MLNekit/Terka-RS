@@ -427,6 +427,38 @@ fn spiders_climb_walls_and_walk_without_them() {
 }
 
 #[test]
+fn the_man_eater_reaches_through_walls_within_its_anchor() {
+    let mut world = World::new(60, 20).unwrap();
+    for y in 0..20 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let registry = TileRegistry::new(true);
+    let mut plant = Npc::man_eater(1, 100.0, 100.0);
+    assert!(plant.no_collision());
+    assert_eq!(plant.life(), 110);
+    assert_eq!(plant.defense(), 10);
+    assert_eq!(plant.contact_damage(), 34);
+    for _ in 0..240 {
+        plant.update_toward(DT, &world, &registry, Some((900.0, 100.0)));
+    }
+    assert!(plant.x() > 20.0 * TILE, "plant stuck at {}", plant.x());
+    // The head stays near its anchor's 250 px reach, plus inertia.
+    let anchor = (115.0, 130.0);
+    let dx = plant.x() + 15.0 - anchor.0;
+    let dy = plant.y() + 15.0 - anchor.1;
+    let distance = (dx * dx + dy * dy).sqrt();
+    assert!(distance < 330.0, "plant strayed {distance} px from its anchor");
+}
+
+#[test]
 fn projectile_kinds_roundtrip() {
     for id in 0..=23u16 {
         let kind = ProjectileType::from_id(id).expect("known id");
