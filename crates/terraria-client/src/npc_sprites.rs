@@ -257,6 +257,21 @@ pub fn wall_sprite(kind: NpcType) -> Option<&'static SpriteInfo> {
         .map(|(_, info)| info)
 }
 
+/// Sprite offset from the hitbox center for types whose art is not centered.
+static OFFSETS: &[(NpcType, (f32, f32))] = &[
+    // The Man Eater head's origin sits 1 px below the hitbox center.
+    (NpcType::ManEater, (0.0, 1.0)),
+];
+
+/// Sprite offset from the hitbox center, in pixels.
+#[must_use]
+pub fn sprite_offset(kind: NpcType) -> (f32, f32) {
+    OFFSETS
+        .iter()
+        .find(|(known, _)| *known == kind)
+        .map_or((0.0, 0.0), |(_, offset)| *offset)
+}
+
 /// Verified sheet layout for `kind`, if the spec has one.
 #[must_use]
 pub fn sprite_info(kind: NpcType) -> Option<&'static SpriteInfo> {
@@ -322,6 +337,12 @@ mod tests {
             assert!(info.frames > 0, "{kind:?}");
         }
         assert!(sprite_info(NpcType::Skeleton).is_some());
+    }
+
+    #[test]
+    fn sprite_offsets_are_listed() {
+        assert_eq!(sprite_offset(NpcType::ManEater), (0.0, 1.0));
+        assert_eq!(sprite_offset(NpcType::Slime), (0.0, 0.0));
     }
 
     #[test]
