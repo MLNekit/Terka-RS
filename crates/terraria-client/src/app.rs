@@ -57,6 +57,7 @@ use crate::multiplayer::{
     apply_tile_section,
 };
 use crate::npc_sprites;
+use crate::player_sprites;
 use crate::render::{
     EntitySprite, ItemIcon, Overlay, Renderer, SpriteKey, TextOverlay, TreeStyles,
 };
@@ -1821,11 +1822,7 @@ impl App {
     }
 
     fn overlays(&self) -> Vec<Overlay> {
-        let mut overlays = Vec::with_capacity(2 + self.npcs.len() + self.projectiles.len());
-        overlays.push(Overlay {
-            bounds: self.player.bounds(),
-            color: [0.95, 0.85, 0.2, 1.0],
-        });
+        let mut overlays = Vec::with_capacity(1 + self.npcs.len() + self.projectiles.len());
         for (slot, remote) in &self.remote_players {
             let (x, y) = remote.position();
             let kinds: Vec<u8> = self
@@ -1880,9 +1877,11 @@ impl App {
         overlays
     }
 
-    /// Textured sprites for NPCs with a verified sheet layout.
+    /// Textured sprites for the player and for NPCs with a verified layout.
     fn entity_sprites(&self) -> Vec<EntitySprite> {
-        self.npcs
+        let mut sprites = player_sprites::player_sprites(&self.player, &self.lighting);
+        sprites.extend(
+            self.npcs
             .iter()
             .filter_map(|npc| {
                 let kind = NpcType::from_id(npc.id())?;
@@ -1914,7 +1913,9 @@ impl App {
                     tint,
                 })
             })
-            .collect()
+            .collect::<Vec<EntitySprite>>(),
+        );
+        sprites
     }
 
     /// Clock and day/night label.
