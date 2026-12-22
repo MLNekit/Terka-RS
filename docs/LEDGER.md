@@ -6826,3 +6826,13 @@
 - Спека: docs/specs/npc_armored_skeleton.md.
 - Проверено: `the_armored_skeleton_matches_the_original`, `broken_armor_roundtrips`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не опубликован, тайминги дверей не опубликованы, Heavy Skeleton (−15) не реализован.
+
+## 2026-12-23 · M4: Wandering Eye
+
+- Wandering Eye (оригинальный NPC 133): `NpcType::WanderingEye = 227`, 46×32 (хитбокс не опубликован), 300 HP, урон 40, defense 20, KB resist 0.20; общий `Ai::Flying` (Demon Eye AI).
+- Вторая форма: `frame_override` отдаёт кадр 2 при жизни < 50% (ускорение второй формы не реализовано).
+- Спавн: добавлен в `FOREST_NIGHT`, `requires_hardmode(WanderingEye)` = true.
+- Спрайт: `NPC_133` (56×44, 4 кадра: 0–1 первая форма, 2–3 рот).
+- Спека: docs/specs/npc_wandering_eye.md.
+- Проверено: `the_wandering_eye_matches_the_original` (включая смену формы), полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс и AI-константы не опубликованы, ускорение второй формы не реализовано.

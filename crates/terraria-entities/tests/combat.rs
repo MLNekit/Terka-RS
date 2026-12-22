@@ -1589,6 +1589,20 @@ fn broken_armor_roundtrips() {
 }
 
 #[test]
+fn the_wandering_eye_matches_the_original() {
+    let eye = NpcType::WanderingEye.spawn(0.0, 0.0);
+    assert_eq!(
+        (eye.life(), eye.contact_damage(), eye.defense()),
+        (300, 40, 20)
+    );
+    // The second form swaps to the mouth frames below half health.
+    assert_eq!(eye.frame_override(), None);
+    let mut hurt = NpcType::WanderingEye.spawn(0.0, 0.0);
+    hurt.take_damage(200);
+    assert_eq!(hurt.frame_override(), Some(2));
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

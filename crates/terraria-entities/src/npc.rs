@@ -1304,6 +1304,8 @@ pub enum NpcType {
     PossessedArmor = 225,
     /// Cavern armored skeleton.
     ArmoredSkeleton = 226,
+    /// Hardmode night flyer.
+    WanderingEye = 227,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1506,6 +1508,7 @@ impl NpcType {
             Self::Werewolf => "Werewolf",
             Self::PossessedArmor => "Possessed Armor",
             Self::ArmoredSkeleton => "Armored Skeleton",
+            Self::WanderingEye => "Wandering Eye",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1697,6 +1700,7 @@ impl NpcType {
             224 => Self::Werewolf,
             225 => Self::PossessedArmor,
             226 => Self::ArmoredSkeleton,
+            227 => Self::WanderingEye,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1850,6 +1854,7 @@ impl NpcType {
             Self::Werewolf => Npc::werewolf(id, x, y),
             Self::PossessedArmor => Npc::possessed_armor(id, x, y),
             Self::ArmoredSkeleton => Npc::armored_skeleton(id, x, y),
+            Self::WanderingEye => Npc::wandering_eye(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -2778,6 +2783,13 @@ impl Npc {
                 let progress =
                     (SHELLY_CHARGE_TIME - phase.timer).max(0.0) / SHELLY_CHARGE_TIME;
                 Some(5 + (progress * 6.0) as u32 % 6)
+            }
+            // The Wandering Eye shows its mouth form below half health.
+            Ai::Flying
+                if NpcType::from_id(self.id) == Some(NpcType::WanderingEye)
+                    && self.life() * 2 < self.max_life() =>
+            {
+                Some(2)
             }
             _ => None,
         }
@@ -3801,6 +3813,18 @@ impl Npc {
         skeleton.knockback_resist = 0.60;
         skeleton.ai = Ai::Skeleton { jump_timer: 0.0 };
         skeleton
+    }
+
+    /// Creates a Wandering Eye: a Hardmode night flyer with two forms.
+    ///
+    /// The hitbox follows the visible sprite; the original's is not published.
+    #[must_use]
+    pub fn wandering_eye(id: u16, x: f32, y: f32) -> Self {
+        let mut eye = Self::new(id, x, y, 46.0, 32.0, 300, 40);
+        eye.defense = 20;
+        eye.knockback_resist = 0.20;
+        eye.ai = Ai::Flying;
+        eye
     }
 
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.

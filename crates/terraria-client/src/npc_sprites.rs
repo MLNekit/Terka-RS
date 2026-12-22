@@ -240,6 +240,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Werewolf, SpriteInfo::new(104, 40, 56, 1, 16, false)),
     (NpcType::PossessedArmor, SpriteInfo::new(140, 40, 56, 1, 15, false)),
     (NpcType::ArmoredSkeleton, SpriteInfo::new(77, 40, 56, 1, 15, false)),
+    (NpcType::WanderingEye, SpriteInfo::new(133, 56, 44, 1, 4, false)),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 
@@ -414,6 +415,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::Basilisk, Anim::walking(0, 1, 2, 7, 6)),
     // Ground 0, air 1, hop cycle 1-2 bouncing.
     (NpcType::Derpling, Anim::bouncing(0, 1, Some(1), 8)),
+    // Two frames per form; form 2 is chosen by the AI override.
+    (NpcType::WanderingEye, Anim::bounded(0, 1, 6)),
     // Ground 0, rising 1, apex 2, falling 3; frame 4 is Bestiary-only.
     (NpcType::Herpling, Anim::walking(0, 2, 1, 3, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.

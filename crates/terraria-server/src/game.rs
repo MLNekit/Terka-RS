@@ -43,12 +43,13 @@ const FOREST_DAY: [NpcType; 2] = [NpcType::Slime, NpcType::Bunny];
 /// Enemies in a forest at night.
 // The Wraith and Werewolf are Hardmode-only in the original; Hardmode is not
 // modelled by the spawn tables yet.
-const FOREST_NIGHT: [NpcType; 5] = [
+const FOREST_NIGHT: [NpcType; 6] = [
     NpcType::Zombie,
     NpcType::DemonEye,
     NpcType::Wraith,
     NpcType::Werewolf,
     NpcType::PossessedArmor,
+    NpcType::WanderingEye,
 ];
 /// Enemies in a desert during the day.
 // The Sand Elemental is Hardmode and Sandstorm-only in the original; neither
@@ -321,6 +322,7 @@ pub fn requires_hardmode(kind: NpcType) -> bool {
             | NpcType::Werewolf
             | NpcType::PossessedArmor
             | NpcType::ArmoredSkeleton
+            | NpcType::WanderingEye
     )
 }
 

@@ -169,3 +169,4 @@
 - `npc_possessed_armor.md` — Possessed Armor: Hardmode armored walker, статы
   и текстура.
 - `npc_armored_skeleton.md` — Armored Skeleton: Cavern-fighter с Broken Armor.
+- `npc_wandering_eye.md` — Wandering Eye: Demon Eye AI, вторая форма при <50% HP.
