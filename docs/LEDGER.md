@@ -6483,3 +6483,13 @@
 - Спека: docs/specs/npc_dune_splicer.md.
 - Проверено: `the_dune_splicer_segments_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбоксы не опубликованы, константы Worm AI и бонус в бурю не подтверждены, разбиение листов на кадры выведено из альфы.
+
+## 2026-12-22 · M4: Antlion Swarmer
+
+- Antlion Swarmer (оригинальные NPC 581/509): `NpcType::AntlionSwarmer/GiantAntlionSwarmer = 188/189`; 70×36, 60 HP, урон 29, defense 8, KB 0.50 и 100×52, 90 HP, урон 34, defense 12, KB 0.70. Хитбоксы по видимому контенту (не опубликованы).
+- AI: общий `Ai::Flying` (полёт к цели, 80 px/s); Flying Fish AI не подтверждён численно.
+- Спавн: оба варианта в подземном ростере (биомы и Sandstorm не смоделированы); список id в тесте спавна дополнен.
+- Спрайты: `NPC_581`/`NPC_509`, 9 кадров.
+- Спека: docs/specs/npc_antlion_swarmer.md.
+- Проверено: `the_antlion_swarmer_variants_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбоксы не опубликованы, константы AI не подтверждены, послеобраз не воспроизводится.

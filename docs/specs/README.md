@@ -123,3 +123,5 @@
   текстура.
 - `npc_dune_splicer.md` — Dune Splicer: червь из головы/тела/хвоста, общий пул
   HP, статы и текстуры.
+- `npc_antlion_swarmer.md` — Antlion Swarmer: два летающих варианта, статы и
+  текстуры.

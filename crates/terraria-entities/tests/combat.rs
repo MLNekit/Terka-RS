@@ -1161,6 +1161,20 @@ fn the_dune_splicer_segments_match_the_original() {
 }
 
 #[test]
+fn the_antlion_swarmer_variants_match_the_original() {
+    let small = NpcType::AntlionSwarmer.spawn(0.0, 0.0);
+    assert_eq!(
+        (small.life(), small.contact_damage(), small.defense()),
+        (60, 29, 8)
+    );
+    let giant = NpcType::GiantAntlionSwarmer.spawn(0.0, 0.0);
+    assert_eq!(
+        (giant.life(), giant.contact_damage(), giant.defense()),
+        (90, 34, 12)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

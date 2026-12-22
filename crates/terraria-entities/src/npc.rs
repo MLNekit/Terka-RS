@@ -1138,6 +1138,10 @@ pub enum NpcType {
     DuneSplicerBody = 186,
     /// Dune Splicer tail segment.
     DuneSplicerTail = 187,
+    /// Small desert flyer.
+    AntlionSwarmer = 188,
+    /// Large desert flyer.
+    GiantAntlionSwarmer = 189,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1300,6 +1304,8 @@ impl NpcType {
             Self::DuneSplicerHead => "Dune Splicer",
             Self::DuneSplicerBody => "Dune Splicer Body",
             Self::DuneSplicerTail => "Dune Splicer Tail",
+            Self::AntlionSwarmer => "Antlion Swarmer",
+            Self::GiantAntlionSwarmer => "Giant Antlion Swarmer",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1452,6 +1458,8 @@ impl NpcType {
             185 => Self::DuneSplicerHead,
             186 => Self::DuneSplicerBody,
             187 => Self::DuneSplicerTail,
+            188 => Self::AntlionSwarmer,
+            189 => Self::GiantAntlionSwarmer,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1566,6 +1574,8 @@ impl NpcType {
             Self::DuneSplicerHead => Npc::dune_splicer_head(id, x, y),
             Self::DuneSplicerBody => Npc::dune_splicer_body(id, x, y),
             Self::DuneSplicerTail => Npc::dune_splicer_tail(id, x, y),
+            Self::AntlionSwarmer => Npc::antlion_swarmer(id, x, y),
+            Self::GiantAntlionSwarmer => Npc::giant_antlion_swarmer(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2768,6 +2778,28 @@ impl Npc {
         tail.no_collision = true;
         tail.ai = Ai::WormSegment;
         tail
+    }
+
+    /// Creates a small Antlion Swarmer: a desert flyer.
+    ///
+    /// The hitbox follows the visible sprite; the original's is not published.
+    #[must_use]
+    pub fn antlion_swarmer(id: u16, x: f32, y: f32) -> Self {
+        let mut swarmer = Self::new(id, x, y, 70.0, 36.0, 60, 29);
+        swarmer.defense = 8;
+        swarmer.knockback_resist = 0.50;
+        swarmer.ai = Ai::Flying;
+        swarmer
+    }
+
+    /// Creates a Giant Antlion Swarmer: a larger desert flyer.
+    #[must_use]
+    pub fn giant_antlion_swarmer(id: u16, x: f32, y: f32) -> Self {
+        let mut swarmer = Self::new(id, x, y, 100.0, 52.0, 90, 34);
+        swarmer.defense = 12;
+        swarmer.knockback_resist = 0.70;
+        swarmer.ai = Ai::Flying;
+        swarmer
     }
 
     /// Creates a Devourer head: a burrowing worm leader with a shared pool.
