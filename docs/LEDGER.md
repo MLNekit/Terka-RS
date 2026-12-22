@@ -6198,3 +6198,12 @@
 - Спека: docs/specs/npc_necromancer.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_necromancer_blinks_then_fires_five_beams`, `the_slow_debuff_halves_move_speed`, серверные `a_necromancer_casts_a_shadow_beam` и `a_shadow_beam_ricochets_off_walls`; workspace-тесты без клиента и клиентская библиотека зелёные; clippy зелёный. Полный workspace-прогон блокирует запущенная игра (exe занят).
 - Ограничения: нет предсказания позиции игрока, нет проверки actuator/unsafe-стен; число отскоков луча ограничено только временем жизни.
+
+## 2026-12-22 · M4: Hoplite и Javelin
+
+- Hoplite (оригинальный NPC 481): `NpcType::Hoplite = 141`, 18×40, 70 HP, урон 22, defense 10, KB resist 0.60; `Ai::Hoplite` с остановкой и 100-тиковой анимацией броска (Javelin на 50-м тике), дальность 400 px с линией видимости, стан 0.5 с при ударе.
+- `ProjectileType::Javelin = 30` (оригинальный projectile 508): hazard 4×4, урон 18, 480 px/s, разброс ±16 px; конфликт урона 18/36 отмечен в спеке.
+- Спавн: Hoplite добавлен в подземный ростер (Marble Cave не смоделирован).
+- Спека: docs/specs/npc_hoplite.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_hoplite_throws_a_javelin_only_in_range`, серверный `a_hoplite_throws_a_javelin`; workspace-тесты без клиента и клиентская библиотека зелёные; clippy зелёный.
+- Ограничения: гравитация и пронзание Javelin не реализованы; урон 18 не подтверждён.

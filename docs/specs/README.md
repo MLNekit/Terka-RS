@@ -69,3 +69,5 @@
   (NPC 33, 360 px/s, сквозь блоки), статы и текстуры.
 - `npc_necromancer.md` — Necromancer: Caster AI, 5 Shadow Beam с рикошетом,
   дебафф Slow, статы и текстуры.
+- `npc_hoplite.md` — Hoplite: fighter с броском Javelin, тайминг 100/50 тиков,
+  статы и текстуры.

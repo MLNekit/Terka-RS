@@ -84,6 +84,8 @@ pub enum ProjectileType {
     HappyBomb = 28,
     /// Necromancer Shadow Beam that reflects off walls.
     ShadowBeam = 29,
+    /// Hoplite javelin.
+    Javelin = 30,
 }
 
 impl ProjectileType {
@@ -127,6 +129,7 @@ impl ProjectileType {
             27 => Self::ChaosBall,
             28 => Self::HappyBomb,
             29 => Self::ShadowBeam,
+            30 => Self::Javelin,
             _ => return None,
         })
     }

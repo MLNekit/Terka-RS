@@ -502,6 +502,36 @@ fn the_necromancer_blinks_then_fires_five_beams() {
 }
 
 #[test]
+fn the_hoplite_throws_a_javelin_only_in_range() {
+    let mut world = World::new(80, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut hoplite = NpcType::Hoplite.spawn(100.0, 15.0 * TILE - 40.0);
+    assert_eq!(hoplite.life(), 70);
+    assert_eq!(hoplite.defense(), 10);
+    assert_eq!(hoplite.contact_damage(), 22);
+    let target = (300.0, 15.0 * TILE - 20.0);
+    let mut thrown = 0;
+    for _ in 0..240 {
+        hoplite.update_toward(DT, &world, &registry, Some(target));
+        if hoplite.take_ranged_attack() {
+            thrown += 1;
+        }
+    }
+    assert!(thrown >= 1, "never threw a javelin");
+    // Far away there is no attack.
+    let far = (2000.0, 15.0 * TILE - 20.0);
+    let mut far_thrown = 0;
+    for _ in 0..240 {
+        hoplite.update_toward(DT, &world, &registry, Some(far));
+        if hoplite.take_ranged_attack() {
+            far_thrown += 1;
+        }
+    }
+    assert_eq!(far_thrown, 0);
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

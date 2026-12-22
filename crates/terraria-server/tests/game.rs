@@ -540,6 +540,27 @@ fn a_necromancer_casts_a_shadow_beam() {
 }
 
 #[test]
+fn a_hoplite_throws_a_javelin() {
+    let mut game = state();
+    game.add_player(0, Player::new(300.0, 5.0 * TILE - 42.0));
+    game.add_npc(NpcType::Hoplite.spawn(100.0, 5.0 * TILE - 40.0));
+    let mut javelin = None;
+    for _ in 0..300 {
+        game.tick(DT);
+        if let Some(hazard) = game
+            .hazards()
+            .iter()
+            .find(|hazard| hazard.kind == ProjectileType::Javelin)
+        {
+            javelin = Some(*hazard);
+            break;
+        }
+    }
+    let javelin = javelin.expect("no javelin hazard");
+    assert_eq!(javelin.damage, 18);
+}
+
+#[test]
 fn a_shadow_beam_ricochets_off_walls() {
     let mut world = World::new(60, 30).unwrap();
     for x in 0..world.width() {

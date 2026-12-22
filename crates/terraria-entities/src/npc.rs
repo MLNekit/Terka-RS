@@ -200,6 +200,18 @@ const NECROMANCER_SHOTS: u8 = 5;
 const NECROMANCER_HIT_COOLDOWN: f32 = 1.0;
 /// Minimum Necromancer teleport distance from the target in tiles.
 const NECROMANCER_TELEPORT_MIN: f32 = 5.0;
+/// Hoplite attack range (the original's 400 px).
+const HOPLITE_RANGE: f32 = 400.0;
+/// Length of the Hoplite throw animation (the original's 100 ticks).
+const HOPLITE_ATTACK: f32 = 100.0 / 60.0;
+/// Moment of the throw inside the animation (50 ticks in).
+const HOPLITE_THROW: f32 = 50.0 / 60.0;
+/// Hoplite walk speed (the original's 1 px/tick).
+const HOPLITE_MAX_SPEED: f32 = 60.0;
+/// Hoplite walk acceleration (the original's 0.07 px/tick²).
+const HOPLITE_ACCEL: f32 = 252.0;
+/// Stun after a hit (the original restarts the timer at 30 ticks).
+const HOPLITE_HIT_STUN: f32 = 0.5;
 /// Wraith top speed (the original's 10 mph, about 7.5 tiles per second).
 const WRAITH_MAX_SPEED: f32 = 120.0;
 /// Wraith acceleration in pixels per second squared.
@@ -321,6 +333,16 @@ enum Ai {
         shots: u8,
         /// Seconds until the next teleport.
         teleport_timer: f32,
+    },
+    /// Marble-cave fighter that stops to hurl javelins.
+    Hoplite {
+        jump_timer: f32,
+        /// Remaining throw animation; 0 when idle.
+        attack_timer: f32,
+        /// Whether the javelin already left during this animation.
+        thrown: bool,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -705,6 +727,8 @@ pub enum NpcType {
     Clown = 139,
     /// Post-Plantera Dungeon caster.
     Necromancer = 140,
+    /// Marble-cave javelin thrower.
+    Hoplite = 141,
 }
 
 impl NpcType {
@@ -815,11 +839,13 @@ impl NpcType {
             Self::GoblinSorcerer => "Goblin Sorcerer",
             Self::Clown => "Clown",
             Self::Necromancer => "Necromancer",
+            Self::Hoplite => "Hoplite",
         }
     }
 
     /// Type for a raw id, if known.
     #[must_use]
+    #[allow(clippy::too_many_lines)]
     pub fn from_id(id: u16) -> Option<Self> {
         Some(match id {
             2 => Self::Slime,
@@ -919,12 +945,14 @@ impl NpcType {
             138 => Self::GoblinSorcerer,
             139 => Self::Clown,
             140 => Self::Necromancer,
+            141 => Self::Hoplite,
             _ => return None,
         })
     }
 
     /// Creates a new NPC of this type at `(x, y)`.
     #[must_use]
+    #[allow(clippy::too_many_lines)]
     pub fn spawn(self, x: f32, y: f32) -> Npc {
         let id = self.id();
         match self {
@@ -988,6 +1016,7 @@ impl NpcType {
             Self::GoblinSorcerer => Npc::goblin_sorcerer(id, x, y),
             Self::Clown => Npc::clown(id, x, y),
             Self::Necromancer => Npc::necromancer(id, x, y),
+            Self::Hoplite => Npc::hoplite(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1201,6 +1230,21 @@ impl Npc {
             teleport_timer: 0.0,
         };
         mage
+    }
+
+    /// Creates a hoplite: a Marble-cave skeleton that hurls javelins.
+    #[must_use]
+    pub fn hoplite(id: u16, x: f32, y: f32) -> Self {
+        let mut hoplite = Self::new(id, x, y, 18.0, 40.0, 70, 22);
+        hoplite.defense = 10;
+        hoplite.knockback_resist = 0.60;
+        hoplite.ai = Ai::Hoplite {
+            jump_timer: 0.0,
+            attack_timer: 0.0,
+            thrown: false,
+            aiming: false,
+        };
+        hoplite
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -2247,6 +2291,19 @@ impl Npc {
                 *attack_timer = NECROMANCER_SHOT_INTERVAL;
                 true
             }
+            Ai::Hoplite {
+                attack_timer,
+                thrown,
+                aiming,
+                ..
+            } => {
+                // The javelin leaves halfway through the throw animation.
+                if !*aiming || *thrown || *attack_timer > HOPLITE_THROW || *attack_timer <= 0.0 {
+                    return false;
+                }
+                *thrown = true;
+                true
+            }
             Ai::Antlion {
                 attack_timer,
                 aiming,
@@ -2741,6 +2798,16 @@ impl Npc {
                 *teleport_timer = NECROMANCER_HIT_COOLDOWN;
             }
         }
+        // A hit restarts the Hoplite's throw animation and cancels the throw.
+        if let Ai::Hoplite {
+            attack_timer,
+            thrown,
+            ..
+        } = &mut self.ai
+        {
+            *attack_timer = HOPLITE_HIT_STUN;
+            *thrown = true;
+        }
         // A hit interrupts Medusa's gaze.
         if let Ai::Medusa {
             phase, cooldown, ..
@@ -2878,6 +2945,20 @@ impl Npc {
                     registry,
                     target,
                     (attack_timer, shots, teleport_timer),
+                );
+            }
+            Ai::Hoplite {
+                jump_timer,
+                attack_timer,
+                thrown,
+                ..
+            } => {
+                self.update_hoplite(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (jump_timer, attack_timer, thrown),
                 );
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
@@ -3325,6 +3406,70 @@ impl Npc {
             attack_timer,
             shots,
             teleport_timer,
+        };
+    }
+
+    /// Hoplite AI: fighter movement, stopping to throw a javelin when a
+    /// target is in range and sight.
+    fn update_hoplite(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut jump_timer, mut attack_timer, mut thrown): (f32, f32, bool),
+    ) {
+        jump_timer = (jump_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let dx = tx - center.0;
+            let dy = ty - center.1;
+            dx * dx + dy * dy <= HOPLITE_RANGE * HOPLITE_RANGE
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        if aiming && let Some((tx, _)) = target {
+            self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
+        }
+        if attack_timer <= 0.0 && aiming && self.on_ground {
+            // Start the 100-tick throw animation.
+            attack_timer = HOPLITE_ATTACK;
+            thrown = false;
+        }
+        if attack_timer > 0.0 {
+            attack_timer = (attack_timer - dt).max(0.0);
+            // Brake to a stop while throwing.
+            self.vx *= 0.9;
+        } else {
+            let desired = self.direction * HOPLITE_MAX_SPEED;
+            let delta = desired - self.vx;
+            let max_delta = HOPLITE_ACCEL * dt;
+            self.vx += delta.clamp(-max_delta, max_delta);
+            if self.move_x(self.vx * dt, world, registry) && self.on_ground {
+                if let Some(door) = self.door_ahead(world) {
+                    self.door_request = Some(door);
+                } else if jump_timer <= 0.0 {
+                    let probe_x = if self.direction > 0.0 {
+                        self.x + self.width
+                    } else {
+                        self.x - TILE
+                    };
+                    let above = rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
+                    self.vy = if above.blocked() {
+                        -SKELETON_LOW_JUMP_SPEED
+                    } else {
+                        -SKELETON_JUMP_SPEED
+                    };
+                    self.on_ground = false;
+                    jump_timer = 0.4;
+                }
+            }
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Hoplite {
+            jump_timer,
+            attack_timer,
+            thrown,
+            aiming,
         };
     }
 

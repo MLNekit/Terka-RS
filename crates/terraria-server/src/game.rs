@@ -84,7 +84,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 32] = [
+const UNDERGROUND: [NpcType; 33] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -118,6 +118,8 @@ const UNDERGROUND: [NpcType; 32] = [
     NpcType::WyvernHead,
     // Post-Plantera in the original; progression gating is not modelled yet.
     NpcType::Necromancer,
+    // Marble Cave in the original; biome not modelled yet.
+    NpcType::Hoplite,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -870,7 +872,7 @@ impl GameState {
         // The Sand Ball's hitbox is 10x10; its sprite is 14x14.
         let (width, height) = match kind {
             ProjectileType::SandBall => (10.0, 10.0),
-            ProjectileType::ShadowBeam => (4.0, 4.0),
+            ProjectileType::ShadowBeam | ProjectileType::Javelin => (4.0, 4.0),
             _ => (12.0, 12.0),
         };
         self.hazards.push(Hazard {
@@ -1855,6 +1857,22 @@ impl GameState {
                     60,
                     ProjectileType::ShadowBeam,
                     Some((BuffKind::Slow, 5.0)),
+                );
+            } else if kind == NpcType::Hoplite.id() {
+                // Javelin: 8 px/tick with a small random spread.
+                let spread_x = (self.spawn_rng.next_f32() - 0.5) * 32.0;
+                let spread_y = (self.spawn_rng.next_f32() - 0.5) * 32.0;
+                let aim_x = dx + spread_x;
+                let aim_y = dy + spread_y;
+                let aim_length = (aim_x * aim_x + aim_y * aim_y).sqrt().max(1.0);
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 6.0,
+                    aim_x / aim_length * 480.0,
+                    aim_y / aim_length * 480.0,
+                    18,
+                    ProjectileType::Javelin,
+                    None,
                 );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.

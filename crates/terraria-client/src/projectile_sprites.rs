@@ -179,6 +179,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::ShadowBeam,
         ProjectileSprite::new(SpriteKey::Projectile(290), 4, 4, 1, 0.0, true),
     ),
+    (
+        // Drawn pointing up, so it takes a quarter turn.
+        ProjectileType::Javelin,
+        ProjectileSprite::new(SpriteKey::Projectile(508), 16, 68, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

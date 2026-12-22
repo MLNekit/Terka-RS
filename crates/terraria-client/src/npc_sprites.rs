@@ -155,6 +155,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::GoblinSorcerer, SpriteInfo::new(29, 40, 56, 1, 3, true)),
     (NpcType::Clown, SpriteInfo::new(109, 84, 126, 1, 12, true)),
     (NpcType::Necromancer, SpriteInfo::new(283, 40, 56, 1, 3, false)),
+    (NpcType::Hoplite, SpriteInfo::new(481, 40, 66, 1, 19, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -208,6 +209,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::DarkCaster, Anim::new(0, 2, None, 8)),
     // Rest/cast/air poses; the cast frame is not modelled yet.
     (NpcType::Necromancer, Anim::new(0, 2, None, 8)),
+    // Idle 1, air 0, walk 2..14; attack frames 15-18 are not modelled.
+    (NpcType::Hoplite, Anim::new(1, 0, Some(2), 4)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),
