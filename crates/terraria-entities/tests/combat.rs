@@ -1133,6 +1133,15 @@ fn the_giant_cursed_skull_casts_shadowflames() {
 }
 
 #[test]
+fn the_basilisk_matches_the_original() {
+    let basilisk = NpcType::Basilisk.spawn(0.0, 0.0);
+    assert_eq!(
+        (basilisk.life(), basilisk.contact_damage(), basilisk.defense()),
+        (270, 65, 34)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

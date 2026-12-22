@@ -198,6 +198,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::GiantAntlionCharger, SpriteInfo::new(508, 84, 40, 1, 6, false)),
     (NpcType::Salamander, SpriteInfo::new(498, 40, 54, 1, 11, false)),
     (NpcType::GiantCursedSkull, SpriteInfo::new(289, 52, 64, 1, 6, false)),
+    (NpcType::Basilisk, SpriteInfo::new(532, 80, 40, 1, 8, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -365,6 +366,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::Salamander, Anim::walking(0, 10, 0, 7, 4)),
     // Six-frame cycle: mouth closed 0..2, open 3..5.
     (NpcType::GiantCursedSkull, Anim::bounded(0, 5, 6)),
+    // Idle 0, air 1, walk 2..7 (convention).
+    (NpcType::Basilisk, Anim::walking(0, 1, 2, 7, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

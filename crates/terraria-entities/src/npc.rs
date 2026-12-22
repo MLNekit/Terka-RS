@@ -1130,6 +1130,8 @@ pub enum NpcType {
     GiantAntlionCharger = 181,
     /// Cavern salamander.
     Salamander = 182,
+    /// Hardmode Desert beast.
+    Basilisk = 184,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1288,6 +1290,7 @@ impl NpcType {
             Self::AntlionCharger => "Antlion Charger",
             Self::GiantAntlionCharger => "Giant Antlion Charger",
             Self::Salamander => "Salamander",
+            Self::Basilisk => "Basilisk",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1436,6 +1439,7 @@ impl NpcType {
             180 => Self::AntlionCharger,
             181 => Self::GiantAntlionCharger,
             182 => Self::Salamander,
+            184 => Self::Basilisk,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1546,6 +1550,7 @@ impl NpcType {
             Self::AntlionCharger => Npc::antlion_charger(id, x, y),
             Self::GiantAntlionCharger => Npc::giant_antlion_charger(id, x, y),
             Self::Salamander => Npc::salamander(id, x, y),
+            Self::Basilisk => Npc::basilisk(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2255,6 +2260,19 @@ impl Npc {
             fired: false,
         };
         salamander
+    }
+
+    /// Creates a Basilisk: a Hardmode Desert beast that charges.
+    ///
+    /// The hitbox is the published 32x31; the sprite is larger.
+    #[must_use]
+    pub fn basilisk(id: u16, x: f32, y: f32) -> Self {
+        let mut basilisk = Self::new(id, x, y, 32.0, 31.0, 270, 65);
+        basilisk.defense = 34;
+        basilisk.knockback_resist = 0.70;
+        // The charging ground fighter is shared with the Antlion Charger.
+        basilisk.ai = Ai::AntlionCharger { jump_timer: 0.0 };
+        basilisk
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.

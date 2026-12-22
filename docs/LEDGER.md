@@ -6463,3 +6463,13 @@
 - Спека: docs/specs/npc_giant_cursed_skull.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_giant_cursed_skull_casts_shadowflames`, серверный `a_giant_cursed_skull_casts_shadowflames`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: AI-тайминги и параметры снаряда не подтверждены, палитровые кадры/Glow_289/Extra_289 не подтверждены, pierce не воспроизводится.
+
+## 2026-12-22 · M4: Basilisk
+
+- Basilisk (оригинальный NPC 532): `NpcType::Basilisk = 184`, 32×31 (оригинальный хитбокс), 270 HP, урон 65, defense 34, KB resist 0.70.
+- AI: переиспользован `Ai::AntlionCharger` (заряжающийся наземный fighter без дверей) с `CHARGER_FIGHTER`; константы проекта, не оригинала.
+- Спавн: подземный ростер (Hardmode не смоделирован); список id в тесте спавна дополнен.
+- Спрайт: `NPC_532` (80×40, 8 кадров).
+- Спека: docs/specs/npc_basilisk.md.
+- Проверено: `the_basilisk_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: константы рывка не подтверждены, двери не документированы, семантика кадров не проверена.

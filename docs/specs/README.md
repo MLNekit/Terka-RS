@@ -119,3 +119,5 @@
   Poison Spit (Projectile 572, невидимый), Poisoned.
 - `npc_giant_cursed_skull.md` — Giant Cursed Skull: Cursed Skull AI +
   Shadowflames (Cursed), статы и текстура.
+- `npc_basilisk.md` — Basilisk: Hardmode Desert beast с рывком, статы и
+  текстура.
