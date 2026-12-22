@@ -1298,6 +1298,8 @@ pub enum NpcType {
     SporeBat = 222,
     /// Cavern undead miner.
     UndeadMiner = 223,
+    /// Night fighter under a full moon.
+    Werewolf = 224,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1497,6 +1499,7 @@ impl NpcType {
             Self::JungleBat => "Jungle Bat",
             Self::SporeBat => "Spore Bat",
             Self::UndeadMiner => "Undead Miner",
+            Self::Werewolf => "Werewolf",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1685,6 +1688,7 @@ impl NpcType {
             221 => Self::JungleBat,
             222 => Self::SporeBat,
             223 => Self::UndeadMiner,
+            224 => Self::Werewolf,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1835,6 +1839,7 @@ impl NpcType {
             Self::JungleBat => Npc::jungle_bat(id, x, y),
             Self::SporeBat => Npc::spore_bat(id, x, y),
             Self::UndeadMiner => Npc::undead_miner(id, x, y),
+            Self::Werewolf => Npc::werewolf(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3751,6 +3756,18 @@ impl Npc {
         miner
     }
 
+    /// Creates a Werewolf: a fast night fighter.
+    ///
+    /// The hitbox follows the visible sprite; the original's is not published.
+    #[must_use]
+    pub fn werewolf(id: u16, x: f32, y: f32) -> Self {
+        let mut wolf = Self::new(id, x, y, 38.0, 52.0, 350, 70);
+        wolf.defense = 38;
+        wolf.knockback_resist = 0.60;
+        wolf.ai = Ai::Skeleton { jump_timer: 0.0 };
+        wolf
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -4965,7 +4982,7 @@ impl Npc {
                 }
             }
             Some(NpcType::SandPoacher) => buffs.apply(crate::buffs::BuffKind::AcidVenom, 4.0),
-            Some(NpcType::AnglerFish) => {
+            Some(NpcType::AnglerFish | NpcType::Werewolf) => {
                 // The original bleeds a fifth of all hits.
                 if roll(&mut rng, 5) {
                     buffs.apply(crate::buffs::BuffKind::Bleeding, 45.0);

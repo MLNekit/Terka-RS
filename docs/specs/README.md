@@ -165,3 +165,4 @@
 - `npc_spore_bat.md` — Spore Bat: мышь грибного биома, статы и текстура.
 - `npc_undead_miner.md` — Undead Miner: Cavern-fighter со светящимся шлемом,
   статы и текстура.
+- `npc_werewolf.md` — Werewolf: ночной fighter с Bleeding, статы и текстура.

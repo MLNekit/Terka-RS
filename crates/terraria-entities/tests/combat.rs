@@ -1550,6 +1550,15 @@ fn the_undead_miner_matches_the_original() {
 }
 
 #[test]
+fn the_werewolf_matches_the_original() {
+    let wolf = NpcType::Werewolf.spawn(0.0, 0.0);
+    assert_eq!(
+        (wolf.life(), wolf.contact_damage(), wolf.defense()),
+        (350, 70, 38)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

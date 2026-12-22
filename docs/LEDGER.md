@@ -6797,3 +6797,13 @@
 - Спека: docs/specs/npc_undead_miner.md.
 - Проверено: `the_undead_miner_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не опубликован, скорость/прыжок и тайминг кадров не подтверждены, свет не реализован.
+
+## 2026-12-23 · M4: Werewolf
+
+- Werewolf (оригинальный NPC 104): `NpcType::Werewolf = 224`, 38×52 (хитбокс не опубликован), 350 HP, урон 70, defense 38, KB resist 0.60; общий `Ai::Skeleton` (fighter с дверями).
+- Контакт: шанс 1/5 наложить Bleeding (45 с); матч в `damage_player` объединён с Angler Fish.
+- Спавн: добавлен в `FOREST_NIGHT`, `requires_hardmode(Werewolf)` = true; фаза луны не моделируется.
+- Спрайт: `NPC_104` (40×56, 16 кадров).
+- Спека: docs/specs/npc_werewolf.md.
+- Проверено: `the_werewolf_matches_the_original`, полный `cargo test --workspace` зелёный (exit 0 по логу в файле), clippy зелёный.
+- Ограничения: хитбокс не опубликован, ускорение/прыжок/выпад не подтверждены, полнолуние не моделируется.
