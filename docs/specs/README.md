@@ -48,3 +48,5 @@
   текстуры.
 - `npc_fire_imp.md` — Fire Imp и Burning Sphere: телепорт, залп из трёх сфер,
   текстуры.
+- `npc_shark.md` — Shark: быстрый водный хищник, спавн в Ocean, дропы,
+  текстура.

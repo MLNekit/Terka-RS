@@ -469,6 +469,30 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn the_shark_swims_faster_than_a_piranha() {
+    let mut world = World::new(40, 20).unwrap();
+    for x in 0..40 {
+        for y in 0..20 {
+            let mut tile = *world.tile(x, y).unwrap();
+            tile.liquid = 255;
+            tile.liquid_kind = terraria_core::LiquidKind::Water;
+            world.set_tile(x, y, tile);
+        }
+    }
+    let registry = TileRegistry::new(true);
+    let mut shark = NpcType::Shark.spawn(100.0, 100.0);
+    let mut piranha = NpcType::Piranha.spawn(100.0, 100.0);
+    assert_eq!(shark.life(), 300);
+    assert_eq!(shark.defense(), 2);
+    assert_eq!(shark.contact_damage(), 40);
+    for _ in 0..30 {
+        shark.update_toward(DT, &world, &registry, Some((600.0, 100.0)));
+        piranha.update_toward(DT, &world, &registry, Some((600.0, 100.0)));
+    }
+    assert!(shark.x() > piranha.x(), "{} !> {}", shark.x(), piranha.x());
+}
+
+#[test]
 fn the_fire_imp_teleports_and_casts() {
     let mut world = World::new(60, 30).unwrap();
     floor(&mut world, 25);

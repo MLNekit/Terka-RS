@@ -55,6 +55,8 @@ const JELLYFISH_BURST: f32 = 420.0;
 const GREEN_JELLYFISH_BURST: f32 = 540.0;
 /// Speed below which a Jellyfish bursts again.
 const JELLYFISH_THRESHOLD: f32 = 12.0;
+/// Shark swimming speed: faster than most players (exact value not published).
+const SHARK_SWIM_SPEED: f32 = 150.0;
 /// First Fire Imp teleport delay after spawning.
 const IMP_FIRST_TELEPORT: f32 = 150.0 / 60.0;
 /// Delay between later Fire Imp teleports.
@@ -594,6 +596,8 @@ pub enum NpcType {
     GreenJellyfish = 127,
     /// Teleporting Underworld caster.
     FireImp = 128,
+    /// Fast ocean predator.
+    Shark = 129,
 }
 
 impl NpcType {
@@ -692,6 +696,7 @@ impl NpcType {
             Self::BlueJellyfish => "Blue Jellyfish",
             Self::GreenJellyfish => "Green Jellyfish",
             Self::FireImp => "Fire Imp",
+            Self::Shark => "Shark",
         }
     }
 
@@ -784,6 +789,7 @@ impl NpcType {
             126 => Self::BlueJellyfish,
             127 => Self::GreenJellyfish,
             128 => Self::FireImp,
+            129 => Self::Shark,
             _ => return None,
         })
     }
@@ -841,6 +847,7 @@ impl NpcType {
             Self::BlueJellyfish => Npc::blue_jellyfish(id, x, y),
             Self::GreenJellyfish => Npc::green_jellyfish(id, x, y),
             Self::FireImp => Npc::fire_imp(id, x, y),
+            Self::Shark => Npc::shark(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1147,6 +1154,18 @@ impl Npc {
             windup: 0.0,
         };
         imp
+    }
+
+    /// Creates a Shark: a fast water predator.
+    ///
+    /// The hitbox is provisional: the original's is not published.
+    #[must_use]
+    pub fn shark(id: u16, x: f32, y: f32) -> Self {
+        let mut shark = Self::new(id, x, y, 100.0, 36.0, 300, 40);
+        shark.defense = 2;
+        shark.knockback_resist = 0.30;
+        shark.ai = Ai::Swimmer { timer: 0.0 };
+        shark
     }
 
     /// Creates a Blue Jellyfish: a slow water drifter.
@@ -3145,8 +3164,13 @@ impl Npc {
             let length = (dx * dx + dy * dy).sqrt().max(1.0);
             // A slight zigzag from the tail beat.
             let zigzag = (timer * 6.0).sin() * 20.0;
-            self.vx = dx / length * SWIM_SPEED;
-            self.vy = dy / length * SWIM_SPEED * 0.5 + zigzag;
+            let speed = if self.id == NpcType::Shark.id() {
+                SHARK_SWIM_SPEED
+            } else {
+                SWIM_SPEED
+            };
+            self.vx = dx / length * speed;
+            self.vy = dy / length * speed * 0.5 + zigzag;
             if self.vx != 0.0 {
                 self.direction = self.vx.signum();
             }

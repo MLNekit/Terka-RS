@@ -143,6 +143,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::BlueJellyfish, SpriteInfo::new(63, 56, 46, 1, 7, true)),
     (NpcType::GreenJellyfish, SpriteInfo::new(103, 56, 46, 1, 7, true)),
     (NpcType::FireImp, SpriteInfo::new(24, 54, 56, 1, 10, true)),
+    (NpcType::Shark, SpriteInfo::new(65, 120, 48, 1, 4, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
