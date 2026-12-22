@@ -6787,3 +6787,13 @@
 - Спека: docs/specs/npc_spore_bat.md.
 - Проверено: `the_spore_bat_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не публикуется, свет и веса спавна не подтверждены, темп кадров не измерен.
+
+## 2026-12-23 · M4: Undead Miner
+
+- Undead Miner (оригинальный NPC 44): `NpcType::UndeadMiner = 223`, 18×40 (хитбокс не опубликован), 70 HP, урон 22, defense 9, KB resist 0.50; общий `Ai::Skeleton`.
+- Свет от Mining Helmet не реализован.
+- Спавн: подземный ростер; список id в тесте спавна дополнен.
+- Спрайт: `NPC_44` (40×56, 15 кадров).
+- Спека: docs/specs/npc_undead_miner.md.
+- Проверено: `the_undead_miner_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не опубликован, скорость/прыжок и тайминг кадров не подтверждены, свет не реализован.

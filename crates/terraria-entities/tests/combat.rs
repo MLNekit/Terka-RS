@@ -1541,6 +1541,15 @@ fn the_spore_bat_matches_the_original() {
 }
 
 #[test]
+fn the_undead_miner_matches_the_original() {
+    let miner = NpcType::UndeadMiner.spawn(0.0, 0.0);
+    assert_eq!(
+        (miner.life(), miner.contact_damage(), miner.defense()),
+        (70, 22, 9)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

@@ -163,3 +163,5 @@
 - `npc_ice_bat.md` — Ice Bat: снежная мышь с Chilled/Frozen.
 - `npc_jungle_bat.md` — Jungle Bat: мышь джунглей, статы и текстура.
 - `npc_spore_bat.md` — Spore Bat: мышь грибного биома, статы и текстура.
+- `npc_undead_miner.md` — Undead Miner: Cavern-fighter со светящимся шлемом,
+  статы и текстура.

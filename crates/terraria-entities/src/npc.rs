@@ -1296,6 +1296,8 @@ pub enum NpcType {
     JungleBat = 221,
     /// Glowing Mushroom bat.
     SporeBat = 222,
+    /// Cavern undead miner.
+    UndeadMiner = 223,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1494,6 +1496,7 @@ impl NpcType {
             Self::IceBat => "Ice Bat",
             Self::JungleBat => "Jungle Bat",
             Self::SporeBat => "Spore Bat",
+            Self::UndeadMiner => "Undead Miner",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1681,6 +1684,7 @@ impl NpcType {
             220 => Self::IceBat,
             221 => Self::JungleBat,
             222 => Self::SporeBat,
+            223 => Self::UndeadMiner,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1830,6 +1834,7 @@ impl NpcType {
             Self::IceBat => Npc::ice_bat(id, x, y),
             Self::JungleBat => Npc::jungle_bat(id, x, y),
             Self::SporeBat => Npc::spore_bat(id, x, y),
+            Self::UndeadMiner => Npc::undead_miner(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3731,6 +3736,19 @@ impl Npc {
         bat.knockback_resist = 0.20;
         bat.ai = Ai::Bat { timer: 0.0 };
         bat
+    }
+
+    /// Creates an Undead Miner: a Cavern fighter with a lit helmet.
+    ///
+    /// The hitbox follows the humanoid family; the original's is not
+    /// published.
+    #[must_use]
+    pub fn undead_miner(id: u16, x: f32, y: f32) -> Self {
+        let mut miner = Self::new(id, x, y, 18.0, 40.0, 70, 22);
+        miner.defense = 9;
+        miner.knockback_resist = 0.50;
+        miner.ai = Ai::Skeleton { jump_timer: 0.0 };
+        miner
     }
 
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
