@@ -11,7 +11,9 @@ use terraria_core::{LiquidKind, Rect, SplitMix64};
 use terraria_world::door::DOOR_CLOSED;
 use terraria_world::world::World;
 
-use crate::collision::{TileRegistry, line_of_sight, rect_collision};
+use crate::collision::{
+    CollisionKind, TileRegistry, collision_kind, line_of_sight, rect_collision,
+};
 use crate::item::ItemStack;
 use crate::loot::{LootEntry, LootTable};
 use crate::player::Player;
@@ -176,8 +178,16 @@ const CASTER_INTERVAL: f32 = 1.6;
 const CASTER_CASTS: u8 = 3;
 /// Dark Caster casting range (the original casts from off-screen).
 const CASTER_RANGE: f32 = 640.0;
-/// Horizontal distance of a caster teleport from the target.
-const CASTER_TELEPORT: f32 = 12.0 * TILE;
+/// Half-size in tiles of the caster's teleport search square (41x41 total).
+const CASTER_TELEPORT_HALF: i32 = 20;
+/// Minimum distance in tiles between the target and a teleport destination.
+const CASTER_TELEPORT_MIN: f32 = 4.0;
+/// Free width in tiles required at a teleport destination.
+const CASTER_FREE_WIDTH: i32 = 3;
+/// Free height in tiles required at a teleport destination.
+const CASTER_FREE_HEIGHT: i32 = 4;
+/// Dungeon brick wall ids: unsafe 7-9 and safe 17-19 variants.
+const DUNGEON_WALLS: [u16; 6] = [7, 8, 9, 17, 18, 19];
 /// Wraith top speed (the original's 10 mph, about 7.5 tiles per second).
 const WRAITH_MAX_SPEED: f32 = 120.0;
 /// Wraith acceleration in pixels per second squared.
@@ -3201,28 +3211,89 @@ impl Npc {
         };
     }
 
-    /// Blinks to the far side of `target` into a free spot.
+    /// Blinks to a pseudo-random valid spot in the original's 41x41 tile
+    /// square around `target`.
     ///
-    /// Tries the target's height first, then a few tiles above and below.
+    /// A spot is valid when it is at least four tiles away, has a 3x4 free
+    /// area over a solid support without lava, and lies inside the Dungeon.
     fn try_teleport(&mut self, world: &World, registry: &TileRegistry, target: (f32, f32)) -> bool {
-        let side = if self.x + self.width / 2.0 >= target.0 {
-            -1.0
-        } else {
-            1.0
-        };
-        let x = (target.0 + side * CASTER_TELEPORT - self.width / 2.0).max(0.0);
-        let base_y = target.1 - self.height / 2.0;
-        for offset in [0.0, -TILE, TILE, -2.0 * TILE, 2.0 * TILE] {
-            let y = (base_y + offset).max(0.0);
-            if !rect_collision(x, y, self.width, self.height, world, registry).blocked() {
-                self.x = x;
-                self.y = y;
-                self.vx = 0.0;
-                self.vy = 0.0;
+        let side = CASTER_TELEPORT_HALF * 2 + 1;
+        let count = (side * side) as usize;
+        // Deterministic pseudo-random visit order: shuffle the candidate
+        // indices with a seed taken from this NPC's state.
+        let mut order: Vec<usize> = (0..count).collect();
+        let mut rng = SplitMix64::new(
+            u64::from(self.id)
+                ^ (u64::from(self.x.to_bits()) << 16)
+                ^ u64::from(self.y.to_bits()),
+        );
+        for i in (1..count).rev() {
+            let j = (rng.next_u64() % (i as u64 + 1)) as usize;
+            order.swap(i, j);
+        }
+        let center = (
+            (target.0 / TILE).floor() as i32,
+            (target.1 / TILE).floor() as i32,
+        );
+        for index in order {
+            let index = index as i32;
+            let tx = center.0 - CASTER_TELEPORT_HALF + index % side;
+            let ty = center.1 - CASTER_TELEPORT_HALF + index / side;
+            if self.teleport_spot(world, registry, target, tx, ty) {
                 return true;
             }
         }
         false
+    }
+
+    /// Moves to the 3x4 area at `(tx, ty)` when it is a valid teleport spot.
+    fn teleport_spot(
+        &mut self,
+        world: &World,
+        registry: &TileRegistry,
+        target: (f32, f32),
+        tx: i32,
+        ty: i32,
+    ) -> bool {
+        let spot_x = (tx as f32 + CASTER_FREE_WIDTH as f32 / 2.0) * TILE;
+        let spot_y = (ty as f32 + CASTER_FREE_HEIGHT as f32 / 2.0) * TILE;
+        let (dx, dy) = (spot_x - target.0, spot_y - target.1);
+        if dx * dx + dy * dy < (CASTER_TELEPORT_MIN * TILE).powi(2) {
+            return false;
+        }
+        // Rows 0..4 are the free area, row 4 is the support.
+        for row in 0..=CASTER_FREE_HEIGHT {
+            for column in 0..CASTER_FREE_WIDTH {
+                let (x, y) = (tx + column, ty + row);
+                if x < 0 || y < 0 {
+                    return false;
+                }
+                let Some(tile) = world.tile(x as usize, y as usize) else {
+                    return false;
+                };
+                let kind = collision_kind(tile, registry);
+                if row == CASTER_FREE_HEIGHT {
+                    if kind == CollisionKind::None {
+                        return false;
+                    }
+                } else if kind != CollisionKind::None {
+                    return false;
+                } else if row == CASTER_FREE_HEIGHT - 1
+                    && tile.liquid > 0
+                    && tile.liquid_kind == LiquidKind::Lava
+                {
+                    // No lava directly above the support.
+                    return false;
+                } else if !DUNGEON_WALLS.contains(&tile.wall) {
+                    return false;
+                }
+            }
+        }
+        self.x = (tx as f32 + CASTER_FREE_WIDTH as f32 / 2.0) * TILE - self.width / 2.0;
+        self.y = (ty as f32 + CASTER_FREE_HEIGHT as f32) * TILE - self.height;
+        self.vx = 0.0;
+        self.vy = 0.0;
+        true
     }
 
     fn update_wraith(

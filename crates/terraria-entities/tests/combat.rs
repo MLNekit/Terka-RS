@@ -5,6 +5,7 @@ use terraria_entities::collision::TileRegistry;
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::Player;
 use terraria_entities::projectile::{Projectile, ProjectileType};
+use terraria_world::edits::place_wall;
 use terraria_world::world::World;
 
 const DT: f32 = 1.0 / 60.0;
@@ -349,10 +350,24 @@ fn dark_caster_stats_match_the_original() {
 
 #[test]
 fn the_dark_caster_casts_three_times_then_blinks() {
-    let world = World::new(100, 30).unwrap();
+    let mut world = World::new(120, 40).unwrap();
+    let floor_y: u16 = 30;
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            usize::from(floor_y),
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+        for y in 0..usize::from(floor_y) {
+            place_wall(&mut world, x, y, 7);
+        }
+    }
     let registry = TileRegistry::new(true);
-    let mut caster = Npc::dark_caster(1, 100.0, 100.0);
-    let target = (400.0, 100.0);
+    let mut caster = Npc::dark_caster(1, 100.0, f32::from(floor_y) * TILE - 40.0);
+    let target = (500.0, f32::from(floor_y) * TILE - 20.0);
     for cast in 0..3 {
         let mut shot = false;
         for _ in 0..200 {
@@ -364,14 +379,67 @@ fn the_dark_caster_casts_three_times_then_blinks() {
         }
         assert!(shot, "cast {cast} never fired");
     }
-    let before_x = caster.x();
+    let before = (caster.x(), caster.y());
     for _ in 0..200 {
         caster.update_toward(DT, &world, &registry, Some(target));
-        if (caster.x() - before_x).abs() > 0.5 {
+        if (caster.x() - before.0).abs() > 0.5 || (caster.y() - before.1).abs() > 0.5 {
             break;
         }
     }
-    assert!(caster.x() > target.0, "did not blink past the target");
+    let (x, y) = (caster.x(), caster.y());
+    assert!(
+        (x - before.0).abs() > 0.5 || (y - before.1).abs() > 0.5,
+        "did not blink"
+    );
+    let center = (x + caster.width() / 2.0, y + caster.height() / 2.0);
+    // Inside the original's 41x41 tile square around the target.
+    assert!(
+        (center.0 - target.0).abs() <= 21.5 * TILE,
+        "x outside the square: {center:?}"
+    );
+    assert!(
+        (center.1 - target.1).abs() <= 21.5 * TILE,
+        "y outside the square: {center:?}"
+    );
+    // At least four tiles away from the target.
+    let (dx, dy) = (center.0 - target.0, center.1 - target.1);
+    assert!(
+        dx * dx + dy * dy >= (4.0 * TILE).powi(2) - 0.01,
+        "too close: {center:?}"
+    );
+    // The caster must stand on solid ground.
+    let column = (center.0 / TILE) as usize;
+    let feet = ((y + caster.height()) / TILE) as usize;
+    assert!(
+        matches!(world.tile(column, feet), Some(tile) if tile.is_active()),
+        "no support under {center:?}"
+    );
+}
+
+#[test]
+fn the_dark_caster_does_not_blink_outside_the_dungeon() {
+    let mut world = World::new(120, 40).unwrap();
+    floor(&mut world, 30);
+    let registry = TileRegistry::new(true);
+    let mut caster = Npc::dark_caster(1, 100.0, 30.0 * TILE - 40.0);
+    let target = (500.0, 30.0 * TILE - 20.0);
+    for _ in 0..3 {
+        for _ in 0..200 {
+            caster.update_toward(DT, &world, &registry, Some(target));
+            if caster.take_ranged_attack() {
+                break;
+            }
+        }
+    }
+    let before = (caster.x(), caster.y());
+    for _ in 0..400 {
+        caster.update_toward(DT, &world, &registry, Some(target));
+        let _ = caster.take_ranged_attack();
+    }
+    assert!(
+        (caster.x() - before.0).abs() < 0.5 && (caster.y() - before.1).abs() < 0.5,
+        "blinked without dungeon walls"
+    );
 }
 
 #[test]
