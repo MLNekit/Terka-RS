@@ -469,6 +469,25 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn the_tortoise_leaps_at_the_target() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut tortoise = NpcType::GiantTortoise.spawn(100.0, 15.0 * TILE - 32.0);
+    assert_eq!(tortoise.life(), 470);
+    assert_eq!(tortoise.defense(), 30);
+    assert_eq!(tortoise.contact_damage(), 80);
+    let mut max_speed = 0.0f32;
+    // The default cooldown is 6.67 s, so the first leap comes after it.
+    for _ in 0..500 {
+        tortoise.update_toward(DT, &world, &registry, Some((110.0, 60.0)));
+        let speed = (tortoise.vx() * tortoise.vx() + tortoise.vy() * tortoise.vy()).sqrt();
+        max_speed = max_speed.max(speed);
+    }
+    assert!(max_speed > 200.0, "never leapt: {max_speed}");
+}
+
+#[test]
 fn the_lost_girl_reveals_the_nymph() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

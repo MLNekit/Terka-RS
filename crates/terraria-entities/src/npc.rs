@@ -53,6 +53,24 @@ const SWIM_SPEED: f32 = 90.0;
 const LOST_GIRL_RANGE: f32 = 200.0;
 /// Nymph walk speed (the original's 10 mph).
 const NYMPH_MAX_SPEED: f32 = 120.0;
+/// Tortoise crawl speed in pixels per second (not documented).
+const TORTOISE_WALK: f32 = 60.0;
+/// Tortoise crawl acceleration.
+const TORTOISE_ACCEL: f32 = 252.0;
+/// Tortoise leap speed in pixels per second (not documented).
+const TORTOISE_CHARGE_SPEED: f32 = 240.0;
+/// Shell-in time before the leap.
+const TORTOISE_RETRACT: f32 = 0.5;
+/// Leap duration.
+const TORTOISE_CHARGE_TIME: f32 = 1.5;
+/// Time spent slowing down after the leap.
+const TORTOISE_RECOVER: f32 = 0.5;
+/// Default cooldown between leaps.
+const TORTOISE_COOLDOWN: f32 = 6.67;
+/// Cooldown with the target more than 12.5 tiles away and visible.
+const TORTOISE_SHORT_COOLDOWN: f32 = 1.33;
+/// Cooldown with the target more than 37.5 tiles away.
+const TORTOISE_SHORTER_COOLDOWN: f32 = 0.61;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -171,6 +189,8 @@ enum Ai {
     Nymph {
         jump_timer: f32,
     },
+    /// Shelled charger: walks, retracts, then leaps at the target.
+    Tortoise(TortoisePhase),
     Corruptor {
         attack_timer: f32,
         /// Whether a target was in sight this tick.
@@ -319,6 +339,29 @@ enum Ai {
         timer: f32,
         charging: bool,
     },
+}
+
+/// Phase of the tortoise charge cycle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TortoiseState {
+    /// Crawling toward the target.
+    Walk,
+    /// Pulled into the shell, aiming.
+    Retract,
+    /// Spinning leap in the frozen direction.
+    Charge,
+    /// Slowing down after the leap.
+    Recover,
+}
+
+/// State of a tortoise's charge cycle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct TortoisePhase {
+    state: TortoiseState,
+    timer: f32,
+    cooldown: f32,
+    /// Frozen leap direction.
+    charge: (f32, f32),
 }
 
 /// Known NPC type ids shared by client and server.
@@ -485,6 +528,10 @@ pub enum NpcType {
     LostGirl = 121,
     /// Revealed Nymph.
     Nymph = 122,
+    /// Jungle shelled charger.
+    GiantTortoise = 123,
+    /// Ice shelled charger.
+    IceTortoise = 124,
 }
 
 impl NpcType {
@@ -577,6 +624,8 @@ impl NpcType {
             Self::Crimera => "Crimera",
             Self::LostGirl => "Lost Girl",
             Self::Nymph => "Nymph",
+            Self::GiantTortoise => "Giant Tortoise",
+            Self::IceTortoise => "Ice Tortoise",
         }
     }
 
@@ -663,6 +712,8 @@ impl NpcType {
             120 => Self::Crimera,
             121 => Self::LostGirl,
             122 => Self::Nymph,
+            123 => Self::GiantTortoise,
+            124 => Self::IceTortoise,
             _ => return None,
         })
     }
@@ -714,6 +765,8 @@ impl NpcType {
             Self::Crimera => Npc::crimera(id, x, y),
             Self::LostGirl => Npc::lost_girl(id, x, y),
             Self::Nymph => Npc::nymph(id, x, y),
+            Self::GiantTortoise => Npc::giant_tortoise(id, x, y),
+            Self::IceTortoise => Npc::ice_tortoise(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1006,6 +1059,35 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Giant Tortoise: a shelled charger of the Jungle.
+    #[must_use]
+    pub fn giant_tortoise(id: u16, x: f32, y: f32) -> Self {
+        let mut tortoise = Self::new(id, x, y, 46.0, 32.0, 470, 80);
+        tortoise.defense = 30;
+        tortoise.knockback_resist = 0.70;
+        tortoise.ai = Self::tortoise_ai();
+        tortoise
+    }
+
+    /// Creates an Ice Tortoise: the snow variant of the charger.
+    #[must_use]
+    pub fn ice_tortoise(id: u16, x: f32, y: f32) -> Self {
+        let mut tortoise = Self::new(id, x, y, 46.0, 32.0, 400, 55);
+        tortoise.defense = 28;
+        tortoise.knockback_resist = 0.70;
+        tortoise.ai = Self::tortoise_ai();
+        tortoise
+    }
+
+    fn tortoise_ai() -> Ai {
+        Ai::Tortoise(TortoisePhase {
+            state: TortoiseState::Walk,
+            timer: 0.0,
+            cooldown: TORTOISE_COOLDOWN,
+            charge: (1.0, 0.0),
+        })
     }
 
     /// Creates a Lost Girl: a disguised Nymph that stands still.
@@ -2165,6 +2247,11 @@ impl Npc {
         if let Ai::Corruptor { attack_timer, .. } = &mut self.ai {
             *attack_timer = CORRUPTOR_INTERVAL;
         }
+        // A hit cancels a tortoise leap and resets its cooldown.
+        if let Ai::Tortoise(phase) = &mut self.ai {
+            phase.state = TortoiseState::Walk;
+            phase.cooldown = TORTOISE_COOLDOWN;
+        }
         if self.life == 0 {
             self.active = false;
             return true;
@@ -2296,6 +2383,7 @@ impl Npc {
                     self.update_fighter(dt, world, registry, target, jump_timer, NYMPH_FIGHTER);
                 self.ai = Ai::Nymph { jump_timer: timer };
             }
+            Ai::Tortoise(phase) => self.update_tortoise(dt, world, registry, target, phase),
             Ai::Antlion { attack_timer, .. } => {
                 self.update_antlion(dt, world, registry, target, attack_timer);
             }
@@ -2905,6 +2993,71 @@ impl Npc {
         world
             .tile(x, y)
             .is_some_and(|tile| tile.liquid > 0 && tile.liquid_kind == LiquidKind::Water)
+    }
+
+    /// Tortoise AI: crawl, aim, leap, recover.
+    fn update_tortoise(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut phase: TortoisePhase,
+    ) {
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        match phase.state {
+            TortoiseState::Walk => {
+                phase.cooldown = (phase.cooldown - dt).max(0.0);
+                if let Some((target_x, _)) = target {
+                    self.direction = if target_x >= center.0 { 1.0 } else { -1.0 };
+                }
+                let max_delta = TORTOISE_ACCEL * dt;
+                self.vx += (self.direction * TORTOISE_WALK - self.vx).clamp(-max_delta, max_delta);
+                self.move_x(self.vx * dt, world, registry);
+                self.apply_gravity(dt, world, registry);
+                if phase.cooldown <= 0.0
+                    && let Some((target_x, target_y)) = target
+                {
+                    let dx = target_x - center.0;
+                    let dy = target_y - center.1;
+                    let length = (dx * dx + dy * dy).sqrt().max(1.0);
+                    phase.charge = (dx / length, dy / length);
+                    let sight = line_of_sight(world, registry, center, (target_x, target_y));
+                    phase.cooldown = tortoise_cooldown(length, sight);
+                    phase.state = TortoiseState::Retract;
+                    phase.timer = TORTOISE_RETRACT;
+                }
+            }
+            TortoiseState::Retract => {
+                self.vx = 0.0;
+                self.apply_gravity(dt, world, registry);
+                phase.timer -= dt;
+                if phase.timer <= 0.0 {
+                    phase.state = TortoiseState::Charge;
+                    phase.timer = TORTOISE_CHARGE_TIME;
+                }
+            }
+            TortoiseState::Charge => {
+                self.vx = phase.charge.0 * TORTOISE_CHARGE_SPEED;
+                self.vy = phase.charge.1 * TORTOISE_CHARGE_SPEED;
+                self.move_x(self.vx * dt, world, registry);
+                self.move_y(self.vy * dt, world, registry);
+                phase.timer -= dt;
+                if phase.timer <= 0.0 {
+                    phase.state = TortoiseState::Recover;
+                    phase.timer = TORTOISE_RECOVER;
+                }
+            }
+            TortoiseState::Recover => {
+                self.vx *= 0.9;
+                self.apply_gravity(dt, world, registry);
+                phase.timer -= dt;
+                if phase.timer <= 0.0 {
+                    phase.state = TortoiseState::Walk;
+                }
+            }
+        }
+        self.ai = Ai::Tortoise(phase);
     }
 
     /// Lost Girl AI: stands still until revealed.
@@ -4324,5 +4477,16 @@ impl Npc {
                 break;
             }
         }
+    }
+}
+
+/// Cooldown before the next tortoise leap, by distance and visibility.
+fn tortoise_cooldown(distance: f32, sight: bool) -> f32 {
+    if distance > 37.5 * TILE && sight {
+        TORTOISE_SHORTER_COOLDOWN
+    } else if distance > 12.5 * TILE && sight {
+        TORTOISE_SHORT_COOLDOWN
+    } else {
+        TORTOISE_COOLDOWN
     }
 }

@@ -137,6 +137,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     // The Lost Girl sheet is seven identical static frames.
     (NpcType::LostGirl, SpriteInfo::new(195, 20, 46, 1, 1, false)),
     (NpcType::Nymph, SpriteInfo::new(196, 38, 56, 1, 12, true)),
+    (NpcType::GiantTortoise, SpriteInfo::new(153, 72, 48, 1, 8, true)),
+    (NpcType::IceTortoise, SpriteInfo::new(154, 72, 48, 1, 8, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
