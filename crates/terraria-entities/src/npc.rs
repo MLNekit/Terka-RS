@@ -684,6 +684,14 @@ enum Ai {
         /// Whether a target was in range and sight this tick.
         aiming: bool,
     },
+    /// Solar Eclipse walker that fires nails when hurt.
+    Nailhead {
+        jump_timer: f32,
+        /// Nails left to fire.
+        shots: u8,
+        /// Seconds until the next nail.
+        attack_timer: f32,
+    },
     /// Snow golem that hurls Frost Beams.
     IceGolem {
         jump_timer: f32,
@@ -1317,6 +1325,8 @@ pub enum NpcType {
     BloodSquid = 228,
     /// Crimson water predator.
     BloodFeeder = 229,
+    /// Solar Eclipse nail gunner.
+    Nailhead = 230,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1522,6 +1532,7 @@ impl NpcType {
             Self::WanderingEye => "Wandering Eye",
             Self::BloodSquid => "Blood Squid",
             Self::BloodFeeder => "Blood Feeder",
+            Self::Nailhead => "Nailhead",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1716,6 +1727,7 @@ impl NpcType {
             227 => Self::WanderingEye,
             228 => Self::BloodSquid,
             229 => Self::BloodFeeder,
+            230 => Self::Nailhead,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1872,6 +1884,7 @@ impl NpcType {
             Self::WanderingEye => Npc::wandering_eye(id, x, y),
             Self::BloodSquid => Npc::blood_squid(id, x, y),
             Self::BloodFeeder => Npc::blood_feeder(id, x, y),
+            Self::Nailhead => Npc::nailhead(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3870,6 +3883,23 @@ impl Npc {
         fish
     }
 
+    /// Creates a Nailhead: a slow Solar Eclipse walker that fires nails when
+    /// hurt.
+    ///
+    /// The hitbox is a community value; the original's is not published.
+    #[must_use]
+    pub fn nailhead(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 18.0, 40.0, 4000, 100);
+        head.defense = 34;
+        head.knockback_resist = 0.90;
+        head.ai = Ai::Nailhead {
+            jump_timer: 0.0,
+            shots: 0,
+            attack_timer: 0.0,
+        };
+        head
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -4268,6 +4298,18 @@ impl Npc {
                     return false;
                 }
                 *attack_timer = SPIKE_COOLDOWN;
+                true
+            }
+            Ai::Nailhead {
+                shots,
+                attack_timer,
+                ..
+            } => {
+                if *shots == 0 || *attack_timer > 0.0 {
+                    return false;
+                }
+                *shots -= 1;
+                *attack_timer = 0.5;
                 true
             }
             Ai::BloodSquid { attack_timer, aiming } => {
@@ -4993,6 +5035,18 @@ impl Npc {
             *attack_timer = 0.0;
             *fired = true;
         }
+        // A hit can make a Nailhead fire a nail burst.
+        let nail_seed = u64::from(self.id)
+            ^ u64::from(self.x.to_bits())
+            ^ (u64::from(self.y.to_bits()) << 32)
+            ^ (u64::try_from(self.life()).unwrap_or(0) << 48);
+        if let Ai::Nailhead { shots, attack_timer, .. } = &mut self.ai {
+            let mut rng = SplitMix64::new(nail_seed);
+            if rng.next_u64().is_multiple_of(3) {
+                *shots = 3 + (rng.next_u64() % 3) as u8;
+                *attack_timer = 0.0;
+            }
+        }
         // A hit restarts the Hoplite's throw animation and cancels the throw.
         if let Ai::Hoplite {
             attack_timer,
@@ -5181,6 +5235,19 @@ impl Npc {
             Ai::Flying => self.update_flying(dt, world, registry, target),
             Ai::BloodSquid { attack_timer, .. } => {
                 self.update_blood_squid(dt, world, registry, target, attack_timer);
+            }
+            Ai::Nailhead {
+                jump_timer,
+                shots,
+                attack_timer,
+            } => {
+                self.update_nailhead(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (jump_timer, shots, attack_timer),
+                );
             }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {
@@ -5681,8 +5748,7 @@ impl Npc {
     }
 
     /// Blood Squid AI: flying movement plus blood shots.
-    fn update_blood_squid(
-        &mut self,
+    fn update_blood_squid(        &mut self,
         dt: f32,
         world: &World,
         registry: &TileRegistry,
@@ -5700,6 +5766,25 @@ impl Npc {
         self.ai = Ai::BloodSquid {
             attack_timer,
             aiming,
+        };
+    }
+
+    /// Nailhead AI: slow fighter plus the nail burst timer.
+    fn update_nailhead(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (jump_timer, shots, mut attack_timer): (f32, u8, f32),
+    ) {
+        let jump_timer =
+            self.update_fighter(dt, world, registry, target, jump_timer, SKELETON_FIGHTER);
+        attack_timer = (attack_timer - dt).max(0.0);
+        self.ai = Ai::Nailhead {
+            jump_timer,
+            shots,
+            attack_timer,
         };
     }
 

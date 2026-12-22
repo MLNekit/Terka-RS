@@ -68,12 +68,13 @@ const BLOOD_MOON: [NpcType; 4] = [
     NpcType::Clown,
 ];
 /// Enemies during a solar eclipse, regardless of biome.
-const SOLAR_ECLIPSE: [NpcType; 5] = [
+const SOLAR_ECLIPSE: [NpcType; 6] = [
     NpcType::Mothron,
     NpcType::Vampire,
     NpcType::Vampire,
     NpcType::Frankenstein,
     NpcType::SwampThing,
+    NpcType::Nailhead,
 ];
 /// Enemies spawned by a goblin invasion.
 const GOBLIN_ENEMIES: [NpcType; 2] = [NpcType::Goblin, NpcType::GoblinSorcerer];
@@ -325,6 +326,7 @@ pub fn requires_hardmode(kind: NpcType) -> bool {
             | NpcType::ArmoredSkeleton
             | NpcType::WanderingEye
             | NpcType::BloodFeeder
+            | NpcType::Nailhead
     )
 }
 
@@ -2372,6 +2374,21 @@ impl GameState {
                     ProjectileType::BloodShot,
                     None,
                 );
+            } else if kind == NpcType::Nailhead.id() {
+                // Nail: three per burst with a wide spread.
+                let angle = dy.atan2(dx);
+                for offset in [-0.25_f32, 0.0, 0.25] {
+                    let (sin, cos) = (angle + offset).sin_cos();
+                    self.push_hazard_with(
+                        x + 9.0,
+                        y + 20.0,
+                        cos * 420.0,
+                        sin * 420.0,
+                        30,
+                        ProjectileType::Nail,
+                        None,
+                    );
+                }
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2996,6 +3013,7 @@ impl GameState {
                         | ProjectileType::Rocket
                         | ProjectileType::JungleSpike
                         | ProjectileType::BloodShot
+                        | ProjectileType::Nail
                 )
             {
                 let center = (
@@ -3281,7 +3299,7 @@ fn hazard_life(kind: ProjectileType) -> f32 {
         | ProjectileType::AncientStorm
         | ProjectileType::UnholyTrident => 5.0,
         // Shadow Beam: 112.5 tiles at 600 px/s; the curse bursts at 3 s.
-        ProjectileType::ShadowBeam | ProjectileType::DesertCurse => 3.0,
+        ProjectileType::ShadowBeam | ProjectileType::DesertCurse | ProjectileType::Nail => 3.0,
         ProjectileType::InfernoBolt | ProjectileType::LostSoul => 2.5,
         ProjectileType::FrostBeam => 2.0,
         ProjectileType::SniperBullet => 0.63,

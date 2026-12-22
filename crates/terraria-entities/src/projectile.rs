@@ -116,6 +116,8 @@ pub enum ProjectileType {
     JungleSpike = 46,
     /// Blood Squid shot.
     BloodShot = 47,
+    /// Nailhead nail.
+    Nail = 48,
     /// Salamander poison spit.
     PoisonSpit = 41,
     /// Giant Cursed Skull flame.
@@ -179,6 +181,7 @@ impl ProjectileType {
             45 => Self::UnholyTrident,
             46 => Self::JungleSpike,
             47 => Self::BloodShot,
+            48 => Self::Nail,
             41 => Self::PoisonSpit,
             42 => Self::Shadowflame,
             _ => return None,

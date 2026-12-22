@@ -172,3 +172,4 @@
 - `npc_wandering_eye.md` — Wandering Eye: Demon Eye AI, вторая форма при <50% HP.
 - `npc_blood_squid.md` — Blood Squid: Flying AI + Blood Shot, призывается Dreadnautilus.
 - `npc_blood_feeder.md` — Blood Feeder: водный хищник Crimson, статы и текстура.
+- `npc_nailhead.md` — Nailhead: стреляет гвоздями при уроне, статы и текстура.

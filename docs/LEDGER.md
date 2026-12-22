@@ -6856,3 +6856,13 @@
 - Спека: docs/specs/npc_blood_feeder.md.
 - Проверено: `the_blood_feeder_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не публичен, параметры Swimming AI не подтверждены, семантика кадров 4–5 не подтверждена.
+
+## 2026-12-23 · M4: Nailhead
+
+- Nailhead (оригинальный NPC 463): `NpcType::Nailhead = 230`, 18×40 (сторонний источник), 4000 HP, урон 100, defense 34, KB resist 0.90.
+- `Ai::Nailhead { jump_timer, shots, attack_timer }`: медленная fighter-ходьба, при ударе с шансом 1/3 очередь 3–5 гвоздей (SplitMix64 от id/позиции/жизни), залп раз в 0.5 с.
+- `ProjectileType::Nail = 48` (оригинальный projectile 498): hazard 6×6, 420 px/s, урон 30, сталкивается с тайлами, 3 с; по 3 гвоздя на залп с разбросом ±0.25 рад.
+- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(Nailhead)` = true; спрайты `NPC_463` (16 кадров), `Projectile_498` (6×14).
+- Спека: docs/specs/npc_nailhead.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_nailhead_shoots_nails_when_hit`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбоксы не публикуются, скорость и разброс гвоздей не подтверждены, гравитация приближена.

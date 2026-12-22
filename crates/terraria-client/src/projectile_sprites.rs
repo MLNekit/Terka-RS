@@ -262,6 +262,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileSprite::new(SpriteKey::Projectile(811), 72, 72, 1, 0.0, false),
     ),
     (
+        // Vertical nail turned along its velocity.
+        ProjectileType::Nail,
+        ProjectileSprite::new(SpriteKey::Projectile(498), 6, 14, 1, FRAC_PI_2, true),
+    ),
+    (
         // The original spit is invisible: its sheet is fully transparent.
         ProjectileType::PoisonSpit,
         ProjectileSprite::new(SpriteKey::Projectile(572), 16, 16, 1, 0.0, false),

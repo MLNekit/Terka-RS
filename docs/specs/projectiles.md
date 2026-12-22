@@ -39,6 +39,7 @@
 | UnholyTrident | 115 Unholy Trident (hostile) | Projectile_115 | 48×48 | 48×48 × 1 | по скорости, +45° | высокая |
 | BloodShot | 811 Blood Shot | Projectile_811 | 72×72 | 72×72 × 1 | без вращения | высокая |
 | JungleSpike | 176 Jungle Spike | Projectile_176 | 10×20 | 10×20 × 1 | по скорости, +90° | высокая |
+| Nail | 498 Nail (hostile) | Projectile_498 | 6×14 | 6×14 × 1 | по скорости, +90° | высокая |
 | PoisonSpit | 572 Poison Spit | Projectile_572 (прозрачная) | 16×16 | 16×16 × 1 | без вращения | высокая |
 | Shadowflame | 299 Shadowflames (hostile) | Projectile_299 (прозрачная) | 1×1 | 1×1 × 1 | без вращения | средняя |
 | Skull | 270 Skull | Projectile_270 | 26×90 | 26×30 × 3 | по скорости | высокая |

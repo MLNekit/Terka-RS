@@ -1631,6 +1631,27 @@ fn the_blood_feeder_matches_the_original() {
 }
 
 #[test]
+fn the_nailhead_shoots_nails_when_hit() {
+    let world = World::new(60, 20).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut nailhead = NpcType::Nailhead.spawn(100.0, 200.0);
+    assert_eq!(nailhead.life(), 4000);
+    assert_eq!(nailhead.defense(), 34);
+    assert_eq!(nailhead.contact_damage(), 100);
+    let mut shots = 0;
+    for _ in 0..30 {
+        nailhead.take_damage(1);
+        for _ in 0..2 {
+            nailhead.update_toward(DT, &world, &registry, None);
+            if nailhead.take_ranged_attack() {
+                shots += 1;
+            }
+        }
+    }
+    assert!(shots > 0, "never shot");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
