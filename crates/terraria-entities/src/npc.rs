@@ -1288,6 +1288,8 @@ pub enum NpcType {
     RedDevil = 216,
     /// Underworld bat.
     Hellbat = 217,
+    /// Hardmode Underworld bat.
+    LavaBat = 219,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1482,6 +1484,7 @@ impl NpcType {
             Self::VoodooDemon => "Voodoo Demon",
             Self::RedDevil => "Red Devil",
             Self::Hellbat => "Hellbat",
+            Self::LavaBat => "Lava Bat",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1665,6 +1668,7 @@ impl NpcType {
             215 => Self::VoodooDemon,
             216 => Self::RedDevil,
             217 => Self::Hellbat,
+            219 => Self::LavaBat,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1810,6 +1814,7 @@ impl NpcType {
             Self::VoodooDemon => Npc::voodoo_demon(id, x, y),
             Self::RedDevil => Npc::red_devil(id, x, y),
             Self::Hellbat => Npc::hellbat(id, x, y),
+            Self::LavaBat => Npc::lava_bat(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3661,6 +3666,18 @@ impl Npc {
         let mut bat = Self::new(id, x, y, 22.0, 18.0, 46, 35);
         bat.defense = 8;
         bat.knockback_resist = 0.20;
+        bat.ai = Ai::Bat { timer: 0.0 };
+        bat
+    }
+
+    /// Creates a Lava Bat: the Hardmode Underworld bat.
+    ///
+    /// The hitbox is a family estimate; the original's is not published.
+    #[must_use]
+    pub fn lava_bat(id: u16, x: f32, y: f32) -> Self {
+        let mut bat = Self::new(id, x, y, 22.0, 18.0, 160, 50);
+        bat.defense = 16;
+        bat.knockback_resist = 0.40;
         bat.ai = Ai::Bat { timer: 0.0 };
         bat
     }

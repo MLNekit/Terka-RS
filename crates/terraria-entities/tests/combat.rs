@@ -1505,6 +1505,15 @@ fn the_spiked_jungle_slime_shoots_spikes() {
 }
 
 #[test]
+fn the_lava_bat_matches_the_original() {
+    let bat = NpcType::LavaBat.spawn(0.0, 0.0);
+    assert_eq!(
+        (bat.life(), bat.contact_damage(), bat.defense()),
+        (160, 50, 16)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

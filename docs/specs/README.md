@@ -159,3 +159,4 @@
 - `npc_hellbat.md` — Hellbat: летучая мышь Ада, статы и текстура.
 - `npc_spiked_jungle_slime.md` — Spiked Jungle Slime: слизень с шипами
   (Poisoned), Slime AI.
+- `npc_lava_bat.md` — Lava Bat: летучая мышь Ада Hardmode, статы и текстура.

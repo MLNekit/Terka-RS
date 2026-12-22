@@ -6747,3 +6747,13 @@
 - Тест `killing_the_wall_of_flesh_enters_hardmode`: мёртвый босс добавляется в мир, тик включает Hardmode.
 - Спека docs/specs/hardmode_gating.md обновлена (переключение привязано к боссу).
 - Проверено: полный `cargo test --workspace` зелёный, clippy зелёный.
+
+## 2026-12-23 · M4: Lava Bat
+
+- Lava Bat (оригинальный NPC 151): `NpcType::LavaBat = 219`, 22×18 (хитбокс не публикуется), 160 HP, урон 50, defense 16, KB resist 0.40; общий `Ai::Bat`.
+- `requires_hardmode(LavaBat)` = true (список Hardmode-врагов дополнен).
+- Спавн: подземный ростер (Underworld не смоделирован); список id в тесте спавна дополнен.
+- Спрайт: `NPC_151` (52×48, 4 кадра).
+- Спека: docs/specs/npc_lava_bat.md.
+- Проверено: `the_lava_bat_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не документирован, трактовка KB resist не унифицирована, условие «после механического босса» не моделируется.
