@@ -1114,6 +1114,25 @@ fn the_salamander_spits_at_close_targets() {
 }
 
 #[test]
+fn the_giant_cursed_skull_casts_shadowflames() {
+    let world = World::new(60, 30).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut skull = NpcType::GiantCursedSkull.spawn(100.0, 200.0);
+    assert_eq!(skull.life(), 400);
+    assert_eq!(skull.defense(), 20);
+    assert_eq!(skull.contact_damage(), 60);
+    let target = (400.0, 200.0);
+    let mut shots = 0;
+    for _ in 0..150 {
+        skull.update_toward(DT, &world, &registry, Some(target));
+        if skull.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert!(shots >= 1, "never cast");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

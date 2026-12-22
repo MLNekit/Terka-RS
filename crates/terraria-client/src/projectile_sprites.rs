@@ -239,6 +239,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::PoisonSpit,
         ProjectileSprite::new(SpriteKey::Projectile(572), 16, 16, 1, 0.0, false),
     ),
+    (
+        // Invisible in the original (dust only): its sheet is transparent.
+        ProjectileType::Shadowflame,
+        ProjectileSprite::new(SpriteKey::Projectile(299), 1, 1, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

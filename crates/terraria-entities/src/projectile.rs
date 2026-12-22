@@ -108,6 +108,8 @@ pub enum ProjectileType {
     DeadeyeBullet = 40,
     /// Salamander poison spit.
     PoisonSpit = 41,
+    /// Giant Cursed Skull flame.
+    Shadowflame = 42,
 }
 
 impl ProjectileType {
@@ -163,6 +165,7 @@ impl ProjectileType {
             39 => Self::SniperBullet,
             40 => Self::DeadeyeBullet,
             41 => Self::PoisonSpit,
+            42 => Self::Shadowflame,
             _ => return None,
         })
     }

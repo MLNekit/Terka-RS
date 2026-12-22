@@ -101,7 +101,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 71] = [
+const UNDERGROUND: [NpcType; 72] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -186,6 +186,7 @@ const UNDERGROUND: [NpcType; 71] = [
     NpcType::GiantAntlionCharger,
     // The nine original variants differ only in palette.
     NpcType::Salamander,
+    NpcType::GiantCursedSkull,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -945,6 +946,7 @@ impl GameState {
         let (width, height) = match kind {
             ProjectileType::SandBall | ProjectileType::AncientStorm => (10.0, 10.0),
             ProjectileType::Rocket => (14.0, 14.0),
+            ProjectileType::Shadowflame => (6.0, 6.0),
             ProjectileType::SniperBullet
             | ProjectileType::DeadeyeBullet
             | ProjectileType::ShadowBeam
@@ -2102,6 +2104,17 @@ impl GameState {
                     14,
                     ProjectileType::PoisonSpit,
                     debuff,
+                );
+            } else if kind == NpcType::GiantCursedSkull.id() {
+                // Shadowflames: invisible in the original (drawn as dust).
+                self.push_hazard_with(
+                    x + 22.0,
+                    y + 22.0,
+                    dx / length * 900.0,
+                    dy / length * 900.0,
+                    50,
+                    ProjectileType::Shadowflame,
+                    Some((BuffKind::Cursed, 4.0)),
                 );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.

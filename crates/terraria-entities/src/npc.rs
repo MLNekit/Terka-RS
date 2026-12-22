@@ -550,6 +550,8 @@ enum Ai {
         timer: f32,
         /// Whether it is dashing rather than orbiting.
         dashing: bool,
+        /// Seconds until the next Shadowflame (Giant Cursed Skull only).
+        attack_timer: f32,
     },
     /// Hovering snow elemental that fires Frost Blasts.
     IceElemental {
@@ -1056,6 +1058,8 @@ pub enum NpcType {
     GraniteElemental = 142,
     /// Flying Dungeon skull.
     CursedSkull = 143,
+    /// Hardmode Dungeon skull that casts Shadowflames.
+    GiantCursedSkull = 183,
     /// Hovering snow elemental.
     IceElemental = 144,
     /// Flying pig (Corruption colors).
@@ -1248,6 +1252,7 @@ impl NpcType {
             Self::Hoplite => "Hoplite",
             Self::GraniteElemental => "Granite Elemental",
             Self::CursedSkull => "Cursed Skull",
+            Self::GiantCursedSkull => "Giant Cursed Skull",
             Self::IceElemental => "Ice Elemental",
             Self::PigronCorruption => "Pigron (Corruption)",
             Self::PigronHallow => "Pigron (Hallow)",
@@ -1395,6 +1400,7 @@ impl NpcType {
             141 => Self::Hoplite,
             142 => Self::GraniteElemental,
             143 => Self::CursedSkull,
+            183 => Self::GiantCursedSkull,
             144 => Self::IceElemental,
             145 => Self::PigronCorruption,
             146 => Self::PigronHallow,
@@ -1507,6 +1513,7 @@ impl NpcType {
             Self::Hoplite => Npc::hoplite(id, x, y),
             Self::GraniteElemental => Npc::granite_elemental(id, x, y),
             Self::CursedSkull => Npc::cursed_skull(id, x, y),
+            Self::GiantCursedSkull => Npc::giant_cursed_skull(id, x, y),
             Self::IceElemental => Npc::ice_elemental(id, x, y),
             Self::PigronCorruption | Self::PigronHallow | Self::PigronCrimson => {
                 Npc::pigron(id, x, y)
@@ -1797,6 +1804,25 @@ impl Npc {
         skull.ai = Ai::CursedSkull {
             timer: SKULL_ORBIT_TIME,
             dashing: false,
+            attack_timer: 2.0,
+        };
+        skull
+    }
+
+    /// Creates a Giant Cursed Skull: a Hardmode Dungeon skull that casts
+    /// Shadowflames.
+    ///
+    /// The hitbox is the original's 44x44.
+    #[must_use]
+    pub fn giant_cursed_skull(id: u16, x: f32, y: f32) -> Self {
+        let mut skull = Self::new(id, x, y, 44.0, 44.0, 400, 60);
+        skull.defense = 20;
+        skull.knockback_resist = 0.80;
+        skull.no_collision = true;
+        skull.ai = Ai::CursedSkull {
+            timer: SKULL_ORBIT_TIME,
+            dashing: false,
+            attack_timer: 2.0,
         };
         skull
     }
@@ -3240,6 +3266,8 @@ impl Npc {
     pub fn take_ranged_attack(&mut self) -> bool {
         // Cooldowns that depend on remaining health (Ice Golem).
         let health = self.life() as f32 / self.max_life().max(1) as f32;
+        // Only the Giant Cursed Skull casts from the skull AI.
+        let giant_skull = NpcType::from_id(self.id) == Some(NpcType::GiantCursedSkull);
         match &mut self.ai {
             Ai::Harpy { attack_timer } | Ai::Hornet { attack_timer } => {
                 if *attack_timer > 0.0 {
@@ -3305,6 +3333,13 @@ impl Npc {
                 }
                 *shots -= 1;
                 *attack_timer = DESERT_SPIRIT_SHOT_INTERVAL;
+                true
+            }
+            Ai::CursedSkull { attack_timer, .. } => {
+                if !giant_skull || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = 2.0;
                 true
             }
             Ai::IceGolem {
@@ -4187,8 +4222,12 @@ impl Npc {
             Ai::GraniteElemental { wander } => {
                 self.update_granite_elemental(dt, world, registry, target, wander);
             }
-            Ai::CursedSkull { timer, dashing } => {
-                self.update_cursed_skull(dt, world, target, (timer, dashing));
+            Ai::CursedSkull {
+                timer,
+                dashing,
+                attack_timer,
+            } => {
+                self.update_cursed_skull(dt, world, target, (timer, dashing, attack_timer));
             }
             Ai::IceElemental { attack_timer, .. } => {
                 self.update_ice_elemental(dt, world, registry, target, attack_timer);
@@ -5015,9 +5054,10 @@ impl Npc {
         dt: f32,
         world: &World,
         target: Option<(f32, f32)>,
-        (mut timer, mut dashing): (f32, bool),
+        (mut timer, mut dashing, mut attack_timer): (f32, bool, f32),
     ) {
         timer = (timer - dt).max(0.0);
+        attack_timer = (attack_timer - dt).max(0.0);
         if timer <= 0.0 {
             dashing = !dashing;
             timer = if dashing {
@@ -5057,7 +5097,11 @@ impl Npc {
             self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
         }
         self.on_ground = false;
-        self.ai = Ai::CursedSkull { timer, dashing };
+        self.ai = Ai::CursedSkull {
+            timer,
+            dashing,
+            attack_timer,
+        };
     }
 
     /// Ice Elemental AI: hovers toward the target and fires Frost Blasts.

@@ -197,6 +197,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::AntlionCharger, SpriteInfo::new(580, 66, 32, 1, 6, false)),
     (NpcType::GiantAntlionCharger, SpriteInfo::new(508, 84, 40, 1, 6, false)),
     (NpcType::Salamander, SpriteInfo::new(498, 40, 54, 1, 11, false)),
+    (NpcType::GiantCursedSkull, SpriteInfo::new(289, 52, 64, 1, 6, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -362,6 +363,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::GiantAntlionCharger, Anim::bounded(0, 5, 5)),
     // Idle 0, walk 0..7, air 10; spit frames 8-9 are not modelled.
     (NpcType::Salamander, Anim::walking(0, 10, 0, 7, 4)),
+    // Six-frame cycle: mouth closed 0..2, open 3..5.
+    (NpcType::GiantCursedSkull, Anim::bounded(0, 5, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

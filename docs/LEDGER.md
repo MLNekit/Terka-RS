@@ -6453,3 +6453,13 @@
 - Спека: docs/specs/npc_salamander.md.
 - Проверено: `the_salamander_spits_at_close_targets`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: 8 палитровых вариантов не отдельные типы, кадры плевка и пыль не воспроизводятся.
+
+## 2026-12-22 · M4: Giant Cursed Skull
+
+- Giant Cursed Skull (оригинальный NPC 289): `NpcType::GiantCursedSkull = 183`, 44×44 (оригинальный хитбокс), 400 HP, урон 60, defense 20, KB resist 0.80, `no_collision`.
+- `Ai::CursedSkull` расширен полем `attack_timer`; выстрел Shadowflames раз в 2 с отдаётся `take_ranged_attack` только для Giant Cursed Skull (тип проверяется до заимствования AI).
+- `ProjectileType::Shadowflame = 42` (оригинальный projectile 299): hazard 6×6, урон 50, 900 px/s, сквозь блоки, накладывает Cursed 4 с. Текстура оригинала прозрачна, визуал невидим.
+- Спавн: подземный ростер; список id в тесте спавна дополнен. Спрайт: `NPC_289` (52×64, 6 кадров).
+- Спека: docs/specs/npc_giant_cursed_skull.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_giant_cursed_skull_casts_shadowflames`, серверный `a_giant_cursed_skull_casts_shadowflames`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: AI-тайминги и параметры снаряда не подтверждены, палитровые кадры/Glow_289/Extra_289 не подтверждены, pierce не воспроизводится.

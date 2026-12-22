@@ -117,3 +117,5 @@
   с разгоном в рывок.
 - `npc_salamander.md` — Salamander: один тип на 9 палитровых вариантов,
   Poison Spit (Projectile 572, невидимый), Poisoned.
+- `npc_giant_cursed_skull.md` — Giant Cursed Skull: Cursed Skull AI +
+  Shadowflames (Cursed), статы и текстура.
