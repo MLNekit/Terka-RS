@@ -1300,6 +1300,8 @@ pub enum NpcType {
     UndeadMiner = 223,
     /// Night fighter under a full moon.
     Werewolf = 224,
+    /// Hardmode armored walker.
+    PossessedArmor = 225,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1500,6 +1502,7 @@ impl NpcType {
             Self::SporeBat => "Spore Bat",
             Self::UndeadMiner => "Undead Miner",
             Self::Werewolf => "Werewolf",
+            Self::PossessedArmor => "Possessed Armor",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1689,6 +1692,7 @@ impl NpcType {
             222 => Self::SporeBat,
             223 => Self::UndeadMiner,
             224 => Self::Werewolf,
+            225 => Self::PossessedArmor,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1840,6 +1844,7 @@ impl NpcType {
             Self::SporeBat => Npc::spore_bat(id, x, y),
             Self::UndeadMiner => Npc::undead_miner(id, x, y),
             Self::Werewolf => Npc::werewolf(id, x, y),
+            Self::PossessedArmor => Npc::possessed_armor(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3766,6 +3771,18 @@ impl Npc {
         wolf.knockback_resist = 0.60;
         wolf.ai = Ai::Skeleton { jump_timer: 0.0 };
         wolf
+    }
+
+    /// Creates a Possessed Armor: a Hardmode armored walker.
+    ///
+    /// The hitbox is provisional; the original's is not published.
+    #[must_use]
+    pub fn possessed_armor(id: u16, x: f32, y: f32) -> Self {
+        let mut armor = Self::new(id, x, y, 32.0, 48.0, 260, 55);
+        armor.defense = 28;
+        armor.knockback_resist = 0.60;
+        armor.ai = Ai::Skeleton { jump_timer: 0.0 };
+        armor
     }
 
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.

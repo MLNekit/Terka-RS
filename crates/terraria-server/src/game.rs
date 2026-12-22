@@ -43,11 +43,12 @@ const FOREST_DAY: [NpcType; 2] = [NpcType::Slime, NpcType::Bunny];
 /// Enemies in a forest at night.
 // The Wraith and Werewolf are Hardmode-only in the original; Hardmode is not
 // modelled by the spawn tables yet.
-const FOREST_NIGHT: [NpcType; 4] = [
+const FOREST_NIGHT: [NpcType; 5] = [
     NpcType::Zombie,
     NpcType::DemonEye,
     NpcType::Wraith,
     NpcType::Werewolf,
+    NpcType::PossessedArmor,
 ];
 /// Enemies in a desert during the day.
 // The Sand Elemental is Hardmode and Sandstorm-only in the original; neither
@@ -113,7 +114,7 @@ const JUNGLE_NIGHT: [NpcType; 3] = [NpcType::Hornet, NpcType::DemonEye, NpcType:
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 106] = [
+const UNDERGROUND: [NpcType; 107] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -234,6 +235,7 @@ const UNDERGROUND: [NpcType; 106] = [
     NpcType::SpikedJungleSlime,
     NpcType::SporeBat,
     NpcType::UndeadMiner,
+    NpcType::PossessedArmor,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -316,6 +318,7 @@ pub fn requires_hardmode(kind: NpcType) -> bool {
             | NpcType::Derpling
             | NpcType::LavaBat
             | NpcType::Werewolf
+            | NpcType::PossessedArmor
     )
 }
 

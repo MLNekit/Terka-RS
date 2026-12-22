@@ -166,3 +166,5 @@
 - `npc_undead_miner.md` — Undead Miner: Cavern-fighter со светящимся шлемом,
   статы и текстура.
 - `npc_werewolf.md` — Werewolf: ночной fighter с Bleeding, статы и текстура.
+- `npc_possessed_armor.md` — Possessed Armor: Hardmode armored walker, статы
+  и текстура.

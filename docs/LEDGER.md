@@ -6807,3 +6807,12 @@
 - Спека: docs/specs/npc_werewolf.md.
 - Проверено: `the_werewolf_matches_the_original`, полный `cargo test --workspace` зелёный (exit 0 по логу в файле), clippy зелёный.
 - Ограничения: хитбокс не опубликован, ускорение/прыжок/выпад не подтверждены, полнолуние не моделируется.
+
+## 2026-12-23 · M4: Possessed Armor
+
+- Possessed Armor (оригинальный NPC 140): `NpcType::PossessedArmor = 225`, 32×48 (хитбокс не опубликован), 260 HP, урон 55, defense 28, KB resist 0.60; общий `Ai::Skeleton` (fighter с дверями).
+- Спавн: добавлен в `FOREST_NIGHT` и подземный ростер, `requires_hardmode(PossessedArmor)` = true; список id в тесте спавна дополнен.
+- Спрайт: `NPC_140` (40×56, 15 кадров).
+- Спека: docs/specs/npc_possessed_armor.md.
+- Проверено: `the_possessed_armor_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не опубликован, тайминги для NPC отдельно не измерены, веса спавна не опубликованы.

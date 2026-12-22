@@ -1559,6 +1559,15 @@ fn the_werewolf_matches_the_original() {
 }
 
 #[test]
+fn the_possessed_armor_matches_the_original() {
+    let armor = NpcType::PossessedArmor.spawn(0.0, 0.0);
+    assert_eq!(
+        (armor.life(), armor.contact_damage(), armor.defense()),
+        (260, 55, 28)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
