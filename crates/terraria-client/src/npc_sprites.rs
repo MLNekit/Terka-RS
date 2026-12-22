@@ -199,6 +199,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Salamander, SpriteInfo::new(498, 40, 54, 1, 11, false)),
     (NpcType::GiantCursedSkull, SpriteInfo::new(289, 52, 64, 1, 6, false)),
     (NpcType::Basilisk, SpriteInfo::new(532, 80, 40, 1, 8, false)),
+    (NpcType::DuneSplicerHead, SpriteInfo::new(510, 50, 24, 1, 2, false)),
+    (NpcType::DuneSplicerBody, SpriteInfo::new(511, 50, 24, 1, 2, false)),
+    (NpcType::DuneSplicerTail, SpriteInfo::new(512, 50, 24, 1, 2, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

@@ -6473,3 +6473,13 @@
 - Спека: docs/specs/npc_basilisk.md.
 - Проверено: `the_basilisk_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: константы рывка не подтверждены, двери не документированы, семантика кадров не проверена.
+
+## 2026-12-22 · M4: Dune Splicer
+
+- Dune Splicer (оригинальные NPC 510/511/512): `NpcType::DuneSplicerHead/Body/Tail = 185/186/187`; голова 46×24, 500 HP, урон 58, defense 18, KB resist 1.0; тело 50×18, урон 54, defense 28; хвост 46×18, урон 50, defense 34. Хитбоксы по видимому контенту (не опубликованы).
+- `GameState::add_dune_splicer`: цепочка «голова + 16 тел + хвост» (18 сегментов) через общий `add_worm_chain` с единым пулом HP.
+- Спавн: `DuneSplicerHead` в подземном ростере, диспетчер создаёт цепочку; список id в тесте спавна дополнен.
+- Спрайты: `NPC_510/511/512`, кадр 50×24, 2 кадра.
+- Спека: docs/specs/npc_dune_splicer.md.
+- Проверено: `the_dune_splicer_segments_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбоксы не опубликованы, константы Worm AI и бонус в бурю не подтверждены, разбиение листов на кадры выведено из альфы.

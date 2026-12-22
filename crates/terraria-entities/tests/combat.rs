@@ -1142,6 +1142,25 @@ fn the_basilisk_matches_the_original() {
 }
 
 #[test]
+fn the_dune_splicer_segments_match_the_original() {
+    let head = NpcType::DuneSplicerHead.spawn(0.0, 0.0);
+    assert_eq!(
+        (head.life(), head.contact_damage(), head.defense()),
+        (500, 58, 18)
+    );
+    let body = NpcType::DuneSplicerBody.spawn(0.0, 0.0);
+    assert_eq!(
+        (body.life(), body.contact_damage(), body.defense()),
+        (500, 54, 28)
+    );
+    let tail = NpcType::DuneSplicerTail.spawn(0.0, 0.0);
+    assert_eq!(
+        (tail.life(), tail.contact_damage(), tail.defense()),
+        (500, 50, 34)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

@@ -121,3 +121,5 @@
   Shadowflames (Cursed), статы и текстура.
 - `npc_basilisk.md` — Basilisk: Hardmode Desert beast с рывком, статы и
   текстура.
+- `npc_dune_splicer.md` — Dune Splicer: червь из головы/тела/хвоста, общий пул
+  HP, статы и текстуры.

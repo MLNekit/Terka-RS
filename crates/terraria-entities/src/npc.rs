@@ -1132,6 +1132,12 @@ pub enum NpcType {
     Salamander = 182,
     /// Hardmode Desert beast.
     Basilisk = 184,
+    /// Dune Splicer head.
+    DuneSplicerHead = 185,
+    /// Dune Splicer body segment.
+    DuneSplicerBody = 186,
+    /// Dune Splicer tail segment.
+    DuneSplicerTail = 187,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1291,6 +1297,9 @@ impl NpcType {
             Self::GiantAntlionCharger => "Giant Antlion Charger",
             Self::Salamander => "Salamander",
             Self::Basilisk => "Basilisk",
+            Self::DuneSplicerHead => "Dune Splicer",
+            Self::DuneSplicerBody => "Dune Splicer Body",
+            Self::DuneSplicerTail => "Dune Splicer Tail",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1440,6 +1449,9 @@ impl NpcType {
             181 => Self::GiantAntlionCharger,
             182 => Self::Salamander,
             184 => Self::Basilisk,
+            185 => Self::DuneSplicerHead,
+            186 => Self::DuneSplicerBody,
+            187 => Self::DuneSplicerTail,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1551,6 +1563,9 @@ impl NpcType {
             Self::GiantAntlionCharger => Npc::giant_antlion_charger(id, x, y),
             Self::Salamander => Npc::salamander(id, x, y),
             Self::Basilisk => Npc::basilisk(id, x, y),
+            Self::DuneSplicerHead => Npc::dune_splicer_head(id, x, y),
+            Self::DuneSplicerBody => Npc::dune_splicer_body(id, x, y),
+            Self::DuneSplicerTail => Npc::dune_splicer_tail(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2714,6 +2729,42 @@ impl Npc {
     pub fn world_feeder_tail(id: u16, x: f32, y: f32) -> Self {
         let mut tail = Self::new(id, x, y, 22.0, 32.0, 500, 40);
         tail.defense = 44;
+        tail.no_collision = true;
+        tail.ai = Ai::WormSegment;
+        tail
+    }
+
+    /// Creates a Dune Splicer head: a Hardmode desert burrower.
+    ///
+    /// Segment hitboxes follow the visible sprite content; the original's
+    /// are not published.
+    #[must_use]
+    pub fn dune_splicer_head(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 46.0, 24.0, 500, 58);
+        head.defense = 18;
+        head.knockback_resist = 1.0;
+        head.no_collision = true;
+        head.ai = Ai::Flying;
+        head
+    }
+
+    /// Creates a Dune Splicer body segment.
+    #[must_use]
+    pub fn dune_splicer_body(id: u16, x: f32, y: f32) -> Self {
+        let mut body = Self::new(id, x, y, 50.0, 18.0, 500, 54);
+        body.defense = 28;
+        body.knockback_resist = 1.0;
+        body.no_collision = true;
+        body.ai = Ai::WormSegment;
+        body
+    }
+
+    /// Creates a Dune Splicer tail segment.
+    #[must_use]
+    pub fn dune_splicer_tail(id: u16, x: f32, y: f32) -> Self {
+        let mut tail = Self::new(id, x, y, 46.0, 18.0, 500, 50);
+        tail.defense = 34;
+        tail.knockback_resist = 1.0;
         tail.no_collision = true;
         tail.ai = Ai::WormSegment;
         tail
