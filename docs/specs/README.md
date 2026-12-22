@@ -86,3 +86,5 @@
   защитой/уроном, два варианта и текстуры.
 - `npc_diabolist.md` — Diabolist: Caster AI, 3 Inferno Bolt, телепорт при
   ударе, два варианта и текстуры.
+- `npc_angry_bones.md` — Angry Bones: четыре варианта Dungeon-скелетов,
+  общий fighter AI, статы и текстуры.

@@ -752,6 +752,24 @@ fn the_diabolist_blinks_and_casts_three_bolts() {
 }
 
 #[test]
+fn the_angry_bones_family_matches_the_original() {
+    let base = NpcType::AngryBones.spawn(0.0, 0.0);
+    assert_eq!((base.life(), base.contact_damage(), base.defense()), (80, 26, 8));
+    let big = NpcType::BigAngryBones.spawn(0.0, 0.0);
+    assert_eq!((big.life(), big.contact_damage(), big.defense()), (70, 34, 6));
+    let muscle = NpcType::BigMuscleBones.spawn(0.0, 0.0);
+    assert_eq!(
+        (muscle.life(), muscle.contact_damage(), muscle.defense()),
+        (70, 28, 12)
+    );
+    let helmet = NpcType::BigHelmetBones.spawn(0.0, 0.0);
+    assert_eq!(
+        (helmet.life(), helmet.contact_damage(), helmet.defense()),
+        (120, 24, 14)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

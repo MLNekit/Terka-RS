@@ -888,6 +888,14 @@ pub enum NpcType {
     DiabolistRed = 152,
     /// Dungeon caster (white).
     DiabolistWhite = 153,
+    /// Dungeon skeleton fighter.
+    AngryBones = 154,
+    /// Large Dungeon skeleton.
+    BigAngryBones = 155,
+    /// Muscular Dungeon skeleton.
+    BigMuscleBones = 156,
+    /// Helmeted Dungeon skeleton.
+    BigHelmetBones = 157,
 }
 
 impl NpcType {
@@ -1012,6 +1020,10 @@ impl NpcType {
             Self::GiantShellyOrange => "Giant Shelly (orange)",
             Self::DiabolistRed => "Diabolist (red)",
             Self::DiabolistWhite => "Diabolist (white)",
+            Self::AngryBones => "Angry Bones",
+            Self::BigAngryBones => "Big Angry Bones",
+            Self::BigMuscleBones => "Big Muscle Angry Bones",
+            Self::BigHelmetBones => "Big Helmet Angry Bones",
         }
     }
 
@@ -1130,6 +1142,10 @@ impl NpcType {
             151 => Self::GiantShellyOrange,
             152 => Self::DiabolistRed,
             153 => Self::DiabolistWhite,
+            154 => Self::AngryBones,
+            155 => Self::BigAngryBones,
+            156 => Self::BigMuscleBones,
+            157 => Self::BigHelmetBones,
             _ => return None,
         })
     }
@@ -1212,6 +1228,10 @@ impl NpcType {
             Self::GiantShelly | Self::GiantShellyOrange => Npc::giant_shelly(id, x, y),
             Self::DiabolistRed => Npc::diabolist(id, x, y, false),
             Self::DiabolistWhite => Npc::diabolist(id, x, y, true),
+            Self::AngryBones => Npc::angry_bones(id, x, y),
+            Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
+            Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
+            Self::BigHelmetBones => Npc::big_helmet_bones(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1567,6 +1587,47 @@ impl Npc {
             teleport_timer: 0.0,
         };
         mage
+    }
+
+    /// Creates the Dungeon skeleton family: all four use the fighter AI.
+    ///
+    /// Hitboxes follow the humanoid skeleton convention; the original's are
+    /// not published.
+    fn dungeon_bones(
+        id: u16,
+        x: f32,
+        y: f32,
+        (life, damage, defense, resist): (i32, i32, i32, f32),
+    ) -> Self {
+        let mut bones = Self::new(id, x, y, 18.0, 40.0, life, damage);
+        bones.defense = defense;
+        bones.knockback_resist = resist;
+        bones.ai = Ai::Skeleton { jump_timer: 0.0 };
+        bones
+    }
+
+    /// Creates an Angry Bones (80 HP, 26 damage, 8 defense).
+    #[must_use]
+    pub fn angry_bones(id: u16, x: f32, y: f32) -> Self {
+        Self::dungeon_bones(id, x, y, (80, 26, 8, 0.20))
+    }
+
+    /// Creates a Big Angry Bones (70 HP, 34 damage, 6 defense).
+    #[must_use]
+    pub fn big_angry_bones(id: u16, x: f32, y: f32) -> Self {
+        Self::dungeon_bones(id, x, y, (70, 34, 6, 0.10))
+    }
+
+    /// Creates a Big Muscle Angry Bones (70 HP, 28 damage, 12 defense).
+    #[must_use]
+    pub fn big_muscle_bones(id: u16, x: f32, y: f32) -> Self {
+        Self::dungeon_bones(id, x, y, (70, 28, 12, 0.30))
+    }
+
+    /// Creates a Big Helmet Angry Bones (120 HP, 24 damage, 14 defense).
+    #[must_use]
+    pub fn big_helmet_bones(id: u16, x: f32, y: f32) -> Self {
+        Self::dungeon_bones(id, x, y, (120, 24, 14, 0.40))
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.

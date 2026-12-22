@@ -168,6 +168,10 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::GiantShellyOrange, SpriteInfo::new(497, 40, 30, 1, 12, false)),
     (NpcType::DiabolistRed, SpriteInfo::new(285, 42, 56, 1, 3, false)),
     (NpcType::DiabolistWhite, SpriteInfo::new(286, 40, 56, 1, 3, false)),
+    (NpcType::AngryBones, SpriteInfo::new(31, 40, 56, 1, 15, false)),
+    (NpcType::BigAngryBones, SpriteInfo::new(294, 40, 56, 1, 16, false)),
+    (NpcType::BigMuscleBones, SpriteInfo::new(295, 40, 56, 1, 15, false)),
+    (NpcType::BigHelmetBones, SpriteInfo::new(296, 40, 56, 1, 15, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -277,6 +281,11 @@ static ANIMS: &[(NpcType, Anim)] = &[
     // Frame 0 rest, 1-2 cast; the exact meaning is unconfirmed.
     (NpcType::DiabolistRed, Anim::new(0, 1, Some(1), 8)),
     (NpcType::DiabolistWhite, Anim::new(0, 1, Some(1), 8)),
+    // Skeleton family: idle 0, air 1, walk from 2.
+    (NpcType::AngryBones, Anim::new(0, 1, Some(2), 6)),
+    (NpcType::BigAngryBones, Anim::new(0, 1, Some(2), 6)),
+    (NpcType::BigMuscleBones, Anim::new(0, 1, Some(2), 6)),
+    (NpcType::BigHelmetBones, Anim::new(0, 1, Some(2), 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

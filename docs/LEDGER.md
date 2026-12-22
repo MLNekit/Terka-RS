@@ -6290,3 +6290,12 @@
 - Спека: docs/specs/npc_diabolist.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_diabolist_blinks_and_casts_three_bolts`, серверный `a_diabolist_casts_an_inferno_bolt`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: Inferno Blast (292) не создаётся, скорость/время жизни не подтверждены, семантика 3 кадров не подтверждена.
+
+## 2026-12-22 · M4: Angry Bones
+
+- Angry Bones (оригинальные NPC 31/294/295/296): `NpcType::AngryBones/BigAngryBones/BigMuscleBones/BigHelmetBones = 154–157`, общий `Ai::Skeleton` (fighter с прыжками и дверями), хитбокс 18×40 по конвенции скелетов.
+- Статы: 31 → 80/26/8/20%; 294 → 70/34/6/10%; 295 → 70/28/12/30%; 296 → 120/24/14/40%.
+- Спавн: четыре варианта в подземном ростере; список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_angry_bones.md.
+- Проверено: `the_angry_bones_family_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: Short Bones (−13) и Big Boned (−14) не реализованы (отрицательные id и масштаб спрайта), хитбокс и тайминги не подтверждены.
