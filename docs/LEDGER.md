@@ -6360,3 +6360,13 @@
 - Спека: docs/specs/npc_ice_golem.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_ice_golem_fires_frost_beams`, серверный `an_ice_golem_fires_a_frost_beam`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс и параметры Frost Beam не подтверждены, Blizzard и лимит одного голема не смоделированы.
+
+## 2026-12-22 · M4: Crawdad
+
+- Crawdad (оригинальные NPC 494/495): `NpcType::Crawdad/CrawdadBlue = 171/172`, 28×22, 50 HP, урон 28, defense 6, KB resist 0.
+- `Ai::Crawdad { jump_timer, claw_timer }`: fighter-ходьба 90 px/s + 20-тиковая клешнёвая атака вплотную и на земле (стоит на месте); урон ×1.5 первые 5 тиков, затем 52 (×1.875).
+- Спавн: оба варианта в подземном ростере (эксклюзивность тройки не смоделирована); список id в тесте спавна дополнен.
+- Спрайты: `NPC_494`/`NPC_495` (8 кадров), ходьба 0–4.
+- Спека: docs/specs/npc_crawdad.md.
+- Проверено: `the_crawdad_claw_boosts_contact_damage`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: увеличение хитбокса клешни и условие «ниже поверхности/ночью» не реализованы.

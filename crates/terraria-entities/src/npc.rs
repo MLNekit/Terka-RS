@@ -155,6 +155,19 @@ const ICE_GOLEM_COOLDOWN: f32 = 15.0;
 const ICE_GOLEM_MIN_COOLDOWN: f32 = 0.5;
 /// Frost Beam range.
 const ICE_GOLEM_RANGE: f32 = 700.0;
+/// Crawdad fighter speed (somewhat faster than a Crab).
+const CRAWDAD_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 90.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+/// Base Crawdad contact damage.
+const CRAWDAD_DAMAGE: i32 = 28;
+/// Length of the claw attack (20 ticks).
+const CRAWDAD_CLAW_TIME: f32 = 20.0 / 60.0;
+/// Remaining time when the claw stretches (after the first 5 ticks).
+const CRAWDAD_CLAW_STRETCH: f32 = 15.0 / 60.0;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -523,6 +536,12 @@ enum Ai {
         attack_timer: f32,
         /// Whether a target was in range and sight this tick.
         aiming: bool,
+    },
+    /// Cavern crustacean with a claw attack.
+    Crawdad {
+        jump_timer: f32,
+        /// Remaining claw attack time; 0 when idle.
+        claw_timer: f32,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -959,6 +978,10 @@ pub enum NpcType {
     BloodMummy = 169,
     /// Heavy Snow fighter.
     IceGolem = 170,
+    /// Cavern crustacean (red).
+    Crawdad = 171,
+    /// Cavern crustacean (blue).
+    CrawdadBlue = 172,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1104,6 +1127,8 @@ impl NpcType {
             Self::LightMummy => "Light Mummy",
             Self::BloodMummy => "Blood Mummy",
             Self::IceGolem => "Ice Golem",
+            Self::Crawdad => "Crawdad",
+            Self::CrawdadBlue => "Crawdad (blue)",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1239,6 +1264,8 @@ impl NpcType {
             168 => Self::LightMummy,
             169 => Self::BloodMummy,
             170 => Self::IceGolem,
+            171 => Self::Crawdad,
+            172 => Self::CrawdadBlue,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1337,6 +1364,7 @@ impl NpcType {
             Self::LightMummy => Npc::light_mummy(id, x, y),
             Self::BloodMummy => Npc::blood_mummy(id, x, y),
             Self::IceGolem => Npc::ice_golem(id, x, y),
+            Self::Crawdad | Self::CrawdadBlue => Npc::crawdad(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -1873,6 +1901,20 @@ impl Npc {
             aiming: false,
         };
         golem
+    }
+
+    /// Creates a Crawdad: a Cavern crustacean with a claw attack.
+    ///
+    /// The hitbox is the datamined 28x22.
+    #[must_use]
+    pub fn crawdad(id: u16, x: f32, y: f32) -> Self {
+        let mut crawdad = Self::new(id, x, y, 28.0, 22.0, 50, CRAWDAD_DAMAGE);
+        crawdad.defense = 6;
+        crawdad.ai = Ai::Crawdad {
+            jump_timer: 0.0,
+            claw_timer: 0.0,
+        };
+        crawdad
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3789,6 +3831,12 @@ impl Npc {
             } => {
                 self.update_ice_golem(dt, world, registry, target, (jump_timer, attack_timer));
             }
+            Ai::Crawdad {
+                jump_timer,
+                claw_timer,
+            } => {
+                self.update_crawdad(dt, world, registry, target, jump_timer, claw_timer);
+            }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
                 self.update_corruptor(dt, world, registry, target, attack_timer);
@@ -4700,6 +4748,47 @@ impl Npc {
             jump_timer,
             attack_timer,
             aiming,
+        };
+    }
+
+    /// Crawdad AI: fighter movement plus a short claw attack at close range.
+    fn update_crawdad(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        jump_timer: f32,
+        mut claw_timer: f32,
+    ) {
+        claw_timer = (claw_timer - dt).max(0.0);
+        let jump_timer = if claw_timer > 0.0 {
+            // Stand still during the claw attack.
+            self.vx = 0.0;
+            self.apply_gravity(dt, world, registry);
+            jump_timer
+        } else {
+            self.update_fighter(dt, world, registry, target, jump_timer, CRAWDAD_FIGHTER)
+        };
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let adjacent = target.is_some_and(|(tx, ty)| {
+            (tx - center.0).abs() <= 20.0 && (ty - center.1).abs() <= 20.0
+        });
+        if claw_timer <= 0.0 && adjacent && self.on_ground {
+            claw_timer = CRAWDAD_CLAW_TIME;
+        }
+        self.contact_damage = if claw_timer > CRAWDAD_CLAW_STRETCH {
+            // First five ticks: 1.5x.
+            CRAWDAD_DAMAGE * 3 / 2
+        } else if claw_timer > 0.0 {
+            // Stretched claw: 1.875x.
+            52
+        } else {
+            CRAWDAD_DAMAGE
+        };
+        self.ai = Ai::Crawdad {
+            jump_timer,
+            claw_timer,
         };
     }
 

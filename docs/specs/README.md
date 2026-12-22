@@ -100,3 +100,5 @@
   и текстуры.
 - `npc_ice_golem.md` — Ice Golem: fighter с Frost Beam, Chilled/Frozen,
   статы и текстуры.
+- `npc_crawdad.md` — Crawdad: два варианта, 20-тиковая клешнёвая атака с
+  усиленным уроном.

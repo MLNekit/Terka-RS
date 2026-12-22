@@ -90,7 +90,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 60] = [
+const UNDERGROUND: [NpcType; 62] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -141,6 +141,8 @@ const UNDERGROUND: [NpcType; 60] = [
     // not modelled.
     NpcType::GiantShelly,
     NpcType::GiantShellyOrange,
+    NpcType::Crawdad,
+    NpcType::CrawdadBlue,
     NpcType::DiabolistRed,
     NpcType::DiabolistWhite,
     // Dungeon skeletons; the Dungeon is part of the generic underground

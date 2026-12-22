@@ -928,6 +928,30 @@ fn the_ice_golem_fires_frost_beams() {
 }
 
 #[test]
+fn the_crawdad_claw_boosts_contact_damage() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut crawdad = NpcType::Crawdad.spawn(100.0, 15.0 * TILE - 22.0);
+    assert_eq!(crawdad.life(), 50);
+    assert_eq!(crawdad.defense(), 6);
+    assert_eq!(crawdad.contact_damage(), 28);
+    let target = (
+        crawdad.x() + crawdad.width() / 2.0 + 8.0,
+        crawdad.y() + crawdad.height() / 2.0,
+    );
+    let mut boosted = false;
+    for _ in 0..30 {
+        crawdad.update_toward(DT, &world, &registry, Some(target));
+        if crawdad.contact_damage() >= 42 {
+            boosted = true;
+            break;
+        }
+    }
+    assert!(boosted, "no claw attack");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

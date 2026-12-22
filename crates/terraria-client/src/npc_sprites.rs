@@ -185,6 +185,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::LightMummy, SpriteInfo::new(80, 40, 56, 1, 16, false)),
     (NpcType::BloodMummy, SpriteInfo::new(630, 40, 56, 1, 16, false)),
     (NpcType::IceGolem, SpriteInfo::new(243, 78, 128, 1, 15, false)),
+    (NpcType::Crawdad, SpriteInfo::new(494, 62, 32, 1, 8, false)),
+    (NpcType::CrawdadBlue, SpriteInfo::new(495, 54, 32, 1, 8, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -331,6 +333,9 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::BloodMummy, Anim::walking(0, 1, 2, 15, 6)),
     // Walk cycle 0..11; attack frames 12..14 are not modelled.
     (NpcType::IceGolem, Anim::bounded(0, 11, 6)),
+    // Walk 0..4; claw frames 5..7 are not modelled.
+    (NpcType::Crawdad, Anim::bounded(0, 4, 6)),
+    (NpcType::CrawdadBlue, Anim::bounded(0, 4, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),
