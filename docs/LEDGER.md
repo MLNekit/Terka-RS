@@ -6234,3 +6234,13 @@
 
 - `Player::can_use_items()` возвращает false при активном `BuffKind::Cursed`; клиент блокирует левую кнопку (стрельба, добыча, установка/использование предметов) и установку блоков правой, оставляя движение, двери, сундуки и проводку. Серверной валидации нет.
 - Проверено: `cursed_blocks_item_use`; полный `cargo test --workspace` зелёный; clippy зелёный.
+
+## 2026-12-22 · M4: Ice Elemental и Frost Blast
+
+- Ice Elemental (оригинальный NPC 169): `NpcType::IceElemental = 144`, 22×54, 200 HP, урон 55, defense 20, KB resist 0.40; `Ai::IceElemental` — парение в 3 тайлах над землёй, преследование 80 px/s (ускорение 240), стрельба при цели в 600 px и зоне видимости.
+- `ProjectileType::FrostBlast = 31` (оригинальный projectile 128): hazard 12×12, урон 90, 240 px/s, без гравитации, останавливается на тайлах, 1/3 шанс Frostburn 6 с.
+- `BuffKind::Frostburn` (id 7): урон −3 HP/с (как On Fire, точная скорость не подтверждена).
+- Спавн: добавлен в `SNOW_NIGHT` (Hardmode не смоделирован).
+- Спека: docs/specs/npc_ice_elemental.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_ice_elemental_hovers_and_shoots`, серверный `an_ice_elemental_casts_a_frost_blast`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбоксы/скорость/время жизни не подтверждены, pierce не реализован, тайминги стрельбы и анимации гипотетичны.

@@ -412,6 +412,7 @@ pub fn buff_label(kinds: &[u8]) -> Option<String> {
             BuffKind::Stoned => "Stoned",
             BuffKind::Slow => "Slow",
             BuffKind::Cursed => "Cursed",
+            BuffKind::Frostburn => "Frostburn",
         })
         .collect();
     (!names.is_empty()).then(|| names.join(", "))

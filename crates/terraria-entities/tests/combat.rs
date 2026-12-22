@@ -588,6 +588,29 @@ fn cursed_blocks_item_use() {
 }
 
 #[test]
+fn the_ice_elemental_hovers_and_shoots() {
+    let mut world = World::new(80, 30).unwrap();
+    floor(&mut world, 20);
+    let registry = TileRegistry::new(true);
+    let mut elemental = NpcType::IceElemental.spawn(100.0, 20.0 * TILE - 54.0);
+    assert_eq!(elemental.life(), 200);
+    assert_eq!(elemental.defense(), 20);
+    assert_eq!(elemental.contact_damage(), 55);
+    let start_y = elemental.y();
+    let target = (400.0, 20.0 * TILE - 30.0);
+    let mut shots = 0;
+    for _ in 0..240 {
+        elemental.update_toward(DT, &world, &registry, Some(target));
+        if elemental.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert!(shots >= 1, "never shot a frost blast");
+    // It rises to hover above the ground instead of falling onto it.
+    assert!(elemental.y() < start_y - 10.0, "did not hover: {}", elemental.y());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

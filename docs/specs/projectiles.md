@@ -24,6 +24,7 @@
 | WaterSphere | 33 Water Sphere (NPC-снаряд) | NPC_33 | 16×16 | 16×16 × 1 | без вращения | высокая |
 | ShadowBeam | 290 Shadow Beam | Projectile_290 | 1×1 | 4×4 (растяжение) | по скорости | средняя |
 | Javelin | 508 Javelin (hostile) | Projectile_508 | 16×68 | 16×68 × 1 | по скорости, +90° | высокая |
+| FrostBlast | 128 Frost Blast | Projectile_128 | 16×16 | 16×16 × 1 | без вращения | высокая |
 | Skull | 270 Skull | Projectile_270 | 26×90 | 26×30 × 3 | по скорости | высокая |
 
 Стрелок-скелет на сервере стреляет враждебной стрелой (`Projectile_82`,

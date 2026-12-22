@@ -15,6 +15,8 @@ pub enum BuffKind {
     Slow,
     /// Cursed: item use is disabled (effect not wired yet).
     Cursed,
+    /// Frostburn: burning damage over time from ice attacks.
+    Frostburn,
 }
 
 impl BuffKind {
@@ -22,7 +24,7 @@ impl BuffKind {
     #[must_use]
     pub fn life_per_second(self) -> f32 {
         match self {
-            Self::OnFire => -3.0,
+            Self::OnFire | Self::Frostburn => -3.0,
             Self::Poisoned => -2.0,
             Self::Regeneration => 2.0,
             Self::Stoned | Self::Slow | Self::Cursed => 0.0,
@@ -45,6 +47,7 @@ impl BuffKind {
             Self::Stoned => 4,
             Self::Slow => 5,
             Self::Cursed => 6,
+            Self::Frostburn => 7,
         }
     }
 
@@ -58,6 +61,7 @@ impl BuffKind {
             4 => Some(Self::Stoned),
             5 => Some(Self::Slow),
             6 => Some(Self::Cursed),
+            7 => Some(Self::Frostburn),
             _ => None,
         }
     }

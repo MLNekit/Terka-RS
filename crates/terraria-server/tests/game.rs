@@ -561,6 +561,27 @@ fn a_hoplite_throws_a_javelin() {
 }
 
 #[test]
+fn an_ice_elemental_casts_a_frost_blast() {
+    let mut game = state();
+    game.add_player(0, Player::new(300.0, 5.0 * TILE - 42.0));
+    game.add_npc(NpcType::IceElemental.spawn(100.0, 5.0 * TILE - 54.0));
+    let mut blast = None;
+    for _ in 0..300 {
+        game.tick(DT);
+        if let Some(hazard) = game
+            .hazards()
+            .iter()
+            .find(|hazard| hazard.kind == ProjectileType::FrostBlast)
+        {
+            blast = Some(*hazard);
+            break;
+        }
+    }
+    let blast = blast.expect("no frost blast hazard");
+    assert_eq!(blast.damage, 90);
+}
+
+#[test]
 fn a_shadow_beam_ricochets_off_walls() {
     let mut world = World::new(60, 30).unwrap();
     for x in 0..world.width() {

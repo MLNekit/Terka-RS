@@ -75,3 +75,5 @@
   анимация 0–11, щит Expert/Master (не реализован).
 - `npc_cursed_skull.md` — Cursed Skull: полёт сквозь блоки, фазы орбиты и
   рывка, дебафф Cursed (эффект не подключён).
+- `npc_ice_elemental.md` — Ice Elemental: парящий AI, Frost Blast (Projectile
+  128, Frostburn), статы и текстуры.

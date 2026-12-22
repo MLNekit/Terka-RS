@@ -76,7 +76,8 @@ const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
 /// Enemies in a snow biome during the day.
 const SNOW_DAY: [NpcType; 2] = [NpcType::IceSlime, NpcType::Slime];
 /// Enemies in a snow biome at night.
-const SNOW_NIGHT: [NpcType; 2] = [NpcType::Zombie, NpcType::DemonEye];
+// The Ice Elemental is Hardmode-only in the original; Hardmode is not modelled yet.
+const SNOW_NIGHT: [NpcType; 3] = [NpcType::Zombie, NpcType::DemonEye, NpcType::IceElemental];
 /// Enemies in a jungle during the day.
 const JUNGLE_DAY: [NpcType; 2] = [NpcType::Hornet, NpcType::Slime];
 /// Enemies in a jungle at night.
@@ -1877,6 +1878,22 @@ impl GameState {
                     ProjectileType::Javelin,
                     None,
                 );
+            } else if kind == NpcType::IceElemental.id() {
+                // Frost Blast: slow glowing orb that stops on walls.
+                let debuff = self
+                    .spawn_rng
+                    .next_u64()
+                    .is_multiple_of(3)
+                    .then_some((BuffKind::Frostburn, 6.0));
+                self.push_hazard_with(
+                    x + 11.0,
+                    y + 27.0,
+                    dx / length * 240.0,
+                    dy / length * 240.0,
+                    90,
+                    ProjectileType::FrostBlast,
+                    debuff,
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2447,7 +2464,7 @@ impl GameState {
             }
             // Arcing hazards stop on terrain; sand balls leave a sand tile
             // where they stop.
-            if hazard.gravity > 0.0 {
+            if hazard.gravity > 0.0 || hazard.kind == ProjectileType::FrostBlast {
                 let center = (
                     (next_x + hazard.width / 2.0).max(0.0),
                     (next_y + hazard.height / 2.0).max(0.0),

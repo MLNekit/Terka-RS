@@ -184,6 +184,10 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::Javelin,
         ProjectileSprite::new(SpriteKey::Projectile(508), 16, 68, 1, FRAC_PI_2, true),
     ),
+    (
+        ProjectileType::FrostBlast,
+        ProjectileSprite::new(SpriteKey::Projectile(128), 16, 16, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

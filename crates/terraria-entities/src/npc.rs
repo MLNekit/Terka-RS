@@ -232,6 +232,16 @@ const SKULL_DASH_TIME: f32 = 0.6;
 const SKULL_SMOOTH: f32 = 3.0;
 /// Distance beyond which the skull just drifts toward the target.
 const SKULL_CHASE_RANGE: f32 = 400.0;
+/// Ice Elemental hover speed.
+const ICE_MAX_SPEED: f32 = 80.0;
+/// Ice Elemental acceleration.
+const ICE_ACCEL: f32 = 240.0;
+/// Tiles above the ground the Ice Elemental hovers.
+const ICE_HOVER: f32 = 3.0;
+/// Seconds between Frost Blasts.
+const ICE_SHOT_INTERVAL: f32 = 2.0;
+/// Frost Blast range.
+const ICE_RANGE: f32 = 600.0;
 /// Wraith top speed (the original's 10 mph, about 7.5 tiles per second).
 const WRAITH_MAX_SPEED: f32 = 120.0;
 /// Wraith acceleration in pixels per second squared.
@@ -375,6 +385,13 @@ enum Ai {
         timer: f32,
         /// Whether it is dashing rather than orbiting.
         dashing: bool,
+    },
+    /// Hovering snow elemental that fires Frost Blasts.
+    IceElemental {
+        /// Seconds until the next Frost Blast.
+        attack_timer: f32,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -765,6 +782,8 @@ pub enum NpcType {
     GraniteElemental = 142,
     /// Flying Dungeon skull.
     CursedSkull = 143,
+    /// Hovering snow elemental.
+    IceElemental = 144,
 }
 
 impl NpcType {
@@ -879,6 +898,7 @@ impl NpcType {
             Self::Hoplite => "Hoplite",
             Self::GraniteElemental => "Granite Elemental",
             Self::CursedSkull => "Cursed Skull",
+            Self::IceElemental => "Ice Elemental",
         }
     }
 
@@ -987,6 +1007,7 @@ impl NpcType {
             141 => Self::Hoplite,
             142 => Self::GraniteElemental,
             143 => Self::CursedSkull,
+            144 => Self::IceElemental,
             _ => return None,
         })
     }
@@ -1060,6 +1081,7 @@ impl NpcType {
             Self::Hoplite => Npc::hoplite(id, x, y),
             Self::GraniteElemental => Npc::granite_elemental(id, x, y),
             Self::CursedSkull => Npc::cursed_skull(id, x, y),
+            Self::IceElemental => Npc::ice_elemental(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1316,6 +1338,22 @@ impl Npc {
             dashing: false,
         };
         skull
+    }
+
+    /// Creates an ice elemental: a hovering snow enemy that fires Frost
+    /// Blasts.
+    ///
+    /// The hitbox follows the texture frame; the original's is not published.
+    #[must_use]
+    pub fn ice_elemental(id: u16, x: f32, y: f32) -> Self {
+        let mut elemental = Self::new(id, x, y, 22.0, 54.0, 200, 55);
+        elemental.defense = 20;
+        elemental.knockback_resist = 0.40;
+        elemental.ai = Ai::IceElemental {
+            attack_timer: ICE_SHOT_INTERVAL,
+            aiming: false,
+        };
+        elemental
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -2318,6 +2356,7 @@ impl Npc {
     ///
     /// The archer only fires while it has a target in range and sight.
     /// Other NPC kinds always return `false`.
+    #[allow(clippy::too_many_lines)]
     pub fn take_ranged_attack(&mut self) -> bool {
         match &mut self.ai {
             Ai::Harpy { attack_timer } | Ai::Hornet { attack_timer } => {
@@ -2373,6 +2412,16 @@ impl Npc {
                     return false;
                 }
                 *thrown = true;
+                true
+            }
+            Ai::IceElemental {
+                attack_timer,
+                aiming,
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = ICE_SHOT_INTERVAL;
                 true
             }
             Ai::Antlion {
@@ -3054,6 +3103,9 @@ impl Npc {
             Ai::CursedSkull { timer, dashing } => {
                 self.update_cursed_skull(dt, world, target, (timer, dashing));
             }
+            Ai::IceElemental { attack_timer, .. } => {
+                self.update_ice_elemental(dt, world, registry, target, attack_timer);
+            }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
                 self.update_corruptor(dt, world, registry, target, attack_timer);
@@ -3654,6 +3706,47 @@ impl Npc {
         }
         self.on_ground = false;
         self.ai = Ai::CursedSkull { timer, dashing };
+    }
+
+    /// Ice Elemental AI: hovers toward the target and fires Frost Blasts.
+    fn update_ice_elemental(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy <= ICE_RANGE * ICE_RANGE
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        if let Some((tx, _)) = target {
+            self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
+        }
+        let desired_vx = self.direction * ICE_MAX_SPEED;
+        let max_delta = ICE_ACCEL * dt;
+        self.vx += (desired_vx - self.vx).clamp(-max_delta, max_delta);
+        if self.move_x(self.vx * dt, world, registry) {
+            self.vx *= -0.5;
+        }
+        // Hover a few tiles over the ground; level with the target without it.
+        let hover_y = self
+            .ground_below(world, registry)
+            .map_or(center.1 - self.height / 2.0, |floor| {
+                floor - ICE_HOVER * TILE - self.height
+            });
+        let hover_speed = ((hover_y - self.y) * 4.0).clamp(-ICE_MAX_SPEED, ICE_MAX_SPEED);
+        self.vy += (hover_speed - self.vy).clamp(-max_delta, max_delta);
+        self.move_y(self.vy * dt, world, registry);
+        self.on_ground = false;
+        self.ai = Ai::IceElemental {
+            attack_timer,
+            aiming,
+        };
     }
 
     /// Blinks to a pseudo-random valid spot in the original's 41x41 tile

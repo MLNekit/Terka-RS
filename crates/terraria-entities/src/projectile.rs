@@ -86,6 +86,8 @@ pub enum ProjectileType {
     ShadowBeam = 29,
     /// Hoplite javelin.
     Javelin = 30,
+    /// Ice Elemental frost orb.
+    FrostBlast = 31,
 }
 
 impl ProjectileType {
@@ -130,6 +132,7 @@ impl ProjectileType {
             28 => Self::HappyBomb,
             29 => Self::ShadowBeam,
             30 => Self::Javelin,
+            31 => Self::FrostBlast,
             _ => return None,
         })
     }
