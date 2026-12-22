@@ -9,6 +9,8 @@ pub enum BuffKind {
     Poisoned,
     /// Regenerating health.
     Regeneration,
+    /// Petrified: movement and item use are blocked.
+    Stoned,
 }
 
 impl BuffKind {
@@ -19,7 +21,14 @@ impl BuffKind {
             Self::OnFire => -3.0,
             Self::Poisoned => -2.0,
             Self::Regeneration => 2.0,
+            Self::Stoned => 0.0,
         }
+    }
+
+    /// Whether the effect blocks movement and item use.
+    #[must_use]
+    pub fn blocks_input(self) -> bool {
+        matches!(self, Self::Stoned)
     }
 
     /// Stable id used on the network.
@@ -29,6 +38,7 @@ impl BuffKind {
             Self::OnFire => 1,
             Self::Poisoned => 2,
             Self::Regeneration => 3,
+            Self::Stoned => 4,
         }
     }
 
@@ -39,6 +49,7 @@ impl BuffKind {
             1 => Some(Self::OnFire),
             2 => Some(Self::Poisoned),
             3 => Some(Self::Regeneration),
+            4 => Some(Self::Stoned),
             _ => None,
         }
     }

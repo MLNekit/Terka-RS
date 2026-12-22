@@ -748,6 +748,13 @@ impl App {
             if player_alive {
                 npc.damage_player(&mut self.player);
             }
+            // Medusa's gaze petrifies the player when it looks at her.
+            if let Some(seconds) = npc.take_gaze() {
+                let dx = npc.x() + npc.width() / 2.0 - self.player.center().0;
+                if dx.abs() <= 0.5 || dx * self.player.facing() > 0.0 {
+                    self.player.buffs_mut().apply(BuffKind::Stoned, seconds);
+                }
+            }
         }
         for projectile in &mut self.projectiles {
             if !multiplayer::is_server_owned(projectile) {

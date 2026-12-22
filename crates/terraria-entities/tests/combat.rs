@@ -478,6 +478,26 @@ fn lava_slime_stats_match_the_original() {
 }
 
 #[test]
+fn medusa_petrifies_a_target_in_front() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut medusa = NpcType::Medusa.spawn(100.0, 15.0 * TILE - 40.0);
+    assert_eq!(medusa.life(), 400);
+    assert_eq!(medusa.defense(), 20);
+    let mut gazed = None;
+    for _ in 0..300 {
+        medusa.update_toward(DT, &world, &registry, Some((300.0, 15.0 * TILE)));
+        if let Some(seconds) = medusa.take_gaze() {
+            gazed = Some(seconds);
+            break;
+        }
+    }
+    let seconds = gazed.expect("medusa never gazed");
+    assert!((1.0..=4.0).contains(&seconds), "{seconds}");
+}
+
+#[test]
 fn giant_bat_stats_match_the_original() {
     let bat = Npc::giant_bat(1, 0.0, 0.0);
     assert_eq!(bat.life(), 100);

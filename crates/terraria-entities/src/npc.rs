@@ -238,6 +238,14 @@ enum Ai {
         /// Seconds until the next sphere.
         windup: f32,
     },
+    /// Marble-cave fighter that petrifies players with her gaze.
+    Medusa {
+        phase: MedusaPhase,
+        timer: f32,
+        cooldown: f32,
+        /// Whether the gaze connected this tick.
+        gaze: bool,
+    },
     Corruptor {
         attack_timer: f32,
         /// Whether a target was in sight this tick.
@@ -386,6 +394,32 @@ enum Ai {
         timer: f32,
         charging: bool,
     },
+}
+
+/// Medusa windup before the gaze.
+const MEDUSA_WINDUP: f32 = 20.0 / 60.0;
+/// Gaze length at normal health.
+const MEDUSA_GAZE: f32 = 3.0;
+/// Gaze length below one third health.
+const MEDUSA_GAZE_LOW: f32 = 4.0;
+/// Cooldown after a gaze.
+const MEDUSA_COOLDOWN: f32 = 5.0;
+/// Cooldown after a hit.
+const MEDUSA_HIT_COOLDOWN: f32 = 3.0;
+/// Range at which Medusa starts her attack.
+const MEDUSA_START: f32 = 900.0;
+/// Range at which the gaze petrifies.
+const MEDUSA_REACH: f32 = 700.0;
+
+/// Phase of Medusa's petrifying gaze.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MedusaPhase {
+    /// Walking; looking for a target.
+    Idle,
+    /// 20-tick windup before the gaze.
+    Windup,
+    /// Active gaze window.
+    Gaze,
 }
 
 /// Phase of the tortoise charge cycle.
@@ -604,6 +638,8 @@ pub enum NpcType {
     GiantFlyingFox = 131,
     /// Underworld slime.
     LavaSlime = 132,
+    /// Marble-cave gaze enemy.
+    Medusa = 133,
 }
 
 impl NpcType {
@@ -706,6 +742,7 @@ impl NpcType {
             Self::GiantBat => "Giant Bat",
             Self::GiantFlyingFox => "Giant Flying Fox",
             Self::LavaSlime => "Lava Slime",
+            Self::Medusa => "Medusa",
         }
     }
 
@@ -802,6 +839,7 @@ impl NpcType {
             130 => Self::GiantBat,
             131 => Self::GiantFlyingFox,
             132 => Self::LavaSlime,
+            133 => Self::Medusa,
             _ => return None,
         })
     }
@@ -863,6 +901,7 @@ impl NpcType {
             Self::GiantBat => Npc::giant_bat(id, x, y),
             Self::GiantFlyingFox => Npc::giant_flying_fox(id, x, y),
             Self::LavaSlime => Npc::lava_slime(id, x, y),
+            Self::Medusa => Npc::medusa(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1333,6 +1372,21 @@ impl Npc {
         tail.no_collision = true;
         tail.ai = Ai::WormSegment;
         tail
+    }
+
+    /// Creates a Medusa: a marble-cave fighter with a petrifying gaze.
+    #[must_use]
+    pub fn medusa(id: u16, x: f32, y: f32) -> Self {
+        let mut medusa = Self::new(id, x, y, 18.0, 40.0, 400, 30);
+        medusa.defense = 20;
+        medusa.knockback_resist = 0.85;
+        medusa.ai = Ai::Medusa {
+            phase: MedusaPhase::Idle,
+            timer: 0.0,
+            cooldown: 0.0,
+            gaze: false,
+        };
+        medusa
     }
 
     /// Creates a Piranha: a fish that swims in water and flops on land.
@@ -2317,6 +2371,10 @@ impl Npc {
             Ai::EyeOfCthulhu { charging: true, .. }
                 | Ai::Retinazer { charging: true, .. }
                 | Ai::Spazmatism { charging: true, .. }
+                | Ai::Medusa {
+                    phase: MedusaPhase::Gaze,
+                    ..
+                }
         )
     }
 
@@ -2474,6 +2532,14 @@ impl Npc {
         if let Ai::FireImp { teleport, .. } = &mut self.ai {
             *teleport = IMP_HIT_TELEPORT;
         }
+        // A hit interrupts Medusa's gaze.
+        if let Ai::Medusa {
+            phase, cooldown, ..
+        } = &mut self.ai
+        {
+            *phase = MedusaPhase::Idle;
+            *cooldown = MEDUSA_HIT_COOLDOWN;
+        }
         if self.life == 0 {
             self.active = false;
             return true;
@@ -2615,6 +2681,14 @@ impl Npc {
                 windup,
             } => {
                 self.update_fire_imp(dt, world, registry, target, (teleport, shots, windup));
+            }
+            Ai::Medusa {
+                phase,
+                timer,
+                cooldown,
+                ..
+            } => {
+                self.update_medusa(dt, world, registry, target, (phase, timer, cooldown));
             }
             Ai::Mimic {
                 revealed,
@@ -3361,6 +3435,103 @@ impl Npc {
             self.move_x(self.vx * dt, world, registry);
         }
         self.ai = Ai::Jellyfish { drift, vertical };
+    }
+
+    /// Medusa AI: walk, wind up, then gaze to petrify.
+    fn update_medusa(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        state: (MedusaPhase, f32, f32),
+    ) {
+        let (mut phase, mut timer, mut cooldown) = state;
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let low = self.life * 3 < self.max_life;
+        cooldown = (cooldown - dt).max(0.0);
+        let mut gaze = false;
+        if phase == MedusaPhase::Idle {
+            if let Some((target_x, target_y)) = target
+                && self.on_ground
+                && cooldown <= 0.0
+            {
+                let dx = target_x - center.0;
+                let distance = ((target_x - center.0).powi(2) + (target_y - center.1).powi(2))
+                    .sqrt();
+                let facing_target = (dx > 0.0) == (self.direction > 0.0);
+                if distance < MEDUSA_START
+                    && facing_target
+                    && line_of_sight(world, registry, center, (target_x, target_y))
+                {
+                    phase = MedusaPhase::Windup;
+                    timer = MEDUSA_WINDUP;
+                }
+            }
+            if phase == MedusaPhase::Idle {
+                // She speeds up as her health drops.
+                let missing = 1.0 - self.life as f32 / self.max_life.max(1) as f32;
+                let spec = FighterSpec {
+                    max_speed: 90.0 + missing * 120.0,
+                    accel: 252.0,
+                    jump_speed: SKELETON_JUMP_SPEED,
+                    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+                };
+                let _ = self.update_fighter(dt, world, registry, target, 0.0, spec);
+                self.ai = Ai::Medusa {
+                    phase,
+                    timer,
+                    cooldown,
+                    gaze,
+                };
+                return;
+            }
+        }
+        // Windup and gaze: she brakes to a stop.
+        self.vx *= 0.9;
+        timer -= dt;
+        if phase == MedusaPhase::Windup && timer <= 0.0 {
+            phase = MedusaPhase::Gaze;
+            timer = if low { MEDUSA_GAZE_LOW } else { MEDUSA_GAZE };
+        } else if phase == MedusaPhase::Gaze {
+            if let Some((target_x, target_y)) = target {
+                let dx = target_x - center.0;
+                let dy = target_y - center.1;
+                let distance = (dx * dx + dy * dy).sqrt();
+                // Within ±45° of horizontal, or very close.
+                let angle = dy.atan2(dx.abs());
+                let in_cone =
+                    distance < MEDUSA_REACH && (angle.abs() <= std::f32::consts::FRAC_PI_4 || distance < 30.0);
+                if in_cone && line_of_sight(world, registry, center, (target_x, target_y)) {
+                    gaze = true;
+                }
+            }
+            if timer <= 0.0 {
+                phase = MedusaPhase::Idle;
+                cooldown = MEDUSA_COOLDOWN;
+            }
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Medusa {
+            phase,
+            timer,
+            cooldown,
+            gaze,
+        };
+    }
+
+    /// Consumes a connected gaze, returning how long the player is petrified.
+    #[must_use]
+    pub fn take_gaze(&mut self) -> Option<f32> {
+        let low = self.life * 3 < self.max_life;
+        let Ai::Medusa { phase, timer, gaze, .. } = &mut self.ai else {
+            return None;
+        };
+        if *phase != MedusaPhase::Gaze || !std::mem::take(gaze) {
+            return None;
+        }
+        let base = if low { 90.0 } else { 60.0 };
+        Some((base + timer.max(0.0) * 60.0) / 60.0)
     }
 
     /// Mimic AI: a chest disguise that hops once revealed.

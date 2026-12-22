@@ -79,7 +79,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 29] = [
+const UNDERGROUND: [NpcType; 30] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -109,6 +109,7 @@ const UNDERGROUND: [NpcType; 29] = [
     NpcType::Shark,
     NpcType::GiantBat,
     NpcType::LavaSlime,
+    NpcType::Medusa,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -1726,6 +1727,36 @@ impl GameState {
             }
         }
         self.open_npc_doors();
+        // Medusa's gaze petrifies the nearest player looking at her.
+        let gazes: Vec<(f32, f32, f32)> = self
+            .npcs
+            .iter_mut()
+            .filter_map(|npc| {
+                npc.take_gaze().map(|seconds| {
+                    (
+                        npc.x() + npc.width() / 2.0,
+                        npc.y() + npc.height() / 2.0,
+                        seconds,
+                    )
+                })
+            })
+            .collect();
+        for (x, y, seconds) in gazes {
+            let Some(player) = self.players.values_mut().min_by(|a, b| {
+                let da = (a.player.center().0 - x).powi(2) + (a.player.center().1 - y).powi(2);
+                let db = (b.player.center().0 - x).powi(2) + (b.player.center().1 - y).powi(2);
+                da.total_cmp(&db)
+            }) else {
+                continue;
+            };
+            let dx = x - player.player.center().0;
+            // The player must face the Medusa.
+            if dx.abs() > 0.5 && dx * player.player.facing() < 0.0 {
+                continue;
+            }
+            player.player.buffs_mut().apply(BuffKind::Stoned, seconds);
+            player.player.take_damage(20);
+        }
         self.despawn_npcs();
         let rangedshots: Vec<(u16, f32, f32)> = self
             .npcs

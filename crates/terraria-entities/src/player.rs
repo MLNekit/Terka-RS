@@ -12,7 +12,7 @@ use terraria_world::world::World;
 
 use crate::accessory::{ACCESSORY_SLOTS, accessory_stats};
 use crate::armor::{ArmorSlot, armor_stats, set_defense};
-use crate::buffs::Buffs;
+use crate::buffs::{BuffKind, Buffs};
 use crate::collision::{CollisionKind, TileRegistry, collision_kind, rect_collision};
 use crate::item::ItemStack;
 
@@ -370,6 +370,12 @@ impl Player {
         if dt == 0.0 {
             return;
         }
+        // Petrified players cannot move or act, but still fall.
+        let input = if self.buffs.is_active(BuffKind::Stoned) {
+            Input::default()
+        } else {
+            input
+        };
         self.invulnerability = (self.invulnerability - dt).max(0.0);
         let life_change = self.buffs.tick(dt);
         if life_change != 0 {

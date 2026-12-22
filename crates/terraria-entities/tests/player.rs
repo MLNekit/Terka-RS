@@ -2,6 +2,7 @@
 
 use terraria_core::Tile;
 use terraria_entities::armor::ArmorSlot;
+use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::{TileProperties, TileRegistry};
 use terraria_entities::item::ItemStack;
 use terraria_entities::player::{CONTROL_JUMP, Input, Player};
@@ -88,6 +89,26 @@ fn walks_right_on_flat_ground() {
     );
     assert!(player.x() > start + 20.0);
     assert!(player.on_ground());
+}
+
+#[test]
+fn stoned_blocks_movement() {
+    let mut world = empty_world(20, 10);
+    floor(&mut world, 5);
+    let mut player = Player::new(TILE, 0.0);
+    step(&mut player, &world, Input::default(), 120);
+    player.buffs_mut().apply(BuffKind::Stoned, 5.0);
+    let start = player.x();
+    step(
+        &mut player,
+        &world,
+        Input {
+            right: true,
+            ..Input::default()
+        },
+        30,
+    );
+    assert!((player.x() - start).abs() < 0.01, "stoned player moved");
 }
 
 #[test]

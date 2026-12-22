@@ -55,3 +55,5 @@
 - `npc_giant_bat.md` — Giant Bat и Giant Flying Fox: Bat AI, статы, текстуры.
 - `npc_lava_slime.md` — Lava Slime: Slime AI в Underworld, лава при смерти
   (только Expert+), текстура.
+- `npc_medusa.md` — Medusa и окаменение (Stoned): условия взгляда, тайминги,
+  блокировка ввода, текстура.

@@ -147,6 +147,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::GiantBat, SpriteInfo::new(93, 44, 32, 1, 4, true)),
     (NpcType::GiantFlyingFox, SpriteInfo::new(152, 80, 46, 1, 4, true)),
     (NpcType::LavaSlime, SpriteInfo::new(59, 32, 26, 1, 2, true)),
+    (NpcType::Medusa, SpriteInfo::new(480, 46, 62, 1, 25, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -315,6 +316,7 @@ static ATTACKS: &[(NpcType, (u32, u32))] = &[
     (NpcType::EyeOfCthulhu, (3, 5)),
     (NpcType::Retinazer, (3, 5)),
     (NpcType::Spazmatism, (3, 5)),
+    (NpcType::Medusa, (21, 24)),
 ];
 
 /// Attack frame at `phase` for `kind`, if it has an attack animation.
