@@ -1251,6 +1251,8 @@ pub enum NpcType {
     Orca = 213,
     /// Underworld sickle thrower.
     Demon = 214,
+    /// Demon variant carrying a voodoo doll.
+    VoodooDemon = 215,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1440,6 +1442,7 @@ impl NpcType {
             Self::BloodJelly => "Blood Jelly",
             Self::Orca => "Orca",
             Self::Demon => "Demon",
+            Self::VoodooDemon => "Voodoo Demon",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1619,6 +1622,7 @@ impl NpcType {
             212 => Self::BloodJelly,
             213 => Self::Orca,
             214 => Self::Demon,
+            215 => Self::VoodooDemon,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1760,6 +1764,7 @@ impl NpcType {
             Self::BloodJelly => Npc::blood_jelly(id, x, y),
             Self::Orca => Npc::orca(id, x, y),
             Self::Demon => Npc::demon(id, x, y),
+            Self::VoodooDemon => Npc::voodoo_demon(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -3560,6 +3565,20 @@ impl Npc {
     #[must_use]
     pub fn demon(id: u16, x: f32, y: f32) -> Self {
         let mut demon = Self::new(id, x, y, 60.0, 48.0, 120, 32);
+        demon.defense = 8;
+        demon.knockback_resist = 0.20;
+        demon.ai = Ai::Demon {
+            timer: 0.0,
+            attack_timer: DEMON_INTERVAL,
+            aiming: false,
+        };
+        demon
+    }
+
+    /// Creates a Voodoo Demon: the tougher Demon variant.
+    #[must_use]
+    pub fn voodoo_demon(id: u16, x: f32, y: f32) -> Self {
+        let mut demon = Self::new(id, x, y, 60.0, 48.0, 140, 32);
         demon.defense = 8;
         demon.knockback_resist = 0.20;
         demon.ai = Ai::Demon {

@@ -1458,6 +1458,15 @@ fn the_demon_matches_the_original() {
 }
 
 #[test]
+fn the_voodoo_demon_matches_the_original() {
+    let demon = NpcType::VoodooDemon.spawn(0.0, 0.0);
+    assert_eq!(
+        (demon.life(), demon.contact_damage(), demon.defense()),
+        (140, 32, 8)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

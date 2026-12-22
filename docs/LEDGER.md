@@ -6701,3 +6701,12 @@
 - Спека: docs/specs/npc_demon.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_demon_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс, тайминги залпов и параметры серпа не подтверждены, Voodoo Demon не реализован.
+
+## 2026-12-23 · M4: Voodoo Demon
+
+- Voodoo Demon (оригинальный NPC 66): `NpcType::VoodooDemon = 215`, 60×48, 140 HP, урон 32, defense 8, KB resist 0.20; тот же `Ai::Demon` (Bat AI + залп Demon Sickle), что у Demon.
+- Данные взяты из отчёта субагента по Demon (тот же research), новый research не требовался.
+- Guide Voodoo Doll не добавлен (item id не заведён в проекте); спека Demon обновлена.
+- Спавн: подземный ростер; список id в тесте спавна дополнен. Спрайт: `NPC_66` (86×88, 5 кадров).
+- Проверено: `the_voodoo_demon_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не опубликован, дроп куклы не реализован.
