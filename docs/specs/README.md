@@ -157,3 +157,5 @@
 - `npc_demon.md` — Demon: Bat AI + залп 4 Demon Sickle (Darkness), статы и текстуры.
 - `npc_red_devil.md` — Red Devil: Bat AI + очередь 5 Unholy Trident, статы и текстуры.
 - `npc_hellbat.md` — Hellbat: летучая мышь Ада, статы и текстура.
+- `npc_spiked_jungle_slime.md` — Spiked Jungle Slime: слизень с шипами
+  (Poisoned), Slime AI.

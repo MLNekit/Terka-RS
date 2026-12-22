@@ -6730,3 +6730,13 @@
 - Спека: docs/specs/npc_hellbat.md.
 - Проверено: `the_hellbat_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: точные скорости Bat AI не измерены, offset хитбокса не проверен, шанс баннера не подтверждён.
+
+## 2026-12-23 · M4: Spiked Jungle Slime
+
+- Spiked Jungle Slime (оригинальный NPC 204): `NpcType::SpikedJungleSlime = 218`, 24×18 (оригинальный хитбокс), 65 HP, урон 28, defense 8, KB resist 0.
+- `Ai::SpikedSlime { jump_timer, attack_timer, aiming }`: движение через общий `update_slime`, стрельба при цели <400 px, на земле и в зоне видимости; кулдаун 65 тиков.
+- `ProjectileType::JungleSpike = 46` (оригинальный projectile 176): hazard 6×6, 420 px/s, урон 26, сталкивается с тайлами; Poisoned 2/8 на 20 с, 3/8 на 5 с, иначе ничего.
+- Спавн: подземный ростер; список id в тесте спавна дополнен. Спрайты: `NPC_204` (2 кадра), `Projectile_176` (10×20).
+- Спека: docs/specs/npc_spiked_jungle_slime.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_spiked_jungle_slime_shoots_spikes`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: гравитация шипа не подтверждена, Expert-веер не реализован, семантика кадров не подтверждена.

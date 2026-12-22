@@ -419,6 +419,10 @@ const DEVIL_SHOTS: u8 = 5;
 const DEVIL_CYCLE: f32 = 6.0;
 /// Red Devil volley range.
 const DEVIL_RANGE: f32 = 700.0;
+/// Spike range of the Spiked Jungle Slime.
+const SPIKE_RANGE: f32 = 400.0;
+/// Seconds between spikes.
+const SPIKE_COOLDOWN: f32 = 65.0 / 60.0;
 /// Ice Elemental hover speed.
 const ICE_MAX_SPEED: f32 = 80.0;
 /// Ice Elemental acceleration.
@@ -458,6 +462,14 @@ enum Ai {
     Walker,
     Slime {
         jump_timer: f32,
+    },
+    /// Slime that shoots spikes.
+    SpikedSlime {
+        jump_timer: f32,
+        /// Seconds until the next spike.
+        attack_timer: f32,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
     },
     Flying,
     Bat {
@@ -1276,6 +1288,8 @@ pub enum NpcType {
     RedDevil = 216,
     /// Underworld bat.
     Hellbat = 217,
+    /// Jungle slime that shoots spikes.
+    SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1468,6 +1482,7 @@ impl NpcType {
             Self::VoodooDemon => "Voodoo Demon",
             Self::RedDevil => "Red Devil",
             Self::Hellbat => "Hellbat",
+            Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1650,6 +1665,7 @@ impl NpcType {
             215 => Self::VoodooDemon,
             216 => Self::RedDevil,
             217 => Self::Hellbat,
+            218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1794,6 +1810,7 @@ impl NpcType {
             Self::VoodooDemon => Npc::voodoo_demon(id, x, y),
             Self::RedDevil => Npc::red_devil(id, x, y),
             Self::Hellbat => Npc::hellbat(id, x, y),
+            Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -3648,6 +3665,21 @@ impl Npc {
         bat
     }
 
+    /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
+    ///
+    /// The hitbox is the documented 24x18.
+    #[must_use]
+    pub fn spiked_jungle_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 24.0, 18.0, 65, 28);
+        slime.defense = 8;
+        slime.ai = Ai::SpikedSlime {
+            jump_timer: 0.0,
+            attack_timer: 0.0,
+            aiming: false,
+        };
+        slime
+    }
+
     /// Creates a Giant Bat: the Hardmode cavern bat.
     ///
     /// The hitbox is provisional: the original's is not published.
@@ -4020,6 +4052,17 @@ impl Npc {
                     return false;
                 }
                 *attack_timer = 2.0;
+                true
+            }
+            Ai::SpikedSlime {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = SPIKE_COOLDOWN;
                 true
             }
             Ai::IceGolem {
@@ -4890,6 +4933,19 @@ impl Npc {
             Ai::Walker => self.update_walker(dt, world, registry),
             Ai::Slime { jump_timer } => {
                 self.update_slime(dt, world, registry, target, jump_timer);
+            }
+            Ai::SpikedSlime {
+                jump_timer,
+                attack_timer,
+                ..
+            } => {
+                self.update_spiked_slime(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (jump_timer, attack_timer),
+                );
             }
             Ai::Flying => self.update_flying(dt, world, registry, target),
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
@@ -7347,6 +7403,34 @@ impl Npc {
             self.direction = -self.direction;
         }
         self.apply_gravity(dt, world, registry);
+    }
+
+    /// Spiked Slime AI: slime movement plus spike shots.
+    fn update_spiked_slime(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (jump_timer, mut attack_timer): (f32, f32),
+    ) {
+        self.update_slime(dt, world, registry, target, jump_timer);
+        let Ai::Slime { jump_timer } = self.ai else {
+            return;
+        };
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = self.on_ground
+            && target.is_some_and(|(tx, ty)| {
+                let (dx, dy) = (tx - center.0, ty - center.1);
+                dx * dx + dy * dy < SPIKE_RANGE * SPIKE_RANGE
+                    && line_of_sight(world, registry, center, (tx, ty))
+            });
+        self.ai = Ai::SpikedSlime {
+            jump_timer,
+            attack_timer,
+            aiming,
+        };
     }
 
     fn update_slime(

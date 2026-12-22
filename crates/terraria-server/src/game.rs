@@ -102,7 +102,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 101] = [
+const UNDERGROUND: [NpcType; 102] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -218,6 +218,7 @@ const UNDERGROUND: [NpcType; 101] = [
     NpcType::VoodooDemon,
     NpcType::RedDevil,
     NpcType::Hellbat,
+    NpcType::SpikedJungleSlime,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -1069,7 +1070,7 @@ impl GameState {
             ProjectileType::Rocket | ProjectileType::RuneBlast => (14.0, 14.0),
             ProjectileType::DemonSickle => (24.0, 24.0),
             ProjectileType::UnholyTrident => (16.0, 16.0),
-            ProjectileType::Shadowflame => (6.0, 6.0),
+            ProjectileType::JungleSpike | ProjectileType::Shadowflame => (6.0, 6.0),
             ProjectileType::SniperBullet
             | ProjectileType::DeadeyeBullet
             | ProjectileType::ShadowBeam
@@ -2317,6 +2318,23 @@ impl GameState {
                     ProjectileType::UnholyTrident,
                     None,
                 );
+            } else if kind == NpcType::SpikedJungleSlime.id() {
+                // Jungle Spike: 7 px/tick, poisoned.
+                let roll = self.spawn_rng.next_u64() % 8;
+                let debuff = match roll {
+                    0 | 1 => Some((BuffKind::Poisoned, 20.0)),
+                    2..=4 => Some((BuffKind::Poisoned, 5.0)),
+                    _ => None,
+                };
+                self.push_hazard_with(
+                    x + 12.0,
+                    y,
+                    dx / length * 420.0,
+                    dy / length * 420.0,
+                    26,
+                    ProjectileType::JungleSpike,
+                    debuff,
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2937,7 +2955,9 @@ impl GameState {
             if hazard.gravity > 0.0
                 || matches!(
                     hazard.kind,
-                    ProjectileType::FrostBlast | ProjectileType::Rocket
+                    ProjectileType::FrostBlast
+                        | ProjectileType::Rocket
+                        | ProjectileType::JungleSpike
                 )
             {
                 let center = (

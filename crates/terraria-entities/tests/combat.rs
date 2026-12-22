@@ -1485,6 +1485,26 @@ fn the_hellbat_matches_the_original() {
 }
 
 #[test]
+fn the_spiked_jungle_slime_shoots_spikes() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut slime = NpcType::SpikedJungleSlime.spawn(100.0, 15.0 * TILE - 18.0);
+    assert_eq!(slime.life(), 65);
+    assert_eq!(slime.defense(), 8);
+    assert_eq!(slime.contact_damage(), 28);
+    let target = (300.0, 15.0 * TILE - 20.0);
+    let mut shots = 0;
+    for _ in 0..240 {
+        slime.update_toward(DT, &world, &registry, Some(target));
+        if slime.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert!(shots >= 1, "never shot");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

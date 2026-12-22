@@ -232,6 +232,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::VoodooDemon, SpriteInfo::new(66, 86, 88, 1, 5, false)),
     (NpcType::RedDevil, SpriteInfo::new(156, 104, 100, 1, 5, false)),
     (NpcType::Hellbat, SpriteInfo::new(60, 44, 32, 1, 5, false)),
+    (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -395,6 +396,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     // Six-frame walk cycle.
     (NpcType::AntlionCharger, Anim::bounded(0, 5, 5)),
     (NpcType::GiantAntlionCharger, Anim::bounded(0, 5, 5)),
+    // Slime squash/stretch.
+    (NpcType::SpikedJungleSlime, Anim::bouncing(0, 1, None, 8)),
     // Idle 0, walk 0..7, air 10; spit frames 8-9 are not modelled.
     (NpcType::Salamander, Anim::walking(0, 10, 0, 7, 4)),
     // Six-frame cycle: mouth closed 0..2, open 3..5.
