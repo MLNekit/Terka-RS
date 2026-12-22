@@ -234,6 +234,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::DeadeyeBullet,
         ProjectileSprite::new(SpriteKey::Projectile(180), 2, 20, 1, FRAC_PI_2, true),
     ),
+    (
+        // The original spit is invisible: its sheet is fully transparent.
+        ProjectileType::PoisonSpit,
+        ProjectileSprite::new(SpriteKey::Projectile(572), 16, 16, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

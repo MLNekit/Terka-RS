@@ -101,7 +101,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 70] = [
+const UNDERGROUND: [NpcType; 71] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -184,6 +184,8 @@ const UNDERGROUND: [NpcType; 70] = [
     NpcType::BloodMummy,
     NpcType::AntlionCharger,
     NpcType::GiantAntlionCharger,
+    // The nine original variants differ only in palette.
+    NpcType::Salamander,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -2088,6 +2090,19 @@ impl GameState {
                         None,
                     );
                 }
+            } else if kind == NpcType::Salamander.id() {
+                // Poison Spit: invisible in the original (drawn as dust).
+                let debuff = (!self.spawn_rng.next_u64().is_multiple_of(3))
+                    .then_some((BuffKind::Poisoned, 3.0));
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 20.0,
+                    dx / length * 420.0,
+                    dy / length * 420.0,
+                    14,
+                    ProjectileType::PoisonSpit,
+                    debuff,
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(

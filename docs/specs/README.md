@@ -115,3 +115,5 @@
   статы и текстуры.
 - `npc_antlion_charger.md` — Antlion Charger: два варианта, fighter без дверей
   с разгоном в рывок.
+- `npc_salamander.md` — Salamander: один тип на 9 палитровых вариантов,
+  Poison Spit (Projectile 572, невидимый), Poisoned.

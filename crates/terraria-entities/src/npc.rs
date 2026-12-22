@@ -212,6 +212,12 @@ const TACTICAL_CYCLE: f32 = 2.0;
 const TACTICAL_FIRST_SHOT: f32 = 1.0;
 /// Tactical Skeleton cooldown after a hit.
 const TACTICAL_HIT_COOLDOWN: f32 = 1.5;
+/// Salamander spit range.
+const SALAMANDER_RANGE: f32 = 190.0;
+/// Length of the Salamander spit cycle.
+const SALAMANDER_CYCLE: f32 = 70.0 / 60.0;
+/// Point in the cycle where the spit leaves (35 ticks in).
+const SALAMANDER_RELEASE: f32 = 35.0 / 60.0;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -280,6 +286,14 @@ const LAMIA_FIGHTER: FighterSpec = FighterSpec {
 /// Antlion Charger ground movement; it accelerates into a charge.
 const CHARGER_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 120.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
+/// Salamander ground movement.
+const SALAMANDER_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 60.0,
     accel: 252.0,
     jump_speed: SKELETON_JUMP_SPEED,
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
@@ -644,6 +658,14 @@ enum Ai {
     /// Desert antlion that charges the target.
     AntlionCharger {
         jump_timer: f32,
+    },
+    /// Cavern salamander that spits poison.
+    Salamander {
+        jump_timer: f32,
+        /// Remaining spit cycle; 0 when walking.
+        attack_timer: f32,
+        /// Whether the spit already left in this cycle.
+        fired: bool,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -1102,6 +1124,8 @@ pub enum NpcType {
     AntlionCharger = 180,
     /// Giant Antlion Charger.
     GiantAntlionCharger = 181,
+    /// Cavern salamander.
+    Salamander = 182,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1258,6 +1282,7 @@ impl NpcType {
             Self::TacticalSkeleton => "Tactical Skeleton",
             Self::AntlionCharger => "Antlion Charger",
             Self::GiantAntlionCharger => "Giant Antlion Charger",
+            Self::Salamander => "Salamander",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1404,6 +1429,7 @@ impl NpcType {
             179 => Self::TacticalSkeleton,
             180 => Self::AntlionCharger,
             181 => Self::GiantAntlionCharger,
+            182 => Self::Salamander,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1512,6 +1538,7 @@ impl NpcType {
             Self::TacticalSkeleton => Npc::tactical_skeleton(id, x, y),
             Self::AntlionCharger => Npc::antlion_charger(id, x, y),
             Self::GiantAntlionCharger => Npc::giant_antlion_charger(id, x, y),
+            Self::Salamander => Npc::salamander(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2185,6 +2212,23 @@ impl Npc {
         charger.knockback_resist = 0.60;
         charger.ai = Ai::AntlionCharger { jump_timer: 0.0 };
         charger
+    }
+
+    /// Creates a Salamander: a Cavern fighter that spits poison.
+    ///
+    /// The nine original variants differ only in palette; this type uses the
+    /// base one.
+    #[must_use]
+    pub fn salamander(id: u16, x: f32, y: f32) -> Self {
+        let mut salamander = Self::new(id, x, y, 24.0, 44.0, 65, 18);
+        salamander.defense = 10;
+        salamander.knockback_resist = 0.55;
+        salamander.ai = Ai::Salamander {
+            jump_timer: 0.0,
+            attack_timer: 0.0,
+            fired: false,
+        };
+        salamander
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3332,6 +3376,17 @@ impl Npc {
                 *attack_timer = TACTICAL_CYCLE;
                 true
             }
+            Ai::Salamander {
+                attack_timer,
+                fired,
+                ..
+            } => {
+                if *fired || *attack_timer > SALAMANDER_RELEASE || *attack_timer <= 0.0 {
+                    return false;
+                }
+                *fired = true;
+                true
+            }
             Ai::Hoplite {
                 attack_timer,
                 thrown,
@@ -3910,6 +3965,16 @@ impl Npc {
         if let Ai::TacticalSkeleton { attack_timer, .. } = &mut self.ai {
             *attack_timer = TACTICAL_HIT_COOLDOWN;
         }
+        // A hit cancels a Salamander's spit.
+        if let Ai::Salamander {
+            attack_timer,
+            fired,
+            ..
+        } = &mut self.ai
+        {
+            *attack_timer = 0.0;
+            *fired = true;
+        }
         // A hit restarts the Hoplite's throw animation and cancels the throw.
         if let Ai::Hoplite {
             attack_timer,
@@ -4181,6 +4246,19 @@ impl Npc {
                 let timer =
                     self.update_ground_fighter(dt, world, registry, target, jump_timer, CHARGER_FIGHTER);
                 self.ai = Ai::AntlionCharger { jump_timer: timer };
+            }
+            Ai::Salamander {
+                jump_timer,
+                attack_timer,
+                fired,
+            } => {
+                self.update_salamander(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (jump_timer, attack_timer, fired),
+                );
             }
             Ai::IceGolem {
                 jump_timer,
@@ -5346,6 +5424,50 @@ impl Npc {
         }
         self.apply_gravity(dt, world, registry);
         (jump_timer, attack_timer, aiming)
+    }
+
+    /// Salamander AI: fighter movement plus a periodic poison spit.
+    fn update_salamander(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut jump_timer, mut attack_timer, mut fired): (f32, f32, bool),
+    ) {
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy < SALAMANDER_RANGE * SALAMANDER_RANGE
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        if attack_timer > 0.0 {
+            // Brake and face the target while spitting.
+            attack_timer = (attack_timer - dt).max(0.0);
+            self.vx *= 0.9;
+            if let Some((tx, _)) = target {
+                self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
+            }
+            self.apply_gravity(dt, world, registry);
+        } else {
+            jump_timer = self.update_ground_fighter(
+                dt,
+                world,
+                registry,
+                target,
+                jump_timer,
+                SALAMANDER_FIGHTER,
+            );
+            if aiming && self.on_ground {
+                attack_timer = SALAMANDER_CYCLE;
+                fired = false;
+            }
+        }
+        self.ai = Ai::Salamander {
+            jump_timer,
+            attack_timer,
+            fired,
+        };
     }
 
     /// Blinks to a pseudo-random valid spot in the original's 41x41 tile

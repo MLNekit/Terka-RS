@@ -1094,6 +1094,26 @@ fn the_antlion_charger_variants_match_the_original() {
 }
 
 #[test]
+fn the_salamander_spits_at_close_targets() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut salamander = NpcType::Salamander.spawn(100.0, 15.0 * TILE - 44.0);
+    assert_eq!(salamander.life(), 65);
+    assert_eq!(salamander.defense(), 10);
+    assert_eq!(salamander.contact_damage(), 18);
+    let target = (250.0, 15.0 * TILE - 20.0);
+    let mut shots = 0;
+    for _ in 0..180 {
+        salamander.update_toward(DT, &world, &registry, Some(target));
+        if salamander.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert!(shots >= 1, "never spat");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
