@@ -6522,3 +6522,13 @@
 - Спека: docs/specs/hardmode_gating.md.
 - Проверено: `hardmode_gates_hardmode_enemies`, `underground_spawns_use_the_underground_table` (до Hardmode не спавнится ни один Hardmode-only враг), полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: переключение не привязано к Wall of Flesh (API), список неполон, биомы по-прежнему не моделируются.
+
+## 2026-12-22 · M4: Herpling
+
+- Herpling (оригинальный NPC 174): `NpcType::Herpling = 194`, 52×26 (справочник 1.4.5.6, официально не публикуется), 220 HP, урон 65, defense 26, KB resist 0.70.
+- AI: переиспользован `Ai::Derpling` (Herpling AI, стиль 41); константы прыжка упрощены и общие с Derpling.
+- Спавн: подземный ростер (Crimson не смоделирован); список id в тесте спавна дополнен.
+- Спрайт: `NPC_174` (70×46, 5 кадров; кадр 4 только в Bestiary).
+- Спека: docs/specs/npc_herpling.md.
+- Проверено: `the_herpling_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: точные константы прыжков Herpling не перенесены, хитбокс не публикуется.

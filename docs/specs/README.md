@@ -131,3 +131,4 @@
   статы и текстура.
 - `hardmode_gating.md` — флаг Hardmode в GameState и фильтрация
   спавн-таблиц по списку Hardmode-врагов.
+- `npc_herpling.md` — Herpling: Crimson-прыгун на общем Herpling AI.

@@ -1154,6 +1154,8 @@ pub enum NpcType {
     TombCrawlerTail = 192,
     /// Jungle jumper.
     Derpling = 193,
+    /// Crimson jumper.
+    Herpling = 194,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1322,6 +1324,7 @@ impl NpcType {
             Self::TombCrawlerBody => "Tomb Crawler Body",
             Self::TombCrawlerTail => "Tomb Crawler Tail",
             Self::Derpling => "Derpling",
+            Self::Herpling => "Herpling",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1480,6 +1483,7 @@ impl NpcType {
             191 => Self::TombCrawlerBody,
             192 => Self::TombCrawlerTail,
             193 => Self::Derpling,
+            194 => Self::Herpling,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1600,6 +1604,7 @@ impl NpcType {
             Self::TombCrawlerBody => Npc::tomb_crawler_body(id, x, y),
             Self::TombCrawlerTail => Npc::tomb_crawler_tail(id, x, y),
             Self::Derpling => Npc::derpling(id, x, y),
+            Self::Herpling => Npc::herpling(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2871,6 +2876,19 @@ impl Npc {
         derpling.knockback_resist = 0.50;
         derpling.ai = Ai::Derpling { jump_timer: 0.0 };
         derpling
+    }
+
+    /// Creates a Herpling: a Crimson hopper that shares the Herpling AI.
+    ///
+    /// The hitbox is the reference value 52x26; the original's is not
+    /// published.
+    #[must_use]
+    pub fn herpling(id: u16, x: f32, y: f32) -> Self {
+        let mut herpling = Self::new(id, x, y, 52.0, 26.0, 220, 65);
+        herpling.defense = 26;
+        herpling.knockback_resist = 0.70;
+        herpling.ai = Ai::Derpling { jump_timer: 0.0 };
+        herpling
     }
 
     /// Creates a Devourer head: a burrowing worm leader with a shared pool.

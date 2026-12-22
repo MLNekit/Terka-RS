@@ -208,6 +208,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::TombCrawlerBody, SpriteInfo::new(514, 26, 32, 1, 1, false)),
     (NpcType::TombCrawlerTail, SpriteInfo::new(515, 26, 32, 1, 1, false)),
     (NpcType::Derpling, SpriteInfo::new(177, 76, 76, 1, 3, false)),
+    (NpcType::Herpling, SpriteInfo::new(174, 70, 46, 1, 5, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -379,6 +380,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::Basilisk, Anim::walking(0, 1, 2, 7, 6)),
     // Ground 0, air 1, hop cycle 1-2 bouncing.
     (NpcType::Derpling, Anim::bouncing(0, 1, Some(1), 8)),
+    // Ground 0, rising 1, apex 2, falling 3; frame 4 is Bestiary-only.
+    (NpcType::Herpling, Anim::walking(0, 2, 1, 3, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

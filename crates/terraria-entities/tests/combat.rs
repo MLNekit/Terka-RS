@@ -1218,6 +1218,19 @@ fn the_derpling_hops_toward_its_target() {
 }
 
 #[test]
+fn the_herpling_matches_the_original() {
+    let herpling = NpcType::Herpling.spawn(0.0, 0.0);
+    assert_eq!(
+        (
+            herpling.life(),
+            herpling.contact_damage(),
+            herpling.defense()
+        ),
+        (220, 65, 26)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
