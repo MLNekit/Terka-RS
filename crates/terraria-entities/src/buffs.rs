@@ -37,6 +37,8 @@ pub enum BuffKind {
     Blackout,
     /// Bleeding: natural health regeneration is disabled.
     Bleeding,
+    /// Broken Armor: defense is halved.
+    BrokenArmor,
 }
 
 impl BuffKind {
@@ -49,7 +51,7 @@ impl BuffKind {
             Self::Regeneration => 2.0,
             Self::Stoned | Self::Slow | Self::Cursed | Self::Ichor | Self::Confused
             | Self::Silenced | Self::Darkness | Self::Chilled | Self::Frozen | Self::Blackout
-            | Self::Bleeding => 0.0,
+            | Self::Bleeding | Self::BrokenArmor => 0.0,
             Self::AcidVenom => -4.0,
         }
     }
@@ -81,6 +83,7 @@ impl BuffKind {
             Self::AcidVenom => 15,
             Self::Blackout => 16,
             Self::Bleeding => 17,
+            Self::BrokenArmor => 18,
         }
     }
 
@@ -105,6 +108,7 @@ impl BuffKind {
             15 => Some(Self::AcidVenom),
             16 => Some(Self::Blackout),
             17 => Some(Self::Bleeding),
+            18 => Some(Self::BrokenArmor),
             _ => None,
         }
     }

@@ -1568,6 +1568,27 @@ fn the_possessed_armor_matches_the_original() {
 }
 
 #[test]
+fn the_armored_skeleton_matches_the_original() {
+    let skeleton = NpcType::ArmoredSkeleton.spawn(0.0, 0.0);
+    assert_eq!(
+        (
+            skeleton.life(),
+            skeleton.contact_damage(),
+            skeleton.defense()
+        ),
+        (260, 40, 28)
+    );
+}
+
+#[test]
+fn broken_armor_roundtrips() {
+    assert_eq!(
+        BuffKind::from_id(BuffKind::BrokenArmor.id()),
+        Some(BuffKind::BrokenArmor)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

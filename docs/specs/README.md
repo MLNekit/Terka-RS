@@ -168,3 +168,4 @@
 - `npc_werewolf.md` — Werewolf: ночной fighter с Bleeding, статы и текстура.
 - `npc_possessed_armor.md` — Possessed Armor: Hardmode armored walker, статы
   и текстура.
+- `npc_armored_skeleton.md` — Armored Skeleton: Cavern-fighter с Broken Armor.

@@ -248,7 +248,7 @@ impl Player {
         if amount <= 0 || self.invulnerability > 0.0 {
             return false;
         }
-        let reduced = (amount - self.defense / 2).max(1);
+        let reduced = (amount - self.effective_defense() / 2).max(1);
         self.life = (self.life - reduced).max(0);
         self.invulnerability = 0.5;
         true
@@ -258,6 +258,16 @@ impl Player {
     #[must_use]
     pub fn armor(&self) -> &[Option<ItemStack>; 3] {
         &self.armor
+    }
+
+    /// Defense after debuffs: Broken Armor halves the printed value.
+    #[must_use]
+    fn effective_defense(&self) -> i32 {
+        if self.buffs.is_active(BuffKind::BrokenArmor) {
+            self.defense / 2
+        } else {
+            self.defense
+        }
     }
 
     /// Total defense from equipped armor.

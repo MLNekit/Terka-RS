@@ -239,6 +239,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::UndeadMiner, SpriteInfo::new(44, 40, 56, 1, 15, false)),
     (NpcType::Werewolf, SpriteInfo::new(104, 40, 56, 1, 16, false)),
     (NpcType::PossessedArmor, SpriteInfo::new(140, 40, 56, 1, 15, false)),
+    (NpcType::ArmoredSkeleton, SpriteInfo::new(77, 40, 56, 1, 15, false)),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 

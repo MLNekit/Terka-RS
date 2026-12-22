@@ -6816,3 +6816,13 @@
 - Спека: docs/specs/npc_possessed_armor.md.
 - Проверено: `the_possessed_armor_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не опубликован, тайминги для NPC отдельно не измерены, веса спавна не опубликованы.
+
+## 2026-12-23 · M4: Armored Skeleton
+
+- Armored Skeleton (оригинальный NPC 77): `NpcType::ArmoredSkeleton = 226`, 18×40 (конвенция скелетов), 260 HP, урон 40, defense 28, KB resist 0.60; общий `Ai::Skeleton`.
+- Контакт: шанс 1/6 наложить `BuffKind::BrokenArmor` (id 18) на 120 с; эффект реализован в расчёте урона игрока (защита вдвое).
+- Спавн: подземный ростер, `requires_hardmode(ArmoredSkeleton)` = true; список id в тесте спавна дополнен.
+- Спрайт: `NPC_77` (40×56, 15 кадров).
+- Спека: docs/specs/npc_armored_skeleton.md.
+- Проверено: `the_armored_skeleton_matches_the_original`, `broken_armor_roundtrips`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не опубликован, тайминги дверей не опубликованы, Heavy Skeleton (−15) не реализован.

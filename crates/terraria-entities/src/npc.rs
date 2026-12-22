@@ -1302,6 +1302,8 @@ pub enum NpcType {
     Werewolf = 224,
     /// Hardmode armored walker.
     PossessedArmor = 225,
+    /// Cavern armored skeleton.
+    ArmoredSkeleton = 226,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1503,6 +1505,7 @@ impl NpcType {
             Self::UndeadMiner => "Undead Miner",
             Self::Werewolf => "Werewolf",
             Self::PossessedArmor => "Possessed Armor",
+            Self::ArmoredSkeleton => "Armored Skeleton",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1693,6 +1696,7 @@ impl NpcType {
             223 => Self::UndeadMiner,
             224 => Self::Werewolf,
             225 => Self::PossessedArmor,
+            226 => Self::ArmoredSkeleton,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1845,6 +1849,7 @@ impl NpcType {
             Self::UndeadMiner => Npc::undead_miner(id, x, y),
             Self::Werewolf => Npc::werewolf(id, x, y),
             Self::PossessedArmor => Npc::possessed_armor(id, x, y),
+            Self::ArmoredSkeleton => Npc::armored_skeleton(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3785,6 +3790,19 @@ impl Npc {
         armor
     }
 
+    /// Creates an Armored Skeleton: a Cavern fighter that breaks armor.
+    ///
+    /// The hitbox follows the skeleton convention; the original's is not
+    /// published.
+    #[must_use]
+    pub fn armored_skeleton(id: u16, x: f32, y: f32) -> Self {
+        let mut skeleton = Self::new(id, x, y, 18.0, 40.0, 260, 40);
+        skeleton.defense = 28;
+        skeleton.knockback_resist = 0.60;
+        skeleton.ai = Ai::Skeleton { jump_timer: 0.0 };
+        skeleton
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5012,6 +5030,12 @@ impl Npc {
                 }
                 if roll(&mut rng, 35) {
                     buffs.apply(crate::buffs::BuffKind::Frozen, 1.0);
+                }
+            }
+            Some(NpcType::ArmoredSkeleton) => {
+                // The original breaks armor on a sixth of all hits.
+                if roll(&mut rng, 6) {
+                    buffs.apply(crate::buffs::BuffKind::BrokenArmor, 120.0);
                 }
             }
             Some(NpcType::BlackRecluse) => {
