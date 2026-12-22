@@ -1285,6 +1285,19 @@ fn the_moss_hornet_matches_the_original() {
 }
 
 #[test]
+fn the_angry_trapper_matches_the_original() {
+    let trapper = NpcType::AngryTrapper.spawn(0.0, 0.0);
+    assert_eq!(
+        (
+            trapper.life(),
+            trapper.contact_damage(),
+            trapper.defense()
+        ),
+        (300, 100, 30)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

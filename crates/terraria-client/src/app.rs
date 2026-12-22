@@ -2152,6 +2152,12 @@ impl App {
             }
             // A rooted plant's stem is a chain of segments back to its anchor.
             if let Some(anchor) = npc.anchor() {
+                // Each plant draws its own chain texture.
+                let (stem, stem_width) = if kind == NpcType::AngryTrapper {
+                    ("Chain14", 24.0)
+                } else {
+                    ("Chain4", 16.0)
+                };
                 let head = center;
                 let (dx, dy) = (anchor.0 - head.0, anchor.1 - head.1);
                 let total = (dx * dx + dy * dy).sqrt();
@@ -2166,14 +2172,14 @@ impl App {
                             head.1 + direction.1 * (covered + height / 2.0),
                         );
                         sprites.push(EntitySprite {
-                            texture: SpriteKey::Misc("Chain4"),
+                            texture: SpriteKey::Misc(stem),
                             bounds: Rect::new(
-                                position.0 - 8.0,
+                                position.0 - stem_width / 2.0,
                                 position.1 - height / 2.0,
-                                16.0,
+                                stem_width,
                                 height,
                             ),
-                            source: Some(Rect::new(0.0, 0.0, 16.0, 28.0)),
+                            source: Some(Rect::new(0.0, 0.0, stem_width, 28.0)),
                             flip_x: false,
                             tint: self.lighting.tint(
                                 (position.0 / TILE_SIZE).max(0.0) as usize,

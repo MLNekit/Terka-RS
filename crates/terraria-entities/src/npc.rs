@@ -250,6 +250,10 @@ const PLANT_EXTENDED_RANGE: f32 = 325.0;
 const PLANT_NORMAL_SECONDS: f32 = 5.0;
 /// Length of one normal + extended cycle in seconds.
 const PLANT_CYCLE: f32 = 7.5;
+/// Angry Trapper reach during the normal phase, in pixels (31.2 tiles).
+const ANGRY_TRAPPER_RANGE: f32 = 31.2 * TILE;
+/// Angry Trapper reach while extended (40.6 tiles).
+const ANGRY_TRAPPER_EXTENDED_RANGE: f32 = 40.6 * TILE;
 
 /// Movement constants of a humanoid fighter AI.
 #[derive(Debug, Clone, Copy)]
@@ -1168,6 +1172,8 @@ pub enum NpcType {
     JungleCreeper = 199,
     /// Hardmode jungle hornet.
     MossHornet = 200,
+    /// Hardmode jungle plant.
+    AngryTrapper = 201,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1343,6 +1349,7 @@ impl NpcType {
             Self::BlackRecluse => "Black Recluse",
             Self::JungleCreeper => "Jungle Creeper",
             Self::MossHornet => "Moss Hornet",
+            Self::AngryTrapper => "Angry Trapper",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1508,6 +1515,7 @@ impl NpcType {
             198 => Self::BlackRecluse,
             199 => Self::JungleCreeper,
             200 => Self::MossHornet,
+            201 => Self::AngryTrapper,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1635,6 +1643,7 @@ impl NpcType {
             Self::BlackRecluse => Npc::black_recluse(id, x, y),
             Self::JungleCreeper => Npc::jungle_creeper(id, x, y),
             Self::MossHornet => Npc::moss_hornet(id, x, y),
+            Self::AngryTrapper => Npc::angry_trapper(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -3037,6 +3046,24 @@ impl Npc {
         plant.ai = Ai::Plant {
             anchor_x: x + 15.0,
             anchor_y: y + 30.0,
+            timer: 0.0,
+        };
+        plant
+    }
+
+    /// Creates an Angry Trapper: the Hardmode Jungle plant with a long reach.
+    ///
+    /// The hitbox is a family estimate; the original's is not published.
+    #[must_use]
+    pub fn angry_trapper(id: u16, x: f32, y: f32) -> Self {
+        let mut plant = Self::new(id, x, y, 40.0, 40.0, 300, 100);
+        plant.defense = 30;
+        // Unlike Man Eater it takes knockback (75% resist).
+        plant.knockback_resist = 0.75;
+        plant.no_collision = true;
+        plant.ai = Ai::Plant {
+            anchor_x: x + 20.0,
+            anchor_y: y + 40.0,
             timer: 0.0,
         };
         plant
@@ -6127,7 +6154,13 @@ impl Npc {
         if timer >= PLANT_CYCLE {
             timer -= PLANT_CYCLE;
         }
-        let limit = if timer > PLANT_NORMAL_SECONDS {
+        let limit = if NpcType::from_id(self.id) == Some(NpcType::AngryTrapper) {
+            if timer > PLANT_NORMAL_SECONDS {
+                ANGRY_TRAPPER_EXTENDED_RANGE
+            } else {
+                ANGRY_TRAPPER_RANGE
+            }
+        } else if timer > PLANT_NORMAL_SECONDS {
             PLANT_EXTENDED_RANGE
         } else {
             PLANT_RANGE

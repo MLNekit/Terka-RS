@@ -140,3 +140,5 @@
   Acid Venom, две текстуры.
 - `npc_moss_hornet.md` — Moss Hornet: Hardmode-оса с жалом (Stinger), статы
   и текстура.
+- `npc_angry_trapper.md` — Angry Trapper: Plant AI с дальней лозой,
+  стебель Chain14, статы и текстура.

@@ -6580,3 +6580,13 @@
 - Спека: docs/specs/npc_moss_hornet.md.
 - Проверено: `the_moss_hornet_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: размерные варианты не реализованы, тайминги стрельбы и скорость жала не подтверждены.
+
+## 2026-12-22 · M4: Angry Trapper
+
+- Angry Trapper (оригинальный NPC 175): `NpcType::AngryTrapper = 201`, 40×40 (хитбокс не публикуется), 300 HP, урон 100, defense 30, KB resist 0.75; общий `Ai::Plant` (Plant AI).
+- Дальность Plant AI теперь зависит от типа: Angry Trapper 31.2/40.6 тайла (normal/extended) против 15.6/20.3 у Man Eater.
+- Клиент: `NPC_175` (3 кадра, пасть ping-pong 0→1→2→1), стебель `Chain14` (ширина 24) вместо общего `Chain4`.
+- Спавн: подземный ростер (Jungle и Hardmode не смоделированы); список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_angry_trapper.md.
+- Проверено: `the_angry_trapper_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не публикуется, поворот головы вдоль стебля и точные тайминги кадров не подтверждены.

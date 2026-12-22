@@ -215,6 +215,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::BlackRecluse, SpriteInfo::new(163, 88, 30, 1, 8, false)),
     (NpcType::JungleCreeper, SpriteInfo::new(236, 84, 28, 1, 5, false)),
     (NpcType::MossHornet, SpriteInfo::new(176, 48, 47, 1, 2, false)),
+    (NpcType::AngryTrapper, SpriteInfo::new(175, 56, 47, 1, 3, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -395,6 +396,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::Antlion, Anim::new(0, 0, Some(2), 5)),
     // Man Eater jaws: 0 -> 1 -> 2 -> 1, six ticks per frame.
     (NpcType::ManEater, Anim::bouncing(0, 0, Some(0), 6)),
+    // Mouth ping-pong 0 -> 1 -> 2 -> 1.
+    (NpcType::AngryTrapper, Anim::bouncing(0, 0, Some(0), 6)),
 ];
 
 /// State animation for `kind`, if the spec confirms one.
