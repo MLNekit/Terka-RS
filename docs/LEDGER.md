@@ -6370,3 +6370,13 @@
 - Спека: docs/specs/npc_crawdad.md.
 - Проверено: `the_crawdad_claw_boosts_contact_damage`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: увеличение хитбокса клешни и условие «ниже поверхности/ночью» не реализованы.
+
+## 2026-12-22 · M4: Sand Poacher
+
+- Sand Poacher (оригинальные NPC 530/531): `NpcType::SandPoacher = 173`, 60×40, 320 HP, урон 66, defense 24, KB resist 0.50; `Ai::Climber` (общий с пауками) — лазание по стенам, ходьба без стен.
+- Клиент: земная текстура `NPC_530` (64×46, 5 кадров) и стенная `NPC_531` (58×80, 4 кадра) через `wall_sprite`; семантика как у Wall Creeper/Blood Crawler (один вид, два id в оригинале).
+- `BuffKind::AcidVenom` (id 15): контакт накладывает 100% на 4 с, урон −4 HP/с (приближение).
+- Спавн: подземный ростер (Hardmode/Underground Desert не смоделированы); список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_sand_poacher.md.
+- Проверено: `the_sand_poacher_poisons_on_contact`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс и веса спавна не подтверждены, точный DPS Acid Venom не подтверждён.

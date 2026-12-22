@@ -31,6 +31,8 @@ pub enum BuffKind {
     Chilled,
     /// Frozen: movement and item use are blocked (like Stoned).
     Frozen,
+    /// Acid Venom: heavy damage over time.
+    AcidVenom,
 }
 
 impl BuffKind {
@@ -43,6 +45,7 @@ impl BuffKind {
             Self::Regeneration => 2.0,
             Self::Stoned | Self::Slow | Self::Cursed | Self::Ichor | Self::Confused
             | Self::Silenced | Self::Darkness | Self::Chilled | Self::Frozen => 0.0,
+            Self::AcidVenom => -4.0,
         }
     }
 
@@ -70,6 +73,7 @@ impl BuffKind {
             Self::Darkness => 12,
             Self::Chilled => 13,
             Self::Frozen => 14,
+            Self::AcidVenom => 15,
         }
     }
 
@@ -91,6 +95,7 @@ impl BuffKind {
             12 => Some(Self::Darkness),
             13 => Some(Self::Chilled),
             14 => Some(Self::Frozen),
+            15 => Some(Self::AcidVenom),
             _ => None,
         }
     }

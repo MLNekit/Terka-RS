@@ -187,6 +187,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::IceGolem, SpriteInfo::new(243, 78, 128, 1, 15, false)),
     (NpcType::Crawdad, SpriteInfo::new(494, 62, 32, 1, 8, false)),
     (NpcType::CrawdadBlue, SpriteInfo::new(495, 54, 32, 1, 8, false)),
+    (NpcType::SandPoacher, SpriteInfo::new(530, 64, 46, 1, 5, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -336,6 +337,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     // Walk 0..4; claw frames 5..7 are not modelled.
     (NpcType::Crawdad, Anim::bounded(0, 4, 6)),
     (NpcType::CrawdadBlue, Anim::bounded(0, 4, 6)),
+    // Ground cycle 0..4 (the wall sheet clips the end to its 4 frames).
+    (NpcType::SandPoacher, Anim::bounded(0, 4, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),
@@ -415,6 +418,7 @@ pub fn extra_parts(kind: NpcType) -> &'static [ExtraPart] {
 /// Wall-climbing sheets, which differ from the ground variant.
 static WALL_SPRITES: &[(NpcType, SpriteInfo)] = &[
     (NpcType::WallCreeper, SpriteInfo::new(165, 62, 62, 1, 4, true)),
+    (NpcType::SandPoacher, SpriteInfo::new(531, 58, 80, 1, 4, false)),
     (NpcType::BloodCrawler, SpriteInfo::new(240, 68, 68, 1, 4, true)),
 ];
 

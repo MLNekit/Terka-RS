@@ -982,6 +982,8 @@ pub enum NpcType {
     Crawdad = 171,
     /// Cavern crustacean (blue).
     CrawdadBlue = 172,
+    /// Underground Desert scorpion.
+    SandPoacher = 173,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1129,6 +1131,7 @@ impl NpcType {
             Self::IceGolem => "Ice Golem",
             Self::Crawdad => "Crawdad",
             Self::CrawdadBlue => "Crawdad (blue)",
+            Self::SandPoacher => "Sand Poacher",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1266,6 +1269,7 @@ impl NpcType {
             170 => Self::IceGolem,
             171 => Self::Crawdad,
             172 => Self::CrawdadBlue,
+            173 => Self::SandPoacher,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1365,6 +1369,7 @@ impl NpcType {
             Self::BloodMummy => Npc::blood_mummy(id, x, y),
             Self::IceGolem => Npc::ice_golem(id, x, y),
             Self::Crawdad | Self::CrawdadBlue => Npc::crawdad(id, x, y),
+            Self::SandPoacher => Npc::sand_poacher(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -1915,6 +1920,19 @@ impl Npc {
             claw_timer: 0.0,
         };
         crawdad
+    }
+
+    /// Creates a Sand Poacher: an Underground Desert scorpion that walks or
+    /// climbs walls.
+    ///
+    /// The hitbox follows the ground sprite; the original's is not published.
+    #[must_use]
+    pub fn sand_poacher(id: u16, x: f32, y: f32) -> Self {
+        let mut poacher = Self::new(id, x, y, 60.0, 40.0, 320, 66);
+        poacher.defense = 24;
+        poacher.knockback_resist = 0.50;
+        poacher.ai = Ai::Climber { jump_timer: 0.0 };
+        poacher
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3661,6 +3679,7 @@ impl Npc {
                     buffs.apply(crate::buffs::BuffKind::Confused, 5.0);
                 }
             }
+            Some(NpcType::SandPoacher) => buffs.apply(crate::buffs::BuffKind::AcidVenom, 4.0),
             _ => {}
         }
         true

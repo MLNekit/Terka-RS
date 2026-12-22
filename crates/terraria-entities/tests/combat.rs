@@ -952,6 +952,19 @@ fn the_crawdad_claw_boosts_contact_damage() {
 }
 
 #[test]
+fn the_sand_poacher_poisons_on_contact() {
+    let mut world = World::new(40, 20).unwrap();
+    floor(&mut world, 15);
+    let poacher = NpcType::SandPoacher.spawn(100.0, 15.0 * TILE - 40.0);
+    assert_eq!(poacher.life(), 320);
+    assert_eq!(poacher.defense(), 24);
+    assert_eq!(poacher.contact_damage(), 66);
+    let mut player = Player::new(100.0, 15.0 * TILE - 42.0);
+    assert!(poacher.damage_player(&mut player));
+    assert!(player.buffs().is_active(BuffKind::AcidVenom));
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
