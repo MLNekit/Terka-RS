@@ -6207,3 +6207,7 @@
 - Спека: docs/specs/npc_hoplite.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_hoplite_throws_a_javelin_only_in_range`, серверный `a_hoplite_throws_a_javelin`; workspace-тесты без клиента и клиентская библиотека зелёные; clippy зелёный.
 - Ограничения: гравитация и пронзание Javelin не реализованы; урон 18 не подтверждён.
+
+## 2026-12-22 · Проверка: полный workspace после закрытия игры
+
+- Окно игры закрыто, exe свободен: `cargo test --workspace` полностью зелёный (все крейты и targets, включая клиентский bin), `cargo clippy --workspace --all-targets -- -D warnings` чистый. Ранее отложенная из-за запущенной игры проверка закрыта.
