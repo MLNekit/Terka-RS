@@ -46,7 +46,12 @@ const FOREST_NIGHT: [NpcType; 3] = [NpcType::Zombie, NpcType::DemonEye, NpcType:
 /// Enemies in a desert during the day.
 const DESERT_DAY: [NpcType; 3] = [NpcType::Vulture, NpcType::Slime, NpcType::Antlion];
 /// Enemies during a blood moon, regardless of biome.
-const BLOOD_MOON: [NpcType; 3] = [NpcType::BloodZombie, NpcType::Drippler, NpcType::DemonEye];
+const BLOOD_MOON: [NpcType; 4] = [
+    NpcType::BloodZombie,
+    NpcType::Drippler,
+    NpcType::DemonEye,
+    NpcType::Clown,
+];
 /// Enemies during a solar eclipse, regardless of biome.
 const SOLAR_ECLIPSE: [NpcType; 5] = [
     NpcType::Mothron,
@@ -114,6 +119,8 @@ const UNDERGROUND: [NpcType; 31] = [
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
+/// Damage of a Clown's Happy Bomb explosion.
+const HAPPY_BOMB_DAMAGE: i32 = 120;
 /// Block id of grass.
 const BLOCK_GRASS: u16 = 2;
 /// Block id of snow.
@@ -1835,6 +1842,17 @@ impl GameState {
                     ProjectileType::BurningSphere,
                     debuff,
                 );
+            } else if kind == NpcType::Clown.id() {
+                // Lobbed bomb: forward and up, then gravity.
+                self.push_hazard_with(
+                    x + 29.0,
+                    y + 20.0,
+                    dx / length * 180.0,
+                    -260.0,
+                    120,
+                    ProjectileType::HappyBomb,
+                    None,
+                );
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.
                 self.push_hazard_with(
@@ -2378,6 +2396,7 @@ impl GameState {
             }
         }
         let mut sand = Vec::new();
+        let mut blasts = Vec::new();
         for hazard in &mut self.hazards {
             if hazard.gravity > 0.0 {
                 hazard.vy = (hazard.vy + hazard.gravity * dt).min(600.0);
@@ -2386,6 +2405,9 @@ impl GameState {
             let next_y = hazard.y + hazard.vy * dt;
             hazard.life -= dt;
             if hazard.life <= 0.0 {
+                if hazard.kind == ProjectileType::HappyBomb {
+                    blasts.push((hazard.x + hazard.width / 2.0, hazard.y + hazard.height / 2.0));
+                }
                 continue;
             }
             // Arcing hazards stop on terrain; sand balls leave a sand tile
@@ -2407,6 +2429,12 @@ impl GameState {
                         );
                         sand.push(((rest.0 / TILE) as usize, (rest.1 / TILE) as usize));
                     }
+                    if hazard.kind == ProjectileType::HappyBomb {
+                        blasts.push((
+                            hazard.x + hazard.width / 2.0,
+                            hazard.y + hazard.height / 2.0,
+                        ));
+                    }
                     hazard.life = 0.0;
                     continue;
                 }
@@ -2414,14 +2442,33 @@ impl GameState {
             hazard.x = next_x;
             hazard.y = next_y;
             for player in self.players.values_mut() {
-                if hazard.bounds().intersects(&player.player.bounds())
-                    && player.player.take_damage(hazard.damage)
-                {
+                if !hazard.bounds().intersects(&player.player.bounds()) {
+                    continue;
+                }
+                // Bombs explode over an area instead of hitting once.
+                if hazard.kind == ProjectileType::HappyBomb {
+                    blasts.push((
+                        hazard.x + hazard.width / 2.0,
+                        hazard.y + hazard.height / 2.0,
+                    ));
+                    hazard.life = 0.0;
+                    break;
+                }
+                if player.player.take_damage(hazard.damage) {
                     if let Some((kind, seconds)) = hazard.debuff {
                         player.player.buffs_mut().apply(kind, seconds);
                     }
                     hazard.life = 0.0;
                     break;
+                }
+            }
+        }
+        // Happy Bomb explosions hit everyone in an 8x8 tile square.
+        for (x, y) in blasts {
+            let area = Rect::new(x - 64.0, y - 64.0, 128.0, 128.0);
+            for player in self.players.values_mut() {
+                if area.intersects(&player.player.bounds()) {
+                    player.player.take_damage(HAPPY_BOMB_DAMAGE);
                 }
             }
         }
@@ -2542,7 +2589,7 @@ fn scan_wire_timers(world: &World) -> Vec<WireTimer> {
 fn hazard_gravity(kind: ProjectileType) -> f32 {
     match kind {
         // Antlion sand balls arc and fall (the original's 0.2 px/tick²).
-        ProjectileType::SandBall => 720.0,
+        ProjectileType::SandBall | ProjectileType::HappyBomb => 720.0,
         _ => 0.0,
     }
 }
@@ -2550,7 +2597,7 @@ fn hazard_gravity(kind: ProjectileType) -> f32 {
 /// Lifetime of a hazard kind in seconds.
 fn hazard_life(kind: ProjectileType) -> f32 {
     match kind {
-        ProjectileType::SandBall => 5.0,
+        ProjectileType::SandBall | ProjectileType::HappyBomb => 5.0,
         _ => 4.0,
     }
 }

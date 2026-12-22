@@ -104,6 +104,17 @@ const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     jump_speed: SKELETON_JUMP_SPEED,
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
+
+/// Seconds between Clown bomb throws.
+const CLOWN_INTERVAL: f32 = 1.0;
+
+/// Clown movement (the original's 10 mph).
+const CLOWN_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 120.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
 /// Plant head acceleration (the original's 0.035 px/tick²).
 const PLANT_ACCEL: f32 = 126.0;
 /// Extra plant acceleration while moving away from the target.
@@ -208,6 +219,11 @@ enum Ai {
     /// Fish that swims in water and flops on land.
     Swimmer {
         timer: f32,
+    },
+    /// Bomb-throwing Blood Moon fighter.
+    Clown {
+        jump_timer: f32,
+        attack_timer: f32,
     },
     /// Disguised Nymph that stands still until triggered.
     LostGirl,
@@ -654,6 +670,8 @@ pub enum NpcType {
     Bunny = 137,
     /// Goblin invasion caster.
     GoblinSorcerer = 138,
+    /// Blood Moon bomb thrower.
+    Clown = 139,
 }
 
 impl NpcType {
@@ -762,6 +780,7 @@ impl NpcType {
             Self::WyvernTail => "Wyvern Tail",
             Self::Bunny => "Bunny",
             Self::GoblinSorcerer => "Goblin Sorcerer",
+            Self::Clown => "Clown",
         }
     }
 
@@ -864,6 +883,7 @@ impl NpcType {
             136 => Self::WyvernTail,
             137 => Self::Bunny,
             138 => Self::GoblinSorcerer,
+            139 => Self::Clown,
             _ => return None,
         })
     }
@@ -931,6 +951,7 @@ impl NpcType {
             Self::WyvernTail => Npc::wyvern_tail(id, x, y),
             Self::Bunny => Npc::bunny(id, x, y),
             Self::GoblinSorcerer => Npc::goblin_sorcerer(id, x, y),
+            Self::Clown => Npc::clown(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1460,6 +1481,22 @@ impl Npc {
             windup: 0.0,
         };
         sorcerer
+    }
+
+    /// Creates a Clown: a Blood Moon fighter that lobs bombs.
+    ///
+    /// The hitbox follows the visible sprite content; the original's is not
+    /// published.
+    #[must_use]
+    pub fn clown(id: u16, x: f32, y: f32) -> Self {
+        let mut clown = Self::new(id, x, y, 58.0, 98.0, 800, 60);
+        clown.defense = 25;
+        clown.knockback_resist = 0.80;
+        clown.ai = Ai::Clown {
+            jump_timer: 0.0,
+            attack_timer: 1.0,
+        };
+        clown
     }
 
     /// Creates a Bunny: a harmless critter that flees from players.
@@ -2167,6 +2204,13 @@ impl Npc {
                 *attack_timer = CORRUPTOR_INTERVAL;
                 true
             }
+            Ai::Clown { attack_timer, .. } => {
+                if *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = CLOWN_INTERVAL;
+                true
+            }
             Ai::Caster { shots, windup, .. } => {
                 if *shots == 0 || *windup > 0.0 {
                     return false;
@@ -2613,6 +2657,10 @@ impl Npc {
         if let Ai::Caster { teleport, .. } = &mut self.ai {
             *teleport = IMP_HIT_TELEPORT;
         }
+        // A hit resets the Clown's throw, opening a stunlock window.
+        if let Ai::Clown { attack_timer, .. } = &mut self.ai {
+            *attack_timer = CLOWN_INTERVAL;
+        }
         // A hit interrupts Medusa's gaze.
         if let Ai::Medusa {
             phase, cooldown, ..
@@ -2745,6 +2793,17 @@ impl Npc {
             }
             Ai::Swimmer { timer } => {
                 self.update_swimmer(dt, world, registry, target, timer);
+            }
+            Ai::Clown {
+                jump_timer,
+                attack_timer,
+            } => {
+                let (jump, attack) =
+                    self.update_clown(dt, world, registry, target, jump_timer, attack_timer);
+                self.ai = Ai::Clown {
+                    jump_timer: jump,
+                    attack_timer: attack,
+                };
             }
             Ai::LostGirl => self.update_lost_girl(dt, world, registry, target),
             Ai::Nymph { jump_timer } => {
@@ -3273,6 +3332,23 @@ impl Npc {
         let x = ((self.x + self.width / 2.0) / TILE).max(0.0) as usize;
         let y = ((self.y + self.height / 2.0) / TILE).max(0.0) as usize;
         world.tile(x, y).is_some_and(|tile| tile.wall != 0)
+    }
+
+    /// Clown AI: fighter movement plus a bomb throw every second.
+    ///
+    /// Returns the updated jump and attack timers.
+    fn update_clown(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        jump_timer: f32,
+        mut attack_timer: f32,
+    ) -> (f32, f32) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let jump = self.update_fighter(dt, world, registry, target, jump_timer, CLOWN_FIGHTER);
+        (jump, attack_timer)
     }
 
     /// Critter AI: hops around, fleeing when a player is close.

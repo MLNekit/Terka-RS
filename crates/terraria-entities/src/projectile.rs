@@ -80,6 +80,8 @@ pub enum ProjectileType {
     BurningSphere = 26,
     /// Goblin Sorcerer spell (NPC 30 in the original).
     ChaosBall = 27,
+    /// Clown bomb that explodes in an area.
+    HappyBomb = 28,
 }
 
 impl ProjectileType {
@@ -121,6 +123,7 @@ impl ProjectileType {
             25 => Self::VileSpit,
             26 => Self::BurningSphere,
             27 => Self::ChaosBall,
+            28 => Self::HappyBomb,
             _ => return None,
         })
     }

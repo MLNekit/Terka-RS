@@ -63,3 +63,5 @@
   текстура.
 - `npc_goblin_sorcerer.md` — Goblin Sorcerer: Caster AI, Chaos Ball (NPC 30),
   участие во вторжении гоблинов.
+- `npc_clown.md` — Clown: Blood Moon fighter, Happy Bomb со взрывом 128×128,
+  статы и текстура.

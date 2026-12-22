@@ -551,6 +551,29 @@ fn the_shark_swims_faster_than_a_piranha() {
 }
 
 #[test]
+fn the_clown_throws_bombs_on_a_timer() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut clown = NpcType::Clown.spawn(100.0, 15.0 * TILE - 98.0);
+    assert_eq!(clown.life(), 800);
+    assert_eq!(clown.defense(), 25);
+    // Nothing is thrown during the first second.
+    for _ in 0..50 {
+        clown.update_toward(DT, &world, &registry, Some((400.0, 15.0 * TILE)));
+        assert!(!clown.take_ranged_attack());
+    }
+    let mut thrown = 0;
+    for _ in 0..180 {
+        clown.update_toward(DT, &world, &registry, Some((400.0, 15.0 * TILE)));
+        if clown.take_ranged_attack() {
+            thrown += 1;
+        }
+    }
+    assert!(thrown >= 2, "threw only {thrown} bombs");
+}
+
+#[test]
 fn the_goblin_sorcerer_casts_three_chaos_balls() {
     let mut world = World::new(60, 30).unwrap();
     floor(&mut world, 25);

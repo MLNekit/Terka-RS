@@ -153,6 +153,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::WyvernTail, SpriteInfo::new(92, 76, 156, 1, 1, false)),
     (NpcType::Bunny, SpriteInfo::new(46, 48, 40, 1, 7, true)),
     (NpcType::GoblinSorcerer, SpriteInfo::new(29, 40, 56, 1, 3, true)),
+    (NpcType::Clown, SpriteInfo::new(109, 84, 126, 1, 12, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

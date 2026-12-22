@@ -169,6 +169,10 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::ChaosBall,
         ProjectileSprite::new(SpriteKey::Npc(30), 16, 16, 1, 0.0, false),
     ),
+    (
+        ProjectileType::HappyBomb,
+        ProjectileSprite::new(SpriteKey::Projectile(75), 22, 30, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.
