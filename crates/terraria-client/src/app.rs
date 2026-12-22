@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use terraria_assets::xnb::Xnb;
-use terraria_assets::{AssetCache, AssetCatalog, TerrariaInstall};
+use terraria_assets::{Asset, AssetCache, AssetCatalog, TerrariaInstall};
 use terraria_audio::xgs::XgsSettings;
 use terraria_audio::xsb::CueMap;
 use terraria_audio::xwb::WaveBank;
@@ -352,6 +352,10 @@ struct App {
     tile_registry: TileRegistry,
     lighting: terraria_world::lighting::Lighting,
     map: map::MapState,
+    /// Loaded block colors for the map.
+    palette: map::Palette,
+    /// Asset cache for palette textures.
+    palette_cache: AssetCache,
     /// Whether the fullscreen map is open.
     map_open: bool,
     /// Fullscreen map scale in pixels per tile.
@@ -511,6 +515,7 @@ impl App {
             i32::try_from(loaded.world.width()).unwrap_or(i32::MAX),
         );
         let mut map = map::MapState::new(loaded.world.width(), loaded.world.height());
+        let palette_cache = AssetCache::new(AssetCatalog::scan(&install)?);
         if let Some(path) = &map_in
             && let Ok(bytes) = std::fs::read(path)
             && let Ok(file) = terraria_saves::map::MapFile::parse(&bytes)
@@ -532,6 +537,8 @@ impl App {
             tile_registry: loaded.tile_registry,
             lighting: loaded.lighting,
             map,
+            palette: map::Palette::default(),
+            palette_cache,
             npcs,
             projectiles,
             drops,
@@ -789,6 +796,7 @@ impl App {
         self.weapon_use.update(FIXED_DT);
         self.item_animation = (self.item_animation - FIXED_DT).max(0.0);
         self.reveal_map();
+        self.load_palette();
         self.mine_timer = (self.mine_timer - FIXED_DT).max(0.0);
         self.place_timer = (self.place_timer - FIXED_DT).max(0.0);
         if self.mouse_left && !self.try_summon() && !self.try_consume() && !self.try_equip() {
@@ -2711,7 +2719,6 @@ impl App {
                 let Some(cell) = self.map.cell(tx, ty) else {
                     continue;
                 };
-                let rgba = minimap::cell_rgba(cell.classification, cell.light, ty, self.map.height());
                 overlays.push(Overlay {
                     bounds: Rect::new(
                         half.0 + (tx as f32 - center.0) * scale,
@@ -2719,12 +2726,7 @@ impl App {
                         scale,
                         scale,
                     ),
-                    color: [
-                        f32::from(rgba[0]) / 255.0,
-                        f32::from(rgba[1]) / 255.0,
-                        f32::from(rgba[2]) / 255.0,
-                        1.0,
-                    ],
+                    color: self.cell_color(cell, ty),
                 });
             }
         }
@@ -2764,6 +2766,57 @@ impl App {
         );
     }
 
+    /// Loads a few block colors for the visible map window each tick.
+    fn load_palette(&mut self) {
+        const BUDGET: usize = 4;
+        let range = self
+            .camera
+            .visible_tiles(self.world.width(), self.world.height());
+        let mut loaded = 0;
+        for y in range.min_y..=range.max_y {
+            for x in range.min_x..=range.max_x {
+                if loaded >= BUDGET {
+                    return;
+                }
+                let Some(cell) = self.map.cell(x, y) else {
+                    continue;
+                };
+                if cell.tile_type == 0 || self.palette.contains(cell.tile_type) {
+                    continue;
+                }
+                let path = format!("Images/Tiles_{}.xnb", cell.tile_type);
+                let color = match self.palette_cache.load(std::path::Path::new(&path)) {
+                    Ok(asset) => match &*asset {
+                        Asset::Texture(texture) => map::average_color(&texture.to_rgba8()),
+                        _ => None,
+                    },
+                    Err(_) => None,
+                };
+                self.palette.insert(cell.tile_type, color);
+                loaded += 1;
+            }
+        }
+    }
+
+    /// Screen color of one map cell, using the texture palette when loaded.
+    fn cell_color(&self, cell: map::MapCell, y: usize) -> [f32; 4] {
+        let rgba = match self.palette.get(cell.tile_type) {
+            Some(color) => {
+                let light = u32::from(cell.light);
+                let shaded = color
+                    .map(|channel| u8::try_from(u32::from(channel) * light / 255).unwrap_or(0));
+                [shaded[0], shaded[1], shaded[2], 255]
+            }
+            None => minimap::cell_rgba(cell.classification, cell.light, y, self.map.height()),
+        };
+        [
+            f32::from(rgba[0]) / 255.0,
+            f32::from(rgba[1]) / 255.0,
+            f32::from(rgba[2]) / 255.0,
+            1.0,
+        ]
+    }
+
     /// Minimap panel: explored tiles around the player, top right.
     fn minimap(&self) -> Vec<Overlay> {
         const SCALE: f32 = 2.0;
@@ -2790,12 +2843,6 @@ impl App {
                 let Some(cell) = self.map.cell(start_x + tx, start_y + ty) else {
                     continue;
                 };
-                let rgba = minimap::cell_rgba(
-                    cell.classification,
-                    cell.light,
-                    start_y + ty,
-                    self.map.height(),
-                );
                 overlays.push(Overlay {
                     bounds: Rect::new(
                         origin_x + tx as f32 * SCALE,
@@ -2803,12 +2850,7 @@ impl App {
                         SCALE,
                         SCALE,
                     ),
-                    color: [
-                        f32::from(rgba[0]) / 255.0,
-                        f32::from(rgba[1]) / 255.0,
-                        f32::from(rgba[2]) / 255.0,
-                        1.0,
-                    ],
+                    color: self.cell_color(cell, start_y + ty),
                 });
             }
         }

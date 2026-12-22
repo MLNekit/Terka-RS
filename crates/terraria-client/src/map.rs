@@ -4,6 +4,8 @@
 //! (tile, wall, liquid, background), a palette type and the highest light
 //! ever seen there. Rendering and `.map` round-trips build on this state.
 
+use std::collections::HashMap;
+
 use terraria_core::{LiquidKind, Rect, Tile};
 use terraria_saves::map::{MapClassification, MapFile, MapPalette, MapTile};
 use terraria_world::lighting::Lighting;
@@ -16,6 +18,8 @@ pub struct MapCell {
     pub classification: MapClassification,
     /// Highest light level ever seen here.
     pub light: u8,
+    /// Block id of the cell, 0 for liquids and background.
+    pub tile_type: u16,
 }
 
 /// Explored map of the world, one cell per tile.
@@ -86,7 +90,7 @@ impl MapState {
                 let Some(tile) = world.tile(x, y) else {
                     continue;
                 };
-                let classification = classify(tile, self.height, y);
+                let (classification, tile_type) = classify(tile, self.height, y);
                 let light = lighting
                     .at(x, y)
                     .map_or(0, |rgb| rgb[0].max(rgb[1]).max(rgb[2]));
@@ -97,6 +101,7 @@ impl MapState {
                     *slot = Some(MapCell {
                         classification,
                         light,
+                        tile_type,
                     });
                     explored += 1;
                 }
@@ -119,7 +124,7 @@ impl MapState {
             .map(|cell| match cell {
                 Some(cell) => MapTile {
                     classification: cell.classification,
-                    tile_type: 0,
+                    tile_type: cell.tile_type,
                     paint: 0,
                     light: cell.light,
                 },
@@ -164,6 +169,7 @@ impl MapState {
                 *slot = Some(MapCell {
                     classification: tile.classification,
                     light: tile.light,
+                    tile_type: tile.tile_type,
                 });
                 explored += 1;
             }
@@ -198,28 +204,77 @@ pub fn window_rect(
     ))
 }
 
-/// Classification of a tile; empty air becomes background.
-fn classify(tile: &Tile, height: usize, y: usize) -> MapClassification {
+/// Classification and block id of a tile; empty air becomes background.
+fn classify(tile: &Tile, height: usize, y: usize) -> (MapClassification, u16) {
     if tile.liquid > 0 {
-        return match tile.liquid_kind {
+        let kind = match tile.liquid_kind {
             LiquidKind::Lava => MapClassification::Lava,
             LiquidKind::Honey => MapClassification::Honey,
             LiquidKind::Water | LiquidKind::Shimmer | LiquidKind::None => {
                 MapClassification::Water
             }
         };
+        return (kind, 0);
     }
     if tile.is_active() {
-        return MapClassification::Tile;
+        return (MapClassification::Tile, tile.block);
     }
     if tile.wall != 0 {
-        return MapClassification::Wall;
+        return (MapClassification::Wall, tile.wall);
     }
     // Empty air is background: sky above, rock below.
     if y < height / 3 {
-        MapClassification::SkyOrHell
+        (MapClassification::SkyOrHell, 0)
     } else {
-        MapClassification::DirtOrRock
+        (MapClassification::DirtOrRock, 0)
+    }
+}
+
+/// Average color of the opaque pixels of an RGBA8 texture.
+#[must_use]
+pub fn average_color(rgba: &[u8]) -> Option<[u8; 3]> {
+    let mut sum = [0u32; 3];
+    let mut count = 0u32;
+    for pixel in rgba.as_chunks::<4>().0 {
+        if pixel[3] < 128 {
+            continue;
+        }
+        for channel in 0..3 {
+            sum[channel] += u32::from(pixel[channel]);
+        }
+        count += 1;
+    }
+    (count > 0).then(|| {
+        [
+            u8::try_from(sum[0] / count).unwrap_or(0),
+            u8::try_from(sum[1] / count).unwrap_or(0),
+            u8::try_from(sum[2] / count).unwrap_or(0),
+        ]
+    })
+}
+
+/// Block id to map color cache.
+#[derive(Debug, Default)]
+pub struct Palette {
+    colors: HashMap<u16, Option<[u8; 3]>>,
+}
+
+impl Palette {
+    /// Color of a block, once loaded.
+    #[must_use]
+    pub fn get(&self, id: u16) -> Option<[u8; 3]> {
+        self.colors.get(&id).copied().flatten()
+    }
+
+    /// Whether the block was looked up (loaded or missing).
+    #[must_use]
+    pub fn contains(&self, id: u16) -> bool {
+        self.colors.contains_key(&id)
+    }
+
+    /// Records a loaded color, or a miss with `None`.
+    pub fn insert(&mut self, id: u16, color: Option<[u8; 3]>) {
+        self.colors.insert(id, color);
     }
 }
 
@@ -294,6 +349,24 @@ mod tests {
         // A save of another size is ignored.
         let mut other = MapState::new(10, 10);
         assert_eq!(other.merge_map_file(&parsed), 0);
+    }
+
+    #[test]
+    fn average_color_ignores_transparent_pixels() {
+        let rgba = [255, 0, 0, 255, 0, 0, 255, 255, 9, 9, 9, 0];
+        assert_eq!(average_color(&rgba), Some([127, 0, 127]));
+        assert_eq!(average_color(&[0, 0, 0, 0]), None);
+    }
+
+    #[test]
+    fn the_palette_caches_colors_and_misses() {
+        let mut palette = Palette::default();
+        assert!(!palette.contains(5));
+        palette.insert(5, Some([10, 20, 30]));
+        assert_eq!(palette.get(5), Some([10, 20, 30]));
+        palette.insert(6, None);
+        assert!(palette.contains(6));
+        assert_eq!(palette.get(6), None);
     }
 
     #[test]
