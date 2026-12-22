@@ -163,6 +163,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::PigronHallow, SpriteInfo::new(171, 90, 66, 1, 14, false)),
     (NpcType::PigronCrimson, SpriteInfo::new(180, 90, 66, 1, 14, false)),
     (NpcType::Paladin, SpriteInfo::new(290, 66, 68, 1, 12, false)),
+    (NpcType::BoneLee, SpriteInfo::new(287, 44, 56, 1, 16, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -251,6 +252,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::PigronCrimson, Anim::flying(0, 13, 4)),
     // Twelve-frame cycle; frame semantics unconfirmed.
     (NpcType::Paladin, Anim::new(0, 0, Some(0), 6)),
+    // Idle 0, air 1, walk 2..15.
+    (NpcType::BoneLee, Anim::new(0, 1, Some(2), 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

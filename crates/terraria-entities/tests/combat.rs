@@ -661,6 +661,23 @@ fn the_paladin_throws_hammers() {
 }
 
 #[test]
+fn bone_lee_is_a_fast_fighter() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut lee = NpcType::BoneLee.spawn(100.0, 15.0 * TILE - 48.0);
+    assert_eq!(lee.life(), 1000);
+    assert_eq!(lee.defense(), 42);
+    assert_eq!(lee.contact_damage(), 90);
+    let target = (700.0, 15.0 * TILE - 20.0);
+    let start = lee.x();
+    for _ in 0..120 {
+        lee.update_toward(DT, &world, &registry, Some(target));
+    }
+    assert!(lee.x() - start > 150.0, "moved only {}", lee.x() - start);
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

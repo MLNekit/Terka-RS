@@ -148,6 +148,14 @@ const SKELETON_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Bone Lee runs at twice the ordinary fighter speed.
+const BONE_LEE_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 120.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 const FACE_MONSTER_FIGHTER: FighterSpec = FighterSpec {
     max_speed: FACE_MONSTER_MAX_SPEED,
     accel: FACE_MONSTER_ACCEL,
@@ -421,6 +429,10 @@ enum Ai {
         attack_timer: f32,
         /// Whether a target was in range and sight this tick.
         aiming: bool,
+    },
+    /// Fast Dungeon martial artist.
+    BoneLee {
+        jump_timer: f32,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -821,6 +833,8 @@ pub enum NpcType {
     PigronCrimson = 147,
     /// Heavy Dungeon knight.
     Paladin = 148,
+    /// Fast Dungeon martial artist.
+    BoneLee = 149,
 }
 
 impl NpcType {
@@ -940,6 +954,7 @@ impl NpcType {
             Self::PigronHallow => "Pigron (Hallow)",
             Self::PigronCrimson => "Pigron (Crimson)",
             Self::Paladin => "Paladin",
+            Self::BoneLee => "Bone Lee",
         }
     }
 
@@ -1053,6 +1068,7 @@ impl NpcType {
             146 => Self::PigronHallow,
             147 => Self::PigronCrimson,
             148 => Self::Paladin,
+            149 => Self::BoneLee,
             _ => return None,
         })
     }
@@ -1131,6 +1147,7 @@ impl NpcType {
                 Npc::pigron(id, x, y)
             }
             Self::Paladin => Npc::paladin(id, x, y),
+            Self::BoneLee => Npc::bone_lee(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1432,6 +1449,19 @@ impl Npc {
             aiming: false,
         };
         paladin
+    }
+
+    /// Creates a Bone Lee: a fast Dungeon martial artist.
+    ///
+    /// The hitbox follows the visible sprite content; the original's is not
+    /// published.
+    #[must_use]
+    pub fn bone_lee(id: u16, x: f32, y: f32) -> Self {
+        let mut lee = Self::new(id, x, y, 40.0, 48.0, 1000, 90);
+        lee.defense = 42;
+        lee.knockback_resist = 0.70;
+        lee.ai = Ai::BoneLee { jump_timer: 0.0 };
+        lee
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3204,6 +3234,11 @@ impl Npc {
                 ..
             } => {
                 self.update_paladin(dt, world, registry, target, (jump_timer, attack_timer));
+            }
+            Ai::BoneLee { jump_timer } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, BONE_LEE_FIGHTER);
+                self.ai = Ai::BoneLee { jump_timer: timer };
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {

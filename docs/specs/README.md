@@ -81,3 +81,4 @@
   блоки, статы и текстуры.
 - `npc_paladin.md` — Paladin: fighter с броском молота (Projectile 300,
   сквозь блоки), статы и текстуры.
+- `npc_bone_lee.md` — Bone Lee: быстрый fighter Подземелья, статы и текстура.
