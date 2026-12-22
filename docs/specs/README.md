@@ -109,3 +109,5 @@
   Blackout, два варианта.
 - `npc_skeleton_commando.md` — Skeleton Commando: ракета с площадным взрывом
   128×128, статы и текстуры.
+- `npc_skeleton_sniper.md` — Skeleton Sniper: снайперская пуля 88 px/тик с
+  субшагами, статы и текстуры.

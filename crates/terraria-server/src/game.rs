@@ -101,7 +101,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 66] = [
+const UNDERGROUND: [NpcType; 67] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -158,6 +158,7 @@ const UNDERGROUND: [NpcType; 66] = [
     NpcType::RaggedCaster,
     NpcType::RaggedCasterOpenCoat,
     NpcType::SkeletonCommando,
+    NpcType::SkeletonSniper,
     NpcType::DiabolistRed,
     NpcType::DiabolistWhite,
     // Dungeon skeletons; the Dungeon is part of the generic underground
@@ -939,7 +940,9 @@ impl GameState {
         let (width, height) = match kind {
             ProjectileType::SandBall | ProjectileType::AncientStorm => (10.0, 10.0),
             ProjectileType::Rocket => (14.0, 14.0),
-            ProjectileType::ShadowBeam | ProjectileType::Javelin => (4.0, 4.0),
+            ProjectileType::SniperBullet
+            | ProjectileType::ShadowBeam
+            | ProjectileType::Javelin => (4.0, 4.0),
             ProjectileType::PaladinsHammer => (38.0, 38.0),
             ProjectileType::DesertCurse => (20.0, 20.0),
             ProjectileType::FrostBeam => (8.0, 8.0),
@@ -2050,6 +2053,22 @@ impl GameState {
                     ProjectileType::Rocket,
                     None,
                 );
+            } else if kind == NpcType::SkeletonSniper.id() {
+                // Sniper Bullet: 11 px/tick with 8 updates per tick.
+                let spread_x = (self.spawn_rng.next_f32() - 0.5) * 16.0;
+                let spread_y = (self.spawn_rng.next_f32() - 0.5) * 16.0;
+                let aim_x = dx + spread_x;
+                let aim_y = dy + spread_y;
+                let aim_length = (aim_x * aim_x + aim_y * aim_y).sqrt().max(1.0);
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 20.0,
+                    aim_x / aim_length * 5280.0,
+                    aim_y / aim_length * 5280.0,
+                    200,
+                    ProjectileType::SniperBullet,
+                    None,
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2716,6 +2735,34 @@ impl GameState {
                 } else {
                     hazard.y = next_y;
                 }
+            } else if hazard.kind == ProjectileType::SniperBullet {
+                // The original updates the bullet eight times per tick; step
+                // it so thin walls still stop it.
+                const STEPS: u8 = 8;
+                let step_x = hazard.vx * dt / f32::from(STEPS);
+                let step_y = hazard.vy * dt / f32::from(STEPS);
+                let mut hit = false;
+                for _ in 0..STEPS {
+                    let step_next_x = hazard.x + step_x;
+                    let step_next_y = hazard.y + step_y;
+                    let (tx, ty) = (
+                        ((step_next_x + hazard.width / 2.0).max(0.0) / TILE) as usize,
+                        ((step_next_y + hazard.height / 2.0).max(0.0) / TILE) as usize,
+                    );
+                    let blocked = self.world.tile(tx, ty).is_some_and(|tile| {
+                        collision_kind(tile, &self.tile_registry) != CollisionKind::None
+                    });
+                    if blocked {
+                        hit = true;
+                        break;
+                    }
+                    hazard.x = step_next_x;
+                    hazard.y = step_next_y;
+                }
+                if hit {
+                    hazard.life = 0.0;
+                    continue;
+                }
             } else {
                 hazard.x = next_x;
                 hazard.y = next_y;
@@ -2913,6 +2960,7 @@ fn hazard_life(kind: ProjectileType) -> f32 {
         ProjectileType::ShadowBeam | ProjectileType::DesertCurse => 3.0,
         ProjectileType::InfernoBolt | ProjectileType::LostSoul => 2.5,
         ProjectileType::FrostBeam => 2.0,
+        ProjectileType::SniperBullet => 0.63,
         _ => 4.0,
     }
 }

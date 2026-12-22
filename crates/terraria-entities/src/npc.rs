@@ -196,6 +196,14 @@ const COMMANDO_COOLDOWN: f32 = 1.5;
 const COMMANDO_FIRST_SHOT: f32 = 0.75;
 /// Cooldown forced by a hit.
 const COMMANDO_HIT_COOLDOWN: f32 = 1.25;
+/// Skeleton Sniper rocket range.
+const SNIPER_RANGE: f32 = 700.0;
+/// Full Sniper cycle.
+const SNIPER_CYCLE: f32 = 200.0 / 60.0;
+/// First Sniper shot after entering range.
+const SNIPER_FIRST_SHOT: f32 = 100.0 / 60.0;
+/// Cooldown forced by a hit.
+const SNIPER_HIT_COOLDOWN: f32 = 130.0 / 60.0;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -589,6 +597,14 @@ enum Ai {
     SkeletonCommando {
         jump_timer: f32,
         /// Seconds until the next rocket.
+        attack_timer: f32,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
+    },
+    /// Dungeon marksman with a sniper rifle.
+    SkeletonSniper {
+        jump_timer: f32,
+        /// Seconds until the next shot.
         attack_timer: f32,
         /// Whether a target was in range and sight this tick.
         aiming: bool,
@@ -1042,6 +1058,8 @@ pub enum NpcType {
     RaggedCasterOpenCoat = 176,
     /// Dungeon rocket soldier.
     SkeletonCommando = 177,
+    /// Dungeon marksman.
+    SkeletonSniper = 178,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1194,6 +1212,7 @@ impl NpcType {
             Self::RaggedCaster => "Ragged Caster",
             Self::RaggedCasterOpenCoat => "Open Coat Ragged Caster",
             Self::SkeletonCommando => "Skeleton Commando",
+            Self::SkeletonSniper => "Skeleton Sniper",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1336,6 +1355,7 @@ impl NpcType {
             175 => Self::RaggedCaster,
             176 => Self::RaggedCasterOpenCoat,
             177 => Self::SkeletonCommando,
+            178 => Self::SkeletonSniper,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1440,6 +1460,7 @@ impl NpcType {
             Self::RaggedCaster => Npc::ragged_caster(id, x, y),
             Self::RaggedCasterOpenCoat => Npc::open_coat_ragged_caster(id, x, y),
             Self::SkeletonCommando => Npc::skeleton_commando(id, x, y),
+            Self::SkeletonSniper => Npc::skeleton_sniper(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2063,6 +2084,20 @@ impl Npc {
             aiming: false,
         };
         commando
+    }
+
+    /// Creates a Skeleton Sniper: a Dungeon marksman.
+    #[must_use]
+    pub fn skeleton_sniper(id: u16, x: f32, y: f32) -> Self {
+        let mut sniper = Self::new(id, x, y, 18.0, 40.0, 400, 60);
+        sniper.defense = 28;
+        sniper.knockback_resist = 0.60;
+        sniper.ai = Ai::SkeletonSniper {
+            jump_timer: 0.0,
+            attack_timer: SNIPER_FIRST_SHOT,
+            aiming: false,
+        };
+        sniper
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3188,6 +3223,17 @@ impl Npc {
                 *attack_timer = COMMANDO_COOLDOWN;
                 true
             }
+            Ai::SkeletonSniper {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = SNIPER_CYCLE;
+                true
+            }
             Ai::Hoplite {
                 attack_timer,
                 thrown,
@@ -3672,6 +3718,7 @@ impl Npc {
     ///
     /// Defense halves the incoming damage, and at least one point gets
     /// through.
+    #[allow(clippy::too_many_lines)]
     pub fn take_damage(&mut self, amount: i32) -> bool {
         if !self.active || amount <= 0 {
             return false;
@@ -3756,6 +3803,10 @@ impl Npc {
         // A hit delays the next rocket.
         if let Ai::SkeletonCommando { attack_timer, .. } = &mut self.ai {
             *attack_timer = COMMANDO_HIT_COOLDOWN;
+        }
+        // A hit resets the sniper's aim.
+        if let Ai::SkeletonSniper { attack_timer, .. } = &mut self.ai {
+            *attack_timer = SNIPER_HIT_COOLDOWN;
         }
         // A hit restarts the Hoplite's throw animation and cancels the throw.
         if let Ai::Hoplite {
@@ -4056,13 +4107,38 @@ impl Npc {
                 attack_timer,
                 ..
             } => {
-                self.update_skeleton_commando(
+                let (jump, timer, aiming) = self.update_marksman(
                     dt,
                     world,
                     registry,
                     target,
                     (jump_timer, attack_timer),
+                    COMMANDO_RANGE,
                 );
+                self.ai = Ai::SkeletonCommando {
+                    jump_timer: jump,
+                    attack_timer: timer,
+                    aiming,
+                };
+            }
+            Ai::SkeletonSniper {
+                jump_timer,
+                attack_timer,
+                ..
+            } => {
+                let (jump, timer, aiming) = self.update_marksman(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (jump_timer, attack_timer),
+                    SNIPER_RANGE,
+                );
+                self.ai = Ai::SkeletonSniper {
+                    jump_timer: jump,
+                    attack_timer: timer,
+                    aiming,
+                };
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
@@ -5084,21 +5160,25 @@ impl Npc {
         };
     }
 
-    /// Skeleton Commando AI: fighter movement, stopping to fire rockets.
-    fn update_skeleton_commando(
+    /// Marksman AI shared by the Dungeon shooters: fighter movement,
+    /// stopping to fire when a target is in `range` and in sight.
+    ///
+    /// Returns the updated jump timer, attack timer and aiming flag.
+    fn update_marksman(
         &mut self,
         dt: f32,
         world: &World,
         registry: &TileRegistry,
         target: Option<(f32, f32)>,
         (mut jump_timer, mut attack_timer): (f32, f32),
-    ) {
+        range: f32,
+    ) -> (f32, f32, bool) {
         jump_timer = (jump_timer - dt).max(0.0);
         attack_timer = (attack_timer - dt).max(0.0);
         let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
         let aiming = target.is_some_and(|(tx, ty)| {
             let (dx, dy) = (tx - center.0, ty - center.1);
-            dx * dx + dy * dy <= COMMANDO_RANGE * COMMANDO_RANGE
+            dx * dx + dy * dy <= range * range
                 && line_of_sight(world, registry, center, (tx, ty))
         });
         if aiming && self.on_ground {
@@ -5132,11 +5212,7 @@ impl Npc {
             self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
         }
         self.apply_gravity(dt, world, registry);
-        self.ai = Ai::SkeletonCommando {
-            jump_timer,
-            attack_timer,
-            aiming,
-        };
+        (jump_timer, attack_timer, aiming)
     }
 
     /// Blinks to a pseudo-random valid spot in the original's 41x41 tile

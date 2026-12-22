@@ -1040,6 +1040,26 @@ fn the_skeleton_commando_fires_rockets() {
 }
 
 #[test]
+fn the_skeleton_sniper_fires() {
+    let mut world = World::new(80, 30).unwrap();
+    floor(&mut world, 20);
+    let registry = TileRegistry::new(true);
+    let mut sniper = NpcType::SkeletonSniper.spawn(100.0, 20.0 * TILE - 40.0);
+    assert_eq!(sniper.life(), 400);
+    assert_eq!(sniper.defense(), 28);
+    assert_eq!(sniper.contact_damage(), 60);
+    let target = (500.0, 20.0 * TILE - 20.0);
+    let mut shots = 0;
+    for _ in 0..240 {
+        sniper.update_toward(DT, &world, &registry, Some(target));
+        if sniper.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert!(shots >= 1, "never fired");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

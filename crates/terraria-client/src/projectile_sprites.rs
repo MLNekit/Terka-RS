@@ -224,6 +224,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::Rocket,
         ProjectileSprite::new(SpriteKey::Projectile(303), 14, 20, 1, FRAC_PI_2, true),
     ),
+    (
+        // Vertical tracer turned along its velocity.
+        ProjectileType::SniperBullet,
+        ProjectileSprite::new(SpriteKey::Projectile(302), 2, 136, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

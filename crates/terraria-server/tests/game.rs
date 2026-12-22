@@ -192,6 +192,7 @@ fn underground_spawns_use_the_underground_table() {
                     | 140 | 141 | 142 | 143 | 145 | 146 | 147 | 148 | 149 | 150 | 151 | 152 | 153
                     | 154 | 155 | 156 | 157 | 158 | 159 | 160 | 161 | 162 | 163 | 164 | 165
                     | 166 | 167 | 168 | 169 | 170 | 171 | 172 | 173 | 174 | 175 | 176 | 177
+                    | 178
             ),
             "unexpected type {}",
             npc.id()
@@ -561,6 +562,27 @@ fn a_hoplite_throws_a_javelin() {
     }
     let javelin = javelin.expect("no javelin hazard");
     assert_eq!(javelin.damage, 18);
+}
+
+#[test]
+fn a_skeleton_sniper_fires_a_bullet() {
+    let mut game = state();
+    game.add_player(0, Player::new(300.0, 5.0 * TILE - 42.0));
+    game.add_npc(NpcType::SkeletonSniper.spawn(100.0, 5.0 * TILE - 40.0));
+    let mut bullet = None;
+    for _ in 0..300 {
+        game.tick(DT);
+        if let Some(hazard) = game
+            .hazards()
+            .iter()
+            .find(|hazard| hazard.kind == ProjectileType::SniperBullet)
+        {
+            bullet = Some(*hazard);
+            break;
+        }
+    }
+    let bullet = bullet.expect("no sniper bullet hazard");
+    assert_eq!(bullet.damage, 200);
 }
 
 #[test]

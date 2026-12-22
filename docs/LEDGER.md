@@ -6409,3 +6409,15 @@
 - Спека: docs/specs/npc_skeleton_commando.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_skeleton_commando_fires_rockets`, серверный `a_skeleton_commando_fires_a_rocket`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: конфликт урона ракеты, On Fire не накладывается, прямое попадание не создаёт взрыв.
+
+## 2026-12-22 · M4: Skeleton Sniper
+
+- Skeleton Sniper (оригинальный NPC 291): `NpcType::SkeletonSniper = 178`, 18×40, 400 HP, урон 60, defense 28, KB resist 0.60.
+- Движение вынесено в общий `update_marksman` (Commando и Sniper): fighter-ходьба, остановка и стрельба на земле при цели в радиусе и зоне видимости.
+- `Ai::SkeletonSniper`: первый выстрел через 1.67 с, цикл 3.33 с, попадание сбрасывает на 2.17 с.
+- `ProjectileType::SniperBullet = 39` (оригинальный projectile 302): hazard 4×4, урон 200, 5280 px/s, без гравитации; коллизия с тайлами считается 8 субшагами за тик (аналог extraUpdates), чтобы не пролетать тонкие стены.
+- Уточнено: конфликт урона ракеты Commando (120 vs 60) объясняется множителем ×2 враждебных снарядов в Classic; спека Commando обновлена.
+- Спавн: подземный ростер; список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_skeleton_sniper.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_skeleton_sniper_fires`, серверный `a_skeleton_sniper_fires_a_bullet`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: семантика кадров NPC покадрово не подтверждена, тайминги для 1.4.6.2 отдельно не перепроверены.
