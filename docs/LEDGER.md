@@ -6690,3 +6690,14 @@
 - Спека: docs/specs/npc_orca.md.
 - Проверено: `the_orca_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не опубликован, параметры Swimming AI не документированы, поведение вне воды не описано.
+
+## 2026-12-22 · M4: Demon
+
+- Demon (оригинальный NPC 62): `NpcType::Demon = 214`, 60×48 (хитбокс не опубликован), 120 HP, урон 32, defense 8, KB resist 0.20.
+- `Ai::Demon { timer, attack_timer, aiming }`: движение Bat AI через общий `update_bat`, залп при цели в 700 px и зоне видимости раз в 3 с.
+- `ProjectileType::DemonSickle = 44` (оригинальный projectile 44): 4 серпа под углами ±0.3/±0.1 рад, 300 px/s, урон 42, шанс 1/3 на Darkness 15 с, останавливается на блоках.
+- Спавн: подземный ростер (Underworld не смоделирован); список id в тесте спавна дополнен.
+- Спрайты: `NPC_62` (86×62, 5 кадров), `Projectile_44` (48×48, вращение по скорости).
+- Спека: docs/specs/npc_demon.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_demon_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс, тайминги залпов и параметры серпа не подтверждены, Voodoo Demon не реализован.

@@ -154,3 +154,4 @@
 - `npc_fungo_fish.md` — Fungo Fish: медуза Glowing Mushroom, не электризуется.
 - `npc_blood_jelly.md` — Blood Jelly: медуза Crimson, статы и текстура.
 - `npc_orca.md` — Orca: водный хищник океана Hardmode, статы и текстура.
+- `npc_demon.md` — Demon: Bat AI + залп 4 Demon Sickle (Darkness), статы и текстуры.

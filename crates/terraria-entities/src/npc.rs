@@ -407,6 +407,10 @@ const SKULL_DASH_TIME: f32 = 0.6;
 const SKULL_SMOOTH: f32 = 3.0;
 /// Distance beyond which the skull just drifts toward the target.
 const SKULL_CHASE_RANGE: f32 = 400.0;
+/// Seconds between Demon sickle volleys.
+const DEMON_INTERVAL: f32 = 3.0;
+/// Demon volley range.
+const DEMON_RANGE: f32 = 700.0;
 /// Ice Elemental hover speed.
 const ICE_MAX_SPEED: f32 = 80.0;
 /// Ice Elemental acceleration.
@@ -450,6 +454,15 @@ enum Ai {
     Flying,
     Bat {
         timer: f32,
+    },
+    /// Underworld flyer that hurls sickles.
+    Demon {
+        /// Bat movement timer.
+        timer: f32,
+        /// Seconds until the next volley.
+        attack_timer: f32,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
     },
     Zombie {
         jump_timer: f32,
@@ -1236,6 +1249,8 @@ pub enum NpcType {
     BloodJelly = 212,
     /// Hardmode ocean predator.
     Orca = 213,
+    /// Underworld sickle thrower.
+    Demon = 214,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1424,6 +1439,7 @@ impl NpcType {
             Self::FungoFish => "Fungo Fish",
             Self::BloodJelly => "Blood Jelly",
             Self::Orca => "Orca",
+            Self::Demon => "Demon",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1602,6 +1618,7 @@ impl NpcType {
             211 => Self::FungoFish,
             212 => Self::BloodJelly,
             213 => Self::Orca,
+            214 => Self::Demon,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1742,6 +1759,7 @@ impl NpcType {
             Self::FungoFish => Npc::fungo_fish(id, x, y),
             Self::BloodJelly => Npc::blood_jelly(id, x, y),
             Self::Orca => Npc::orca(id, x, y),
+            Self::Demon => Npc::demon(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -3536,6 +3554,22 @@ impl Npc {
         bat
     }
 
+    /// Creates a Demon: an Underworld flyer that hurls sickles.
+    ///
+    /// The hitbox is provisional: the original's is not published.
+    #[must_use]
+    pub fn demon(id: u16, x: f32, y: f32) -> Self {
+        let mut demon = Self::new(id, x, y, 60.0, 48.0, 120, 32);
+        demon.defense = 8;
+        demon.knockback_resist = 0.20;
+        demon.ai = Ai::Demon {
+            timer: 0.0,
+            attack_timer: DEMON_INTERVAL,
+            aiming: false,
+        };
+        demon
+    }
+
     /// Creates a Giant Bat: the Hardmode cavern bat.
     ///
     /// The hitbox is provisional: the original's is not published.
@@ -3966,6 +4000,13 @@ impl Npc {
                     return false;
                 }
                 *attack_timer = SNIPER_CYCLE;
+                true
+            }
+            Ai::Demon { attack_timer, aiming, .. } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = DEMON_INTERVAL;
                 true
             }
             Ai::TacticalSkeleton {
@@ -4757,6 +4798,13 @@ impl Npc {
             }
             Ai::Flying => self.update_flying(dt, world, registry, target),
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
+            Ai::Demon {
+                timer,
+                attack_timer,
+                ..
+            } => {
+                self.update_demon(dt, world, registry, target, (timer, attack_timer));
+            }
             Ai::Zombie { jump_timer } => {
                 self.update_zombie(dt, world, registry, target, jump_timer);
             }
@@ -5231,6 +5279,33 @@ impl Npc {
         }
         self.move_x(self.vx * dt, world, registry);
         self.move_y(self.vy * dt, world, registry);
+    }
+
+    /// Demon AI: bat movement plus sickle volleys.
+    fn update_demon(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (timer, mut attack_timer): (f32, f32),
+    ) {
+        self.update_bat(dt, world, registry, target, timer);
+        let Ai::Bat { timer } = self.ai else {
+            return;
+        };
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy <= DEMON_RANGE * DEMON_RANGE
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        self.ai = Ai::Demon {
+            timer,
+            attack_timer,
+            aiming,
+        };
     }
 
     fn update_bat(
