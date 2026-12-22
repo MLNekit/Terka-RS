@@ -152,3 +152,4 @@
 - `npc_angler_fish.md` — Angler Fish: водный хищник Hardmode, Bleeding.
 - `npc_pink_jellyfish.md` — Pink Jellyfish: океанский дрейфующий враг, статы и текстура.
 - `npc_fungo_fish.md` — Fungo Fish: медуза Glowing Mushroom, не электризуется.
+- `npc_blood_jelly.md` — Blood Jelly: медуза Crimson, статы и текстура.

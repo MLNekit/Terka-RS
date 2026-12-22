@@ -6671,3 +6671,13 @@
 - Спека: docs/specs/npc_fungo_fish.md.
 - Проверено: `the_fungo_fish_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс, скорость рывка, свет и веса спавна не подтверждены.
+
+## 2026-12-22 · M4: Blood Jelly
+
+- Blood Jelly (оригинальный NPC 242): `NpcType::BloodJelly = 212`, 26×26 (хитбокс не опубликован), 150 HP, урон 75, defense 20, KB resist 0; общий `Npc::jellyfish`/`Ai::Jellyfish`.
+- Электризация не моделируется (Classic); Monster Meat не добавлен (item id не заведён).
+- Спавн: подземный ростер (Crimson и вода не смоделированы); список id в тесте спавна дополнен.
+- Спрайт: `NPC_242` (50×56, 7 кадров: 0–3 пульсация, 4–6 электризация).
+- Спека: docs/specs/npc_blood_jelly.md.
+- Проверено: `the_blood_jelly_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс, скорость рывка, свет и строка монет не подтверждены.

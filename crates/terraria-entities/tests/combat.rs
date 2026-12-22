@@ -1431,6 +1431,15 @@ fn the_fungo_fish_matches_the_original() {
 }
 
 #[test]
+fn the_blood_jelly_matches_the_original() {
+    let jelly = NpcType::BloodJelly.spawn(0.0, 0.0);
+    assert_eq!(
+        (jelly.life(), jelly.contact_damage(), jelly.defense()),
+        (150, 75, 20)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

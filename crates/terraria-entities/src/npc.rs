@@ -1232,6 +1232,8 @@ pub enum NpcType {
     PinkJellyfish = 210,
     /// Glowing Mushroom jellyfish.
     FungoFish = 211,
+    /// Crimson jellyfish.
+    BloodJelly = 212,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1418,6 +1420,7 @@ impl NpcType {
             Self::AnglerFish => "Angler Fish",
             Self::PinkJellyfish => "Pink Jellyfish",
             Self::FungoFish => "Fungo Fish",
+            Self::BloodJelly => "Blood Jelly",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1594,6 +1597,7 @@ impl NpcType {
             209 => Self::AnglerFish,
             210 => Self::PinkJellyfish,
             211 => Self::FungoFish,
+            212 => Self::BloodJelly,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1732,6 +1736,7 @@ impl NpcType {
             Self::AnglerFish => Npc::angler_fish(id, x, y),
             Self::PinkJellyfish => Npc::pink_jellyfish(id, x, y),
             Self::FungoFish => Npc::fungo_fish(id, x, y),
+            Self::BloodJelly => Npc::blood_jelly(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2599,6 +2604,12 @@ impl Npc {
     #[must_use]
     pub fn fungo_fish(id: u16, x: f32, y: f32) -> Self {
         Self::jellyfish(id, x, y, 140, 90, 20)
+    }
+
+    /// Creates a Blood Jelly: the Crimson jellyfish.
+    #[must_use]
+    pub fn blood_jelly(id: u16, x: f32, y: f32) -> Self {
+        Self::jellyfish(id, x, y, 150, 75, 20)
     }
 
     fn jellyfish(id: u16, x: f32, y: f32, life: i32, damage: i32, defense: i32) -> Self {
