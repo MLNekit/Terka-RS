@@ -1254,6 +1254,19 @@ fn the_bee_variants_match_the_original() {
 }
 
 #[test]
+fn the_black_recluse_matches_the_original() {
+    let recluse = NpcType::BlackRecluse.spawn(0.0, 0.0);
+    assert_eq!(
+        (
+            recluse.life(),
+            recluse.contact_damage(),
+            recluse.defense()
+        ),
+        (350, 90, 40)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

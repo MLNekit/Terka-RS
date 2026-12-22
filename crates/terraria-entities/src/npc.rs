@@ -1162,6 +1162,8 @@ pub enum NpcType {
     Bee = 196,
     /// Small jungle bee.
     SmallBee = 197,
+    /// Hardmode spider.
+    BlackRecluse = 198,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1334,6 +1336,7 @@ impl NpcType {
             Self::Moth => "Moth",
             Self::Bee => "Bee",
             Self::SmallBee => "Small Bee",
+            Self::BlackRecluse => "Black Recluse",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1496,6 +1499,7 @@ impl NpcType {
             195 => Self::Moth,
             196 => Self::Bee,
             197 => Self::SmallBee,
+            198 => Self::BlackRecluse,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1620,6 +1624,7 @@ impl NpcType {
             Self::Moth => Npc::moth(id, x, y),
             Self::Bee => Npc::bee(id, x, y),
             Self::SmallBee => Npc::small_bee(id, x, y),
+            Self::BlackRecluse => Npc::black_recluse(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2938,6 +2943,19 @@ impl Npc {
         bee.knockback_resist = 0.50;
         bee.ai = Ai::Flying;
         bee
+    }
+
+    /// Creates a Black Recluse: a Hardmode spider that climbs walls.
+    ///
+    /// The original has separate ground and wall ids with different stats;
+    /// this type uses the ground stats and both sheets.
+    #[must_use]
+    pub fn black_recluse(id: u16, x: f32, y: f32) -> Self {
+        let mut spider = Self::new(id, x, y, 50.0, 20.0, 350, 90);
+        spider.defense = 40;
+        spider.knockback_resist = 0.75;
+        spider.ai = Ai::Climber { jump_timer: 0.0 };
+        spider
     }
 
     /// Creates a Devourer head: a burrowing worm leader with a shared pool.
@@ -4351,6 +4369,12 @@ impl Npc {
                 }
             }
             Some(NpcType::SandPoacher) => buffs.apply(crate::buffs::BuffKind::AcidVenom, 4.0),
+            Some(NpcType::BlackRecluse) => {
+                // The original envenoms a tenth of all hits.
+                if roll(&mut rng, 10) {
+                    buffs.apply(crate::buffs::BuffKind::AcidVenom, 4.0);
+                }
+            }
             _ => {}
         }
         true

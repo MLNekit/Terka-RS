@@ -6552,3 +6552,12 @@
 - Спека: docs/specs/npc_bee.md.
 - Проверено: `the_bee_variants_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбоксы и числа AI не подтверждены, атака врагов и спавн из ульев не смоделированы.
+
+## 2026-12-22 · M4: Black Recluse
+
+- Black Recluse (оригинальные NPC 163/238): `NpcType::BlackRecluse = 198`, 50×20 (земной хитбокс), 350 HP, урон 90, defense 40, KB resist 0.75; `Ai::Climber` (общий с пауками) с земной текстурой `NPC_163` и стенной `NPC_238` через `wall_sprite`.
+- Контакт: 10% шанс Acid Venom (4 с).
+- Спавн: подземный ростер (Spider Nest и Hardmode не смоделированы); список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_black_recluse.md.
+- Проверено: `the_black_recluse_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: стенные статы (урон 100, 36×36) не моделируются, Web Spit (Expert) не реализован, скорости Spider AI не подтверждены.

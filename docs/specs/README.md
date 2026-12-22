@@ -134,3 +134,5 @@
 - `npc_herpling.md` — Herpling: Crimson-прыгун на общем Herpling AI.
 - `npc_moth.md` — Moth: летун Underground Jungle, статы и текстура.
 - `npc_bee.md` — Bee / Small Bee: крошечные летуны джунглей, статы и текстуры.
+- `npc_black_recluse.md` — Black Recluse: паук-лазун, Acid Venom, две
+  текстуры (земля/стена).
