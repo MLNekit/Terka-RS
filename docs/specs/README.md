@@ -113,3 +113,5 @@
   субшагами, статы и текстуры.
 - `npc_tactical_skeleton.md` — Tactical Skeleton: веер из 4 Deadeye Bullet,
   статы и текстуры.
+- `npc_antlion_charger.md` — Antlion Charger: два варианта, fighter без дверей
+  с разгоном в рывок.

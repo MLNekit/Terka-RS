@@ -269,6 +269,22 @@ const BONE_LEE_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Lamia ground movement.
+const LAMIA_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: LAMIA_MAX_SPEED,
+    accel: LAMIA_ACCEL,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
+/// Antlion Charger ground movement; it accelerates into a charge.
+const CHARGER_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 120.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 const FACE_MONSTER_FIGHTER: FighterSpec = FighterSpec {
     max_speed: FACE_MONSTER_MAX_SPEED,
     accel: FACE_MONSTER_ACCEL,
@@ -624,6 +640,10 @@ enum Ai {
         attack_timer: f32,
         /// Whether a target was in range and sight this tick.
         aiming: bool,
+    },
+    /// Desert antlion that charges the target.
+    AntlionCharger {
+        jump_timer: f32,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -1078,6 +1098,10 @@ pub enum NpcType {
     SkeletonSniper = 178,
     /// Dungeon trooper.
     TacticalSkeleton = 179,
+    /// Small Antlion Charger.
+    AntlionCharger = 180,
+    /// Giant Antlion Charger.
+    GiantAntlionCharger = 181,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1232,6 +1256,8 @@ impl NpcType {
             Self::SkeletonCommando => "Skeleton Commando",
             Self::SkeletonSniper => "Skeleton Sniper",
             Self::TacticalSkeleton => "Tactical Skeleton",
+            Self::AntlionCharger => "Antlion Charger",
+            Self::GiantAntlionCharger => "Giant Antlion Charger",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1376,6 +1402,8 @@ impl NpcType {
             177 => Self::SkeletonCommando,
             178 => Self::SkeletonSniper,
             179 => Self::TacticalSkeleton,
+            180 => Self::AntlionCharger,
+            181 => Self::GiantAntlionCharger,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1482,6 +1510,8 @@ impl NpcType {
             Self::SkeletonCommando => Npc::skeleton_commando(id, x, y),
             Self::SkeletonSniper => Npc::skeleton_sniper(id, x, y),
             Self::TacticalSkeleton => Npc::tactical_skeleton(id, x, y),
+            Self::AntlionCharger => Npc::antlion_charger(id, x, y),
+            Self::GiantAntlionCharger => Npc::giant_antlion_charger(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2133,6 +2163,28 @@ impl Npc {
             aiming: false,
         };
         tactical
+    }
+
+    /// Creates an Antlion Charger (80 HP, 25 damage, 10 defense).
+    ///
+    /// The hitbox follows the visible sprite; the original's is not published.
+    #[must_use]
+    pub fn antlion_charger(id: u16, x: f32, y: f32) -> Self {
+        let mut charger = Self::new(id, x, y, 62.0, 28.0, 80, 25);
+        charger.defense = 10;
+        charger.knockback_resist = 0.50;
+        charger.ai = Ai::AntlionCharger { jump_timer: 0.0 };
+        charger
+    }
+
+    /// Creates a Giant Antlion Charger (110 HP, 38 damage, 16 defense).
+    #[must_use]
+    pub fn giant_antlion_charger(id: u16, x: f32, y: f32) -> Self {
+        let mut charger = Self::new(id, x, y, 80.0, 36.0, 110, 38);
+        charger.defense = 16;
+        charger.knockback_resist = 0.60;
+        charger.ai = Ai::AntlionCharger { jump_timer: 0.0 };
+        charger
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -4121,7 +4173,14 @@ impl Npc {
                 );
             }
             Ai::Lamia { jump_timer } => {
-                self.update_lamia(dt, world, registry, target, jump_timer);
+                let timer =
+                    self.update_ground_fighter(dt, world, registry, target, jump_timer, LAMIA_FIGHTER);
+                self.ai = Ai::Lamia { jump_timer: timer };
+            }
+            Ai::AntlionCharger { jump_timer } => {
+                let timer =
+                    self.update_ground_fighter(dt, world, registry, target, jump_timer, CHARGER_FIGHTER);
+                self.ai = Ai::AntlionCharger { jump_timer: timer };
             }
             Ai::IceGolem {
                 jump_timer,
@@ -4723,14 +4782,19 @@ impl Npc {
     }
 
     /// Lamia AI: fighter movement that never opens doors.
-    fn update_lamia(
+    /// Ground fighter movement that never opens doors (Lamia, Antlion
+    /// Charger).
+    ///
+    /// Returns the updated jump timer.
+    fn update_ground_fighter(
         &mut self,
         dt: f32,
         world: &World,
         registry: &TileRegistry,
         target: Option<(f32, f32)>,
         mut jump_timer: f32,
-    ) {
+        spec: FighterSpec,
+    ) -> f32 {
         let center_x = self.x + self.width / 2.0;
         if let Some((target_x, _)) = target {
             if target_x > center_x + 4.0 {
@@ -4739,13 +4803,13 @@ impl Npc {
                 self.direction = -1.0;
             }
         }
-        let desired = self.direction * LAMIA_MAX_SPEED;
+        let desired = self.direction * spec.max_speed;
         let delta = desired - self.vx;
-        let max_delta = LAMIA_ACCEL * dt;
+        let max_delta = spec.accel * dt;
         self.vx += delta.clamp(-max_delta, max_delta);
         jump_timer = (jump_timer - dt).max(0.0);
         if self.move_x(self.vx * dt, world, registry) && self.on_ground && jump_timer <= 0.0 {
-            // The original does not open doors: it jumps at them.
+            // These kinds do not open doors: they jump at them.
             let probe_x = if self.direction > 0.0 {
                 self.x + self.width
             } else {
@@ -4753,15 +4817,15 @@ impl Npc {
             };
             let above = rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
             self.vy = if above.blocked() {
-                -SKELETON_LOW_JUMP_SPEED
+                -spec.low_jump_speed
             } else {
-                -SKELETON_JUMP_SPEED
+                -spec.jump_speed
             };
             self.on_ground = false;
             jump_timer = 0.4;
         }
         self.apply_gravity(dt, world, registry);
-        self.ai = Ai::Lamia { jump_timer };
+        jump_timer
     }
 
     /// Hoplite AI: fighter movement, stopping to throw a javelin when a

@@ -194,6 +194,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::SkeletonCommando, SpriteInfo::new(293, 60, 60, 1, 20, false)),
     (NpcType::SkeletonSniper, SpriteInfo::new(291, 68, 63, 1, 20, false)),
     (NpcType::TacticalSkeleton, SpriteInfo::new(292, 60, 60, 1, 21, false)),
+    (NpcType::AntlionCharger, SpriteInfo::new(580, 66, 32, 1, 6, false)),
+    (NpcType::GiantAntlionCharger, SpriteInfo::new(508, 84, 40, 1, 6, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -354,6 +356,9 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::SkeletonCommando, Anim::walking(0, 1, 2, 19, 6)),
     (NpcType::SkeletonSniper, Anim::walking(0, 1, 2, 19, 6)),
     (NpcType::TacticalSkeleton, Anim::walking(0, 1, 2, 20, 6)),
+    // Six-frame walk cycle.
+    (NpcType::AntlionCharger, Anim::bounded(0, 5, 5)),
+    (NpcType::GiantAntlionCharger, Anim::bounded(0, 5, 5)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

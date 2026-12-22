@@ -1080,6 +1080,20 @@ fn the_tactical_skeleton_fires() {
 }
 
 #[test]
+fn the_antlion_charger_variants_match_the_original() {
+    let small = NpcType::AntlionCharger.spawn(0.0, 0.0);
+    assert_eq!(
+        (small.life(), small.contact_damage(), small.defense()),
+        (80, 25, 10)
+    );
+    let giant = NpcType::GiantAntlionCharger.spawn(0.0, 0.0);
+    assert_eq!(
+        (giant.life(), giant.contact_damage(), giant.defense()),
+        (110, 38, 16)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

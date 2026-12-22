@@ -6431,3 +6431,14 @@
 - Спека: docs/specs/npc_tactical_skeleton.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_tactical_skeleton_fires`, серверный `a_tactical_skeleton_fires_a_fan` (≥4 пуль), полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс NPC не публикуется, углы веера и скорость пуль не опубликованы (гипотезы).
+
+## 2026-12-22 · M4: Antlion Charger
+
+- Antlion Charger (оригинальные NPC 580/508): `NpcType::AntlionCharger/GiantAntlionCharger = 180/181`; 62×28, 80 HP, урон 25, defense 10, KB 0.50 и 80×36, 110 HP, урон 38, defense 16, KB 0.60.
+- Общий fighter без открывания дверей вынесен в `update_ground_fighter(spec)` (переименован из `update_lamia`); Lamia и Charger используют разные `FighterSpec` (`LAMIA_FIGHTER`, `CHARGER_FIGHTER`).
+- `Ai::AntlionCharger { jump_timer }`: разгон 252 px/s² до 120 px/s, прыжки через препятствия, без дверей.
+- Спавн: оба варианта в подземном ростере; список id в тесте спавна дополнен.
+- Спрайты: `NPC_580`/`NPC_508`, 6 кадров.
+- Спека: docs/specs/npc_antlion_charger.md.
+- Проверено: `the_antlion_charger_variants_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбоксы и константы рывка не подтверждены, баг сверхскорости не воспроизводится, Sandstorm-спавн не смоделирован.
