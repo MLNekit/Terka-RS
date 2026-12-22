@@ -611,6 +611,36 @@ fn the_ice_elemental_hovers_and_shoots() {
 }
 
 #[test]
+fn the_pigron_phases_through_blocks() {
+    let mut world = World::new(60, 30).unwrap();
+    for y in 0..30 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let registry = TileRegistry::new(true);
+    let mut pigron = NpcType::PigronCorruption.spawn(100.0, 200.0);
+    assert_eq!(pigron.life(), 210);
+    assert_eq!(pigron.defense(), 16);
+    assert_eq!(pigron.contact_damage(), 70);
+    let target = (500.0, 200.0);
+    let mut crossed = false;
+    for _ in 0..600 {
+        pigron.update_toward(DT, &world, &registry, Some(target));
+        if pigron.x() > 20.0 * TILE {
+            crossed = true;
+            break;
+        }
+    }
+    assert!(crossed, "did not phase: x={}", pigron.x());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

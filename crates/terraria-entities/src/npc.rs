@@ -242,6 +242,12 @@ const ICE_HOVER: f32 = 3.0;
 const ICE_SHOT_INTERVAL: f32 = 2.0;
 /// Frost Blast range.
 const ICE_RANGE: f32 = 600.0;
+/// Pigron flight speed.
+const PIGRON_SPEED: f32 = 110.0;
+/// Velocity smoothing of the Pigron.
+const PIGRON_SMOOTH: f32 = 2.0;
+/// Seconds without line of sight before the Pigron phases through blocks.
+const PIGRON_PHASE_DELAY: f32 = 1.5;
 /// Wraith top speed (the original's 10 mph, about 7.5 tiles per second).
 const WRAITH_MAX_SPEED: f32 = 120.0;
 /// Wraith acceleration in pixels per second squared.
@@ -392,6 +398,13 @@ enum Ai {
         attack_timer: f32,
         /// Whether a target was in range and sight this tick.
         aiming: bool,
+    },
+    /// Flying pig that phases through blocks when it loses sight.
+    Pigron {
+        /// Whether it is currently phasing through blocks.
+        phasing: bool,
+        /// Seconds without line of sight.
+        blocked: f32,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -784,6 +797,12 @@ pub enum NpcType {
     CursedSkull = 143,
     /// Hovering snow elemental.
     IceElemental = 144,
+    /// Flying pig (Corruption colors).
+    PigronCorruption = 145,
+    /// Flying pig (Hallow colors).
+    PigronHallow = 146,
+    /// Flying pig (Crimson colors).
+    PigronCrimson = 147,
 }
 
 impl NpcType {
@@ -899,6 +918,9 @@ impl NpcType {
             Self::GraniteElemental => "Granite Elemental",
             Self::CursedSkull => "Cursed Skull",
             Self::IceElemental => "Ice Elemental",
+            Self::PigronCorruption => "Pigron (Corruption)",
+            Self::PigronHallow => "Pigron (Hallow)",
+            Self::PigronCrimson => "Pigron (Crimson)",
         }
     }
 
@@ -1008,6 +1030,9 @@ impl NpcType {
             142 => Self::GraniteElemental,
             143 => Self::CursedSkull,
             144 => Self::IceElemental,
+            145 => Self::PigronCorruption,
+            146 => Self::PigronHallow,
+            147 => Self::PigronCrimson,
             _ => return None,
         })
     }
@@ -1082,6 +1107,9 @@ impl NpcType {
             Self::GraniteElemental => Npc::granite_elemental(id, x, y),
             Self::CursedSkull => Npc::cursed_skull(id, x, y),
             Self::IceElemental => Npc::ice_elemental(id, x, y),
+            Self::PigronCorruption | Self::PigronHallow | Self::PigronCrimson => {
+                Npc::pigron(id, x, y)
+            }
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1354,6 +1382,21 @@ impl Npc {
             aiming: false,
         };
         elemental
+    }
+
+    /// Creates a Pigron: a flying Cavern enemy that phases through blocks.
+    ///
+    /// The hitbox follows the texture frame; the original's is not published.
+    #[must_use]
+    pub fn pigron(id: u16, x: f32, y: f32) -> Self {
+        let mut pigron = Self::new(id, x, y, 90.0, 66.0, 210, 70);
+        pigron.defense = 16;
+        pigron.knockback_resist = 0.50;
+        pigron.ai = Ai::Pigron {
+            phasing: false,
+            blocked: 0.0,
+        };
+        pigron
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3106,6 +3149,9 @@ impl Npc {
             Ai::IceElemental { attack_timer, .. } => {
                 self.update_ice_elemental(dt, world, registry, target, attack_timer);
             }
+            Ai::Pigron { phasing, blocked } => {
+                self.update_pigron(dt, world, registry, target, (phasing, blocked));
+            }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
                 self.update_corruptor(dt, world, registry, target, attack_timer);
@@ -3747,6 +3793,59 @@ impl Npc {
             attack_timer,
             aiming,
         };
+    }
+
+    /// Pigron AI: flies at the target, bounces off walls, and phases through
+    /// blocks after losing sight for a while.
+    fn update_pigron(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut phasing, mut blocked): (bool, f32),
+    ) {
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (target_x, target_y) = target.unwrap_or(center);
+        let visible = target.is_none() || line_of_sight(world, registry, center, (target_x, target_y));
+        // Keep phasing until the body is fully out of the blocks: sight can
+        // return while the hitbox still overlaps a wall.
+        let inside_block = rect_collision(self.x, self.y, self.width, self.height, world, registry)
+            .blocked();
+        if visible && !inside_block {
+            blocked = 0.0;
+            phasing = false;
+        } else {
+            blocked += dt;
+            if blocked >= PIGRON_PHASE_DELAY {
+                phasing = true;
+            }
+        }
+        self.no_collision = phasing;
+        let (dx, dy) = (target_x - center.0, target_y - center.1);
+        let distance = (dx * dx + dy * dy).sqrt().max(1.0);
+        let desired = (
+            dx / distance * PIGRON_SPEED,
+            dy / distance * PIGRON_SPEED,
+        );
+        let smooth = (PIGRON_SMOOTH * dt).min(1.0);
+        self.vx += (desired.0 - self.vx) * smooth;
+        self.vy += (desired.1 - self.vy) * smooth;
+        // Bounce off walls while solid.
+        if self.move_x(self.vx * dt, world, registry) {
+            self.vx = -self.vx;
+        }
+        if self.move_y(self.vy * dt, world, registry) {
+            self.vy = -self.vy;
+        }
+        let max_x = world.width() as f32 * TILE - self.width;
+        let max_y = world.height() as f32 * TILE - self.height;
+        self.x = self.x.clamp(0.0, max_x.max(0.0));
+        self.y = self.y.clamp(0.0, max_y.max(0.0));
+        if let Some((tx, _)) = target {
+            self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
+        }
+        self.ai = Ai::Pigron { phasing, blocked };
     }
 
     /// Blinks to a pseudo-random valid spot in the original's 41x41 tile

@@ -77,3 +77,5 @@
   рывка, дебафф Cursed (эффект не подключён).
 - `npc_ice_elemental.md` — Ice Elemental: парящий AI, Frost Blast (Projectile
   128, Frostburn), статы и текстуры.
+- `npc_pigron.md` — Pigron: три варианта, Demon Eye AI с фазированием сквозь
+  блоки, статы и текстуры.

@@ -6244,3 +6244,12 @@
 - Спека: docs/specs/npc_ice_elemental.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_ice_elemental_hovers_and_shoots`, серверный `an_ice_elemental_casts_a_frost_blast`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбоксы/скорость/время жизни не подтверждены, pierce не реализован, тайминги стрельбы и анимации гипотетичны.
+
+## 2026-12-22 · M4: Pigron
+
+- Pigron (оригинальные NPC 170/171/180): `NpcType::PigronCorruption/PigronHallow/PigronCrimson = 145/146/147`, 90×66, 210 HP, урон 70, defense 16, KB resist 0.50; общий `Ai::Pigron { phasing, blocked }` — полёт к цели со сглаживанием, отскок от стен, фазирование сквозь блоки после 1.5 с без линии видимости (держится, пока тело пересекает блок).
+- Спавн: три варианта в подземном ростере (ледяной биом и Corruption/Crimson/Hallow не смоделированы).
+- Тест подземного спавна дополнен текущими id ростера (140–143, 145–147): статический список отставал от таблицы.
+- Спека: docs/specs/npc_pigron.md.
+- Проверено: `the_pigron_phases_through_blocks`, `underground_spawns_use_the_underground_table`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не опубликован (90×66 — верхняя граница), тайминги фаз не подтверждены, визуальная прозрачность не воспроизводится.
