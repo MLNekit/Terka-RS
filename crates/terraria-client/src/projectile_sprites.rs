@@ -72,9 +72,10 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileSprite::new(SpriteKey::Projectile(55), 10, 18, 1, FRAC_PI_2, true),
     ),
     (
-        // Water Bolt spins on its own rather than following its velocity.
+        // Water Sphere is an NPC-style projectile (NPC 33), not Water Bolt,
+        // so it uses the NPC sheet and does not spin.
         ProjectileType::WaterSphere,
-        ProjectileSprite::new(SpriteKey::Projectile(27), 16, 16, 1, 0.0, false),
+        ProjectileSprite::new(SpriteKey::Npc(33), 16, 16, 1, 0.0, false),
     ),
     (
         ProjectileType::Skull,

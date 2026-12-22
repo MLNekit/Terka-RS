@@ -1876,12 +1876,12 @@ impl GameState {
                     None,
                 );
             } else if kind == NpcType::DarkCaster.id() {
-                // Water spheres pass through walls and fly slower.
+                // Water spheres pass through walls at 22.5 tiles per second.
                 self.push_hazard_with(
                     x,
                     y,
-                    dx / length * 180.0,
-                    dy / length * 180.0,
+                    dx / length * 360.0,
+                    dy / length * 360.0,
                     20,
                     ProjectileType::WaterSphere,
                     None,

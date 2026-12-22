@@ -21,7 +21,7 @@
 | EyeLaser | 83 Eye Laser | Projectile_83 | 2×60 | 2×60 × 1 | по скорости, +90° | аналог, не подтверждено |
 | Feather | 38 Harpy Feather | Projectile_38 | 14×24 | 14×24 × 1 | по скорости, +90° | высокая |
 | Stinger | 55 Stinger | Projectile_55 | 10×18 | 10×18 × 1 | по скорости, +90° | высокая |
-| WaterSphere | 27 Water Bolt | Projectile_27 | 16×16 | 16×16 × 1 | собственный спин | средняя |
+| WaterSphere | 33 Water Sphere (NPC-снаряд) | NPC_33 | 16×16 | 16×16 × 1 | без вращения | высокая |
 | Skull | 270 Skull | Projectile_270 | 26×90 | 26×30 × 3 | по скорости | высокая |
 
 Стрелок-скелет на сервере стреляет враждебной стрелой (`Projectile_82`,
@@ -85,6 +85,8 @@ Flying Dutchman, Lunatic Cultist, Martian Drone) — в таблице иссл�
 - Точные origin/DrawOffset по id.
 - Поворот и зеркалирование по конкретным id (применено общее правило).
 - У Eye of Cthulhu нет vanilla-снаряда; 83 — подбор.
-- Точный id водяной сферы Dark Caster (принят 27 по сходству с Water Bolt).
+- Water Sphere — «projectile NPC» 33 (не projectile id): текстура `NPC_33`,
+  скорость 22.5 тайла/с (≈360 px/s), проходит сквозь блоки. `Projectile_27` —
+  это Water Bolt игрока, не снаряд Dark Caster.
 - Полностью прозрачные `Projectile_433` и `Projectile_922` в этой установке.
 - Тайминги анимации и режимы blend/lighting по id.

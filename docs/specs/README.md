@@ -65,3 +65,5 @@
   участие во вторжении гоблинов.
 - `npc_clown.md` — Clown: Blood Moon fighter, Happy Bomb со взрывом 128×128,
   статы и текстура.
+- `npc_dark_caster.md` — Dark Caster: Caster AI в Подземелье, Water Sphere
+  (NPC 33, 360 px/s, сквозь блоки), статы и текстуры.

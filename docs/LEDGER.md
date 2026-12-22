@@ -6173,3 +6173,11 @@
 - Спека: docs/specs/npc_clown.md.
 - Проверено: `the_clown_throws_bombs_on_a_timer` (первую секунду бросает 0, затем ≥2 бомб), `clippy --workspace --all-targets -- -D warnings` чисто.
 - Ограничения: отскоки бомбы не реализованы; Chattering Teeth Bomb нет; взрыв не бьёт NPC.
+
+## 2026-12-22 · M4: сверка Dark Caster и Water Sphere
+
+- Dark Caster уже был реализован ранее; добавлена отсутствовавшая спека docs/specs/npc_dark_caster.md.
+- Water Sphere: скорость 180 → 360 px/s (22.5 тайла/с), текстура Projectile_27 (Water Bolt) → NPC_33 (это «projectile NPC» 33, а не projectile); docs/specs/projectiles.md обновлён.
+- Тест Blood Moon теперь допускает Clown (id 139) в спавн-таблице.
+- Проверено: workspace-тесты без клиента зелёные, тесты клиентской библиотеки зелёные, clippy зелёный. Полный workspace-прогон блокируется запущенной игрой (exe занят) — не ошибка кода.
+- Ограничения: телепорт кастера упрощён (нет квадрата 41×41, проверки Dungeon Brick Wall и площадки 3×4); тайминги не подтверждены.
