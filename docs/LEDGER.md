@@ -6590,3 +6590,12 @@
 - Спека: docs/specs/npc_angry_trapper.md.
 - Проверено: `the_angry_trapper_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не публикуется, поворот головы вдоль стебля и точные тайминги кадров не подтверждены.
+
+## 2026-12-22 · M4: Arapaima
+
+- Arapaima (оригинальный NPC 157): `NpcType::Arapaima = 202`, 60×24 (хитбокс не опубликован), 200 HP, урон 75, defense 30, KB resist 0; общий `Ai::Swimmer`.
+- Спавн: подземный ростер (Jungle, Hardmode и водоёмы не смоделированы); список id в тесте спавна дополнен.
+- Спрайт: `NPC_157` (84×28, 6 кадров плавания).
+- Спека: docs/specs/npc_arapaima.md.
+- Проверено: `the_arapaima_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не опубликован, параметры Swimming AI не подтверждены, прыжок из воды отдельно не реализован.

@@ -1174,6 +1174,8 @@ pub enum NpcType {
     MossHornet = 200,
     /// Hardmode jungle plant.
     AngryTrapper = 201,
+    /// Hardmode jungle fish.
+    Arapaima = 202,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1350,6 +1352,7 @@ impl NpcType {
             Self::JungleCreeper => "Jungle Creeper",
             Self::MossHornet => "Moss Hornet",
             Self::AngryTrapper => "Angry Trapper",
+            Self::Arapaima => "Arapaima",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1516,6 +1519,7 @@ impl NpcType {
             199 => Self::JungleCreeper,
             200 => Self::MossHornet,
             201 => Self::AngryTrapper,
+            202 => Self::Arapaima,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1644,6 +1648,7 @@ impl NpcType {
             Self::JungleCreeper => Npc::jungle_creeper(id, x, y),
             Self::MossHornet => Npc::moss_hornet(id, x, y),
             Self::AngryTrapper => Npc::angry_trapper(id, x, y),
+            Self::Arapaima => Npc::arapaima(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2735,6 +2740,17 @@ impl Npc {
     pub fn piranha(id: u16, x: f32, y: f32) -> Self {
         let mut fish = Self::new(id, x, y, 28.0, 22.0, 30, 25);
         fish.defense = 2;
+        fish.ai = Ai::Swimmer { timer: 0.0 };
+        fish
+    }
+
+    /// Creates an Arapaima: a large, fast Hardmode Jungle fish.
+    ///
+    /// The hitbox is provisional: the original's is not published.
+    #[must_use]
+    pub fn arapaima(id: u16, x: f32, y: f32) -> Self {
+        let mut fish = Self::new(id, x, y, 60.0, 24.0, 200, 75);
+        fish.defense = 30;
         fish.ai = Ai::Swimmer { timer: 0.0 };
         fish
     }

@@ -1298,6 +1298,15 @@ fn the_angry_trapper_matches_the_original() {
 }
 
 #[test]
+fn the_arapaima_matches_the_original() {
+    let fish = NpcType::Arapaima.spawn(0.0, 0.0);
+    assert_eq!(
+        (fish.life(), fish.contact_damage(), fish.defense()),
+        (200, 75, 30)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

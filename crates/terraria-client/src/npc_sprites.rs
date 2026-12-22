@@ -216,6 +216,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::JungleCreeper, SpriteInfo::new(236, 84, 28, 1, 5, false)),
     (NpcType::MossHornet, SpriteInfo::new(176, 48, 47, 1, 2, false)),
     (NpcType::AngryTrapper, SpriteInfo::new(175, 56, 47, 1, 3, false)),
+    (NpcType::Arapaima, SpriteInfo::new(157, 84, 28, 1, 6, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

@@ -142,3 +142,5 @@
   и текстура.
 - `npc_angry_trapper.md` — Angry Trapper: Plant AI с дальней лозой,
   стебель Chain14, статы и текстура.
+- `npc_arapaima.md` — Arapaima: водный Hardmode-враг джунглей, статы и
+  текстура.
