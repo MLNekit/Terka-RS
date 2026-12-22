@@ -76,8 +76,13 @@ const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
 /// Enemies in a snow biome during the day.
 const SNOW_DAY: [NpcType; 2] = [NpcType::IceSlime, NpcType::Slime];
 /// Enemies in a snow biome at night.
-// The Ice Elemental is Hardmode-only in the original; Hardmode is not modelled yet.
-const SNOW_NIGHT: [NpcType; 3] = [NpcType::Zombie, NpcType::DemonEye, NpcType::IceElemental];
+// The Ice Elemental and Ice Golem are Hardmode-only in the original; Hardmode is not modelled yet.
+const SNOW_NIGHT: [NpcType; 4] = [
+    NpcType::Zombie,
+    NpcType::DemonEye,
+    NpcType::IceElemental,
+    NpcType::IceGolem,
+];
 /// Enemies in a jungle during the day.
 const JUNGLE_DAY: [NpcType; 2] = [NpcType::Hornet, NpcType::Slime];
 /// Enemies in a jungle at night.
@@ -917,6 +922,7 @@ impl GameState {
             ProjectileType::ShadowBeam | ProjectileType::Javelin => (4.0, 4.0),
             ProjectileType::PaladinsHammer => (38.0, 38.0),
             ProjectileType::DesertCurse => (20.0, 20.0),
+            ProjectileType::FrostBeam => (8.0, 8.0),
             _ => (12.0, 12.0),
         };
         self.hazards.push(Hazard {
@@ -1968,6 +1974,17 @@ impl GameState {
                     ProjectileType::DesertCurse,
                     None,
                 );
+            } else if kind == NpcType::IceGolem.id() {
+                // Frost Beam: fast, stops on walls.
+                self.push_hazard_with(
+                    x + 30.0,
+                    y + 60.0,
+                    dx / length * 600.0,
+                    dy / length * 600.0,
+                    64,
+                    ProjectileType::FrostBeam,
+                    Some((BuffKind::Chilled, 45.0)),
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2644,6 +2661,12 @@ impl GameState {
                     if let Some((kind, seconds)) = hazard.debuff {
                         player.player.buffs_mut().apply(kind, seconds);
                     }
+                    // Frost Beams also freeze a fifth of the time.
+                    if hazard.kind == ProjectileType::FrostBeam
+                        && self.spawn_rng.next_u64().is_multiple_of(5)
+                    {
+                        player.player.buffs_mut().apply(BuffKind::Frozen, 1.0);
+                    }
                     hazard.life = 0.0;
                     break;
                 }
@@ -2800,6 +2823,7 @@ fn hazard_life(kind: ProjectileType) -> f32 {
         // Shadow Beam: 112.5 tiles at 600 px/s; the curse bursts at 3 s.
         ProjectileType::ShadowBeam | ProjectileType::DesertCurse => 3.0,
         ProjectileType::InfernoBolt => 2.5,
+        ProjectileType::FrostBeam => 2.0,
         _ => 4.0,
     }
 }

@@ -203,6 +203,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::DesertCurse,
         ProjectileSprite::new(SpriteKey::Projectile(596), 20, 20, 6, 0.0, false),
     ),
+    (
+        // Vertical 2x120 beam, turned along its velocity.
+        ProjectileType::FrostBeam,
+        ProjectileSprite::new(SpriteKey::Projectile(257), 2, 120, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

@@ -376,8 +376,10 @@ impl Player {
         if dt == 0.0 {
             return;
         }
-        // Petrified players cannot move or act, but still fall.
-        let input = if self.buffs.is_active(BuffKind::Stoned) {
+        // Petrified or frozen players cannot move or act, but still fall.
+        let input = if self.buffs.is_active(BuffKind::Stoned)
+            || self.buffs.is_active(BuffKind::Frozen)
+        {
             Input::default()
         } else if self.buffs.is_active(BuffKind::Confused) {
             // Confused reverses the horizontal controls.
@@ -405,8 +407,10 @@ impl Player {
         let direction = i8::from(input.right) - i8::from(input.left);
         if direction != 0 {
             self.facing = f32::from(direction);
-            // The Slow debuff halves movement speed.
-            let speed_scale = if self.buffs.is_active(BuffKind::Slow) {
+            // The Slow and Chilled debuffs halve movement speed.
+            let speed_scale = if self.buffs.is_active(BuffKind::Slow)
+                || self.buffs.is_active(BuffKind::Chilled)
+            {
                 0.5
             } else {
                 1.0

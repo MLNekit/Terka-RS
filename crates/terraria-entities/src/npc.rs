@@ -145,6 +145,16 @@ const DESERT_SPIRIT_HIT_COOLDOWN: f32 = 3.0;
 const LAMIA_MAX_SPEED: f32 = 180.0;
 /// Lamia acceleration (the original's 0.07 px/tick²).
 const LAMIA_ACCEL: f32 = 252.0;
+/// Ice Golem walk speed (fighter default).
+const ICE_GOLEM_MAX_SPEED: f32 = 60.0;
+/// Ice Golem walk acceleration.
+const ICE_GOLEM_ACCEL: f32 = 252.0;
+/// Longest Frost Beam cooldown at full health.
+const ICE_GOLEM_COOLDOWN: f32 = 15.0;
+/// Shortest Frost Beam cooldown.
+const ICE_GOLEM_MIN_COOLDOWN: f32 = 0.5;
+/// Frost Beam range.
+const ICE_GOLEM_RANGE: f32 = 700.0;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -505,6 +515,14 @@ enum Ai {
     /// Desert serpent fighter that never opens doors.
     Lamia {
         jump_timer: f32,
+    },
+    /// Snow golem that hurls Frost Beams.
+    IceGolem {
+        jump_timer: f32,
+        /// Seconds until the next beam.
+        attack_timer: f32,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -939,6 +957,8 @@ pub enum NpcType {
     LightMummy = 168,
     /// Crimson mummy.
     BloodMummy = 169,
+    /// Heavy Snow fighter.
+    IceGolem = 170,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1083,6 +1103,7 @@ impl NpcType {
             Self::DarkMummy => "Dark Mummy",
             Self::LightMummy => "Light Mummy",
             Self::BloodMummy => "Blood Mummy",
+            Self::IceGolem => "Ice Golem",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1217,6 +1238,7 @@ impl NpcType {
             167 => Self::DarkMummy,
             168 => Self::LightMummy,
             169 => Self::BloodMummy,
+            170 => Self::IceGolem,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1314,6 +1336,7 @@ impl NpcType {
             Self::DarkMummy => Npc::dark_mummy(id, x, y),
             Self::LightMummy => Npc::light_mummy(id, x, y),
             Self::BloodMummy => Npc::blood_mummy(id, x, y),
+            Self::IceGolem => Npc::ice_golem(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -1834,6 +1857,22 @@ impl Npc {
     #[must_use]
     pub fn blood_mummy(id: u16, x: f32, y: f32) -> Self {
         Self::mummy_with(id, x, y, (180, 60, 18, 0.50))
+    }
+
+    /// Creates an Ice Golem: a heavy Snow fighter that fires Frost Beams.
+    ///
+    /// The hitbox follows the visible sprite; the original's is not published.
+    #[must_use]
+    pub fn ice_golem(id: u16, x: f32, y: f32) -> Self {
+        let mut golem = Self::new(id, x, y, 60.0, 126.0, 4000, 60);
+        golem.defense = 32;
+        golem.knockback_resist = 0.95;
+        golem.ai = Ai::IceGolem {
+            jump_timer: 0.0,
+            attack_timer: 1.0,
+            aiming: false,
+        };
+        golem
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -2843,6 +2882,8 @@ impl Npc {
     /// Other NPC kinds always return `false`.
     #[allow(clippy::too_many_lines)]
     pub fn take_ranged_attack(&mut self) -> bool {
+        // Cooldowns that depend on remaining health (Ice Golem).
+        let health = self.life() as f32 / self.max_life().max(1) as f32;
         match &mut self.ai {
             Ai::Harpy { attack_timer } | Ai::Hornet { attack_timer } => {
                 if *attack_timer > 0.0 {
@@ -2908,6 +2949,18 @@ impl Npc {
                 }
                 *shots -= 1;
                 *attack_timer = DESERT_SPIRIT_SHOT_INTERVAL;
+                true
+            }
+            Ai::IceGolem {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                // The original's cooldown shrinks as the golem loses health.
+                *attack_timer = (ICE_GOLEM_MIN_COOLDOWN + ICE_GOLEM_COOLDOWN * health).max(0.5);
                 true
             }
             Ai::Hoplite {
@@ -3728,6 +3781,13 @@ impl Npc {
             }
             Ai::Lamia { jump_timer } => {
                 self.update_lamia(dt, world, registry, target, jump_timer);
+            }
+            Ai::IceGolem {
+                jump_timer,
+                attack_timer,
+                ..
+            } => {
+                self.update_ice_golem(dt, world, registry, target, (jump_timer, attack_timer));
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
@@ -4582,6 +4642,61 @@ impl Npc {
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Paladin {
+            jump_timer,
+            attack_timer,
+            aiming,
+        };
+    }
+
+    /// Ice Golem AI: walks like a fighter, stopping on the ground to fire.
+    fn update_ice_golem(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut jump_timer, mut attack_timer): (f32, f32),
+    ) {
+        jump_timer = (jump_timer - dt).max(0.0);
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy <= ICE_GOLEM_RANGE * ICE_GOLEM_RANGE
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        if aiming && self.on_ground {
+            self.vx = 0.0;
+        } else {
+            let desired = self.direction * ICE_GOLEM_MAX_SPEED;
+            let delta = desired - self.vx;
+            let max_delta = ICE_GOLEM_ACCEL * dt;
+            self.vx += delta.clamp(-max_delta, max_delta);
+            if self.move_x(self.vx * dt, world, registry) && self.on_ground {
+                if let Some(door) = self.door_ahead(world) {
+                    self.door_request = Some(door);
+                } else if jump_timer <= 0.0 {
+                    let probe_x = if self.direction > 0.0 {
+                        self.x + self.width
+                    } else {
+                        self.x - TILE
+                    };
+                    let above = rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
+                    self.vy = if above.blocked() {
+                        -SKELETON_LOW_JUMP_SPEED
+                    } else {
+                        -SKELETON_JUMP_SPEED
+                    };
+                    self.on_ground = false;
+                    jump_timer = 0.4;
+                }
+            }
+        }
+        if aiming && let Some((tx, _)) = target {
+            self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::IceGolem {
             jump_timer,
             attack_timer,
             aiming,

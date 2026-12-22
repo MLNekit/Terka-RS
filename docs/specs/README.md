@@ -98,3 +98,5 @@
   и текстура.
 - `npc_mummy.md` — Mummy: четыре варианта с контактными дебаффами, статы
   и текстуры.
+- `npc_ice_golem.md` — Ice Golem: fighter с Frost Beam, Chilled/Frozen,
+  статы и текстуры.

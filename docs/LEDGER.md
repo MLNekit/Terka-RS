@@ -6350,3 +6350,13 @@
 - Спека: docs/specs/npc_mummy.md.
 - Проверено: `the_mummy_variants_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: скорость/ускорение общие, Dark/Blood ×1.5 не реализован, эффекты Silenced/Darkness не реализованы.
+
+## 2026-12-22 · M4: Ice Golem и Frost Beam
+
+- Ice Golem (оригинальный NPC 243): `NpcType::IceGolem = 170`, 60×126, 4000 HP, урон 60, defense 32, KB resist 0.95; `Ai::IceGolem` — fighter с прыжками и дверями, останавливается на земле для выстрела при цели в 700 px и зоне видимости; кулдаун 0.5 + 15·(HP/max HP) с (линейная аппроксимация).
+- `ProjectileType::FrostBeam = 35` (оригинальный projectile 257): hazard 8×8, урон 64, 600 px/s, останавливается на тайлах, Chilled 45 с; 20% шанс Frozen на 1 с.
+- `BuffKind::Chilled` (id 13) замедляет вдвое, `Frozen` (id 14) блокирует управление.
+- Спавн: добавлен в `SNOW_NIGHT` (Hardmode/Blizzard не смоделированы).
+- Спека: docs/specs/npc_ice_golem.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_ice_golem_fires_frost_beams`, серверный `an_ice_golem_fires_a_frost_beam`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс и параметры Frost Beam не подтверждены, Blizzard и лимит одного голема не смоделированы.

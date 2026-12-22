@@ -564,6 +564,39 @@ fn a_hoplite_throws_a_javelin() {
 }
 
 #[test]
+fn an_ice_golem_fires_a_frost_beam() {
+    let mut world = World::new(60, 30).unwrap();
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            20,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(300.0, 20.0 * TILE - 42.0));
+    game.add_npc(NpcType::IceGolem.spawn(100.0, 20.0 * TILE - 126.0));
+    let mut beam = None;
+    for _ in 0..300 {
+        game.tick(DT);
+        if let Some(hazard) = game
+            .hazards()
+            .iter()
+            .find(|hazard| hazard.kind == ProjectileType::FrostBeam)
+        {
+            beam = Some(*hazard);
+            break;
+        }
+    }
+    let beam = beam.expect("no frost beam hazard");
+    assert_eq!(beam.damage, 64);
+    assert_eq!(beam.debuff.map(|(kind, _)| kind), Some(BuffKind::Chilled));
+}
+
+#[test]
 fn a_desert_spirit_casts_a_curse() {
     let mut game = state();
     game.add_player(0, Player::new(300.0, 5.0 * TILE - 42.0));

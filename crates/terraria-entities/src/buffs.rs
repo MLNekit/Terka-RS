@@ -27,6 +27,10 @@ pub enum BuffKind {
     Silenced,
     /// Darkness: light radius is reduced (effect not wired yet).
     Darkness,
+    /// Chilled: movement is slowed.
+    Chilled,
+    /// Frozen: movement and item use are blocked (like Stoned).
+    Frozen,
 }
 
 impl BuffKind {
@@ -38,7 +42,7 @@ impl BuffKind {
             Self::Poisoned => -2.0,
             Self::Regeneration => 2.0,
             Self::Stoned | Self::Slow | Self::Cursed | Self::Ichor | Self::Confused
-            | Self::Silenced | Self::Darkness => 0.0,
+            | Self::Silenced | Self::Darkness | Self::Chilled | Self::Frozen => 0.0,
         }
     }
 
@@ -64,6 +68,8 @@ impl BuffKind {
             Self::Confused => 10,
             Self::Silenced => 11,
             Self::Darkness => 12,
+            Self::Chilled => 13,
+            Self::Frozen => 14,
         }
     }
 
@@ -83,6 +89,8 @@ impl BuffKind {
             10 => Some(Self::Confused),
             11 => Some(Self::Silenced),
             12 => Some(Self::Darkness),
+            13 => Some(Self::Chilled),
+            14 => Some(Self::Frozen),
             _ => None,
         }
     }

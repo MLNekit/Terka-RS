@@ -908,6 +908,26 @@ fn the_mummy_variants_match_the_original() {
 }
 
 #[test]
+fn the_ice_golem_fires_frost_beams() {
+    let mut world = World::new(80, 30).unwrap();
+    floor(&mut world, 20);
+    let registry = TileRegistry::new(true);
+    let mut golem = NpcType::IceGolem.spawn(100.0, 20.0 * TILE - 126.0);
+    assert_eq!(golem.life(), 4000);
+    assert_eq!(golem.defense(), 32);
+    assert_eq!(golem.contact_damage(), 60);
+    let target = (500.0, 20.0 * TILE - 20.0);
+    let mut shots = 0;
+    for _ in 0..240 {
+        golem.update_toward(DT, &world, &registry, Some(target));
+        if golem.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert!(shots >= 1, "never fired");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
