@@ -223,6 +223,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::RuneWizard, SpriteInfo::new(172, 40, 70, 1, 3, false)),
     (NpcType::Tim, SpriteInfo::new(45, 40, 70, 1, 3, false)),
     (NpcType::Pufferfish, SpriteInfo::new(688, 46, 42, 1, 6, false)),
+    (NpcType::AnglerFish, SpriteInfo::new(102, 48, 28, 1, 6, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

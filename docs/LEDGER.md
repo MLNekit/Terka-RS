@@ -6640,3 +6640,14 @@
 - Спека: docs/specs/npc_pufferfish.md.
 - Проверено: `the_pufferfish_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: надувание/всплытие не реализованы, семантика кадров и веса спавна не подтверждены.
+
+## 2026-12-22 · M4: Angler Fish
+
+- Angler Fish (оригинальный NPC 102): `NpcType::AnglerFish = 209`, 38×24 (хитбокс не опубликован), 90 HP, урон 80, defense 22, KB resist 0; общий `Ai::Swimmer`.
+- Контакт: шанс 1/5 наложить `BuffKind::Bleeding` (id 17) на 45 с.
+- `BuffKind::Bleeding`: блокирует естественную регенерацию (Regeneration и регенерация от аксессуаров), пока активен; проверено тестом `bleeding_blocks_regeneration`.
+- Спавн: подземный ростер (вода, Cavern и Jungle не смоделированы); список id в тесте спавна дополнен.
+- Спрайт: `NPC_102` (48×28, 6 кадров).
+- Спека: docs/specs/npc_angler_fish.md.
+- Проверено: `the_angler_fish_matches_the_original`, `bleeding_blocks_regeneration`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не опубликован, скорость относительно Piranha не подтверждена (общая скорость Swimmer), тайминг кадров не подтверждён.

@@ -35,6 +35,8 @@ pub enum BuffKind {
     AcidVenom,
     /// Blackout: light vision is reduced (effect not wired yet).
     Blackout,
+    /// Bleeding: natural health regeneration is disabled.
+    Bleeding,
 }
 
 impl BuffKind {
@@ -46,7 +48,8 @@ impl BuffKind {
             Self::Poisoned => -2.0,
             Self::Regeneration => 2.0,
             Self::Stoned | Self::Slow | Self::Cursed | Self::Ichor | Self::Confused
-            | Self::Silenced | Self::Darkness | Self::Chilled | Self::Frozen | Self::Blackout => 0.0,
+            | Self::Silenced | Self::Darkness | Self::Chilled | Self::Frozen | Self::Blackout
+            | Self::Bleeding => 0.0,
             Self::AcidVenom => -4.0,
         }
     }
@@ -77,6 +80,7 @@ impl BuffKind {
             Self::Frozen => 14,
             Self::AcidVenom => 15,
             Self::Blackout => 16,
+            Self::Bleeding => 17,
         }
     }
 
@@ -100,6 +104,7 @@ impl BuffKind {
             14 => Some(Self::Frozen),
             15 => Some(Self::AcidVenom),
             16 => Some(Self::Blackout),
+            17 => Some(Self::Bleeding),
             _ => None,
         }
     }

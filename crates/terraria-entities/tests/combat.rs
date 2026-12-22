@@ -1388,6 +1388,31 @@ fn the_pufferfish_matches_the_original() {
 }
 
 #[test]
+fn the_angler_fish_matches_the_original() {
+    let fish = NpcType::AnglerFish.spawn(0.0, 0.0);
+    assert_eq!(
+        (fish.life(), fish.contact_damage(), fish.defense()),
+        (90, 80, 22)
+    );
+}
+
+#[test]
+fn bleeding_blocks_regeneration() {
+    let mut world = World::new(40, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut player = Player::new(100.0, 15.0 * TILE - 42.0);
+    player.take_damage(20);
+    player.buffs_mut().apply(BuffKind::Regeneration, 10.0);
+    player.buffs_mut().apply(BuffKind::Bleeding, 10.0);
+    let before = player.life();
+    for _ in 0..60 {
+        player.update(DT, Input::default(), &world, &registry);
+    }
+    assert_eq!(player.life(), before, "regenerated while bleeding");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

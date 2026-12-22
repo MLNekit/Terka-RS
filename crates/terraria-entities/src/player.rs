@@ -392,11 +392,19 @@ impl Player {
             input
         };
         self.invulnerability = (self.invulnerability - dt).max(0.0);
-        let life_change = self.buffs.tick(dt);
+        let mut life_change = self.buffs.tick(dt);
+        // Bleeding disables natural regeneration.
+        if life_change > 0 && self.buffs.is_active(BuffKind::Bleeding) {
+            life_change = 0;
+        }
         if life_change != 0 {
             self.life = (self.life + life_change).clamp(0, self.max_life);
         }
-        if self.accessory_regen > 0.0 && self.life > 0 && self.life < self.max_life {
+        if self.accessory_regen > 0.0
+            && self.life > 0
+            && self.life < self.max_life
+            && !self.buffs.is_active(BuffKind::Bleeding)
+        {
             self.regen_accumulator += self.accessory_regen * dt;
             while self.regen_accumulator >= 1.0 {
                 self.regen_accumulator -= 1.0;

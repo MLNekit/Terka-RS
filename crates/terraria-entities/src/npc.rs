@@ -1226,6 +1226,8 @@ pub enum NpcType {
     Tim = 207,
     /// Ocean water critter.
     Pufferfish = 208,
+    /// Hardmode water predator.
+    AnglerFish = 209,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1409,6 +1411,7 @@ impl NpcType {
             Self::RuneWizard => "Rune Wizard",
             Self::Tim => "Tim",
             Self::Pufferfish => "Pufferfish",
+            Self::AnglerFish => "Angler Fish",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1582,6 +1585,7 @@ impl NpcType {
             206 => Self::RuneWizard,
             207 => Self::Tim,
             208 => Self::Pufferfish,
+            209 => Self::AnglerFish,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1717,6 +1721,7 @@ impl NpcType {
             Self::RuneWizard => Npc::rune_wizard(id, x, y),
             Self::Tim => Npc::tim(id, x, y),
             Self::Pufferfish => Npc::pufferfish(id, x, y),
+            Self::AnglerFish => Npc::angler_fish(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2890,6 +2895,17 @@ impl Npc {
     pub fn pufferfish(id: u16, x: f32, y: f32) -> Self {
         let mut fish = Self::new(id, x, y, 32.0, 16.0, 5, 0);
         fish.knockback_resist = 0.50;
+        fish.ai = Ai::Swimmer { timer: 0.0 };
+        fish
+    }
+
+    /// Creates an Angler Fish: a Hardmode water predator.
+    ///
+    /// The hitbox is provisional: the original's is not published.
+    #[must_use]
+    pub fn angler_fish(id: u16, x: f32, y: f32) -> Self {
+        let mut fish = Self::new(id, x, y, 38.0, 24.0, 90, 80);
+        fish.defense = 22;
         fish.ai = Ai::Swimmer { timer: 0.0 };
         fish
     }
@@ -4633,6 +4649,12 @@ impl Npc {
                 }
             }
             Some(NpcType::SandPoacher) => buffs.apply(crate::buffs::BuffKind::AcidVenom, 4.0),
+            Some(NpcType::AnglerFish) => {
+                // The original bleeds a fifth of all hits.
+                if roll(&mut rng, 5) {
+                    buffs.apply(crate::buffs::BuffKind::Bleeding, 45.0);
+                }
+            }
             Some(NpcType::BlackRecluse) => {
                 // The original envenoms a tenth of all hits.
                 if roll(&mut rng, 10) {
