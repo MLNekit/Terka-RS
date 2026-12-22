@@ -6078,3 +6078,11 @@
 - `Npc::blue_jellyfish`/`green_jellyfish`, `Ai::Jellyfish { drift, vertical }`, `NpcType::BlueJellyfish = 126`, `GreenJellyfish = 127`, листы NPC_63/103, подземная таблица спавна.
 - Проверено: `the_jellyfish_bursts_in_water_and_falls_on_land` (без воды падает, в затопленном мире плывёт к цели); workspace-тесты и clippy зелёные.
 - Ограничения: электризация, испускаемый свет, блуждание без цели и Pink Jellyfish не реализованы.
+
+## 2026-12-21 · M4: Fire Imp и Burning Sphere
+
+- Clean-room спека docs/specs/npc_fire_imp.md: Terraria NPC 24 (не 62), Caster AI, 70 HP, урон 30, защита 16, хитбокс 18×40; телепорт через 150 тиков, затем каждые 650 (250 после удара), залп из трёх сфер с замахом 120/100/100 тиков.
+- Burning Sphere — NPC 25, а не projectile: NPC_25 16×16, 300 px/s, урон 30, On Fire 1/3 на 7 с, проходит сквозь блоки.
+- `Npc::fire_imp`, `Ai::FireImp { teleport, shots, windup }`, `NpcType::FireImp = 128`, `ProjectileType::BurningSphere = 26`, листы NPC_24/25, подземная таблица спавна.
+- Проверено: `the_fire_imp_teleports_and_casts` (телепорт сдвигает NPC, выпущено ≥3 сферы); workspace-тесты и clippy зелёные.
+- Ограничения: свет сферы, точная проверка точки телепорта и тайминги анимации не реализованы/не подтверждены.

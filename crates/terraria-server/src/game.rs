@@ -79,7 +79,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 25] = [
+const UNDERGROUND: [NpcType; 26] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -105,6 +105,7 @@ const UNDERGROUND: [NpcType; 25] = [
     NpcType::Mimic,
     NpcType::BlueJellyfish,
     NpcType::GreenJellyfish,
+    NpcType::FireImp,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -1767,6 +1768,22 @@ impl GameState {
                     10,
                     ProjectileType::SandBall,
                     None,
+                );
+            } else if kind == NpcType::FireImp.id() {
+                // Burning spheres pass through blocks at 5 px/tick.
+                let debuff = self
+                    .spawn_rng
+                    .next_u64()
+                    .is_multiple_of(3)
+                    .then_some((BuffKind::OnFire, 7.0));
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 20.0,
+                    dx / length * 300.0,
+                    dy / length * 300.0,
+                    30,
+                    ProjectileType::BurningSphere,
+                    debuff,
                 );
             } else if kind == NpcType::Corruptor.id() {
                 // Vile Spit flies straight at 7 px/tick.

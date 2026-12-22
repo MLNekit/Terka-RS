@@ -55,6 +55,16 @@ const JELLYFISH_BURST: f32 = 420.0;
 const GREEN_JELLYFISH_BURST: f32 = 540.0;
 /// Speed below which a Jellyfish bursts again.
 const JELLYFISH_THRESHOLD: f32 = 12.0;
+/// First Fire Imp teleport delay after spawning.
+const IMP_FIRST_TELEPORT: f32 = 150.0 / 60.0;
+/// Delay between later Fire Imp teleports.
+const IMP_TELEPORT: f32 = 650.0 / 60.0;
+/// Teleport delay forced by a hit.
+const IMP_HIT_TELEPORT: f32 = 250.0 / 60.0;
+/// Windup before the first burning sphere.
+const IMP_FIRST_WINDUP: f32 = 120.0 / 60.0;
+/// Windup before later burning spheres.
+const IMP_WINDUP: f32 = 100.0 / 60.0;
 /// Distance at which a Lost Girl reveals herself (the original's 12.5 tiles).
 const LOST_GIRL_RANGE: f32 = 200.0;
 /// Nymph walk speed (the original's 10 mph).
@@ -216,6 +226,15 @@ enum Ai {
     Jellyfish {
         drift: f32,
         vertical: f32,
+    },
+    /// Teleporting caster that volleys burning spheres.
+    FireImp {
+        /// Seconds until the next teleport.
+        teleport: f32,
+        /// Spheres left in the current volley.
+        shots: u8,
+        /// Seconds until the next sphere.
+        windup: f32,
     },
     Corruptor {
         attack_timer: f32,
@@ -573,6 +592,8 @@ pub enum NpcType {
     BlueJellyfish = 126,
     /// Hardmode water drifter.
     GreenJellyfish = 127,
+    /// Teleporting Underworld caster.
+    FireImp = 128,
 }
 
 impl NpcType {
@@ -670,6 +691,7 @@ impl NpcType {
             Self::Mimic => "Mimic",
             Self::BlueJellyfish => "Blue Jellyfish",
             Self::GreenJellyfish => "Green Jellyfish",
+            Self::FireImp => "Fire Imp",
         }
     }
 
@@ -761,6 +783,7 @@ impl NpcType {
             125 => Self::Mimic,
             126 => Self::BlueJellyfish,
             127 => Self::GreenJellyfish,
+            128 => Self::FireImp,
             _ => return None,
         })
     }
@@ -817,6 +840,7 @@ impl NpcType {
             Self::Mimic => Npc::mimic(id, x, y),
             Self::BlueJellyfish => Npc::blue_jellyfish(id, x, y),
             Self::GreenJellyfish => Npc::green_jellyfish(id, x, y),
+            Self::FireImp => Npc::fire_imp(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1109,6 +1133,20 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Fire Imp: a teleporting caster.
+    #[must_use]
+    pub fn fire_imp(id: u16, x: f32, y: f32) -> Self {
+        let mut imp = Self::new(id, x, y, 18.0, 40.0, 70, 30);
+        imp.defense = 16;
+        imp.knockback_resist = 0.50;
+        imp.ai = Ai::FireImp {
+            teleport: IMP_FIRST_TELEPORT,
+            shots: 0,
+            windup: 0.0,
+        };
+        imp
     }
 
     /// Creates a Blue Jellyfish: a slow water drifter.
@@ -1924,6 +1962,14 @@ impl Npc {
                 *attack_timer = CORRUPTOR_INTERVAL;
                 true
             }
+            Ai::FireImp { shots, windup, .. } => {
+                if *shots == 0 || *windup > 0.0 {
+                    return false;
+                }
+                *shots -= 1;
+                *windup = IMP_WINDUP;
+                true
+            }
             _ => false,
         }
     }
@@ -2354,6 +2400,10 @@ impl Npc {
             phase.state = TortoiseState::Walk;
             phase.cooldown = TORTOISE_COOLDOWN;
         }
+        // A hit also delays the Fire Imp's next teleport.
+        if let Ai::FireImp { teleport, .. } = &mut self.ai {
+            *teleport = IMP_HIT_TELEPORT;
+        }
         if self.life == 0 {
             self.active = false;
             return true;
@@ -2488,6 +2538,13 @@ impl Npc {
             Ai::Tortoise(phase) => self.update_tortoise(dt, world, registry, target, phase),
             Ai::Jellyfish { drift, vertical } => {
                 self.update_jellyfish(dt, world, registry, target, drift, vertical);
+            }
+            Ai::FireImp {
+                teleport,
+                shots,
+                windup,
+            } => {
+                self.update_fire_imp(dt, world, registry, target, (teleport, shots, windup));
             }
             Ai::Mimic {
                 revealed,
@@ -3115,6 +3172,76 @@ impl Npc {
         world
             .tile(x, y)
             .is_some_and(|tile| tile.liquid > 0 && tile.liquid_kind == LiquidKind::Water)
+    }
+
+    /// Fire Imp AI: teleports near the target, then volleys three spheres.
+    fn update_fire_imp(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        state: (f32, u8, f32),
+    ) {
+        let (mut teleport, mut shots, mut windup) = state;
+        teleport -= dt;
+        if teleport <= 0.0 {
+            if let Some(target) = target {
+                self.try_imp_teleport(world, registry, target);
+            }
+            teleport = IMP_TELEPORT;
+            shots = 3;
+            windup = IMP_FIRST_WINDUP;
+        }
+        if shots > 0 {
+            windup -= dt;
+        }
+        // It does not chase on foot; friction slows any push.
+        self.vx *= 0.93;
+        self.move_x(self.vx * dt, world, registry);
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::FireImp {
+            teleport,
+            shots,
+            windup,
+        };
+    }
+
+    /// Blinks to a spot near `target` on solid ground, if one fits.
+    fn try_imp_teleport(
+        &mut self,
+        world: &World,
+        registry: &TileRegistry,
+        target: (f32, f32),
+    ) -> bool {
+        let center_x = self.x + self.width / 2.0;
+        let side = if center_x < target.0 { -1.0 } else { 1.0 };
+        let max_x = world.width() as f32 * TILE - self.width;
+        let max_y = world.height() as f32 * TILE - self.height;
+        let x = (target.0 + side * 10.0 * TILE - self.width / 2.0).clamp(0.0, max_x.max(0.0));
+        let y = (target.1 - 4.0 * TILE).clamp(0.0, max_y.max(0.0));
+        if rect_collision(x, y, self.width, self.height, world, registry).blocked() {
+            return false;
+        }
+        let grounded = (0..6).any(|row| {
+            rect_collision(
+                x,
+                y + self.height + row as f32 * TILE,
+                self.width,
+                4.0,
+                world,
+                registry,
+            )
+            .blocked()
+        });
+        if !grounded {
+            return false;
+        }
+        self.x = x;
+        self.y = y;
+        self.vx = 0.0;
+        self.vy = 0.0;
+        true
     }
 
     /// Jellyfish AI: bursts toward the target in water, falls on land.

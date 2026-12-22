@@ -76,6 +76,8 @@ pub enum ProjectileType {
     SandBall = 24,
     /// Corruptor spit (a projectile-like NPC in the original).
     VileSpit = 25,
+    /// Fire Imp burning sphere (NPC 25 in the original).
+    BurningSphere = 26,
 }
 
 impl ProjectileType {
@@ -115,6 +117,7 @@ impl ProjectileType {
             23 => Self::FlamingScythe,
             24 => Self::SandBall,
             25 => Self::VileSpit,
+            26 => Self::BurningSphere,
             _ => return None,
         })
     }

@@ -159,6 +159,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::VileSpit,
         ProjectileSprite::new(SpriteKey::Npc(112), 16, 16, 1, 0.0, false),
     ),
+    // The burning sphere is NPC 25 in the original.
+    (
+        ProjectileType::BurningSphere,
+        ProjectileSprite::new(SpriteKey::Npc(25), 16, 16, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

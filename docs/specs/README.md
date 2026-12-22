@@ -46,3 +46,5 @@
   дропы и кадры.
 - `npc_jellyfish.md` — Jellyfish: варианты, водный рывок, электризация (Expert+),
   текстуры.
+- `npc_fire_imp.md` — Fire Imp и Burning Sphere: телепорт, залп из трёх сфер,
+  текстуры.

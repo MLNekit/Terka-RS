@@ -469,6 +469,26 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn the_fire_imp_teleports_and_casts() {
+    let mut world = World::new(60, 30).unwrap();
+    floor(&mut world, 25);
+    let registry = TileRegistry::new(true);
+    let mut imp = NpcType::FireImp.spawn(100.0, 25.0 * TILE - 40.0);
+    assert_eq!(imp.life(), 70);
+    assert_eq!(imp.defense(), 16);
+    let start_x = imp.x();
+    let mut fired = 0;
+    for _ in 0..(60 * 12) {
+        imp.update_toward(DT, &world, &registry, Some((400.0, 25.0 * TILE)));
+        if imp.take_ranged_attack() {
+            fired += 1;
+        }
+    }
+    assert!((imp.x() - start_x).abs() > 1.0, "did not teleport");
+    assert!(fired >= 3, "cast only {fired} spheres");
+}
+
+#[test]
 fn the_jellyfish_bursts_in_water_and_falls_on_land() {
     let registry = TileRegistry::new(true);
     let mut world = World::new(40, 20).unwrap();
