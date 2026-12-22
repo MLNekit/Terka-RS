@@ -37,6 +37,18 @@ fn state() -> GameState {
 
 /// Returns the `index`-th worm segment (0 = closest to the head).
 #[test]
+fn killing_the_wall_of_flesh_enters_hardmode() {
+    let mut game = state();
+    let mut boss = Npc::wall_of_flesh(50, 100.0, 100.0);
+    boss.take_damage(i32::MAX);
+    assert!(!boss.active());
+    game.add_npc(boss);
+    assert!(!game.hardmode());
+    game.tick(DT);
+    assert!(game.hardmode());
+}
+
+#[test]
 fn hardmode_gates_hardmode_enemies() {
     let mut game = state();
     assert!(!game.hardmode());

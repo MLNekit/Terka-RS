@@ -3145,6 +3145,10 @@ impl GameState {
                     babies.push((x + shift * 20.0, y));
                 }
             }
+            // Defeating the Wall of Flesh enters Hardmode.
+            if npc.id() == NpcType::WallOfFlesh.id() {
+                self.hardmode = true;
+            }
         }
         for (item, x, y) in loot {
             let id = self.allocate_drop_id();

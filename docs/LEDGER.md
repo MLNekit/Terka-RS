@@ -6740,3 +6740,10 @@
 - Спека: docs/specs/npc_spiked_jungle_slime.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_spiked_jungle_slime_shoots_spikes`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: гравитация шипа не подтверждена, Expert-веер не реализован, семантика кадров не подтверждена.
+
+## 2026-12-23 · M4: Hardmode включается победой над Wall of Flesh
+
+- В серверном тике при обработке погибшего NPC: если это Wall of Flesh (NPC 50), `hardmode` становится true. Ранее флаг ставился только через API.
+- Тест `killing_the_wall_of_flesh_enters_hardmode`: мёртвый босс добавляется в мир, тик включает Hardmode.
+- Спека docs/specs/hardmode_gating.md обновлена (переключение привязано к боссу).
+- Проверено: полный `cargo test --workspace` зелёный, clippy зелёный.
