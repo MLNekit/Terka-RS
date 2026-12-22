@@ -219,6 +219,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::LostSoul,
         ProjectileSprite::new(SpriteKey::Projectile(295), 12, 12, 1, 0.0, false),
     ),
+    (
+        // Drawn nose up, so it takes a quarter turn.
+        ProjectileType::Rocket,
+        ProjectileSprite::new(SpriteKey::Projectile(303), 14, 20, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

@@ -107,3 +107,5 @@
   статы и текстуры.
 - `npc_ragged_caster.md` — Ragged Caster: 3×3 Lost Soul с наведением,
   Blackout, два варианта.
+- `npc_skeleton_commando.md` — Skeleton Commando: ракета с площадным взрывом
+  128×128, статы и текстуры.

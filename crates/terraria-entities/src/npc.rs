@@ -188,6 +188,14 @@ const RAGGED_VOLLEY_GAP: f32 = 1.0;
 const RAGGED_SOULS: u8 = 9;
 /// Teleport cooldown after a hit.
 const RAGGED_HIT_COOLDOWN: f32 = 2.33;
+/// Skeleton Commando rocket range.
+const COMMANDO_RANGE: f32 = 700.0;
+/// Cooldown between rockets.
+const COMMANDO_COOLDOWN: f32 = 1.5;
+/// First rocket delay.
+const COMMANDO_FIRST_SHOT: f32 = 0.75;
+/// Cooldown forced by a hit.
+const COMMANDO_HIT_COOLDOWN: f32 = 1.25;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -576,6 +584,14 @@ enum Ai {
         shots: u8,
         /// Seconds until the next teleport.
         teleport_timer: f32,
+    },
+    /// Dungeon soldier with a rocket launcher.
+    SkeletonCommando {
+        jump_timer: f32,
+        /// Seconds until the next rocket.
+        attack_timer: f32,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -1024,6 +1040,8 @@ pub enum NpcType {
     RaggedCaster = 175,
     /// Dungeon soul caster (open coat).
     RaggedCasterOpenCoat = 176,
+    /// Dungeon rocket soldier.
+    SkeletonCommando = 177,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1175,6 +1193,7 @@ impl NpcType {
             Self::SandElemental => "Sand Elemental",
             Self::RaggedCaster => "Ragged Caster",
             Self::RaggedCasterOpenCoat => "Open Coat Ragged Caster",
+            Self::SkeletonCommando => "Skeleton Commando",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1316,6 +1335,7 @@ impl NpcType {
             174 => Self::SandElemental,
             175 => Self::RaggedCaster,
             176 => Self::RaggedCasterOpenCoat,
+            177 => Self::SkeletonCommando,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1419,6 +1439,7 @@ impl NpcType {
             Self::SandElemental => Npc::sand_elemental(id, x, y),
             Self::RaggedCaster => Npc::ragged_caster(id, x, y),
             Self::RaggedCasterOpenCoat => Npc::open_coat_ragged_caster(id, x, y),
+            Self::SkeletonCommando => Npc::skeleton_commando(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2028,6 +2049,20 @@ impl Npc {
     #[must_use]
     pub fn open_coat_ragged_caster(id: u16, x: f32, y: f32) -> Self {
         Self::ragged_caster_with(id, x, y, (450, 35, 28, 0.50))
+    }
+
+    /// Creates a Skeleton Commando: a Dungeon soldier with a rocket launcher.
+    #[must_use]
+    pub fn skeleton_commando(id: u16, x: f32, y: f32) -> Self {
+        let mut commando = Self::new(id, x, y, 18.0, 40.0, 400, 60);
+        commando.defense = 28;
+        commando.knockback_resist = 0.60;
+        commando.ai = Ai::SkeletonCommando {
+            jump_timer: 0.0,
+            attack_timer: COMMANDO_FIRST_SHOT,
+            aiming: false,
+        };
+        commando
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3142,6 +3177,17 @@ impl Npc {
                 };
                 true
             }
+            Ai::SkeletonCommando {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = COMMANDO_COOLDOWN;
+                true
+            }
             Ai::Hoplite {
                 attack_timer,
                 thrown,
@@ -3707,6 +3753,10 @@ impl Npc {
             *shots = RAGGED_SOULS;
             *teleport_timer = RAGGED_HIT_COOLDOWN;
         }
+        // A hit delays the next rocket.
+        if let Ai::SkeletonCommando { attack_timer, .. } = &mut self.ai {
+            *attack_timer = COMMANDO_HIT_COOLDOWN;
+        }
         // A hit restarts the Hoplite's throw animation and cancels the throw.
         if let Ai::Hoplite {
             attack_timer,
@@ -3999,6 +4049,19 @@ impl Npc {
                     registry,
                     target,
                     (attack_timer, shots, teleport_timer),
+                );
+            }
+            Ai::SkeletonCommando {
+                jump_timer,
+                attack_timer,
+                ..
+            } => {
+                self.update_skeleton_commando(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (jump_timer, attack_timer),
                 );
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
@@ -5018,6 +5081,61 @@ impl Npc {
             attack_timer,
             shots,
             teleport_timer,
+        };
+    }
+
+    /// Skeleton Commando AI: fighter movement, stopping to fire rockets.
+    fn update_skeleton_commando(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut jump_timer, mut attack_timer): (f32, f32),
+    ) {
+        jump_timer = (jump_timer - dt).max(0.0);
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy <= COMMANDO_RANGE * COMMANDO_RANGE
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        if aiming && self.on_ground {
+            self.vx = 0.0;
+        } else {
+            let desired = self.direction * SKELETON_MAX_SPEED;
+            let delta = desired - self.vx;
+            let max_delta = SKELETON_ACCEL * dt;
+            self.vx += delta.clamp(-max_delta, max_delta);
+            if self.move_x(self.vx * dt, world, registry) && self.on_ground {
+                if let Some(door) = self.door_ahead(world) {
+                    self.door_request = Some(door);
+                } else if jump_timer <= 0.0 {
+                    let probe_x = if self.direction > 0.0 {
+                        self.x + self.width
+                    } else {
+                        self.x - TILE
+                    };
+                    let above = rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
+                    self.vy = if above.blocked() {
+                        -SKELETON_LOW_JUMP_SPEED
+                    } else {
+                        -SKELETON_JUMP_SPEED
+                    };
+                    self.on_ground = false;
+                    jump_timer = 0.4;
+                }
+            }
+        }
+        if aiming && let Some((tx, _)) = target {
+            self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::SkeletonCommando {
+            jump_timer,
+            attack_timer,
+            aiming,
         };
     }
 

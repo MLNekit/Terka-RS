@@ -100,6 +100,8 @@ pub enum ProjectileType {
     AncientStorm = 36,
     /// Ragged Caster homing soul.
     LostSoul = 37,
+    /// Skeleton Commando rocket.
+    Rocket = 38,
 }
 
 impl ProjectileType {
@@ -151,6 +153,7 @@ impl ProjectileType {
             35 => Self::FrostBeam,
             36 => Self::AncientStorm,
             37 => Self::LostSoul,
+            38 => Self::Rocket,
             _ => return None,
         })
     }

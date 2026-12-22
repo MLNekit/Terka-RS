@@ -6400,3 +6400,12 @@
 - Спека: docs/specs/npc_ragged_caster.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_ragged_caster_fires_nine_lost_souls`, серверный `a_ragged_caster_casts_lost_souls`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: скорость Lost Soul не опубликована, Blackout не реализован, противоречие о стене спавна не решено.
+
+## 2026-12-22 · M4: Skeleton Commando и ракета
+
+- Skeleton Commando (оригинальный NPC 293): `NpcType::SkeletonCommando = 177`, 18×40, 400 HP, урон 60, defense 28, KB resist 0.60; fighter-ходьба, на земле при цели в 700 px и зоне видимости останавливается и стреляет (кулдаун 1.5 с, первый выстрел через 0.75 с, удар → 1.25 с).
+- `ProjectileType::Rocket = 38` (оригинальный projectile 303): hazard 14×14, 720 px/s, сталкивается с тайлами, без гравитации; взрыв 128×128 наносит 120 всем игрокам в области. Урон принят 120 (вики), IL-число 60 отмечено в спеке.
+- Спавн: подземный ростер (post-Plantera не смоделирован); список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_skeleton_commando.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_skeleton_commando_fires_rockets`, серверный `a_skeleton_commando_fires_a_rocket`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: конфликт урона ракеты, On Fire не накладывается, прямое попадание не создаёт взрыв.

@@ -31,6 +31,7 @@
 | FrostBeam | 257 Frost Beam | Projectile_257 | 2×120 | 2×120 × 1 | по скорости, +90° | средняя |
 | AncientStorm | 657 Ancient Storm (hostile) | Projectile_657 | 60×60 | 60×60 × 1 | без вращения | высокая |
 | LostSoul | 293 Lost Soul (hostile) | Projectile_293 (прозрачная) → суррогат Projectile_295 | 12×12 | 12×12 × 1 | без вращения | средняя |
+| Rocket | 303 Rocket (Skeleton Commando) | Projectile_303 | 14×20 | 14×20 × 1 | по скорости, +90° | высокая |
 | Skull | 270 Skull | Projectile_270 | 26×90 | 26×30 × 3 | по скорости | высокая |
 
 Стрелок-скелет на сервере стреляет враждебной стрелой (`Projectile_82`,

@@ -1020,6 +1020,26 @@ fn the_ragged_caster_fires_nine_lost_souls() {
 }
 
 #[test]
+fn the_skeleton_commando_fires_rockets() {
+    let mut world = World::new(80, 30).unwrap();
+    floor(&mut world, 20);
+    let registry = TileRegistry::new(true);
+    let mut commando = NpcType::SkeletonCommando.spawn(100.0, 20.0 * TILE - 40.0);
+    assert_eq!(commando.life(), 400);
+    assert_eq!(commando.defense(), 28);
+    assert_eq!(commando.contact_damage(), 60);
+    let target = (500.0, 20.0 * TILE - 20.0);
+    let mut shots = 0;
+    for _ in 0..180 {
+        commando.update_toward(DT, &world, &registry, Some(target));
+        if commando.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert!(shots >= 1, "never fired");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

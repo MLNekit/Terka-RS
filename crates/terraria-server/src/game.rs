@@ -101,7 +101,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 65] = [
+const UNDERGROUND: [NpcType; 66] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -157,6 +157,7 @@ const UNDERGROUND: [NpcType; 65] = [
     NpcType::SandPoacher,
     NpcType::RaggedCaster,
     NpcType::RaggedCasterOpenCoat,
+    NpcType::SkeletonCommando,
     NpcType::DiabolistRed,
     NpcType::DiabolistWhite,
     // Dungeon skeletons; the Dungeon is part of the generic underground
@@ -184,6 +185,8 @@ const UNDERGROUND: [NpcType; 65] = [
 const DESERT_CURSE_DAMAGE: i32 = 60;
 /// Radius of the curse burst in pixels (unconfirmed).
 const DESERT_CURSE_RADIUS: f32 = 40.0;
+/// Damage of a Skeleton Commando rocket explosion.
+const ROCKET_DAMAGE: i32 = 120;
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
 /// Damage of a Clown's Happy Bomb explosion.
@@ -935,6 +938,7 @@ impl GameState {
         // The Sand Ball's hitbox is 10x10; its sprite is 14x14.
         let (width, height) = match kind {
             ProjectileType::SandBall | ProjectileType::AncientStorm => (10.0, 10.0),
+            ProjectileType::Rocket => (14.0, 14.0),
             ProjectileType::ShadowBeam | ProjectileType::Javelin => (4.0, 4.0),
             ProjectileType::PaladinsHammer => (38.0, 38.0),
             ProjectileType::DesertCurse => (20.0, 20.0),
@@ -2030,6 +2034,22 @@ impl GameState {
                     ProjectileType::LostSoul,
                     Some((BuffKind::Blackout, 4.0)),
                 );
+            } else if kind == NpcType::SkeletonCommando.id() {
+                // Rocket: 12 px/tick with a small spread.
+                let spread_x = (self.spawn_rng.next_f32() - 0.5) * 80.0;
+                let spread_y = (self.spawn_rng.next_f32() - 0.5) * 80.0;
+                let aim_x = dx + spread_x;
+                let aim_y = dy + spread_y;
+                let aim_length = (aim_x * aim_x + aim_y * aim_y).sqrt().max(1.0);
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 20.0,
+                    aim_x / aim_length * 720.0,
+                    aim_y / aim_length * 720.0,
+                    120,
+                    ProjectileType::Rocket,
+                    None,
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2597,6 +2617,7 @@ impl GameState {
             })
             .collect();
         let mut curses = Vec::new();
+        let mut rockets = Vec::new();
         for hazard in &mut self.hazards {
             if hazard.gravity > 0.0 {
                 hazard.vy = (hazard.vy + hazard.gravity * dt).min(600.0);
@@ -2635,7 +2656,12 @@ impl GameState {
             }
             // Arcing hazards stop on terrain; sand balls leave a sand tile
             // where they stop.
-            if hazard.gravity > 0.0 || hazard.kind == ProjectileType::FrostBlast {
+            if hazard.gravity > 0.0
+                || matches!(
+                    hazard.kind,
+                    ProjectileType::FrostBlast | ProjectileType::Rocket
+                )
+            {
                 let center = (
                     (next_x + hazard.width / 2.0).max(0.0),
                     (next_y + hazard.height / 2.0).max(0.0),
@@ -2654,6 +2680,12 @@ impl GameState {
                     }
                     if hazard.kind == ProjectileType::HappyBomb {
                         blasts.push((
+                            hazard.x + hazard.width / 2.0,
+                            hazard.y + hazard.height / 2.0,
+                        ));
+                    }
+                    if hazard.kind == ProjectileType::Rocket {
+                        rockets.push((
                             hazard.x + hazard.width / 2.0,
                             hazard.y + hazard.height / 2.0,
                         ));
@@ -2740,6 +2772,15 @@ impl GameState {
             for player in self.players.values_mut() {
                 if area.intersects(&player.player.bounds()) {
                     player.player.take_damage(DESERT_CURSE_DAMAGE);
+                }
+            }
+        }
+        // Rocket explosions hit everyone in an 8x8 tile square.
+        for (x, y) in rockets {
+            let area = Rect::new(x - 64.0, y - 64.0, 128.0, 128.0);
+            for player in self.players.values_mut() {
+                if area.intersects(&player.player.bounds()) {
+                    player.player.take_damage(ROCKET_DAMAGE);
                 }
             }
         }

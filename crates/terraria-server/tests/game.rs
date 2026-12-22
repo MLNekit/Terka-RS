@@ -191,7 +191,7 @@ fn underground_spawns_use_the_underground_table() {
                     | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 132 | 133 | 134 | 135 | 136
                     | 140 | 141 | 142 | 143 | 145 | 146 | 147 | 148 | 149 | 150 | 151 | 152 | 153
                     | 154 | 155 | 156 | 157 | 158 | 159 | 160 | 161 | 162 | 163 | 164 | 165
-                    | 166 | 167 | 168 | 169 | 170 | 171 | 172 | 173 | 174 | 175 | 176
+                    | 166 | 167 | 168 | 169 | 170 | 171 | 172 | 173 | 174 | 175 | 176 | 177
             ),
             "unexpected type {}",
             npc.id()
@@ -561,6 +561,27 @@ fn a_hoplite_throws_a_javelin() {
     }
     let javelin = javelin.expect("no javelin hazard");
     assert_eq!(javelin.damage, 18);
+}
+
+#[test]
+fn a_skeleton_commando_fires_a_rocket() {
+    let mut game = state();
+    game.add_player(0, Player::new(300.0, 5.0 * TILE - 42.0));
+    game.add_npc(NpcType::SkeletonCommando.spawn(100.0, 5.0 * TILE - 40.0));
+    let mut rocket = None;
+    for _ in 0..300 {
+        game.tick(DT);
+        if let Some(hazard) = game
+            .hazards()
+            .iter()
+            .find(|hazard| hazard.kind == ProjectileType::Rocket)
+        {
+            rocket = Some(*hazard);
+            break;
+        }
+    }
+    let rocket = rocket.expect("no rocket hazard");
+    assert_eq!(rocket.damage, 120);
 }
 
 #[test]

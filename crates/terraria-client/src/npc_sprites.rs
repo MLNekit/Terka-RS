@@ -191,6 +191,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::SandElemental, SpriteInfo::new(541, 78, 122, 1, 13, false)),
     (NpcType::RaggedCaster, SpriteInfo::new(281, 40, 56, 1, 3, false)),
     (NpcType::RaggedCasterOpenCoat, SpriteInfo::new(282, 40, 56, 1, 3, false)),
+    (NpcType::SkeletonCommando, SpriteInfo::new(293, 60, 60, 1, 20, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -347,6 +348,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     // Frames 1 and 2 are identical; the cast pose is not modelled.
     (NpcType::RaggedCaster, Anim::new(0, 1, Some(1), 8)),
     (NpcType::RaggedCasterOpenCoat, Anim::new(0, 1, Some(1), 8)),
+    // Idle 0, air 1, walk 2..19.
+    (NpcType::SkeletonCommando, Anim::walking(0, 1, 2, 19, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),
