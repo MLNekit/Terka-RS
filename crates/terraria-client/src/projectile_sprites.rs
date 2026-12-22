@@ -213,6 +213,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::AncientStorm,
         ProjectileSprite::new(SpriteKey::Projectile(657), 60, 60, 1, 0.0, false),
     ),
+    (
+        // The projectile sheet is transparent; the glow sheet is the visual.
+        ProjectileType::LostSoul,
+        ProjectileSprite::new(SpriteKey::Misc("Glow_293"), 54, 108, 7, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

@@ -101,7 +101,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 63] = [
+const UNDERGROUND: [NpcType; 65] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -155,6 +155,8 @@ const UNDERGROUND: [NpcType; 63] = [
     NpcType::Crawdad,
     NpcType::CrawdadBlue,
     NpcType::SandPoacher,
+    NpcType::RaggedCaster,
+    NpcType::RaggedCasterOpenCoat,
     NpcType::DiabolistRed,
     NpcType::DiabolistWhite,
     // Dungeon skeletons; the Dungeon is part of the generic underground
@@ -2015,6 +2017,19 @@ impl GameState {
                         None,
                     );
                 }
+            } else if kind == NpcType::RaggedCaster.id()
+                || kind == NpcType::RaggedCasterOpenCoat.id()
+            {
+                // Lost Soul: homing wisp that passes through blocks.
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 20.0,
+                    dx / length * 200.0,
+                    dy / length * 200.0,
+                    80,
+                    ProjectileType::LostSoul,
+                    Some((BuffKind::Blackout, 4.0)),
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2586,8 +2601,11 @@ impl GameState {
             if hazard.gravity > 0.0 {
                 hazard.vy = (hazard.vy + hazard.gravity * dt).min(600.0);
             }
-            if hazard.kind == ProjectileType::DesertCurse {
-                // The curse homes in on the nearest player.
+            if matches!(
+                hazard.kind,
+                ProjectileType::DesertCurse | ProjectileType::LostSoul
+            ) {
+                // The curse and the Lost Soul home in on the nearest player.
                 let center = (
                     hazard.x + hazard.width / 2.0,
                     hazard.y + hazard.height / 2.0,
@@ -2852,7 +2870,7 @@ fn hazard_life(kind: ProjectileType) -> f32 {
         ProjectileType::SandBall | ProjectileType::HappyBomb | ProjectileType::AncientStorm => 5.0,
         // Shadow Beam: 112.5 tiles at 600 px/s; the curse bursts at 3 s.
         ProjectileType::ShadowBeam | ProjectileType::DesertCurse => 3.0,
-        ProjectileType::InfernoBolt => 2.5,
+        ProjectileType::InfernoBolt | ProjectileType::LostSoul => 2.5,
         ProjectileType::FrostBeam => 2.0,
         _ => 4.0,
     }

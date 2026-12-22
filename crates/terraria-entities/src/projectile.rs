@@ -98,6 +98,8 @@ pub enum ProjectileType {
     FrostBeam = 35,
     /// Sand Elemental stationary sandnado.
     AncientStorm = 36,
+    /// Ragged Caster homing soul.
+    LostSoul = 37,
 }
 
 impl ProjectileType {
@@ -148,6 +150,7 @@ impl ProjectileType {
             34 => Self::DesertCurse,
             35 => Self::FrostBeam,
             36 => Self::AncientStorm,
+            37 => Self::LostSoul,
             _ => return None,
         })
     }

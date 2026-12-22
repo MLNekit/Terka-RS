@@ -6389,3 +6389,14 @@
 - Спека: docs/specs/npc_sand_elemental.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_sand_elemental_flies_and_summons_storms`, серверный `a_sand_elemental_summons_ancient_storms`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: тайминги и дальность не подтверждены, урон смерча однократный (i-frames не моделируются), Mark (658) не воспроизводится.
+
+## 2026-12-22 · M4: Ragged Caster и Lost Soul
+
+- Ragged Caster (оригинальные NPC 281/282): `NpcType::RaggedCaster/RaggedCasterOpenCoat = 175/176`, 18×40, 400/450 HP, урон 40/35, defense 20/28, KB resist 0.40/0.50.
+- `Ai::RaggedCaster { attack_timer, shots, teleport_timer }`: первый телепорт через 0.67 с, далее каждые 9 с; 9 Lost Soul за цикл (залпы по 3, интервалы 0.33/1.0 с, первый замах 1.67 с); удар → кулдаун 2.33 с и стоп стрельбы.
+- `ProjectileType::LostSoul = 37` (оригинальный projectile 293): hazard 12×12, урон 80, 200 px/s, самонаведение (общий код с Desert Curse), сквозь блоки, 2.5 с, Blackout 4 с; визуал из Glow_293 (54×108 × 7).
+- `BuffKind::Blackout` (id 16): тип и таймер, эффект освещения не подключён.
+- Спавн: оба варианта в подземном ростере; список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_ragged_caster.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_ragged_caster_fires_nine_lost_souls`, серверный `a_ragged_caster_casts_lost_souls`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: скорость Lost Soul не опубликована, Blackout не реализован, противоречие о стене спавна не решено.

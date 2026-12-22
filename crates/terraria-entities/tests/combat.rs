@@ -987,6 +987,39 @@ fn the_sand_elemental_flies_and_summons_storms() {
 }
 
 #[test]
+fn the_ragged_caster_fires_nine_lost_souls() {
+    let mut world = World::new(120, 40).unwrap();
+    let floor_y: u16 = 30;
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            usize::from(floor_y),
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+        for y in 0..usize::from(floor_y) {
+            place_wall(&mut world, x, y, 7);
+        }
+    }
+    let registry = TileRegistry::new(true);
+    let mut mage = NpcType::RaggedCaster.spawn(100.0, f32::from(floor_y) * TILE - 40.0);
+    assert_eq!(mage.life(), 400);
+    assert_eq!(mage.defense(), 20);
+    assert_eq!(mage.contact_damage(), 40);
+    let target = (500.0, f32::from(floor_y) * TILE - 20.0);
+    let mut shots = 0;
+    for _ in 0..480 {
+        mage.update_toward(DT, &world, &registry, Some(target));
+        if mage.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert_eq!(shots, 9);
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

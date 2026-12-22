@@ -174,6 +174,20 @@ const SAND_ELEMENTAL_SPEED: f32 = 100.0;
 const SAND_ELEMENTAL_RAGE: f32 = 150.0;
 /// Seconds between Ancient Storm volleys.
 const SAND_ELEMENTAL_INTERVAL: f32 = 4.0;
+/// Seconds between Ragged Caster teleports.
+const RAGGED_TELEPORT_INTERVAL: f32 = 9.0;
+/// Delay before the first Ragged Caster teleport.
+const RAGGED_FIRST_TELEPORT: f32 = 0.67;
+/// Windup before the first Lost Soul volley.
+const RAGGED_FIRST_SHOT: f32 = 1.67;
+/// Gap between Lost Souls inside a volley.
+const RAGGED_SHOT_INTERVAL: f32 = 0.33;
+/// Gap between volleys.
+const RAGGED_VOLLEY_GAP: f32 = 1.0;
+/// Lost Souls per teleport (3 volleys of 3).
+const RAGGED_SOULS: u8 = 9;
+/// Teleport cooldown after a hit.
+const RAGGED_HIT_COOLDOWN: f32 = 2.33;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -553,6 +567,15 @@ enum Ai {
     SandElemental {
         /// Seconds until the next storm volley.
         attack_timer: f32,
+    },
+    /// Dungeon caster that volleys homing Lost Souls.
+    RaggedCaster {
+        /// Seconds until the next Lost Soul.
+        attack_timer: f32,
+        /// Souls fired since the last teleport.
+        shots: u8,
+        /// Seconds until the next teleport.
+        teleport_timer: f32,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -997,6 +1020,10 @@ pub enum NpcType {
     SandPoacher = 173,
     /// Sandstorm elemental.
     SandElemental = 174,
+    /// Dungeon soul caster.
+    RaggedCaster = 175,
+    /// Dungeon soul caster (open coat).
+    RaggedCasterOpenCoat = 176,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1146,6 +1173,8 @@ impl NpcType {
             Self::CrawdadBlue => "Crawdad (blue)",
             Self::SandPoacher => "Sand Poacher",
             Self::SandElemental => "Sand Elemental",
+            Self::RaggedCaster => "Ragged Caster",
+            Self::RaggedCasterOpenCoat => "Open Coat Ragged Caster",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1285,6 +1314,8 @@ impl NpcType {
             172 => Self::CrawdadBlue,
             173 => Self::SandPoacher,
             174 => Self::SandElemental,
+            175 => Self::RaggedCaster,
+            176 => Self::RaggedCasterOpenCoat,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1386,6 +1417,8 @@ impl NpcType {
             Self::Crawdad | Self::CrawdadBlue => Npc::crawdad(id, x, y),
             Self::SandPoacher => Npc::sand_poacher(id, x, y),
             Self::SandElemental => Npc::sand_elemental(id, x, y),
+            Self::RaggedCaster => Npc::ragged_caster(id, x, y),
+            Self::RaggedCasterOpenCoat => Npc::open_coat_ragged_caster(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -1963,6 +1996,38 @@ impl Npc {
             attack_timer: SAND_ELEMENTAL_INTERVAL,
         };
         elemental
+    }
+
+    /// Creates a Ragged Caster variant: a Dungeon soul caster.
+    ///
+    /// The hitbox is the documented 18x40.
+    fn ragged_caster_with(
+        id: u16,
+        x: f32,
+        y: f32,
+        (life, damage, defense, resist): (i32, i32, i32, f32),
+    ) -> Self {
+        let mut mage = Self::new(id, x, y, 18.0, 40.0, life, damage);
+        mage.defense = defense;
+        mage.knockback_resist = resist;
+        mage.ai = Ai::RaggedCaster {
+            attack_timer: RAGGED_FIRST_SHOT,
+            shots: 0,
+            teleport_timer: RAGGED_FIRST_TELEPORT,
+        };
+        mage
+    }
+
+    /// Creates a Ragged Caster (400 HP, 40 damage, 20 defense).
+    #[must_use]
+    pub fn ragged_caster(id: u16, x: f32, y: f32) -> Self {
+        Self::ragged_caster_with(id, x, y, (400, 40, 20, 0.40))
+    }
+
+    /// Creates an Open Coat Ragged Caster (450 HP, 35 damage, 28 defense).
+    #[must_use]
+    pub fn open_coat_ragged_caster(id: u16, x: f32, y: f32) -> Self {
+        Self::ragged_caster_with(id, x, y, (450, 35, 28, 0.50))
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3060,6 +3125,23 @@ impl Npc {
                 *attack_timer = SAND_ELEMENTAL_INTERVAL;
                 true
             }
+            Ai::RaggedCaster {
+                attack_timer,
+                shots,
+                ..
+            } => {
+                if *shots >= RAGGED_SOULS || *attack_timer > 0.0 {
+                    return false;
+                }
+                *shots += 1;
+                // Three souls per volley, then a longer gap.
+                *attack_timer = if *shots % 3 == 0 {
+                    RAGGED_VOLLEY_GAP
+                } else {
+                    RAGGED_SHOT_INTERVAL
+                };
+                true
+            }
             Ai::Hoplite {
                 attack_timer,
                 thrown,
@@ -3615,6 +3697,16 @@ impl Npc {
                 *teleport_timer = DESERT_SPIRIT_HIT_COOLDOWN;
             }
         }
+        // A hit interrupts a Ragged Caster and delays its teleport.
+        if let Ai::RaggedCaster {
+            shots,
+            teleport_timer,
+            ..
+        } = &mut self.ai
+        {
+            *shots = RAGGED_SOULS;
+            *teleport_timer = RAGGED_HIT_COOLDOWN;
+        }
         // A hit restarts the Hoplite's throw animation and cancels the throw.
         if let Ai::Hoplite {
             attack_timer,
@@ -3895,6 +3987,19 @@ impl Npc {
             }
             Ai::SandElemental { attack_timer } => {
                 self.update_sand_elemental(dt, world, registry, target, attack_timer);
+            }
+            Ai::RaggedCaster {
+                attack_timer,
+                shots,
+                teleport_timer,
+            } => {
+                self.update_ragged_caster(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (attack_timer, shots, teleport_timer),
+                );
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
@@ -4882,6 +4987,38 @@ impl Npc {
         // It flies: it is never standing on the ground.
         self.on_ground = false;
         self.ai = Ai::SandElemental { attack_timer };
+    }
+
+    /// Ragged Caster AI: blink, then fire three volleys of Lost Souls.
+    fn update_ragged_caster(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut attack_timer, mut shots, mut teleport_timer): (f32, u8, f32),
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        teleport_timer = (teleport_timer - dt).max(0.0);
+        let center_x = self.x + self.width / 2.0;
+        if let Some((tx, _)) = target {
+            self.direction = if tx >= center_x { 1.0 } else { -1.0 };
+        }
+        if teleport_timer <= 0.0 {
+            // A failed search still resets the pattern, as in the original.
+            if let Some(target) = target {
+                self.try_teleport(world, registry, target, DUNGEON_CASTER_TELEPORT_MIN, true);
+            }
+            teleport_timer = RAGGED_TELEPORT_INTERVAL;
+            shots = 0;
+            attack_timer = RAGGED_FIRST_SHOT;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::RaggedCaster {
+            attack_timer,
+            shots,
+            teleport_timer,
+        };
     }
 
     /// Blinks to a pseudo-random valid spot in the original's 41x41 tile

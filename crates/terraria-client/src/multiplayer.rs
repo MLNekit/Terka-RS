@@ -421,6 +421,7 @@ pub fn buff_label(kinds: &[u8]) -> Option<String> {
             BuffKind::Chilled => "Chilled",
             BuffKind::Frozen => "Frozen",
             BuffKind::AcidVenom => "Acid Venom",
+            BuffKind::Blackout => "Blackout",
         })
         .collect();
     (!names.is_empty()).then(|| names.join(", "))

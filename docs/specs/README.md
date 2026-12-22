@@ -105,3 +105,5 @@
 - `npc_sand_poacher.md` — Sand Poacher: земля/стена, Acid Venom, две текстуры.
 - `npc_sand_elemental.md` — Sand Elemental: уникальный AI, 3 Ancient Storm,
   статы и текстуры.
+- `npc_ragged_caster.md` — Ragged Caster: 3×3 Lost Soul с наведением,
+  Blackout, два варианта.

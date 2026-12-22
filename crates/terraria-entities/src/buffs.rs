@@ -33,6 +33,8 @@ pub enum BuffKind {
     Frozen,
     /// Acid Venom: heavy damage over time.
     AcidVenom,
+    /// Blackout: light vision is reduced (effect not wired yet).
+    Blackout,
 }
 
 impl BuffKind {
@@ -44,7 +46,7 @@ impl BuffKind {
             Self::Poisoned => -2.0,
             Self::Regeneration => 2.0,
             Self::Stoned | Self::Slow | Self::Cursed | Self::Ichor | Self::Confused
-            | Self::Silenced | Self::Darkness | Self::Chilled | Self::Frozen => 0.0,
+            | Self::Silenced | Self::Darkness | Self::Chilled | Self::Frozen | Self::Blackout => 0.0,
             Self::AcidVenom => -4.0,
         }
     }
@@ -74,6 +76,7 @@ impl BuffKind {
             Self::Chilled => 13,
             Self::Frozen => 14,
             Self::AcidVenom => 15,
+            Self::Blackout => 16,
         }
     }
 
@@ -96,6 +99,7 @@ impl BuffKind {
             13 => Some(Self::Chilled),
             14 => Some(Self::Frozen),
             15 => Some(Self::AcidVenom),
+            16 => Some(Self::Blackout),
             _ => None,
         }
     }
