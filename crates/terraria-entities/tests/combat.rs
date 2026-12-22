@@ -550,6 +550,36 @@ fn the_granite_elemental_floats_toward_its_target() {
 }
 
 #[test]
+fn the_cursed_skull_dashes_through_blocks() {
+    let mut world = World::new(60, 30).unwrap();
+    for y in 0..30 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let registry = TileRegistry::new(true);
+    let mut skull = NpcType::CursedSkull.spawn(100.0, 200.0);
+    assert_eq!(skull.life(), 40);
+    assert_eq!(skull.defense(), 6);
+    assert_eq!(skull.contact_damage(), 35);
+    let target = (400.0, 200.0);
+    let mut crossed = false;
+    for _ in 0..900 {
+        skull.update_toward(DT, &world, &registry, Some(target));
+        if skull.x() > 20.0 * TILE {
+            crossed = true;
+            break;
+        }
+    }
+    assert!(crossed, "blocked at x={}", skull.x());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

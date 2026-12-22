@@ -157,6 +157,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Necromancer, SpriteInfo::new(283, 40, 56, 1, 3, false)),
     (NpcType::Hoplite, SpriteInfo::new(481, 40, 66, 1, 19, false)),
     (NpcType::GraniteElemental, SpriteInfo::new(483, 60, 60, 1, 22, false)),
+    (NpcType::CursedSkull, SpriteInfo::new(34, 28, 30, 1, 3, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -235,6 +236,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::Hoplite, Anim::new(1, 0, Some(2), 4)),
     // Hover cycle 0..11; frame 12 is unused and 13..21 are the shield.
     (NpcType::GraniteElemental, Anim::flying(0, 11, 5)),
+    // Three palette-swapped frames; semantics unconfirmed.
+    (NpcType::CursedSkull, Anim::new(0, 0, Some(0), 8)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

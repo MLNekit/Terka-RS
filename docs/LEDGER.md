@@ -6220,3 +6220,12 @@
 - Спавн: добавлен в подземный ростер (Granite Cave и лимит одного экземпляра не смоделированы).
 - Спека: docs/specs/npc_granite_elemental.md.
 - Проверено: `the_granite_elemental_floats_toward_its_target`, тесты npc_sprites; полный `cargo test --workspace` зелёный; clippy зелёный.
+
+## 2026-12-22 · M4: Cursed Skull
+
+- Cursed Skull (оригинальный NPC 34): `NpcType::CursedSkull = 143`, 26×28, 40 HP, урон 35, defense 6, KB resist 0.80; `Ai::CursedSkull { timer, dashing }` — полёт сквозь блоки без гравитации, фазы орбиты (2 с) и рывка (0.6 с), дрейф к цели вне 400 px; удержание в границах мира.
+- `BuffKind::Cursed` (id 6) добавлен; контакт накладывает его с шансом 1/3 на 4 с. Блокировка использования предметов пока не подключена (нет отдельного item-use входа в движке).
+- Спавн: добавлен в подземный ростер.
+- Спека: docs/specs/npc_cursed_skull.md.
+- Проверено: `the_cursed_skull_dashes_through_blocks` (пересекает стену), полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: AI-числа и тайминги фаз не опубликованы (гипотезы), хитбокс не подтверждён, эффект Cursed не реализован.

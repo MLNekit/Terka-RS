@@ -218,6 +218,20 @@ const GRANITE_BASE_SPEED: f32 = 120.0;
 const GRANITE_SMOOTH: f32 = 1.2;
 /// Bounce factor after hitting terrain.
 const GRANITE_BOUNCE: f32 = -0.8;
+/// Cursed Skull drift speed toward far targets.
+const SKULL_DRIFT_SPEED: f32 = 90.0;
+/// Cursed Skull orbit speed.
+const SKULL_ORBIT_SPEED: f32 = 120.0;
+/// Cursed Skull dash speed.
+const SKULL_DASH_SPEED: f32 = 300.0;
+/// Seconds of orbiting before a dash.
+const SKULL_ORBIT_TIME: f32 = 2.0;
+/// Seconds of dashing.
+const SKULL_DASH_TIME: f32 = 0.6;
+/// Velocity smoothing of the skull.
+const SKULL_SMOOTH: f32 = 3.0;
+/// Distance beyond which the skull just drifts toward the target.
+const SKULL_CHASE_RANGE: f32 = 400.0;
 /// Wraith top speed (the original's 10 mph, about 7.5 tiles per second).
 const WRAITH_MAX_SPEED: f32 = 120.0;
 /// Wraith acceleration in pixels per second squared.
@@ -354,6 +368,13 @@ enum Ai {
     GraniteElemental {
         /// Seconds left of the post-collision wander.
         wander: f32,
+    },
+    /// Flying Dungeon skull that orbits and dashes through blocks.
+    CursedSkull {
+        /// Seconds left in the current phase.
+        timer: f32,
+        /// Whether it is dashing rather than orbiting.
+        dashing: bool,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -742,6 +763,8 @@ pub enum NpcType {
     Hoplite = 141,
     /// Floating Granite Cave elemental.
     GraniteElemental = 142,
+    /// Flying Dungeon skull.
+    CursedSkull = 143,
 }
 
 impl NpcType {
@@ -855,6 +878,7 @@ impl NpcType {
             Self::Necromancer => "Necromancer",
             Self::Hoplite => "Hoplite",
             Self::GraniteElemental => "Granite Elemental",
+            Self::CursedSkull => "Cursed Skull",
         }
     }
 
@@ -962,6 +986,7 @@ impl NpcType {
             140 => Self::Necromancer,
             141 => Self::Hoplite,
             142 => Self::GraniteElemental,
+            143 => Self::CursedSkull,
             _ => return None,
         })
     }
@@ -1034,6 +1059,7 @@ impl NpcType {
             Self::Necromancer => Npc::necromancer(id, x, y),
             Self::Hoplite => Npc::hoplite(id, x, y),
             Self::GraniteElemental => Npc::granite_elemental(id, x, y),
+            Self::CursedSkull => Npc::cursed_skull(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1272,6 +1298,24 @@ impl Npc {
         elemental.knockback_resist = 0.40;
         elemental.ai = Ai::GraniteElemental { wander: 0.0 };
         elemental
+    }
+
+    /// Creates a cursed skull: a flying Dungeon enemy that passes through
+    /// blocks.
+    ///
+    /// The hitbox follows the visible sprite content; the original's is not
+    /// published.
+    #[must_use]
+    pub fn cursed_skull(id: u16, x: f32, y: f32) -> Self {
+        let mut skull = Self::new(id, x, y, 26.0, 28.0, 40, 35);
+        skull.defense = 6;
+        skull.knockback_resist = 0.80;
+        skull.no_collision = true;
+        skull.ai = Ai::CursedSkull {
+            timer: SKULL_ORBIT_TIME,
+            dashing: false,
+        };
+        skull
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -2878,10 +2922,26 @@ impl Npc {
             return false;
         }
         let landed = player.take_damage(self.contact_damage);
-        if landed && self.id == NpcType::Hornet.id() {
-            player
-                .buffs_mut()
-                .apply(crate::buffs::BuffKind::Poisoned, 5.0);
+        if landed {
+            let debuff = match NpcType::from_id(self.id) {
+                Some(NpcType::Hornet) => Some((crate::buffs::BuffKind::Poisoned, 5.0)),
+                Some(NpcType::CursedSkull) => {
+                    // The original curses a third of all hits.
+                    let spot = player.bounds();
+                    let mut rng = SplitMix64::new(
+                        u64::from(self.id)
+                            ^ u64::from(spot.x.to_bits())
+                            ^ (u64::from(spot.y.to_bits()) << 32),
+                    );
+                    rng.next_u64()
+                        .is_multiple_of(3)
+                        .then_some((crate::buffs::BuffKind::Cursed, 4.0))
+                }
+                _ => None,
+            };
+            if let Some((kind, seconds)) = debuff {
+                player.buffs_mut().apply(kind, seconds);
+            }
         }
         landed
     }
@@ -2990,6 +3050,9 @@ impl Npc {
             }
             Ai::GraniteElemental { wander } => {
                 self.update_granite_elemental(dt, world, registry, target, wander);
+            }
+            Ai::CursedSkull { timer, dashing } => {
+                self.update_cursed_skull(dt, world, target, (timer, dashing));
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
@@ -3540,6 +3603,57 @@ impl Npc {
         // No gravity: it floats.
         self.on_ground = false;
         self.ai = Ai::GraniteElemental { wander };
+    }
+
+    /// Cursed Skull AI: drift in, orbit the target, then dash through blocks.
+    fn update_cursed_skull(
+        &mut self,
+        dt: f32,
+        world: &World,
+        target: Option<(f32, f32)>,
+        (mut timer, mut dashing): (f32, bool),
+    ) {
+        timer = (timer - dt).max(0.0);
+        if timer <= 0.0 {
+            dashing = !dashing;
+            timer = if dashing {
+                SKULL_DASH_TIME
+            } else {
+                SKULL_ORBIT_TIME
+            };
+        }
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (target_x, target_y) = target.unwrap_or(center);
+        let (dx, dy) = (target_x - center.0, target_y - center.1);
+        let distance = (dx * dx + dy * dy).sqrt().max(1.0);
+        let (ux, uy) = (dx / distance, dy / distance);
+        let desired = if distance > SKULL_CHASE_RANGE {
+            (ux * SKULL_DRIFT_SPEED, uy * SKULL_DRIFT_SPEED)
+        } else if dashing {
+            (ux * SKULL_DASH_SPEED, uy * SKULL_DASH_SPEED)
+        } else {
+            // Orbit sideways while easing toward the target.
+            let side = if self.direction >= 0.0 { 1.0 } else { -1.0 };
+            (
+                -uy * side * SKULL_ORBIT_SPEED + ux * 20.0,
+                ux * side * SKULL_ORBIT_SPEED + uy * 20.0,
+            )
+        };
+        let smooth = (SKULL_SMOOTH * dt).min(1.0);
+        self.vx += (desired.0 - self.vx) * smooth;
+        self.vy += (desired.1 - self.vy) * smooth;
+        self.x += self.vx * dt;
+        self.y += self.vy * dt;
+        // It passes through blocks but stays inside the world.
+        let max_x = world.width() as f32 * TILE - self.width;
+        let max_y = world.height() as f32 * TILE - self.height;
+        self.x = self.x.clamp(0.0, max_x.max(0.0));
+        self.y = self.y.clamp(0.0, max_y.max(0.0));
+        if let Some((tx, _)) = target {
+            self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
+        }
+        self.on_ground = false;
+        self.ai = Ai::CursedSkull { timer, dashing };
     }
 
     /// Blinks to a pseudo-random valid spot in the original's 41x41 tile

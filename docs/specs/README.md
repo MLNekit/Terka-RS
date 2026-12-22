@@ -73,3 +73,5 @@
   статы и текстуры.
 - `npc_granite_elemental.md` — Granite Elemental: парящий AI, отскоки,
   анимация 0–11, щит Expert/Master (не реализован).
+- `npc_cursed_skull.md` — Cursed Skull: полёт сквозь блоки, фазы орбиты и
+  рывка, дебафф Cursed (эффект не подключён).
