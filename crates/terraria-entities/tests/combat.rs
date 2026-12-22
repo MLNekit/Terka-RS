@@ -1307,6 +1307,22 @@ fn the_arapaima_matches_the_original() {
 }
 
 #[test]
+fn the_goldfish_variants_match_the_original() {
+    let fish = NpcType::Goldfish.spawn(0.0, 0.0);
+    assert_eq!((fish.life(), fish.contact_damage()), (5, 0));
+    let corrupt = NpcType::CorruptGoldfish.spawn(0.0, 0.0);
+    assert_eq!(
+        (corrupt.life(), corrupt.contact_damage(), corrupt.defense()),
+        (100, 30, 6)
+    );
+    let vicious = NpcType::ViciousGoldfish.spawn(0.0, 0.0);
+    assert_eq!(
+        (vicious.life(), vicious.contact_damage(), vicious.defense()),
+        (110, 31, 7)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

@@ -1176,6 +1176,12 @@ pub enum NpcType {
     AngryTrapper = 201,
     /// Hardmode jungle fish.
     Arapaima = 202,
+    /// Water critter.
+    Goldfish = 203,
+    /// Corruption fish.
+    CorruptGoldfish = 204,
+    /// Crimson fish.
+    ViciousGoldfish = 205,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1353,6 +1359,9 @@ impl NpcType {
             Self::MossHornet => "Moss Hornet",
             Self::AngryTrapper => "Angry Trapper",
             Self::Arapaima => "Arapaima",
+            Self::Goldfish => "Goldfish",
+            Self::CorruptGoldfish => "Corrupt Goldfish",
+            Self::ViciousGoldfish => "Vicious Goldfish",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1520,6 +1529,9 @@ impl NpcType {
             200 => Self::MossHornet,
             201 => Self::AngryTrapper,
             202 => Self::Arapaima,
+            203 => Self::Goldfish,
+            204 => Self::CorruptGoldfish,
+            205 => Self::ViciousGoldfish,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1649,6 +1661,9 @@ impl NpcType {
             Self::MossHornet => Npc::moss_hornet(id, x, y),
             Self::AngryTrapper => Npc::angry_trapper(id, x, y),
             Self::Arapaima => Npc::arapaima(id, x, y),
+            Self::Goldfish => Npc::goldfish(id, x, y),
+            Self::CorruptGoldfish => Npc::corrupt_goldfish(id, x, y),
+            Self::ViciousGoldfish => Npc::vicious_goldfish(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2751,6 +2766,35 @@ impl Npc {
     pub fn arapaima(id: u16, x: f32, y: f32) -> Self {
         let mut fish = Self::new(id, x, y, 60.0, 24.0, 200, 75);
         fish.defense = 30;
+        fish.ai = Ai::Swimmer { timer: 0.0 };
+        fish
+    }
+
+    /// Creates a Goldfish: a harmless water critter.
+    ///
+    /// The hitbox is provisional: the original's is not published.
+    #[must_use]
+    pub fn goldfish(id: u16, x: f32, y: f32) -> Self {
+        let mut fish = Self::new(id, x, y, 26.0, 22.0, 5, 0);
+        fish.knockback_resist = 0.50;
+        fish.ai = Ai::Swimmer { timer: 0.0 };
+        fish
+    }
+
+    /// Creates a Corrupt Goldfish: a hostile Corruption fish.
+    #[must_use]
+    pub fn corrupt_goldfish(id: u16, x: f32, y: f32) -> Self {
+        let mut fish = Self::new(id, x, y, 26.0, 22.0, 100, 30);
+        fish.defense = 6;
+        fish.ai = Ai::Swimmer { timer: 0.0 };
+        fish
+    }
+
+    /// Creates a Vicious Goldfish: a hostile Crimson fish.
+    #[must_use]
+    pub fn vicious_goldfish(id: u16, x: f32, y: f32) -> Self {
+        let mut fish = Self::new(id, x, y, 26.0, 22.0, 110, 31);
+        fish.defense = 7;
         fish.ai = Ai::Swimmer { timer: 0.0 };
         fish
     }

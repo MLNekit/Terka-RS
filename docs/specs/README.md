@@ -144,3 +144,5 @@
   стебель Chain14, статы и текстура.
 - `npc_arapaima.md` — Arapaima: водный Hardmode-враг джунглей, статы и
   текстура.
+- `npc_goldfish.md` — Goldfish: криттер и злые варианты (Corrupt/Vicious),
+  статы и текстуры.

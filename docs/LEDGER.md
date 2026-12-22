@@ -6599,3 +6599,13 @@
 - Спека: docs/specs/npc_arapaima.md.
 - Проверено: `the_arapaima_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не опубликован, параметры Swimming AI не подтверждены, прыжок из воды отдельно не реализован.
+
+## 2026-12-22 · M4: Goldfish
+
+- Goldfish (оригинальные NPC 55/57/465): `NpcType::Goldfish/CorruptGoldfish/ViciousGoldfish = 203/204/205`, 26×22 (хитбоксы не опубликованы), 5 HP/0 урона, 100/30/6, 110/31/7; общий `Ai::Swimmer`.
+- Walker- (230) и Gold-варианты (592/593) не реализованы; Hallow-варианта в оригинале нет.
+- Спавн: все три в подземном ростере (вода и биомы не смоделированы); список id в тесте спавна дополнен.
+- Спрайты: `NPC_55/57/465` (38×28, 6 кадров).
+- Спека: docs/specs/npc_goldfish.md.
+- Проверено: `the_goldfish_variants_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: walker/gold-варианты не реализованы, flop и дождевая конверсия приближены общим Swimmer, хитбоксы не опубликованы.
