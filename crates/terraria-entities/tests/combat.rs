@@ -1351,6 +1351,34 @@ fn the_rune_wizard_blinks_and_casts_six_blasts() {
 }
 
 #[test]
+fn tim_blinks_and_casts_three_chaos_balls() {
+    let mut world = World::new(120, 40).unwrap();
+    floor(&mut world, 30);
+    let registry = TileRegistry::new(true);
+    let start = (100.0, 30.0 * TILE - 56.0);
+    let mut mage = NpcType::Tim.spawn(start.0, start.1);
+    assert_eq!(mage.life(), 200);
+    assert_eq!(mage.defense(), 4);
+    assert_eq!(mage.contact_damage(), 20);
+    let target = (500.0, 30.0 * TILE - 20.0);
+    for _ in 0..180 {
+        mage.update_toward(DT, &world, &registry, Some(target));
+    }
+    assert!(
+        (mage.x() - start.0).abs() > 0.5 || (mage.y() - start.1).abs() > 0.5,
+        "did not blink"
+    );
+    let mut shots = 0;
+    for _ in 0..330 {
+        mage.update_toward(DT, &world, &registry, Some(target));
+        if mage.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert_eq!(shots, 3);
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

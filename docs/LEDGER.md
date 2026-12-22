@@ -6620,3 +6620,14 @@
 - Спека: docs/specs/npc_rune_wizard.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_rune_wizard_blinks_and_casts_six_blasts`, серверный `a_rune_wizard_casts_a_rune_blast`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс NPC, скорость/время жизни/дебафф Rune Blast и семантика кадров не подтверждены.
+
+## 2026-12-22 · M4: Tim
+
+- Tim (оригинальный NPC 45): `NpcType::Tim = 207`, 34×56 (хитбокс не публикуется), 200 HP, урон 20, defense 4, KB resist 0.40.
+- `Ai::Tim { attack_timer, shots, teleport_timer }`: первый телепорт через 2.5 с, далее каждые 10.83 с, 3 Chaos Ball с замахом 1.67 с; удар прерывает и ставит 4.17 с.
+- Сервер: Tim стреляет уже существующим `ProjectileType::ChaosBall` (360 px/s, сквозь блоки), урон 20.
+- Спавн: подземный ростер (Cavern-глубина, редкость 1/400 и буст от Gem Robe не смоделированы); список id в тесте спавна дополнен.
+- Спрайт: `NPC_45` (40×70, 3 кадра; альфа-силуэт общий с Rune Wizard).
+- Спека: docs/specs/npc_tim.md.
+- Проверено: `tim_blinks_and_casts_three_chaos_balls`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не публикуется, время жизни Chaos Ball не подтверждено, семантика кадров не подтверждена.

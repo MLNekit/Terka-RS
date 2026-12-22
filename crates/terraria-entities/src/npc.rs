@@ -222,6 +222,16 @@ const RUNE_WINDUP: f32 = 1.25;
 const RUNE_SHOTS: u8 = 6;
 /// Teleport cooldown after a hit.
 const RUNE_HIT_COOLDOWN: f32 = 3.33;
+/// Tim first teleport delay.
+const TIM_FIRST_TELEPORT: f32 = 2.5;
+/// Seconds between Tim teleports.
+const TIM_TELEPORT_INTERVAL: f32 = 10.83;
+/// Windup before each Chaos Ball.
+const TIM_WINDUP: f32 = 1.67;
+/// Chaos Balls per teleport.
+const TIM_SHOTS: u8 = 3;
+/// Teleport cooldown after a hit.
+const TIM_HIT_COOLDOWN: f32 = 4.17;
 /// Salamander spit range.
 const SALAMANDER_RANGE: f32 = 190.0;
 /// Length of the Salamander spit cycle.
@@ -680,6 +690,15 @@ enum Ai {
         /// Seconds until the next blast.
         attack_timer: f32,
         /// Blasts left after the current teleport.
+        shots: u8,
+        /// Seconds until the next teleport.
+        teleport_timer: f32,
+    },
+    /// Rare pre-Hardmode caster.
+    Tim {
+        /// Seconds until the next Chaos Ball.
+        attack_timer: f32,
+        /// Balls left after the current teleport.
         shots: u8,
         /// Seconds until the next teleport.
         teleport_timer: f32,
@@ -1203,6 +1222,8 @@ pub enum NpcType {
     ViciousGoldfish = 205,
     /// Rare Cavern caster.
     RuneWizard = 206,
+    /// Rare pre-Hardmode caster.
+    Tim = 207,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1384,6 +1405,7 @@ impl NpcType {
             Self::CorruptGoldfish => "Corrupt Goldfish",
             Self::ViciousGoldfish => "Vicious Goldfish",
             Self::RuneWizard => "Rune Wizard",
+            Self::Tim => "Tim",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1555,6 +1577,7 @@ impl NpcType {
             204 => Self::CorruptGoldfish,
             205 => Self::ViciousGoldfish,
             206 => Self::RuneWizard,
+            207 => Self::Tim,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1688,6 +1711,7 @@ impl NpcType {
             Self::CorruptGoldfish => Npc::corrupt_goldfish(id, x, y),
             Self::ViciousGoldfish => Npc::vicious_goldfish(id, x, y),
             Self::RuneWizard => Npc::rune_wizard(id, x, y),
+            Self::Tim => Npc::tim(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2839,6 +2863,22 @@ impl Npc {
         mage
     }
 
+    /// Creates Tim: a rare pre-Hardmode Cavern caster.
+    ///
+    /// The hitbox follows the caster family; the original's is not published.
+    #[must_use]
+    pub fn tim(id: u16, x: f32, y: f32) -> Self {
+        let mut mage = Self::new(id, x, y, 34.0, 56.0, 200, 20);
+        mage.defense = 4;
+        mage.knockback_resist = 0.40;
+        mage.ai = Ai::Tim {
+            attack_timer: TIM_WINDUP,
+            shots: TIM_SHOTS,
+            teleport_timer: TIM_FIRST_TELEPORT,
+        };
+        mage
+    }
+
     /// Creates a Mother Slime: a large slime that sheds babies on death.
     #[must_use]
     pub fn mother_slime(id: u16, x: f32, y: f32) -> Self {
@@ -3769,6 +3809,18 @@ impl Npc {
                 *attack_timer = RUNE_WINDUP;
                 true
             }
+            Ai::Tim {
+                attack_timer,
+                shots,
+                ..
+            } => {
+                if *shots == 0 || *attack_timer > 0.0 {
+                    return false;
+                }
+                *shots -= 1;
+                *attack_timer = TIM_WINDUP;
+                true
+            }
             Ai::CursedSkull { attack_timer, .. } => {
                 if !giant_skull || *attack_timer > 0.0 {
                     return false;
@@ -4432,6 +4484,16 @@ impl Npc {
             *shots = 0;
             *teleport_timer = RUNE_HIT_COOLDOWN;
         }
+        // A hit interrupts Tim too.
+        if let Ai::Tim {
+            shots,
+            teleport_timer,
+            ..
+        } = &mut self.ai
+        {
+            *shots = 0;
+            *teleport_timer = TIM_HIT_COOLDOWN;
+        }
         // A hit delays the next rocket.
         if let Ai::SkeletonCommando { attack_timer, .. } = &mut self.ai {
             *attack_timer = COMMANDO_HIT_COOLDOWN;
@@ -4792,6 +4854,19 @@ impl Npc {
                 teleport_timer,
             } => {
                 self.update_rune_wizard(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (attack_timer, shots, teleport_timer),
+                );
+            }
+            Ai::Tim {
+                attack_timer,
+                shots,
+                teleport_timer,
+            } => {
+                self.update_tim(
                     dt,
                     world,
                     registry,
@@ -6045,6 +6120,38 @@ impl Npc {
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::RuneWizard {
+            attack_timer,
+            shots,
+            teleport_timer,
+        };
+    }
+
+    /// Tim AI: blink, then fire three Chaos Balls.
+    fn update_tim(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut attack_timer, mut shots, mut teleport_timer): (f32, u8, f32),
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        teleport_timer = (teleport_timer - dt).max(0.0);
+        let center_x = self.x + self.width / 2.0;
+        if let Some((tx, _)) = target {
+            self.direction = if tx >= center_x { 1.0 } else { -1.0 };
+        }
+        if teleport_timer <= 0.0 {
+            // A failed search still resets the pattern, as in the original.
+            if let Some(target) = target {
+                self.try_teleport(world, registry, target, DUNGEON_CASTER_TELEPORT_MIN, false);
+            }
+            teleport_timer = TIM_TELEPORT_INTERVAL;
+            shots = TIM_SHOTS;
+            attack_timer = TIM_WINDUP;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Tim {
             attack_timer,
             shots,
             teleport_timer,
