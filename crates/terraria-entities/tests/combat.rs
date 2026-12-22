@@ -678,6 +678,33 @@ fn bone_lee_is_a_fast_fighter() {
 }
 
 #[test]
+fn the_giant_shelly_rolls_at_the_target() {
+    let mut world = World::new(80, 30).unwrap();
+    floor(&mut world, 20);
+    let registry = TileRegistry::new(true);
+    let mut shelly = NpcType::GiantShelly.spawn(100.0, 20.0 * TILE - 30.0);
+    assert_eq!(shelly.life(), 50);
+    assert_eq!(shelly.defense(), 12);
+    assert_eq!(shelly.contact_damage(), 16);
+    let target = (400.0, 20.0 * TILE - 20.0);
+    let mut rolled = false;
+    for _ in 0..600 {
+        shelly.update_toward(DT, &world, &registry, Some(target));
+        if shelly.defense() == 24 {
+            rolled = true;
+            assert_eq!(shelly.contact_damage(), 24);
+            assert!(shelly.frame_override().is_some());
+            break;
+        }
+    }
+    assert!(rolled, "never rolled");
+    // A hit cancels the roll.
+    shelly.take_damage(1);
+    shelly.update_toward(DT, &world, &registry, Some(target));
+    assert_eq!(shelly.defense(), 12);
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

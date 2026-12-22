@@ -82,3 +82,5 @@
 - `npc_paladin.md` — Paladin: fighter с броском молота (Projectile 300,
   сквозь блоки), статы и текстуры.
 - `npc_bone_lee.md` — Bone Lee: быстрый fighter Подземелья, статы и текстура.
+- `npc_giant_shelly.md` — Giant Shelly: Tortoise AI, качение с удвоенной
+  защитой/уроном, два варианта и текстуры.

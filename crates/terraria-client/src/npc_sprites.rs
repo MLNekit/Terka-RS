@@ -164,6 +164,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::PigronCrimson, SpriteInfo::new(180, 90, 66, 1, 14, false)),
     (NpcType::Paladin, SpriteInfo::new(290, 66, 68, 1, 12, false)),
     (NpcType::BoneLee, SpriteInfo::new(287, 44, 56, 1, 16, false)),
+    (NpcType::GiantShelly, SpriteInfo::new(496, 40, 30, 1, 12, false)),
+    (NpcType::GiantShellyOrange, SpriteInfo::new(497, 40, 30, 1, 12, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -222,6 +224,19 @@ impl Anim {
             flying: true,
         }
     }
+
+    /// Walk cycle bounded to `start..=end`.
+    const fn bounded(start: u32, end: u32, ticks: u32) -> Self {
+        Self {
+            idle: start,
+            air: start,
+            walk_start: Some(start),
+            walk_end: Some(end),
+            ticks,
+            ping_pong: false,
+            flying: false,
+        }
+    }
 }
 
 /// Verified state animations, from the semantics table in the spec.
@@ -254,6 +269,9 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::Paladin, Anim::new(0, 0, Some(0), 6)),
     // Idle 0, air 1, walk 2..15.
     (NpcType::BoneLee, Anim::new(0, 1, Some(2), 6)),
+    // Walk cycle 0..3; the AI picks rolling frames 5..10 while charging.
+    (NpcType::GiantShelly, Anim::bounded(0, 3, 6)),
+    (NpcType::GiantShellyOrange, Anim::bounded(0, 3, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

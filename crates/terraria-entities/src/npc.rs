@@ -99,6 +99,32 @@ const TORTOISE_COOLDOWN: f32 = 6.67;
 const TORTOISE_SHORT_COOLDOWN: f32 = 1.33;
 /// Cooldown with the target more than 37.5 tiles away.
 const TORTOISE_SHORTER_COOLDOWN: f32 = 0.61;
+/// Giant Shelly walk speed.
+const SHELLY_WALK: f32 = 60.0;
+/// Giant Shelly walk acceleration.
+const SHELLY_ACCEL: f32 = 252.0;
+/// Giant Shelly rolling speed.
+const SHELLY_CHARGE_SPEED: f32 = 240.0;
+/// Seconds to pull into the shell.
+const SHELLY_RETRACT: f32 = 1.0;
+/// Seconds of rolling.
+const SHELLY_CHARGE_TIME: f32 = 1.5;
+/// Seconds to come out of the shell.
+const SHELLY_RECOVER: f32 = 1.0;
+/// Default cooldown between rolls.
+const SHELLY_COOLDOWN: f32 = 6.67;
+/// Cooldown with the target far away and visible.
+const SHELLY_SHORT_COOLDOWN: f32 = 2.22;
+/// Cooldown with the target very far away.
+const SHELLY_SHORTER_COOLDOWN: f32 = 1.33;
+/// Contact damage while walking.
+const SHELLY_DAMAGE: i32 = 16;
+/// Contact damage while rolling.
+const SHELLY_ROLL_DAMAGE: i32 = 24;
+/// Defense while walking.
+const SHELLY_DEFENSE: i32 = 12;
+/// Defense while rolling.
+const SHELLY_ROLL_DEFENSE: i32 = 24;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -433,6 +459,10 @@ enum Ai {
     /// Fast Dungeon martial artist.
     BoneLee {
         jump_timer: f32,
+    },
+    /// Cavern shell critter that rolls at the target.
+    GiantShelly {
+        phase: TortoisePhase,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -835,6 +865,10 @@ pub enum NpcType {
     Paladin = 148,
     /// Fast Dungeon martial artist.
     BoneLee = 149,
+    /// Cavern shell critter (purple).
+    GiantShelly = 150,
+    /// Cavern shell critter (orange).
+    GiantShellyOrange = 151,
 }
 
 impl NpcType {
@@ -955,6 +989,8 @@ impl NpcType {
             Self::PigronCrimson => "Pigron (Crimson)",
             Self::Paladin => "Paladin",
             Self::BoneLee => "Bone Lee",
+            Self::GiantShelly => "Giant Shelly",
+            Self::GiantShellyOrange => "Giant Shelly (orange)",
         }
     }
 
@@ -1069,6 +1105,8 @@ impl NpcType {
             147 => Self::PigronCrimson,
             148 => Self::Paladin,
             149 => Self::BoneLee,
+            150 => Self::GiantShelly,
+            151 => Self::GiantShellyOrange,
             _ => return None,
         })
     }
@@ -1148,6 +1186,7 @@ impl NpcType {
             }
             Self::Paladin => Npc::paladin(id, x, y),
             Self::BoneLee => Npc::bone_lee(id, x, y),
+            Self::GiantShelly | Self::GiantShellyOrange => Npc::giant_shelly(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1464,6 +1503,25 @@ impl Npc {
         lee
     }
 
+    /// Creates a Giant Shelly: a Cavern critter that rolls at the target.
+    ///
+    /// The hitbox follows the sprite frame; the original's is not published.
+    #[must_use]
+    pub fn giant_shelly(id: u16, x: f32, y: f32) -> Self {
+        let mut shelly = Self::new(id, x, y, 40.0, 30.0, 50, SHELLY_DAMAGE);
+        shelly.defense = SHELLY_DEFENSE;
+        shelly.knockback_resist = 0.25;
+        shelly.ai = Ai::GiantShelly {
+            phase: TortoisePhase {
+                state: TortoiseState::Walk,
+                timer: 0.0,
+                cooldown: SHELLY_COOLDOWN,
+                charge: (1.0, 0.0),
+            },
+        };
+        shelly
+    }
+
     /// Creates a wraith: a hovering ghost that passes through blocks.
     ///
     /// The hitbox is provisional: the original's is not published.
@@ -1632,6 +1690,11 @@ impl Npc {
                 timer,
                 ..
             } => Some(MIMIC_ACTIVE_FRAME + (timer * 12.0) as u32 % 5),
+            Ai::GiantShelly { phase } if matches!(phase.state, TortoiseState::Charge) => {
+                let progress =
+                    (SHELLY_CHARGE_TIME - phase.timer).max(0.0) / SHELLY_CHARGE_TIME;
+                Some(5 + (progress * 6.0) as u32 % 6)
+            }
             _ => None,
         }
     }
@@ -3047,6 +3110,11 @@ impl Npc {
             *attack_timer = HOPLITE_HIT_STUN;
             *thrown = true;
         }
+        // A hit cancels a Giant Shelly's roll.
+        if let Ai::GiantShelly { phase } = &mut self.ai {
+            phase.state = TortoiseState::Walk;
+            phase.timer = 0.0;
+        }
         // A hit interrupts Medusa's gaze.
         if let Ai::Medusa {
             phase, cooldown, ..
@@ -3239,6 +3307,9 @@ impl Npc {
                 let timer =
                     self.update_fighter(dt, world, registry, target, jump_timer, BONE_LEE_FIGHTER);
                 self.ai = Ai::BoneLee { jump_timer: timer };
+            }
+            Ai::GiantShelly { phase } => {
+                self.update_giant_shelly(dt, world, registry, target, phase);
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
@@ -4720,6 +4791,83 @@ impl Npc {
         self.ai = Ai::Tortoise(phase);
     }
 
+    /// Giant Shelly AI: the tortoise cycle with Shell timings; defense and
+    /// contact damage double while rolling.
+    fn update_giant_shelly(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut phase: TortoisePhase,
+    ) {
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let rolling = matches!(phase.state, TortoiseState::Charge);
+        self.defense = if rolling {
+            SHELLY_ROLL_DEFENSE
+        } else {
+            SHELLY_DEFENSE
+        };
+        self.contact_damage = if rolling {
+            SHELLY_ROLL_DAMAGE
+        } else {
+            SHELLY_DAMAGE
+        };
+        match phase.state {
+            TortoiseState::Walk => {
+                phase.cooldown = (phase.cooldown - dt).max(0.0);
+                if let Some((target_x, _)) = target {
+                    self.direction = if target_x >= center.0 { 1.0 } else { -1.0 };
+                }
+                let max_delta = SHELLY_ACCEL * dt;
+                self.vx += (self.direction * SHELLY_WALK - self.vx).clamp(-max_delta, max_delta);
+                self.move_x(self.vx * dt, world, registry);
+                self.apply_gravity(dt, world, registry);
+                if phase.cooldown <= 0.0
+                    && let Some((target_x, target_y)) = target
+                {
+                    let dx = target_x - center.0;
+                    let dy = target_y - center.1;
+                    let length = (dx * dx + dy * dy).sqrt().max(1.0);
+                    phase.charge = (dx / length, dy / length);
+                    let sight = line_of_sight(world, registry, center, (target_x, target_y));
+                    phase.cooldown = shelly_cooldown(length, sight);
+                    phase.state = TortoiseState::Retract;
+                    phase.timer = SHELLY_RETRACT;
+                }
+            }
+            TortoiseState::Retract => {
+                self.vx = 0.0;
+                self.apply_gravity(dt, world, registry);
+                phase.timer -= dt;
+                if phase.timer <= 0.0 {
+                    phase.state = TortoiseState::Charge;
+                    phase.timer = SHELLY_CHARGE_TIME;
+                }
+            }
+            TortoiseState::Charge => {
+                self.vx = phase.charge.0 * SHELLY_CHARGE_SPEED;
+                self.vy = phase.charge.1 * SHELLY_CHARGE_SPEED;
+                self.move_x(self.vx * dt, world, registry);
+                self.move_y(self.vy * dt, world, registry);
+                phase.timer -= dt;
+                if phase.timer <= 0.0 {
+                    phase.state = TortoiseState::Recover;
+                    phase.timer = SHELLY_RECOVER;
+                }
+            }
+            TortoiseState::Recover => {
+                self.vx *= 0.9;
+                self.apply_gravity(dt, world, registry);
+                phase.timer -= dt;
+                if phase.timer <= 0.0 {
+                    phase.state = TortoiseState::Walk;
+                }
+            }
+        }
+        self.ai = Ai::GiantShelly { phase };
+    }
+
     /// Lost Girl AI: stands still until revealed.
     fn update_lost_girl(
         &mut self,
@@ -6148,5 +6296,16 @@ fn tortoise_cooldown(distance: f32, sight: bool) -> f32 {
         TORTOISE_SHORT_COOLDOWN
     } else {
         TORTOISE_COOLDOWN
+    }
+}
+
+/// Cooldown before the next Shelly roll, by distance and visibility.
+fn shelly_cooldown(distance: f32, sight: bool) -> f32 {
+    if distance > 37.5 * TILE && sight {
+        SHELLY_SHORTER_COOLDOWN
+    } else if distance > 12.5 * TILE && sight {
+        SHELLY_SHORT_COOLDOWN
+    } else {
+        SHELLY_COOLDOWN
     }
 }
