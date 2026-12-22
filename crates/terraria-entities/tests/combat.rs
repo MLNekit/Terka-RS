@@ -854,6 +854,36 @@ fn confused_reverses_horizontal_input() {
 }
 
 #[test]
+fn the_meteor_head_flies_through_blocks() {
+    let mut world = World::new(60, 30).unwrap();
+    for y in 0..30 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let registry = TileRegistry::new(true);
+    let mut head = NpcType::MeteorHead.spawn(100.0, 200.0);
+    assert_eq!(head.life(), 26);
+    assert_eq!(head.defense(), 6);
+    assert_eq!(head.contact_damage(), 40);
+    let target = (500.0, 200.0);
+    let mut crossed = false;
+    for _ in 0..300 {
+        head.update_toward(DT, &world, &registry, Some(target));
+        if head.x() > 20.0 * TILE {
+            crossed = true;
+            break;
+        }
+    }
+    assert!(crossed, "blocked at x={}", head.x());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

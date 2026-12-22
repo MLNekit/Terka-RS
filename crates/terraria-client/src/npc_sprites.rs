@@ -179,6 +179,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::VileGhoul, SpriteInfo::new(525, 36, 52, 1, 8, false)),
     (NpcType::TaintedGhoul, SpriteInfo::new(526, 36, 52, 1, 8, false)),
     (NpcType::DreamerGhoul, SpriteInfo::new(527, 36, 52, 1, 8, false)),
+    (NpcType::MeteorHead, SpriteInfo::new(23, 26, 28, 1, 2, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -316,6 +317,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::VileGhoul, Anim::walking(0, 1, 2, 7, 6)),
     (NpcType::TaintedGhoul, Anim::walking(0, 1, 2, 7, 6)),
     (NpcType::DreamerGhoul, Anim::walking(0, 1, 2, 7, 6)),
+    // Two-frame flame flicker.
+    (NpcType::MeteorHead, Anim::flying(0, 1, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

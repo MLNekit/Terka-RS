@@ -6330,3 +6330,13 @@
 - Спека: docs/specs/npc_ghoul.md.
 - Проверено: `the_ghoul_variants_match_the_original`, `confused_reverses_horizontal_input`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не опубликован, эффект Ichor не реализован, открывание дверей и веса спавна не подтверждены.
+
+## 2026-12-22 · M4: Meteor Head
+
+- Meteor Head (оригинальный NPC 23): `NpcType::MeteorHead = 165`, 22×22 (датамайн, не подтверждено), 26 HP, урон 40, defense 6, KB resist 0.60; `no_collision = true` + общий `Ai::Flying` (летит сквозь блоки).
+- Контактный On Fire! с шансом 1/3 на 7 с (детерминированный `SplitMix64`).
+- Спавн: подземный ростер (метеоритный биом не смоделирован); список id в тесте спавна дополнен.
+- Спрайт: `NPC_23` (26×28, 2 кадра мерцания пламени).
+- Спека: docs/specs/npc_meteor_head.md.
+- Проверено: `the_meteor_head_flies_through_blocks`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не подтверждён, скорости AI не известны, огненный след не реализован.

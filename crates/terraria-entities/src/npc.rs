@@ -929,6 +929,8 @@ pub enum NpcType {
     TaintedGhoul = 163,
     /// Hallow ghoul.
     DreamerGhoul = 164,
+    /// Flaming meteorite flyer.
+    MeteorHead = 165,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1068,6 +1070,7 @@ impl NpcType {
             Self::VileGhoul => "Vile Ghoul",
             Self::TaintedGhoul => "Tainted Ghoul",
             Self::DreamerGhoul => "Dreamer Ghoul",
+            Self::MeteorHead => "Meteor Head",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1197,6 +1200,7 @@ impl NpcType {
             162 => Self::VileGhoul,
             163 => Self::TaintedGhoul,
             164 => Self::DreamerGhoul,
+            165 => Self::MeteorHead,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1289,6 +1293,7 @@ impl NpcType {
             Self::VileGhoul => Npc::vile_ghoul(id, x, y),
             Self::TaintedGhoul => Npc::tainted_ghoul(id, x, y),
             Self::DreamerGhoul => Npc::dreamer_ghoul(id, x, y),
+            Self::MeteorHead => Npc::meteor_head(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -1756,6 +1761,19 @@ impl Npc {
     #[must_use]
     pub fn dreamer_ghoul(id: u16, x: f32, y: f32) -> Self {
         Self::ghoul_with(id, x, y, (300, 54, 32, 0.60))
+    }
+
+    /// Creates a meteor head: a flaming flyer that passes through blocks.
+    ///
+    /// The hitbox is a datamined estimate; the original's is not published.
+    #[must_use]
+    pub fn meteor_head(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 22.0, 22.0, 26, 40);
+        head.defense = 6;
+        head.knockback_resist = 0.60;
+        head.no_collision = true;
+        head.ai = Ai::Flying;
+        head
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3465,6 +3483,18 @@ impl Npc {
                 }
                 Some(NpcType::TaintedGhoul) => Some((crate::buffs::BuffKind::Ichor, 7.0)),
                 Some(NpcType::DreamerGhoul) => Some((crate::buffs::BuffKind::Confused, 14.0)),
+                Some(NpcType::MeteorHead) => {
+                    // The original ignites a third of all hits.
+                    let spot = player.bounds();
+                    let mut rng = SplitMix64::new(
+                        u64::from(self.id)
+                            ^ u64::from(spot.x.to_bits())
+                            ^ (u64::from(spot.y.to_bits()) << 32),
+                    );
+                    rng.next_u64()
+                        .is_multiple_of(3)
+                        .then_some((crate::buffs::BuffKind::OnFire, 7.0))
+                }
                 _ => None,
             };
             if let Some((kind, seconds)) = debuff {
