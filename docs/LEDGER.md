@@ -6651,3 +6651,13 @@
 - Спека: docs/specs/npc_angler_fish.md.
 - Проверено: `the_angler_fish_matches_the_original`, `bleeding_blocks_regeneration`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не опубликован, скорость относительно Piranha не подтверждена (общая скорость Swimmer), тайминг кадров не подтверждён.
+
+## 2026-12-22 · M4: Pink Jellyfish
+
+- Pink Jellyfish (оригинальный NPC 64): `NpcType::PinkJellyfish = 210`, 26×26 (оригинальный хитбокс), 70 HP, урон 30, defense 6, KB resist 0; общий `Npc::jellyfish`/`Ai::Jellyfish`.
+- Электризация (Expert+) не реализована (моделируется Classic); контактного дебаффа у Pink нет.
+- Спавн: подземный ростер (Ocean и вода не смоделированы); список id в тесте спавна дополнен.
+- Спрайт: `NPC_64` (56×46, 7 кадров: 0–3 плавание, 4–6 электризация).
+- Спека: docs/specs/npc_pink_jellyfish.md.
+- Проверено: `the_pink_jellyfish_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: электризация/свет не реализованы, веса спавна не подтверждены, вертикальное дублирование строк текстуры не выяснено.

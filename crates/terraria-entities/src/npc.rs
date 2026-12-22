@@ -1228,6 +1228,8 @@ pub enum NpcType {
     Pufferfish = 208,
     /// Hardmode water predator.
     AnglerFish = 209,
+    /// Ocean jellyfish.
+    PinkJellyfish = 210,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1412,6 +1414,7 @@ impl NpcType {
             Self::Tim => "Tim",
             Self::Pufferfish => "Pufferfish",
             Self::AnglerFish => "Angler Fish",
+            Self::PinkJellyfish => "Pink Jellyfish",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1586,6 +1589,7 @@ impl NpcType {
             207 => Self::Tim,
             208 => Self::Pufferfish,
             209 => Self::AnglerFish,
+            210 => Self::PinkJellyfish,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1722,6 +1726,7 @@ impl NpcType {
             Self::Tim => Npc::tim(id, x, y),
             Self::Pufferfish => Npc::pufferfish(id, x, y),
             Self::AnglerFish => Npc::angler_fish(id, x, y),
+            Self::PinkJellyfish => Npc::pink_jellyfish(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2576,6 +2581,12 @@ impl Npc {
     #[must_use]
     pub fn green_jellyfish(id: u16, x: f32, y: f32) -> Self {
         Self::jellyfish(id, x, y, 120, 80, 30)
+    }
+
+    /// Creates a Pink Jellyfish: the Ocean variant.
+    #[must_use]
+    pub fn pink_jellyfish(id: u16, x: f32, y: f32) -> Self {
+        Self::jellyfish(id, x, y, 70, 30, 6)
     }
 
     fn jellyfish(id: u16, x: f32, y: f32, life: i32, damage: i32, defense: i32) -> Self {
