@@ -9,6 +9,8 @@ use terraria_client::app;
 use terraria_client::loader;
 use terraria_world::generation::WorldGenConfig;
 
+// Independent mode and capture switches; grouping them would hide intent.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Parser)]
 #[command(name = "terraria-client", version, about = "Terraria-RS client")]
 struct Cli {
@@ -63,6 +65,9 @@ struct Cli {
     /// Write the live map to this .map file.
     #[arg(long)]
     map_out: Option<PathBuf>,
+    /// Open the fullscreen map at start.
+    #[arg(long)]
+    map_open: bool,
     /// Music volume input (0..1) fed through the XGS Volume RPC.
     #[arg(long, default_value_t = 1.0)]
     music_volume: f32,
@@ -138,6 +143,7 @@ fn main() -> ExitCode {
             spawn_npc: cli.spawn_npc,
             map_in: cli.map_in,
             map_out: cli.map_out,
+            map_open: cli.map_open,
         },
     ) {
         eprintln!("client error: {err}");

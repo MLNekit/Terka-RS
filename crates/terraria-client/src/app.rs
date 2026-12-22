@@ -77,6 +77,8 @@ const RESPAWN_DELAY: f32 = 3.0;
 const INVENTORY_SYNC_INTERVAL: f32 = 0.1;
 
 /// Startup options for the client.
+// Independent capture and mode switches; grouping them would hide intent.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, Default)]
 pub struct ClientOptions {
     /// Exit after this many rendered frames.
@@ -113,6 +115,8 @@ pub struct ClientOptions {
     pub map_in: Option<PathBuf>,
     /// Write the live map to this `.map` file.
     pub map_out: Option<PathBuf>,
+    /// Open the fullscreen map at start.
+    pub map_open: bool,
 }
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
@@ -348,6 +352,12 @@ struct App {
     tile_registry: TileRegistry,
     lighting: terraria_world::lighting::Lighting,
     map: map::MapState,
+    /// Whether the fullscreen map is open.
+    map_open: bool,
+    /// Fullscreen map scale in pixels per tile.
+    map_zoom: f32,
+    /// Fullscreen map pan from the player, in tiles.
+    map_pan: (f32, f32),
     /// World name used in the `.map` save.
     world_name: String,
     /// Where to write the live map, if requested.
@@ -437,6 +447,7 @@ impl App {
             spawn_npc,
             map_in,
             map_out,
+            map_open,
         } = options;
         let item_animation = item_animation.map(|phase| phase.clamp(0.0, 1.0));
         let mut camera = Camera::new(1280, 720);
@@ -508,6 +519,9 @@ impl App {
         }
         Ok(Self {
             world: loaded.world,
+            map_open,
+            map_zoom: 8.0,
+            map_pan: (0.0, 0.0),
             world_name: loaded.name,
             map_out,
             install,
@@ -664,6 +678,10 @@ impl App {
     }
 
     fn input(&self) -> Input {
+        // The fullscreen map takes the movement keys for panning.
+        if self.map_open {
+            return Input::default();
+        }
         Input {
             left: self.keys.contains(&KeyCode::KeyA) || self.keys.contains(&KeyCode::ArrowLeft),
             right: self.keys.contains(&KeyCode::KeyD) || self.keys.contains(&KeyCode::ArrowRight),
@@ -2659,7 +2677,56 @@ impl App {
         hud.extend(self.boss_overlays());
         hud.extend(self.wire_overlays());
         hud.extend(self.minimap());
+        hud.extend(self.full_map());
         hud
+    }
+
+    /// Fullscreen map: explored tiles centered on the player plus pan.
+    fn full_map(&self) -> Vec<Overlay> {
+        if !self.map_open {
+            return Vec::new();
+        }
+        let (width, height) = self.camera.viewport();
+        let scale = self.map_zoom;
+        let half = (width / 2.0, height / 2.0);
+        let player = (self.player.x() / TILE_SIZE, self.player.y() / TILE_SIZE);
+        let center = (player.0 + self.map_pan.0, player.1 + self.map_pan.1);
+        let mut overlays = vec![Overlay {
+            bounds: Rect::new(0.0, 0.0, width, height),
+            color: [0.02, 0.02, 0.04, 0.95],
+        }];
+        let tiles_x = (width / scale) as usize + 2;
+        let tiles_y = (height / scale) as usize + 2;
+        let start_x = (center.0 - tiles_x as f32 / 2.0).max(0.0) as usize;
+        let start_y = (center.1 - tiles_y as f32 / 2.0).max(0.0) as usize;
+        for ty in start_y..(start_y + tiles_y).min(self.map.height()) {
+            for tx in start_x..(start_x + tiles_x).min(self.map.width()) {
+                let Some(cell) = self.map.cell(tx, ty) else {
+                    continue;
+                };
+                let rgba = minimap::cell_rgba(cell.classification, cell.light, ty, self.map.height());
+                overlays.push(Overlay {
+                    bounds: Rect::new(
+                        half.0 + (tx as f32 - center.0) * scale,
+                        half.1 + (ty as f32 - center.1) * scale,
+                        scale,
+                        scale,
+                    ),
+                    color: [
+                        f32::from(rgba[0]) / 255.0,
+                        f32::from(rgba[1]) / 255.0,
+                        f32::from(rgba[2]) / 255.0,
+                        1.0,
+                    ],
+                });
+            }
+        }
+        // The player sits at the view center.
+        overlays.push(Overlay {
+            bounds: Rect::new(half.0 - 2.0, half.1 - 2.0, 4.0, 4.0),
+            color: [1.0, 0.95, 0.2, 1.0],
+        });
+        overlays
     }
 
     /// Writes the live map to `map_out`, if requested.
@@ -3070,6 +3137,9 @@ impl ApplicationHandler for App {
                     return;
                 };
                 if event.state == ElementState::Pressed && code == KeyCode::Escape {
+                    if std::mem::take(&mut self.map_open) {
+                        return;
+                    }
                     if self.open_chest.take().is_none()
                         && !std::mem::take(&mut self.open_crafting)
                         && !std::mem::take(&mut self.open_equipment)
@@ -3077,6 +3147,24 @@ impl ApplicationHandler for App {
                         event_loop.exit();
                     }
                     return;
+                }
+                if event.state == ElementState::Pressed && code == KeyCode::KeyM {
+                    self.map_open = !self.map_open;
+                }
+                if event.state == ElementState::Pressed && self.map_open {
+                    match code {
+                        KeyCode::Equal | KeyCode::NumpadAdd => {
+                            self.map_zoom = (self.map_zoom * 1.25).min(24.0);
+                        }
+                        KeyCode::Minus | KeyCode::NumpadSubtract => {
+                            self.map_zoom = (self.map_zoom / 1.25).max(2.0);
+                        }
+                        KeyCode::ArrowLeft => self.map_pan.0 = (self.map_pan.0 - 4.0).max(-200.0),
+                        KeyCode::ArrowRight => self.map_pan.0 = (self.map_pan.0 + 4.0).min(200.0),
+                        KeyCode::ArrowUp => self.map_pan.1 = (self.map_pan.1 - 4.0).max(-200.0),
+                        KeyCode::ArrowDown => self.map_pan.1 = (self.map_pan.1 + 4.0).min(200.0),
+                        _ => {}
+                    }
                 }
                 if event.state == ElementState::Pressed && code == KeyCode::KeyC {
                     self.open_crafting = !self.open_crafting;
