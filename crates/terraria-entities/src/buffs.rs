@@ -11,6 +11,8 @@ pub enum BuffKind {
     Regeneration,
     /// Petrified: movement and item use are blocked.
     Stoned,
+    /// Slowed: movement speed is halved.
+    Slow,
 }
 
 impl BuffKind {
@@ -21,7 +23,7 @@ impl BuffKind {
             Self::OnFire => -3.0,
             Self::Poisoned => -2.0,
             Self::Regeneration => 2.0,
-            Self::Stoned => 0.0,
+            Self::Stoned | Self::Slow => 0.0,
         }
     }
 
@@ -39,6 +41,7 @@ impl BuffKind {
             Self::Poisoned => 2,
             Self::Regeneration => 3,
             Self::Stoned => 4,
+            Self::Slow => 5,
         }
     }
 
@@ -50,6 +53,7 @@ impl BuffKind {
             2 => Some(Self::Poisoned),
             3 => Some(Self::Regeneration),
             4 => Some(Self::Stoned),
+            5 => Some(Self::Slow),
             _ => None,
         }
     }

@@ -6189,3 +6189,12 @@
 - Тесты: `the_dark_caster_casts_three_times_then_blinks` переписан на мир Подземелья (пол + стены) с проверками квадрата, дистанции и опоры; новый `the_dark_caster_does_not_blink_outside_the_dungeon`.
 - Проверено: terraria-entities 106+36+… тестов зелёные; workspace-тесты без клиента и тесты клиентской библиотеки зелёные; clippy зелёный. Полный workspace-прогон по-прежнему блокирует запущенная игра (exe занят).
 - Ограничения: нет предсказания позиции игрока на 20 тиков, нет проверки actuator, вариант стен не подтверждён.
+
+## 2026-12-22 · M4: Necromancer и Shadow Beam
+
+- Necromancer (оригинальный NPC 283): `NpcType::Necromancer = 140`, 18×40, 300 HP, урон 50, defense 18, KB resist 0.45; `Ai::Necromancer` с телепортом при спавне и каждые 7.5 с, 5 лучей (1.67 с, затем 0.83 с), сброс паттерна при ударе с шансом 50%.
+- `ProjectileType::ShadowBeam = 29` (оригинальный projectile 290): hazard 4×4, урон 60, 600 px/s, рикошет по осям от твёрдых тайлов, накладывает `BuffKind::Slow` (id 5; скорость игрока вдвое ниже).
+- Спавн: Necromancer добавлен в подземный ростер (гейтинг по Hardmode/Plantera пока не смоделирован).
+- Спека: docs/specs/npc_necromancer.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_necromancer_blinks_then_fires_five_beams`, `the_slow_debuff_halves_move_speed`, серверные `a_necromancer_casts_a_shadow_beam` и `a_shadow_beam_ricochets_off_walls`; workspace-тесты без клиента и клиентская библиотека зелёные; clippy зелёный. Полный workspace-прогон блокирует запущенная игра (exe занят).
+- Ограничения: нет предсказания позиции игрока, нет проверки actuator/unsafe-стен; число отскоков луча ограничено только временем жизни.

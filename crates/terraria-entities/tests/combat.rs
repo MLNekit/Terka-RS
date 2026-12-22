@@ -1,9 +1,10 @@
 //! NPC, projectile and damage tests.
 
 use terraria_core::Tile;
+use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::npc::{Npc, NpcType};
-use terraria_entities::player::Player;
+use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::{Projectile, ProjectileType};
 use terraria_world::edits::place_wall;
 use terraria_world::world::World;
@@ -451,6 +452,77 @@ fn the_dark_caster_does_not_cast_out_of_range() {
         caster.update_toward(DT, &world, &registry, Some((3000.0, 100.0)));
         assert!(!caster.take_ranged_attack());
     }
+}
+
+#[test]
+fn the_necromancer_blinks_then_fires_five_beams() {
+    let mut world = World::new(120, 40).unwrap();
+    let floor_y: u16 = 30;
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            usize::from(floor_y),
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+        for y in 0..usize::from(floor_y) {
+            place_wall(&mut world, x, y, 7);
+        }
+    }
+    let registry = TileRegistry::new(true);
+    let start = (100.0, f32::from(floor_y) * TILE - 40.0);
+    let mut mage = Npc::necromancer(1, start.0, start.1);
+    assert_eq!(mage.life(), 300);
+    assert_eq!(mage.defense(), 18);
+    assert_eq!(mage.contact_damage(), 50);
+    let target = (500.0, f32::from(floor_y) * TILE - 20.0);
+    // The original blinks immediately on spawn.
+    mage.update_toward(DT, &world, &registry, Some(target));
+    assert!(
+        (mage.x() - start.0).abs() > 0.5 || (mage.y() - start.1).abs() > 0.5,
+        "did not blink on spawn"
+    );
+    let center = (mage.x() + mage.width() / 2.0, mage.y() + mage.height() / 2.0);
+    let (dx, dy) = (center.0 - target.0, center.1 - target.1);
+    assert!(
+        dx * dx + dy * dy >= (5.0 * TILE).powi(2) - 0.01,
+        "too close: {center:?}"
+    );
+    // Five beams within six seconds, then silence until the next teleport.
+    let mut shots = 0;
+    for _ in 0..360 {
+        mage.update_toward(DT, &world, &registry, Some(target));
+        if mage.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert_eq!(shots, 5);
+}
+
+#[test]
+fn the_slow_debuff_halves_move_speed() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let input = Input {
+        right: true,
+        ..Input::default()
+    };
+    let mut normal = Player::new(100.0, 15.0 * TILE - 42.0);
+    let mut slowed = Player::new(100.0, 15.0 * TILE - 42.0);
+    slowed.buffs_mut().apply(BuffKind::Slow, 10.0);
+    for _ in 0..120 {
+        normal.update(DT, input, &world, &registry);
+        slowed.update(DT, input, &world, &registry);
+    }
+    assert!(
+        (slowed.vx() - normal.vx() / 2.0).abs() < 1.0,
+        "normal {} slowed {}",
+        normal.vx(),
+        slowed.vx()
+    );
 }
 
 #[test]

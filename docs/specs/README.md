@@ -67,3 +67,5 @@
   статы и текстура.
 - `npc_dark_caster.md` — Dark Caster: Caster AI в Подземелье, Water Sphere
   (NPC 33, 360 px/s, сквозь блоки), статы и текстуры.
+- `npc_necromancer.md` — Necromancer: Caster AI, 5 Shadow Beam с рикошетом,
+  дебафф Slow, статы и текстуры.

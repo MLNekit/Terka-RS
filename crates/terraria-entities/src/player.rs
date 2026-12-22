@@ -392,7 +392,14 @@ impl Player {
         let direction = i8::from(input.right) - i8::from(input.left);
         if direction != 0 {
             self.facing = f32::from(direction);
-            let target = f32::from(direction) * (MAX_MOVE_SPEED + self.accessory_speed);
+            // The Slow debuff halves movement speed.
+            let speed_scale = if self.buffs.is_active(BuffKind::Slow) {
+                0.5
+            } else {
+                1.0
+            };
+            let target =
+                f32::from(direction) * (MAX_MOVE_SPEED + self.accessory_speed) * speed_scale;
             let acceleration = if self.on_ground {
                 MOVE_ACCELERATION
             } else {

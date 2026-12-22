@@ -188,6 +188,18 @@ const CASTER_FREE_WIDTH: i32 = 3;
 const CASTER_FREE_HEIGHT: i32 = 4;
 /// Dungeon brick wall ids: unsafe 7-9 and safe 17-19 variants.
 const DUNGEON_WALLS: [u16; 6] = [7, 8, 9, 17, 18, 19];
+/// Seconds between Necromancer teleports.
+const NECROMANCER_TELEPORT_INTERVAL: f32 = 7.5;
+/// Windup before the Necromancer's first Shadow Beam.
+const NECROMANCER_FIRST_SHOT: f32 = 1.67;
+/// Windup between later Shadow Beams.
+const NECROMANCER_SHOT_INTERVAL: f32 = 0.83;
+/// Shadow Beams fired after each Necromancer teleport.
+const NECROMANCER_SHOTS: u8 = 5;
+/// Teleport cooldown after a hit interrupts the Necromancer.
+const NECROMANCER_HIT_COOLDOWN: f32 = 1.0;
+/// Minimum Necromancer teleport distance from the target in tiles.
+const NECROMANCER_TELEPORT_MIN: f32 = 5.0;
 /// Wraith top speed (the original's 10 mph, about 7.5 tiles per second).
 const WRAITH_MAX_SPEED: f32 = 120.0;
 /// Wraith acceleration in pixels per second squared.
@@ -300,6 +312,15 @@ enum Ai {
         casts: u8,
         /// Whether a target was in range this tick.
         aiming: bool,
+    },
+    /// Dungeon caster that fires ricocheting Shadow Beams.
+    Necromancer {
+        /// Seconds until the next beam.
+        attack_timer: f32,
+        /// Beams left after the current teleport.
+        shots: u8,
+        /// Seconds until the next teleport.
+        teleport_timer: f32,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -682,6 +703,8 @@ pub enum NpcType {
     GoblinSorcerer = 138,
     /// Blood Moon bomb thrower.
     Clown = 139,
+    /// Post-Plantera Dungeon caster.
+    Necromancer = 140,
 }
 
 impl NpcType {
@@ -791,6 +814,7 @@ impl NpcType {
             Self::Bunny => "Bunny",
             Self::GoblinSorcerer => "Goblin Sorcerer",
             Self::Clown => "Clown",
+            Self::Necromancer => "Necromancer",
         }
     }
 
@@ -894,6 +918,7 @@ impl NpcType {
             137 => Self::Bunny,
             138 => Self::GoblinSorcerer,
             139 => Self::Clown,
+            140 => Self::Necromancer,
             _ => return None,
         })
     }
@@ -962,6 +987,7 @@ impl NpcType {
             Self::Bunny => Npc::bunny(id, x, y),
             Self::GoblinSorcerer => Npc::goblin_sorcerer(id, x, y),
             Self::Clown => Npc::clown(id, x, y),
+            Self::Necromancer => Npc::necromancer(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1160,6 +1186,21 @@ impl Npc {
             aiming: false,
         };
         caster
+    }
+
+    /// Creates a necromancer: a Dungeon caster that fires ricocheting beams.
+    #[must_use]
+    pub fn necromancer(id: u16, x: f32, y: f32) -> Self {
+        let mut mage = Self::new(id, x, y, 18.0, 40.0, 300, 50);
+        mage.defense = 18;
+        mage.knockback_resist = 0.45;
+        mage.ai = Ai::Necromancer {
+            attack_timer: NECROMANCER_FIRST_SHOT,
+            shots: NECROMANCER_SHOTS,
+            // The original blinks immediately on spawn.
+            teleport_timer: 0.0,
+        };
+        mage
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -2194,6 +2235,18 @@ impl Npc {
                 *casts = casts.saturating_add(1);
                 true
             }
+            Ai::Necromancer {
+                attack_timer,
+                shots,
+                ..
+            } => {
+                if *shots == 0 || *attack_timer > 0.0 {
+                    return false;
+                }
+                *shots -= 1;
+                *attack_timer = NECROMANCER_SHOT_INTERVAL;
+                true
+            }
             Ai::Antlion {
                 attack_timer,
                 aiming,
@@ -2671,6 +2724,23 @@ impl Npc {
         if let Ai::Clown { attack_timer, .. } = &mut self.ai {
             *attack_timer = CLOWN_INTERVAL;
         }
+        // The original interrupts a Necromancer on half of all hits.
+        if let Ai::Necromancer {
+            shots,
+            teleport_timer,
+            ..
+        } = &mut self.ai
+        {
+            let mut rng = SplitMix64::new(
+                u64::from(self.id)
+                    ^ (u64::from(self.x.to_bits()) << 16)
+                    ^ u64::from(self.y.to_bits()),
+            );
+            if rng.next_u64().is_multiple_of(2) {
+                *shots = 0;
+                *teleport_timer = NECROMANCER_HIT_COOLDOWN;
+            }
+        }
         // A hit interrupts Medusa's gaze.
         if let Ai::Medusa {
             phase, cooldown, ..
@@ -2796,6 +2866,19 @@ impl Npc {
                 ..
             } => {
                 self.update_dark_caster(dt, world, registry, target, attack_timer, casts);
+            }
+            Ai::Necromancer {
+                attack_timer,
+                shots,
+                teleport_timer,
+            } => {
+                self.update_necromancer(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (attack_timer, shots, teleport_timer),
+                );
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
@@ -3198,7 +3281,7 @@ impl Npc {
         }
         if casts >= CASTER_CASTS && attack_timer <= 0.0 {
             if let Some(target) = target {
-                self.try_teleport(world, registry, target);
+                self.try_teleport(world, registry, target, CASTER_TELEPORT_MIN);
             }
             casts = 0;
             attack_timer = CASTER_INTERVAL;
@@ -3211,12 +3294,52 @@ impl Npc {
         };
     }
 
+    /// Necromancer AI: blink immediately, then fire five Shadow Beams before
+    /// blinking again.
+    fn update_necromancer(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut attack_timer, mut shots, mut teleport_timer): (f32, u8, f32),
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        teleport_timer = (teleport_timer - dt).max(0.0);
+        let center_x = self.x + self.width / 2.0;
+        if let Some((tx, _)) = target {
+            self.direction = if tx >= center_x { 1.0 } else { -1.0 };
+        }
+        if teleport_timer <= 0.0 {
+            // A failed search still resets the attack pattern, as in the
+            // original.
+            if let Some(target) = target {
+                self.try_teleport(world, registry, target, NECROMANCER_TELEPORT_MIN);
+            }
+            teleport_timer = NECROMANCER_TELEPORT_INTERVAL;
+            shots = NECROMANCER_SHOTS;
+            attack_timer = NECROMANCER_FIRST_SHOT;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Necromancer {
+            attack_timer,
+            shots,
+            teleport_timer,
+        };
+    }
+
     /// Blinks to a pseudo-random valid spot in the original's 41x41 tile
     /// square around `target`.
     ///
     /// A spot is valid when it is at least four tiles away, has a 3x4 free
     /// area over a solid support without lava, and lies inside the Dungeon.
-    fn try_teleport(&mut self, world: &World, registry: &TileRegistry, target: (f32, f32)) -> bool {
+    fn try_teleport(
+        &mut self,
+        world: &World,
+        registry: &TileRegistry,
+        target: (f32, f32),
+        min_tiles: f32,
+    ) -> bool {
         let side = CASTER_TELEPORT_HALF * 2 + 1;
         let count = (side * side) as usize;
         // Deterministic pseudo-random visit order: shuffle the candidate
@@ -3239,7 +3362,7 @@ impl Npc {
             let index = index as i32;
             let tx = center.0 - CASTER_TELEPORT_HALF + index % side;
             let ty = center.1 - CASTER_TELEPORT_HALF + index / side;
-            if self.teleport_spot(world, registry, target, tx, ty) {
+            if self.teleport_spot(world, registry, target, tx, ty, min_tiles) {
                 return true;
             }
         }
@@ -3254,11 +3377,12 @@ impl Npc {
         target: (f32, f32),
         tx: i32,
         ty: i32,
+        min_tiles: f32,
     ) -> bool {
         let spot_x = (tx as f32 + CASTER_FREE_WIDTH as f32 / 2.0) * TILE;
         let spot_y = (ty as f32 + CASTER_FREE_HEIGHT as f32 / 2.0) * TILE;
         let (dx, dy) = (spot_x - target.0, spot_y - target.1);
-        if dx * dx + dy * dy < (CASTER_TELEPORT_MIN * TILE).powi(2) {
+        if dx * dx + dy * dy < (min_tiles * TILE).powi(2) {
             return false;
         }
         // Rows 0..4 are the free area, row 4 is the support.

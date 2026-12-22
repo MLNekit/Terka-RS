@@ -174,6 +174,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::HappyBomb,
         ProjectileSprite::new(SpriteKey::Projectile(75), 22, 30, 1, 0.0, false),
     ),
+    (
+        // The beam sheet is a single pixel; the 4x4 quad stretches it.
+        ProjectileType::ShadowBeam,
+        ProjectileSprite::new(SpriteKey::Projectile(290), 4, 4, 1, 0.0, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

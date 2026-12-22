@@ -1,12 +1,13 @@
 //! Authoritative simulation tests.
 
 use terraria_core::{LiquidKind, Tile};
+use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::item::{ItemDefinition, ItemRegistry, ItemStack};
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::Player;
-use terraria_entities::projectile::Projectile;
+use terraria_entities::projectile::{Projectile, ProjectileType};
 use terraria_net::npc_sync::NpcSync;
 use terraria_server::GameState;
 use terraria_server::game::{Biome, Weather};
@@ -514,6 +515,69 @@ fn a_dark_caster_casts_a_water_sphere() {
         .find(|hazard| hazard.damage == 20)
         .expect("no water sphere hazard");
     assert!(sphere.vx > 0.0, "sphere flies away from the caster");
+}
+
+#[test]
+fn a_necromancer_casts_a_shadow_beam() {
+    let mut game = state();
+    game.add_player(0, Player::new(400.0, 60.0));
+    game.add_npc(NpcType::Necromancer.spawn(100.0, 60.0));
+    let mut beam = None;
+    for _ in 0..200 {
+        game.tick(DT);
+        if let Some(hazard) = game
+            .hazards()
+            .iter()
+            .find(|hazard| hazard.kind == ProjectileType::ShadowBeam)
+        {
+            beam = Some(*hazard);
+            break;
+        }
+    }
+    let beam = beam.expect("no shadow beam hazard");
+    assert_eq!(beam.damage, 60);
+    assert_eq!(beam.debuff.map(|(kind, _)| kind), Some(BuffKind::Slow));
+}
+
+#[test]
+fn a_shadow_beam_ricochets_off_walls() {
+    let mut world = World::new(60, 30).unwrap();
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            20,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    for y in 0..20 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(400.0, 20.0 * TILE - 42.0));
+    game.add_npc(NpcType::Necromancer.spawn(100.0, 20.0 * TILE - 40.0));
+    let mut reflected = false;
+    for _ in 0..400 {
+        game.tick(DT);
+        if game
+            .hazards()
+            .iter()
+            .any(|hazard| hazard.kind == ProjectileType::ShadowBeam && hazard.vx < 0.0)
+        {
+            reflected = true;
+            break;
+        }
+    }
+    assert!(reflected, "the beam did not reflect");
 }
 
 #[test]

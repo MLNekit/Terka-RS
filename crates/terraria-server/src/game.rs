@@ -84,7 +84,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 31] = [
+const UNDERGROUND: [NpcType; 32] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -116,6 +116,8 @@ const UNDERGROUND: [NpcType; 31] = [
     NpcType::LavaSlime,
     NpcType::Medusa,
     NpcType::WyvernHead,
+    // Post-Plantera in the original; progression gating is not modelled yet.
+    NpcType::Necromancer,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -868,6 +870,7 @@ impl GameState {
         // The Sand Ball's hitbox is 10x10; its sprite is 14x14.
         let (width, height) = match kind {
             ProjectileType::SandBall => (10.0, 10.0),
+            ProjectileType::ShadowBeam => (4.0, 4.0),
             _ => (12.0, 12.0),
         };
         self.hazards.push(Hazard {
@@ -1842,6 +1845,17 @@ impl GameState {
                     ProjectileType::BurningSphere,
                     debuff,
                 );
+            } else if kind == NpcType::Necromancer.id() {
+                // Shadow Beams ricochet off walls at ~10 px/tick.
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 20.0,
+                    dx / length * 600.0,
+                    dy / length * 600.0,
+                    60,
+                    ProjectileType::ShadowBeam,
+                    Some((BuffKind::Slow, 5.0)),
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2439,8 +2453,32 @@ impl GameState {
                     continue;
                 }
             }
-            hazard.x = next_x;
-            hazard.y = next_y;
+            if hazard.kind == ProjectileType::ShadowBeam {
+                // Shadow Beams reflect off solid tiles, one axis at a time.
+                let center = (
+                    (next_x + hazard.width / 2.0).max(0.0),
+                    (next_y + hazard.height / 2.0).max(0.0),
+                );
+                let blocked = |px: f32, py: f32| {
+                    let (tx, ty) = ((px.max(0.0) / TILE) as usize, (py.max(0.0) / TILE) as usize);
+                    self.world.tile(tx, ty).is_some_and(|tile| {
+                        collision_kind(tile, &self.tile_registry) != CollisionKind::None
+                    })
+                };
+                if blocked(center.0, hazard.y + hazard.height / 2.0) {
+                    hazard.vx = -hazard.vx;
+                } else {
+                    hazard.x = next_x;
+                }
+                if blocked(hazard.x + hazard.width / 2.0, center.1) {
+                    hazard.vy = -hazard.vy;
+                } else {
+                    hazard.y = next_y;
+                }
+            } else {
+                hazard.x = next_x;
+                hazard.y = next_y;
+            }
             for player in self.players.values_mut() {
                 if !hazard.bounds().intersects(&player.player.bounds()) {
                     continue;
@@ -2598,6 +2636,8 @@ fn hazard_gravity(kind: ProjectileType) -> f32 {
 fn hazard_life(kind: ProjectileType) -> f32 {
     match kind {
         ProjectileType::SandBall | ProjectileType::HappyBomb => 5.0,
+        // 112.5 tiles at 600 px/s.
+        ProjectileType::ShadowBeam => 3.0,
         _ => 4.0,
     }
 }
