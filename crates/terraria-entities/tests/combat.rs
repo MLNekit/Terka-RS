@@ -1523,6 +1523,15 @@ fn the_ice_bat_matches_the_original() {
 }
 
 #[test]
+fn the_jungle_bat_matches_the_original() {
+    let bat = NpcType::JungleBat.spawn(0.0, 0.0);
+    assert_eq!(
+        (bat.life(), bat.contact_damage(), bat.defense()),
+        (34, 20, 4)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

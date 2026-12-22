@@ -234,6 +234,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Hellbat, SpriteInfo::new(60, 44, 32, 1, 5, false)),
     (NpcType::LavaBat, SpriteInfo::new(151, 52, 48, 1, 4, false)),
     (NpcType::IceBat, SpriteInfo::new(150, 52, 48, 1, 4, false)),
+    (NpcType::JungleBat, SpriteInfo::new(51, 44, 32, 1, 5, false)),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 

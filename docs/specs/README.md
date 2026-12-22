@@ -161,3 +161,4 @@
   (Poisoned), Slime AI.
 - `npc_lava_bat.md` — Lava Bat: летучая мышь Ада Hardmode, статы и текстура.
 - `npc_ice_bat.md` — Ice Bat: снежная мышь с Chilled/Frozen.
+- `npc_jungle_bat.md` — Jungle Bat: мышь джунглей, статы и текстура.

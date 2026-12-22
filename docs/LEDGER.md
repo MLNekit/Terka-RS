@@ -6767,3 +6767,13 @@
 - Спека: docs/specs/npc_ice_bat.md.
 - Проверено: `the_ice_bat_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не публикуется, точный вес спавна и свет не подтверждены, семантика кадров не доказана.
+
+## 2026-12-23 · M4: Jungle Bat
+
+- Jungle Bat (оригинальный NPC 51): `NpcType::JungleBat = 221`, 22×18 (хитбокс не публикуется), 34 HP, урон 20, defense 4, KB resist 0.20; общий `Ai::Bat`.
+- Feral Bite не добавлен (только Expert; проект моделирует Classic).
+- Спавн: добавлен в `JUNGLE_DAY` и `JUNGLE_NIGHT` (длина таблиц увеличена).
+- Спрайт: `NPC_51` (44×32, 5 кадров; кадр 4 не используется).
+- Спека: docs/specs/npc_jungle_bat.md.
+- Проверено: `the_jungle_bat_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не публикуется, веса спавна и темп анимации не подтверждены.

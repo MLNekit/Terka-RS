@@ -96,9 +96,14 @@ const SNOW_NIGHT: [NpcType; 4] = [
 ];
 /// Enemies in a jungle during the day.
 // The Derpling is Hardmode-only in the original; Hardmode is not modelled yet.
-const JUNGLE_DAY: [NpcType; 3] = [NpcType::Hornet, NpcType::Slime, NpcType::Derpling];
+const JUNGLE_DAY: [NpcType; 4] = [
+    NpcType::Hornet,
+    NpcType::Slime,
+    NpcType::Derpling,
+    NpcType::JungleBat,
+];
 /// Enemies in a jungle at night.
-const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
+const JUNGLE_NIGHT: [NpcType; 3] = [NpcType::Hornet, NpcType::DemonEye, NpcType::JungleBat];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
