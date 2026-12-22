@@ -1476,6 +1476,15 @@ fn the_red_devil_matches_the_original() {
 }
 
 #[test]
+fn the_hellbat_matches_the_original() {
+    let bat = NpcType::Hellbat.spawn(0.0, 0.0);
+    assert_eq!(
+        (bat.life(), bat.contact_damage(), bat.defense()),
+        (46, 35, 8)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

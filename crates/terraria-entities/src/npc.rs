@@ -1274,6 +1274,8 @@ pub enum NpcType {
     VoodooDemon = 215,
     /// Hardmode Underworld fighter.
     RedDevil = 216,
+    /// Underworld bat.
+    Hellbat = 217,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1465,6 +1467,7 @@ impl NpcType {
             Self::Demon => "Demon",
             Self::VoodooDemon => "Voodoo Demon",
             Self::RedDevil => "Red Devil",
+            Self::Hellbat => "Hellbat",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1646,6 +1649,7 @@ impl NpcType {
             214 => Self::Demon,
             215 => Self::VoodooDemon,
             216 => Self::RedDevil,
+            217 => Self::Hellbat,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1789,6 +1793,7 @@ impl NpcType {
             Self::Demon => Npc::demon(id, x, y),
             Self::VoodooDemon => Npc::voodoo_demon(id, x, y),
             Self::RedDevil => Npc::red_devil(id, x, y),
+            Self::Hellbat => Npc::hellbat(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -3629,6 +3634,18 @@ impl Npc {
             aiming: false,
         };
         devil
+    }
+
+    /// Creates a Hellbat: an Underworld bat.
+    ///
+    /// The hitbox is the reference value 22x18.
+    #[must_use]
+    pub fn hellbat(id: u16, x: f32, y: f32) -> Self {
+        let mut bat = Self::new(id, x, y, 22.0, 18.0, 46, 35);
+        bat.defense = 8;
+        bat.knockback_resist = 0.20;
+        bat.ai = Ai::Bat { timer: 0.0 };
+        bat
     }
 
     /// Creates a Giant Bat: the Hardmode cavern bat.

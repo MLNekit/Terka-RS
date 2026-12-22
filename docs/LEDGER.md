@@ -6721,3 +6721,12 @@
 - Спека: docs/specs/npc_red_devil.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_red_devil_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: разгон трезубца приближён постоянной скоростью, тайминги захватом не проверены.
+
+## 2026-12-23 · M4: Hellbat
+
+- Hellbat (оригинальный NPC 60): `NpcType::Hellbat = 217`, 22×18 (справочник), 46 HP, урон 35, defense 8, KB resist 0.20; общий `Ai::Bat`.
+- Спавн: подземный ростер (Underworld не смоделирован); список id в тесте спавна дополнен.
+- Спрайт: `NPC_60` (44×32, 5 кадров; используются 0–3).
+- Спека: docs/specs/npc_hellbat.md.
+- Проверено: `the_hellbat_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: точные скорости Bat AI не измерены, offset хитбокса не проверен, шанс баннера не подтверждён.
