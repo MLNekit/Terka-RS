@@ -71,3 +71,5 @@
   дебафф Slow, статы и текстуры.
 - `npc_hoplite.md` — Hoplite: fighter с броском Javelin, тайминг 100/50 тиков,
   статы и текстуры.
+- `npc_granite_elemental.md` — Granite Elemental: парящий AI, отскоки,
+  анимация 0–11, щит Expert/Master (не реализован).

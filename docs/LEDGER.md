@@ -6211,3 +6211,12 @@
 ## 2026-12-22 · Проверка: полный workspace после закрытия игры
 
 - Окно игры закрыто, exe свободен: `cargo test --workspace` полностью зелёный (все крейты и targets, включая клиентский bin), `cargo clippy --workspace --all-targets -- -D warnings` чистый. Ранее отложенная из-за запущенной игры проверка закрыта.
+
+## 2026-12-22 · M4: Granite Elemental
+
+- Granite Elemental (оригинальный NPC 483): `NpcType::GraniteElemental = 142`, 20×30, 40 HP, урон 24, defense 8, KB resist 0.40; `Ai::GraniteElemental { wander }` — парение без гравитации, плавное преследование (120 px/s + 0.3·расстояние, сглаживание 1/50 за тик), отскок от тайлов ×−0.8 с 0.5 с блуждания.
+- `Anim` расширен полями `walk_end` и `flying`; элементаль анимируется кадрами 0–11 по 5 тиков независимо от on_ground (кадр 12 не используется, 13–21 — щит).
+- Щит Expert/Master (1/6 при ударе, 120 тиков неуязвимости) не реализован: режимы сложности не смоделированы, в Classic он не включается.
+- Спавн: добавлен в подземный ростер (Granite Cave и лимит одного экземпляра не смоделированы).
+- Спека: docs/specs/npc_granite_elemental.md.
+- Проверено: `the_granite_elemental_floats_toward_its_target`, тесты npc_sprites; полный `cargo test --workspace` зелёный; clippy зелёный.

@@ -532,6 +532,24 @@ fn the_hoplite_throws_a_javelin_only_in_range() {
 }
 
 #[test]
+fn the_granite_elemental_floats_toward_its_target() {
+    let world = World::new(60, 30).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut elemental = NpcType::GraniteElemental.spawn(100.0, 200.0);
+    assert_eq!(elemental.life(), 40);
+    assert_eq!(elemental.defense(), 8);
+    assert_eq!(elemental.contact_damage(), 24);
+    let target = (500.0, 200.0);
+    for _ in 0..120 {
+        elemental.update_toward(DT, &world, &registry, Some(target));
+    }
+    // It flies toward the target instead of falling.
+    assert!(elemental.x() > 100.0, "did not approach: {}", elemental.x());
+    let center_y = elemental.y() + elemental.height() / 2.0;
+    assert!((center_y - target.1).abs() < 10.0, "off target: {center_y}");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

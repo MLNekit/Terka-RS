@@ -156,6 +156,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Clown, SpriteInfo::new(109, 84, 126, 1, 12, true)),
     (NpcType::Necromancer, SpriteInfo::new(283, 40, 56, 1, 3, false)),
     (NpcType::Hoplite, SpriteInfo::new(481, 40, 66, 1, 19, false)),
+    (NpcType::GraniteElemental, SpriteInfo::new(483, 60, 60, 1, 22, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -165,12 +166,16 @@ pub struct Anim {
     pub idle: u32,
     /// Frame shown in the air.
     pub air: u32,
-    /// First walk frame; the walk runs to the last sheet frame.
+    /// First walk frame; the walk runs to `walk_end` (or the last frame).
     pub walk_start: Option<u32>,
+    /// Last walk frame, when the cycle must stop before the sheet ends.
+    pub walk_end: Option<u32>,
     /// Ticks per frame.
     pub ticks: u32,
     /// Bounce the walk cycle (`0,1,2,1`) instead of wrapping.
     pub ping_pong: bool,
+    /// Cycle even while airborne (floating enemies).
+    pub flying: bool,
 }
 
 impl Anim {
@@ -179,8 +184,10 @@ impl Anim {
             idle,
             air,
             walk_start,
+            walk_end: None,
             ticks,
             ping_pong: false,
+            flying: false,
         }
     }
 
@@ -189,8 +196,23 @@ impl Anim {
             idle,
             air,
             walk_start,
+            walk_end: None,
             ticks,
             ping_pong: true,
+            flying: false,
+        }
+    }
+
+    /// Floating animation: cycles `start..=end` regardless of ground state.
+    const fn flying(start: u32, end: u32, ticks: u32) -> Self {
+        Self {
+            idle: start,
+            air: start,
+            walk_start: Some(start),
+            walk_end: Some(end),
+            ticks,
+            ping_pong: false,
+            flying: true,
         }
     }
 }
@@ -211,6 +233,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::Necromancer, Anim::new(0, 2, None, 8)),
     // Idle 1, air 0, walk 2..14; attack frames 15-18 are not modelled.
     (NpcType::Hoplite, Anim::new(1, 0, Some(2), 4)),
+    // Hover cycle 0..11; frame 12 is unused and 13..21 are the shield.
+    (NpcType::GraniteElemental, Anim::flying(0, 11, 5)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),
@@ -234,12 +258,15 @@ pub fn anim(kind: NpcType) -> Option<&'static Anim> {
 /// Falls back to the full-sheet cycle when the state has no rule.
 #[must_use]
 pub fn anim_frame(info: &SpriteInfo, anim: &Anim, on_ground: bool, moving: bool, phase: u32) -> u32 {
-    if !on_ground {
+    if !on_ground && !anim.flying {
         return anim.air;
     }
     match anim.walk_start {
-        Some(start) if moving => {
-            let end = info.frames.saturating_sub(1);
+        Some(start) if moving || anim.flying => {
+            let end = anim
+                .walk_end
+                .unwrap_or(info.frames.saturating_sub(1))
+                .min(info.frames.saturating_sub(1));
             let span = (end.saturating_sub(start) + 1).max(1);
             let step = if anim.ping_pong {
                 let period = (span * 2).saturating_sub(2).max(1);
@@ -464,6 +491,9 @@ mod tests {
             assert!(anim.air < info.frames, "{kind:?}");
             if let Some(start) = anim.walk_start {
                 assert!(start < info.frames, "{kind:?}");
+            }
+            if let Some(end) = anim.walk_end {
+                assert!(end < info.frames, "{kind:?}");
             }
         }
     }
