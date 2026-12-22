@@ -6561,3 +6561,12 @@
 - Спека: docs/specs/npc_black_recluse.md.
 - Проверено: `the_black_recluse_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: стенные статы (урон 100, 36×36) не моделируются, Web Spit (Expert) не реализован, скорости Spider AI не подтверждены.
+
+## 2026-12-22 · M4: Jungle Creeper
+
+- Jungle Creeper (оригинальные NPC 236/237): `NpcType::JungleCreeper = 199`, 50×20 (хитбокс не публичен), 400 HP, урон 100, defense 28, KB resist 0.75; `Ai::Climber` с земной текстурой `NPC_236` и стенной `NPC_237` через `wall_sprite`.
+- Контакт: 10% шанс Acid Venom (4 с).
+- Спавн: подземный ростер (Underground Jungle и Hardmode не смоделированы); список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_jungle_creeper.md.
+- Проверено: `the_jungle_creeper_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не публичен, Web Spit (Expert) не реализован, скорости AI и семантика кадров не подтверждены.

@@ -1267,6 +1267,15 @@ fn the_black_recluse_matches_the_original() {
 }
 
 #[test]
+fn the_jungle_creeper_matches_the_original() {
+    let creeper = NpcType::JungleCreeper.spawn(0.0, 0.0);
+    assert_eq!(
+        (creeper.life(), creeper.contact_damage(), creeper.defense()),
+        (400, 100, 28)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

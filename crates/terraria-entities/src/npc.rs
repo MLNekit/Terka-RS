@@ -1164,6 +1164,8 @@ pub enum NpcType {
     SmallBee = 197,
     /// Hardmode spider.
     BlackRecluse = 198,
+    /// Hardmode jungle spider.
+    JungleCreeper = 199,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1337,6 +1339,7 @@ impl NpcType {
             Self::Bee => "Bee",
             Self::SmallBee => "Small Bee",
             Self::BlackRecluse => "Black Recluse",
+            Self::JungleCreeper => "Jungle Creeper",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1500,6 +1503,7 @@ impl NpcType {
             196 => Self::Bee,
             197 => Self::SmallBee,
             198 => Self::BlackRecluse,
+            199 => Self::JungleCreeper,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1625,6 +1629,7 @@ impl NpcType {
             Self::Bee => Npc::bee(id, x, y),
             Self::SmallBee => Npc::small_bee(id, x, y),
             Self::BlackRecluse => Npc::black_recluse(id, x, y),
+            Self::JungleCreeper => Npc::jungle_creeper(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2953,6 +2958,19 @@ impl Npc {
     pub fn black_recluse(id: u16, x: f32, y: f32) -> Self {
         let mut spider = Self::new(id, x, y, 50.0, 20.0, 350, 90);
         spider.defense = 40;
+        spider.knockback_resist = 0.75;
+        spider.ai = Ai::Climber { jump_timer: 0.0 };
+        spider
+    }
+
+    /// Creates a Jungle Creeper: a Hardmode Underground Jungle spider.
+    ///
+    /// The original has ground and wall ids with separate sheets;
+    /// the hitbox is unpublished (a family estimate is used).
+    #[must_use]
+    pub fn jungle_creeper(id: u16, x: f32, y: f32) -> Self {
+        let mut spider = Self::new(id, x, y, 50.0, 20.0, 400, 100);
+        spider.defense = 28;
         spider.knockback_resist = 0.75;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
@@ -4371,6 +4389,11 @@ impl Npc {
             Some(NpcType::SandPoacher) => buffs.apply(crate::buffs::BuffKind::AcidVenom, 4.0),
             Some(NpcType::BlackRecluse) => {
                 // The original envenoms a tenth of all hits.
+                if roll(&mut rng, 10) {
+                    buffs.apply(crate::buffs::BuffKind::AcidVenom, 4.0);
+                }
+            }
+            Some(NpcType::JungleCreeper) => {
                 if roll(&mut rng, 10) {
                     buffs.apply(crate::buffs::BuffKind::AcidVenom, 4.0);
                 }

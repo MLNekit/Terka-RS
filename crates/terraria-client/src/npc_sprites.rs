@@ -213,6 +213,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Bee, SpriteInfo::new(210, 16, 18, 1, 4, false)),
     (NpcType::SmallBee, SpriteInfo::new(211, 10, 12, 1, 4, false)),
     (NpcType::BlackRecluse, SpriteInfo::new(163, 88, 30, 1, 8, false)),
+    (NpcType::JungleCreeper, SpriteInfo::new(236, 84, 28, 1, 5, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -466,6 +467,7 @@ pub fn extra_parts(kind: NpcType) -> &'static [ExtraPart] {
 static WALL_SPRITES: &[(NpcType, SpriteInfo)] = &[
     (NpcType::WallCreeper, SpriteInfo::new(165, 62, 62, 1, 4, true)),
     (NpcType::BlackRecluse, SpriteInfo::new(238, 60, 62, 1, 4, false)),
+    (NpcType::JungleCreeper, SpriteInfo::new(237, 60, 62, 1, 4, false)),
     (NpcType::SandPoacher, SpriteInfo::new(531, 58, 80, 1, 4, false)),
     (NpcType::BloodCrawler, SpriteInfo::new(240, 68, 68, 1, 4, true)),
 ];

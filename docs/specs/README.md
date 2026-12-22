@@ -136,3 +136,5 @@
 - `npc_bee.md` — Bee / Small Bee: крошечные летуны джунглей, статы и текстуры.
 - `npc_black_recluse.md` — Black Recluse: паук-лазун, Acid Venom, две
   текстуры (земля/стена).
+- `npc_jungle_creeper.md` — Jungle Creeper: паук Underground Jungle,
+  Acid Venom, две текстуры.
