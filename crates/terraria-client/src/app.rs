@@ -2705,6 +2705,33 @@ impl App {
                 });
             }
         }
+        // Player and NPC markers sit on top of the explored cells.
+        let window = (start_x, start_y);
+        let origin = (origin_x, origin_y);
+        let player_tile = (
+            (self.player.x() / TILE_SIZE).max(0.0) as usize,
+            (self.player.y() / TILE_SIZE).max(0.0) as usize,
+        );
+        if let Some(bounds) = map::window_rect(window, player_tile, origin, SCALE, SCALE * 1.5) {
+            overlays.push(Overlay {
+                bounds,
+                color: [1.0, 0.95, 0.2, 1.0],
+            });
+        }
+        for npc in &self.npcs {
+            let tile = (
+                (npc.x() / TILE_SIZE).max(0.0) as usize,
+                (npc.y() / TILE_SIZE).max(0.0) as usize,
+            );
+            let color = if npc.boss_phase().is_some() {
+                [0.8, 0.2, 0.9, 1.0]
+            } else {
+                [0.9, 0.25, 0.25, 1.0]
+            };
+            if let Some(bounds) = map::window_rect(window, tile, origin, SCALE, SCALE) {
+                overlays.push(Overlay { bounds, color });
+            }
+        }
         overlays
     }
 

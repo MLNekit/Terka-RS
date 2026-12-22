@@ -4,7 +4,7 @@
 //! (tile, wall, liquid, background), a palette type and the highest light
 //! ever seen there. Rendering and `.map` round-trips build on this state.
 
-use terraria_core::{LiquidKind, Tile};
+use terraria_core::{LiquidKind, Rect, Tile};
 use terraria_saves::map::MapClassification;
 use terraria_world::lighting::Lighting;
 use terraria_world::world::World;
@@ -106,6 +106,32 @@ impl MapState {
     }
 }
 
+/// Screen rectangle of tile `(x, y)` inside a minimap window.
+///
+/// `window` is the window's top-left tile, `origin` its top-left screen
+/// point and `scale` the pixels per tile. Returns `None` outside the window.
+#[must_use]
+pub fn window_rect(
+    window: (usize, usize),
+    tile: (usize, usize),
+    origin: (f32, f32),
+    scale: f32,
+    size: f32,
+) -> Option<Rect> {
+    let (start_x, start_y) = window;
+    if tile.0 < start_x || tile.1 < start_y {
+        return None;
+    }
+    let dx = u16::try_from(tile.0 - start_x).map_or(0.0, f32::from);
+    let dy = u16::try_from(tile.1 - start_y).map_or(0.0, f32::from);
+    Some(Rect::new(
+        origin.0 + dx * scale,
+        origin.1 + dy * scale,
+        size,
+        size,
+    ))
+}
+
 /// Classification of a tile; empty air becomes background.
 fn classify(tile: &Tile, height: usize, y: usize) -> MapClassification {
     if tile.liquid > 0 {
@@ -186,6 +212,14 @@ mod tests {
         let explored = map.reveal(&world, &lighting, (0, 0, 19, 9), 7);
         assert_eq!(explored, 7);
         assert_eq!(map.cell(0, 0).map(|cell| cell.classification), Some(MapClassification::SkyOrHell));
+    }
+
+    #[test]
+    fn window_rects_stay_inside_the_window() {
+        let rect = window_rect((10, 20), (12, 23), (100.0, 50.0), 2.0, 2.0).unwrap();
+        assert_eq!(rect, Rect::new(104.0, 56.0, 2.0, 2.0));
+        assert_eq!(window_rect((10, 20), (9, 23), (0.0, 0.0), 2.0, 2.0), None);
+        assert_eq!(window_rect((10, 20), (12, 19), (0.0, 0.0), 2.0, 2.0), None);
     }
 
     #[test]
