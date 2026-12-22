@@ -1514,6 +1514,15 @@ fn the_lava_bat_matches_the_original() {
 }
 
 #[test]
+fn the_ice_bat_matches_the_original() {
+    let bat = NpcType::IceBat.spawn(0.0, 0.0);
+    assert_eq!(
+        (bat.life(), bat.contact_damage(), bat.defense()),
+        (30, 18, 6)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

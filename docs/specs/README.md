@@ -160,3 +160,4 @@
 - `npc_spiked_jungle_slime.md` — Spiked Jungle Slime: слизень с шипами
   (Poisoned), Slime AI.
 - `npc_lava_bat.md` — Lava Bat: летучая мышь Ада Hardmode, статы и текстура.
+- `npc_ice_bat.md` — Ice Bat: снежная мышь с Chilled/Frozen.

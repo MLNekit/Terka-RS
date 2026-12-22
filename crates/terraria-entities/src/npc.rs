@@ -1290,6 +1290,8 @@ pub enum NpcType {
     Hellbat = 217,
     /// Hardmode Underworld bat.
     LavaBat = 219,
+    /// Snow biome bat.
+    IceBat = 220,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1485,6 +1487,7 @@ impl NpcType {
             Self::RedDevil => "Red Devil",
             Self::Hellbat => "Hellbat",
             Self::LavaBat => "Lava Bat",
+            Self::IceBat => "Ice Bat",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1669,6 +1672,7 @@ impl NpcType {
             216 => Self::RedDevil,
             217 => Self::Hellbat,
             219 => Self::LavaBat,
+            220 => Self::IceBat,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1815,6 +1819,7 @@ impl NpcType {
             Self::RedDevil => Npc::red_devil(id, x, y),
             Self::Hellbat => Npc::hellbat(id, x, y),
             Self::LavaBat => Npc::lava_bat(id, x, y),
+            Self::IceBat => Npc::ice_bat(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3682,6 +3687,18 @@ impl Npc {
         bat
     }
 
+    /// Creates an Ice Bat: the Snow biome bat that chills on contact.
+    ///
+    /// The hitbox is a family estimate; the original's is not published.
+    #[must_use]
+    pub fn ice_bat(id: u16, x: f32, y: f32) -> Self {
+        let mut bat = Self::new(id, x, y, 22.0, 18.0, 30, 18);
+        bat.defense = 6;
+        bat.knockback_resist = 0.20;
+        bat.ai = Ai::Bat { timer: 0.0 };
+        bat
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -4900,6 +4917,15 @@ impl Npc {
                 // The original bleeds a fifth of all hits.
                 if roll(&mut rng, 5) {
                     buffs.apply(crate::buffs::BuffKind::Bleeding, 45.0);
+                }
+            }
+            Some(NpcType::IceBat) => {
+                // Half of all hits chill, a small fraction freeze.
+                if roll(&mut rng, 2) {
+                    buffs.apply(crate::buffs::BuffKind::Chilled, 15.0);
+                }
+                if roll(&mut rng, 35) {
+                    buffs.apply(crate::buffs::BuffKind::Frozen, 1.0);
                 }
             }
             Some(NpcType::BlackRecluse) => {
