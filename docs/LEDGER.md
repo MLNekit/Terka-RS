@@ -6631,3 +6631,12 @@
 - Спека: docs/specs/npc_tim.md.
 - Проверено: `tim_blinks_and_casts_three_chaos_balls`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не публикуется, время жизни Chaos Ball не подтверждено, семантика кадров не подтверждена.
+
+## 2026-12-22 · M4: Pufferfish
+
+- Pufferfish (оригинальный NPC 688): `NpcType::Pufferfish = 208`, 32×16 (оригинальный хитбокс), 5 HP, урон 0, defense 0, KB resist 0.50; общий `Ai::Swimmer`.
+- Спавн: подземный ростер (Ocean и вода не смоделированы); список id в тесте спавна дополнен.
+- Спрайт: `NPC_688` (46×42, 6 кадров: 0–3 плавание, 4–5 надувание).
+- Спека: docs/specs/npc_pufferfish.md.
+- Проверено: `the_pufferfish_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: надувание/всплытие не реализованы, семантика кадров и веса спавна не подтверждены.

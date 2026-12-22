@@ -148,3 +148,4 @@
   статы и текстуры.
 - `npc_rune_wizard.md` — Rune Wizard: редкий кастер Cavern, 6 Rune Blast.
 - `npc_tim.md` — Tim: редкий pre-Hardmode кастер Cavern, 3 Chaos Ball.
+- `npc_pufferfish.md` — Pufferfish: водный криттер океана, надувание (не реализовано).

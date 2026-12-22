@@ -1379,6 +1379,15 @@ fn tim_blinks_and_casts_three_chaos_balls() {
 }
 
 #[test]
+fn the_pufferfish_matches_the_original() {
+    let fish = NpcType::Pufferfish.spawn(0.0, 0.0);
+    assert_eq!(
+        (fish.life(), fish.contact_damage(), fish.defense()),
+        (5, 0, 0)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

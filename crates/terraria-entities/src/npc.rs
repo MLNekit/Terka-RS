@@ -1224,6 +1224,8 @@ pub enum NpcType {
     RuneWizard = 206,
     /// Rare pre-Hardmode caster.
     Tim = 207,
+    /// Ocean water critter.
+    Pufferfish = 208,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1406,6 +1408,7 @@ impl NpcType {
             Self::ViciousGoldfish => "Vicious Goldfish",
             Self::RuneWizard => "Rune Wizard",
             Self::Tim => "Tim",
+            Self::Pufferfish => "Pufferfish",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1578,6 +1581,7 @@ impl NpcType {
             205 => Self::ViciousGoldfish,
             206 => Self::RuneWizard,
             207 => Self::Tim,
+            208 => Self::Pufferfish,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1712,6 +1716,7 @@ impl NpcType {
             Self::ViciousGoldfish => Npc::vicious_goldfish(id, x, y),
             Self::RuneWizard => Npc::rune_wizard(id, x, y),
             Self::Tim => Npc::tim(id, x, y),
+            Self::Pufferfish => Npc::pufferfish(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2877,6 +2882,16 @@ impl Npc {
             teleport_timer: TIM_FIRST_TELEPORT,
         };
         mage
+    }
+
+    /// Creates a Pufferfish: an Ocean water critter with a documented 32x16
+    /// hitbox.
+    #[must_use]
+    pub fn pufferfish(id: u16, x: f32, y: f32) -> Self {
+        let mut fish = Self::new(id, x, y, 32.0, 16.0, 5, 0);
+        fish.knockback_resist = 0.50;
+        fish.ai = Ai::Swimmer { timer: 0.0 };
+        fish
     }
 
     /// Creates a Mother Slime: a large slime that sheds babies on death.
