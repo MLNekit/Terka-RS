@@ -594,6 +594,7 @@ impl Renderer {
         camera: &Camera,
         overlays: &[Overlay],
         sprites: &[EntitySprite],
+        ui_sprites: &[EntitySprite],
         ui: &[Overlay],
         icons: &[ItemIcon],
         text: &[TextOverlay],
@@ -629,6 +630,7 @@ impl Renderer {
             camera,
             overlays,
             sprites,
+            ui_sprites,
             ui,
             icons,
             text,
@@ -648,6 +650,7 @@ impl Renderer {
         camera: &Camera,
         overlays: &[Overlay],
         sprites: &[EntitySprite],
+        ui_sprites: &[EntitySprite],
         ui: &[Overlay],
         icons: &[ItemIcon],
         text: &[TextOverlay],
@@ -657,6 +660,7 @@ impl Renderer {
         self.ensure_visible_textures(world, camera);
         self.ensure_item_textures(icons);
         self.ensure_sprite_textures(sprites);
+        self.ensure_sprite_textures(ui_sprites);
         let infos = self.texture_infos(world, camera);
         let groups = build_grouped_vertices(
             world,
@@ -723,6 +727,18 @@ impl Renderer {
         let rain_start = vertices.len() as u32;
         push_rain(&mut vertices, camera, self.rain, self.rain_time, self.wind);
         let rain_range = rain_start..vertices.len() as u32;
+        // Screen-space sprites (UI frames) sit under the HUD.
+        let mut ui_sprite_draws = Vec::new();
+        for (key, mut group) in build_sprite_vertices(ui_sprites, |key| {
+            self.sprite_textures
+                .get(&key)
+                .map(|entry| (entry.width, entry.height))
+        }) {
+            let start = vertices.len() as u32;
+            vertices.append(&mut group);
+            let end = vertices.len() as u32;
+            ui_sprite_draws.push((key, start..end));
+        }
         let overlay_range = if overlays.is_empty() {
             None
         } else {
@@ -844,6 +860,7 @@ impl Renderer {
             + usize::from(!rain_range.is_empty())
             + draws.len()
             + sprite_draws.len()
+            + ui_sprite_draws.len()
             + usize::from(overlay_range.is_some())
             + usize::from(ui_range.is_some())
             + icon_draws.len()
@@ -934,6 +951,13 @@ impl Renderer {
                 pass.set_bind_group(1, &self.fallback.bind_group, &[]);
                 pass.draw(range, 0..1);
             }
+            pass.set_bind_group(0, &self.ui_camera_bind_group, &[]);
+            for (key, range) in ui_sprite_draws {
+                if let Some(entry) = self.sprite_textures.get(&key) {
+                    pass.set_bind_group(1, &entry.bind_group, &[]);
+                    pass.draw(range, 0..1);
+                }
+            }
             if let Some(range) = ui_range {
                 pass.set_bind_group(0, &self.ui_camera_bind_group, &[]);
                 pass.set_bind_group(1, &self.fallback.bind_group, &[]);
@@ -968,6 +992,7 @@ impl Renderer {
         camera: &Camera,
         overlays: &[Overlay],
         sprites: &[EntitySprite],
+        ui_sprites: &[EntitySprite],
         ui: &[Overlay],
         icons: &[ItemIcon],
         text: &[TextOverlay],
@@ -1000,6 +1025,7 @@ impl Renderer {
             camera,
             overlays,
             sprites,
+            ui_sprites,
             ui,
             icons,
             text,

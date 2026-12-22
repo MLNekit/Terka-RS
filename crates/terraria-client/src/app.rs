@@ -2839,20 +2839,38 @@ impl App {
         ]
     }
 
+    /// Screen-space textures for the HUD, such as the minimap frame.
+    fn ui_sprites(&self) -> Vec<EntitySprite> {
+        let (viewport_width, _) = self.camera.viewport();
+        vec![EntitySprite {
+            texture: SpriteKey::Misc("UI/Minimap/Default/MinimapFrame"),
+            // Half scale: the 256x264 frame becomes 128x132 with its inner
+            // area over the cell window at (viewport - 128, 20).
+            bounds: Rect::new(viewport_width - 136.0, 8.0, 128.0, 132.0),
+            source: None,
+            flip_x: false,
+            tint: [1.0; 4],
+            natural_size: false,
+            rotation: 0.0,
+            pivot: (0.0, 0.0),
+        }]
+    }
+
     /// Minimap panel: explored tiles around the player, top right.
     fn minimap(&self) -> Vec<Overlay> {
         const SCALE: f32 = 2.0;
-        const TILES_X: usize = 70;
-        const TILES_Y: usize = 45;
+        const TILES_X: usize = 56;
+        const TILES_Y: usize = 54;
         let (viewport_width, _) = self.camera.viewport();
-        let origin_x = viewport_width - TILES_X as f32 * SCALE - 12.0;
-        let origin_y = 12.0;
+        // Half-scale MinimapFrame: its inner area is the cell window.
+        let origin_x = viewport_width - 128.0;
+        let origin_y = 20.0;
         let mut overlays = vec![Overlay {
             bounds: Rect::new(
-                origin_x - 4.0,
-                origin_y - 4.0,
-                TILES_X as f32 * SCALE + 8.0,
-                TILES_Y as f32 * SCALE + 8.0,
+                origin_x,
+                origin_y,
+                TILES_X as f32 * SCALE,
+                TILES_Y as f32 * SCALE,
             ),
             color: [0.0, 0.0, 0.0, 0.5],
         }];
@@ -3097,6 +3115,7 @@ impl ApplicationHandler for App {
                 (self.hud(), self.hud_icons(), self.hud_text())
             };
             let carried_light = self.carried_light();
+            let ui_sprites = if self.no_hud { Vec::new() } else { self.ui_sprites() };
             let Some(renderer) = &mut self.renderer else {
                 event_loop.exit();
                 return;
@@ -3112,6 +3131,7 @@ impl ApplicationHandler for App {
                 &self.camera,
                 &overlays,
                 &sprites,
+                &ui_sprites,
                 &ui,
                 &icons,
                 &text,
@@ -3160,6 +3180,7 @@ impl ApplicationHandler for App {
             WindowEvent::RedrawRequested => {
                 let overlays = self.overlays();
                 let sprites = self.entity_sprites();
+                let ui_sprites = self.ui_sprites();
                 let ui = self.hud();
                 let icons = self.hud_icons();
                 let text = self.hud_text();
@@ -3178,6 +3199,7 @@ impl ApplicationHandler for App {
                     &self.camera,
                     &overlays,
                     &sprites,
+                    &ui_sprites,
                     &ui,
                     &icons,
                     &text,

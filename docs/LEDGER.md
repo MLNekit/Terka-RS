@@ -6158,3 +6158,9 @@
 - `Ai::FireImp` переименован в `Ai::Caster` (общий Caster AI), `Npc::goblin_sorcerer`, `NpcType::GoblinSorcerer = 138`, `ProjectileType::ChaosBall = 27`, листы NPC_29/30, состав вторжения гоблинов расширен.
 - Проверено: `the_goblin_sorcerer_casts_three_chaos_balls` (≥3 шара за 12 с); workspace-тесты и clippy зелёные.
 - Ограничения: тайминги из 1.4.5.x не перепроверены, свет Chaos Ball не реализован.
+
+## 2026-12-22 · M5: проход экранных текстурных спрайтов и рамка мини-карты
+
+- Рендерер получил `ui_sprites: &[EntitySprite]` (текстуры в экранном пространстве, под HUD): отдельный проход с UI-камерой, батчинг через общий `build_sprite_vertices`.
+- `MinimapFrame` загружается из `Images/UI/Minimap/Default/MinimapFrame.xnb` и рисуется в половинном масштабе вокруг окна мини-карты 56×54 тайла; внутренняя область рамки (16,24,224,216) — принятое приближение.
+- Проверено: скриншот с `--ticks 10` даёт 52 draw call (+1 лист рамки) и дифф ровно в области мини-карты; workspace-тесты и clippy зелёные.
