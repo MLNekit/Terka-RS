@@ -141,6 +141,10 @@ const DESERT_SPIRIT_SHOT_INTERVAL: f32 = 0.5;
 const DESERT_SPIRIT_SHOTS: u8 = 5;
 /// Teleport cooldown after a hit.
 const DESERT_SPIRIT_HIT_COOLDOWN: f32 = 3.0;
+/// Lamia walk speed (the original's 3 px/tick).
+const LAMIA_MAX_SPEED: f32 = 180.0;
+/// Lamia acceleration (the original's 0.07 px/tick²).
+const LAMIA_ACCEL: f32 = 252.0;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -497,6 +501,10 @@ enum Ai {
         shots: u8,
         /// Seconds until the next teleport.
         teleport_timer: f32,
+    },
+    /// Desert serpent fighter that never opens doors.
+    Lamia {
+        jump_timer: f32,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -909,6 +917,10 @@ pub enum NpcType {
     DiabolistWhite = 153,
     /// Desert caster.
     DesertSpirit = 158,
+    /// Desert serpent (light).
+    LamiaLight = 159,
+    /// Desert serpent (dark).
+    LamiaDark = 160,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1042,6 +1054,8 @@ impl NpcType {
             Self::DiabolistRed => "Diabolist (red)",
             Self::DiabolistWhite => "Diabolist (white)",
             Self::DesertSpirit => "Desert Spirit",
+            Self::LamiaLight => "Lamia (light)",
+            Self::LamiaDark => "Lamia (dark)",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1165,6 +1179,8 @@ impl NpcType {
             152 => Self::DiabolistRed,
             153 => Self::DiabolistWhite,
             158 => Self::DesertSpirit,
+            159 => Self::LamiaLight,
+            160 => Self::LamiaDark,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1252,6 +1268,7 @@ impl NpcType {
             Self::DiabolistRed => Npc::diabolist(id, x, y, false),
             Self::DiabolistWhite => Npc::diabolist(id, x, y, true),
             Self::DesertSpirit => Npc::desert_spirit(id, x, y),
+            Self::LamiaLight | Self::LamiaDark => Npc::lamia(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -1667,6 +1684,18 @@ impl Npc {
             teleport_timer: 0.0,
         };
         spirit
+    }
+
+    /// Creates a Lamia: a Desert serpent fighter.
+    ///
+    /// The hitbox is the original's 24x44; the sprite is larger.
+    #[must_use]
+    pub fn lamia(id: u16, x: f32, y: f32) -> Self {
+        let mut lamia = Self::new(id, x, y, 24.0, 44.0, 350, 52);
+        lamia.defense = 28;
+        lamia.knockback_resist = 0.65;
+        lamia.ai = Ai::Lamia { jump_timer: 0.0 };
+        lamia
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3535,6 +3564,9 @@ impl Npc {
                     (attack_timer, shots, teleport_timer),
                 );
             }
+            Ai::Lamia { jump_timer } => {
+                self.update_lamia(dt, world, registry, target, jump_timer);
+            }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
                 self.update_corruptor(dt, world, registry, target, attack_timer);
@@ -4046,6 +4078,48 @@ impl Npc {
             shots,
             teleport_timer,
         };
+    }
+
+    /// Lamia AI: fighter movement that never opens doors.
+    fn update_lamia(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut jump_timer: f32,
+    ) {
+        let center_x = self.x + self.width / 2.0;
+        if let Some((target_x, _)) = target {
+            if target_x > center_x + 4.0 {
+                self.direction = 1.0;
+            } else if target_x < center_x - 4.0 {
+                self.direction = -1.0;
+            }
+        }
+        let desired = self.direction * LAMIA_MAX_SPEED;
+        let delta = desired - self.vx;
+        let max_delta = LAMIA_ACCEL * dt;
+        self.vx += delta.clamp(-max_delta, max_delta);
+        jump_timer = (jump_timer - dt).max(0.0);
+        if self.move_x(self.vx * dt, world, registry) && self.on_ground && jump_timer <= 0.0 {
+            // The original does not open doors: it jumps at them.
+            let probe_x = if self.direction > 0.0 {
+                self.x + self.width
+            } else {
+                self.x - TILE
+            };
+            let above = rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
+            self.vy = if above.blocked() {
+                -SKELETON_LOW_JUMP_SPEED
+            } else {
+                -SKELETON_JUMP_SPEED
+            };
+            self.on_ground = false;
+            jump_timer = 0.4;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Lamia { jump_timer };
     }
 
     /// Hoplite AI: fighter movement, stopping to throw a javelin when a

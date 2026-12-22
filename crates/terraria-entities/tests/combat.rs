@@ -798,6 +798,21 @@ fn the_desert_spirit_blinks_and_casts_curses() {
 }
 
 #[test]
+fn the_lamia_variants_match_the_original() {
+    let light = NpcType::LamiaLight.spawn(0.0, 0.0);
+    assert_eq!(
+        (light.life(), light.contact_damage(), light.defense()),
+        (350, 52, 28)
+    );
+    let dark = NpcType::LamiaDark.spawn(0.0, 0.0);
+    assert_eq!(
+        (dark.life(), dark.contact_damage(), dark.defense()),
+        (350, 52, 28)
+    );
+    assert_ne!(NpcType::LamiaLight.name(), NpcType::LamiaDark.name());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

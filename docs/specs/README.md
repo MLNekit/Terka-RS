@@ -90,3 +90,5 @@
   общий fighter AI, статы и текстуры.
 - `npc_desert_spirit.md` — Desert Spirit: Caster AI, 5 самонаводящихся проклятий
   со взрывом, статы и текстуры.
+- `npc_lamia.md` — Lamia: Light/Dark fighter без открывания дверей, статы,
+  скорости и текстуры.

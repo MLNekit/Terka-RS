@@ -6310,3 +6310,13 @@
 - Спека: docs/specs/npc_desert_spirit.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_desert_spirit_blinks_and_casts_curses`, серверный `a_desert_spirit_casts_a_curse`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбоксы, радиус взрыва, скорость и гравитация не подтверждены; сетка кадров проклятия не подтверждена.
+
+## 2026-12-22 · M4: Lamia
+
+- Lamia (оригинальные NPC 528/529): `NpcType::LamiaLight/LamiaDark = 159/160`, 24×44, 350 HP, урон 52, defense 28, KB resist 0.65.
+- `Ai::Lamia { jump_timer }` с отдельным `update_lamia`: fighter-ходьба 180 px/s (ускорение 252), прыжки через препятствия и **без открывания дверей** (в оригинале Lamia не открывает двери).
+- Спавн: оба варианта в подземном ростере (Underground Desert и Hardmode не смоделированы); список id в тесте спавна дополнен.
+- Клиент: `NPC_528/529` (кадр 50×62, idle 0 / ходьба 1–7 / воздух 8), добавлен `Anim::walking`.
+- Спека: docs/specs/npc_lamia.md.
+- Проверено: `the_lamia_variants_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: гравитация и прыжковые константы общие с проектом (не 0.3 px/тик²), смещение спрайта не проверено.

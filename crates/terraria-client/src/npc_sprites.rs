@@ -173,6 +173,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::BigMuscleBones, SpriteInfo::new(295, 40, 56, 1, 15, false)),
     (NpcType::BigHelmetBones, SpriteInfo::new(296, 40, 56, 1, 15, false)),
     (NpcType::DesertSpirit, SpriteInfo::new(533, 44, 64, 1, 16, false)),
+    (NpcType::LamiaLight, SpriteInfo::new(528, 50, 62, 1, 9, false)),
+    (NpcType::LamiaDark, SpriteInfo::new(529, 50, 62, 1, 9, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -244,6 +246,19 @@ impl Anim {
             flying: false,
         }
     }
+
+    /// Walk cycle with separate idle and air frames.
+    const fn walking(idle: u32, air: u32, start: u32, end: u32, ticks: u32) -> Self {
+        Self {
+            idle,
+            air,
+            walk_start: Some(start),
+            walk_end: Some(end),
+            ticks,
+            ping_pong: false,
+            flying: false,
+        }
+    }
 }
 
 /// Verified state animations, from the semantics table in the spec.
@@ -289,6 +304,9 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::BigHelmetBones, Anim::new(0, 1, Some(2), 6)),
     // Sixteen-frame cycle; semantics unconfirmed.
     (NpcType::DesertSpirit, Anim::flying(0, 15, 8)),
+    // Idle 0, walk 1..7, air 8.
+    (NpcType::LamiaLight, Anim::walking(0, 8, 1, 7, 2)),
+    (NpcType::LamiaDark, Anim::walking(0, 8, 1, 7, 2)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),
