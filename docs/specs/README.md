@@ -174,3 +174,4 @@
 - `npc_blood_feeder.md` — Blood Feeder: водный хищник Crimson, статы и текстура.
 - `npc_nailhead.md` — Nailhead: стреляет гвоздями при уроне, статы и текстура.
 - `npc_psycho.md` — Psycho: быстрый fighter Solar Eclipse со стелсом (не реализован).
+- `npc_reaper.md` — Reaper: парящий сквозь блоки дух с косой, статы и текстура.

@@ -1329,6 +1329,8 @@ pub enum NpcType {
     Nailhead = 230,
     /// Solar Eclipse knife fighter.
     Psycho = 231,
+    /// Solar Eclipse hovering scythe ghost.
+    Reaper = 232,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1536,6 +1538,7 @@ impl NpcType {
             Self::BloodFeeder => "Blood Feeder",
             Self::Nailhead => "Nailhead",
             Self::Psycho => "Psycho",
+            Self::Reaper => "Reaper",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1732,6 +1735,7 @@ impl NpcType {
             229 => Self::BloodFeeder,
             230 => Self::Nailhead,
             231 => Self::Psycho,
+            232 => Self::Reaper,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1890,6 +1894,7 @@ impl NpcType {
             Self::BloodFeeder => Npc::blood_feeder(id, x, y),
             Self::Nailhead => Npc::nailhead(id, x, y),
             Self::Psycho => Npc::psycho(id, x, y),
+            Self::Reaper => Npc::reaper(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3914,6 +3919,21 @@ impl Npc {
         // The charging ground fighter is shared with the Antlion Charger.
         psycho.ai = Ai::AntlionCharger { jump_timer: 0.0 };
         psycho
+    }
+
+    /// Creates a Reaper: a Solar Eclipse scythe ghost that hovers through
+    /// blocks.
+    ///
+    /// The hitbox is a community value; the original's is not published.
+    #[must_use]
+    pub fn reaper(id: u16, x: f32, y: f32) -> Self {
+        let mut reaper = Self::new(id, x, y, 24.0, 44.0, 700, 80);
+        reaper.defense = 22;
+        reaper.knockback_resist = 0.40;
+        reaper.no_collision = true;
+        // Hovering AI is shared with the Wraith.
+        reaper.ai = Ai::Wraith;
+        reaper
     }
 
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.

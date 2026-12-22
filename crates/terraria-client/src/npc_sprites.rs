@@ -245,6 +245,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::BloodFeeder, SpriteInfo::new(241, 36, 30, 1, 6, false)),
     (NpcType::Nailhead, SpriteInfo::new(463, 32, 50, 1, 16, false)),
     (NpcType::Psycho, SpriteInfo::new(466, 64, 46, 1, 18, false)),
+    (NpcType::Reaper, SpriteInfo::new(253, 34, 78, 1, 3, false)),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 

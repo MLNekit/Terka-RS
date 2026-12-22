@@ -1661,6 +1661,15 @@ fn the_psycho_matches_the_original() {
 }
 
 #[test]
+fn the_reaper_matches_the_original() {
+    let reaper = NpcType::Reaper.spawn(0.0, 0.0);
+    assert_eq!(
+        (reaper.life(), reaper.contact_damage(), reaper.defense()),
+        (700, 80, 22)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

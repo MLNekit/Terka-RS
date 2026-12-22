@@ -6876,3 +6876,13 @@
 - Спека: docs/specs/npc_psycho.md.
 - Проверено: `the_psycho_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: стелс, хитбокс ножа и точные константы AI не реализованы/не подтверждены.
+
+## 2026-12-23 · M4: Reaper
+
+- Reaper (оригинальный NPC 253): `NpcType::Reaper = 232`, 24×44 (сторонний источник), 700 HP, урон 80, defense 22, KB resist 0.40, `no_collision`.
+- AI: общий `Ai::Wraith` (Hovering AI: парит над блоками, проходит сквозь них); скорость Wraith 120 px/s вместо оригинальных 240 px/s для Reaper.
+- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(Reaper)` = true; гейт «все три мех-босса» не смоделирован.
+- Спрайт: `NPC_253` (34×78, 3 кадра).
+- Спека: docs/specs/npc_reaper.md.
+- Проверено: `the_reaper_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не подтверждён, скорость не воспроизведена, тайминг кадров не подтверждён.
