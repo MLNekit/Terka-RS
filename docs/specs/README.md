@@ -170,3 +170,4 @@
   и текстура.
 - `npc_armored_skeleton.md` — Armored Skeleton: Cavern-fighter с Broken Armor.
 - `npc_wandering_eye.md` — Wandering Eye: Demon Eye AI, вторая форма при <50% HP.
+- `npc_blood_squid.md` — Blood Squid: Flying AI + Blood Shot, призывается Dreadnautilus.

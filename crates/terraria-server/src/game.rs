@@ -2359,6 +2359,17 @@ impl GameState {
                     ProjectileType::JungleSpike,
                     debuff,
                 );
+            } else if kind == NpcType::BloodSquid.id() {
+                // Blood Shot: a slow blob that stops on walls.
+                self.push_hazard_with(
+                    x + 20.0,
+                    y + 30.0,
+                    dx / length * 300.0,
+                    dy / length * 300.0,
+                    70,
+                    ProjectileType::BloodShot,
+                    None,
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2982,6 +2993,7 @@ impl GameState {
                     ProjectileType::FrostBlast
                         | ProjectileType::Rocket
                         | ProjectileType::JungleSpike
+                        | ProjectileType::BloodShot
                 )
             {
                 let center = (

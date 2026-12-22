@@ -1603,6 +1603,25 @@ fn the_wandering_eye_matches_the_original() {
 }
 
 #[test]
+fn the_blood_squid_shoots_blood() {
+    let world = World::new(80, 30).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut squid = NpcType::BloodSquid.spawn(100.0, 200.0);
+    assert_eq!(squid.life(), 750);
+    assert_eq!(squid.defense(), 16);
+    assert_eq!(squid.contact_damage(), 60);
+    let target = (300.0, 200.0);
+    let mut shots = 0;
+    for _ in 0..180 {
+        squid.update_toward(DT, &world, &registry, Some(target));
+        if squid.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert!(shots >= 1, "never shot");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

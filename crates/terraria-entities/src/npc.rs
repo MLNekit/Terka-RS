@@ -677,6 +677,13 @@ enum Ai {
     Derpling {
         jump_timer: f32,
     },
+    /// Blood Moon flyer that shoots blood.
+    BloodSquid {
+        /// Seconds until the next shot.
+        attack_timer: f32,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
+    },
     /// Snow golem that hurls Frost Beams.
     IceGolem {
         jump_timer: f32,
@@ -1306,6 +1313,8 @@ pub enum NpcType {
     ArmoredSkeleton = 226,
     /// Hardmode night flyer.
     WanderingEye = 227,
+    /// Blood Moon flying squid.
+    BloodSquid = 228,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1509,6 +1518,7 @@ impl NpcType {
             Self::PossessedArmor => "Possessed Armor",
             Self::ArmoredSkeleton => "Armored Skeleton",
             Self::WanderingEye => "Wandering Eye",
+            Self::BloodSquid => "Blood Squid",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1701,6 +1711,7 @@ impl NpcType {
             225 => Self::PossessedArmor,
             226 => Self::ArmoredSkeleton,
             227 => Self::WanderingEye,
+            228 => Self::BloodSquid,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1855,6 +1866,7 @@ impl NpcType {
             Self::PossessedArmor => Npc::possessed_armor(id, x, y),
             Self::ArmoredSkeleton => Npc::armored_skeleton(id, x, y),
             Self::WanderingEye => Npc::wandering_eye(id, x, y),
+            Self::BloodSquid => Npc::blood_squid(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3827,6 +3839,21 @@ impl Npc {
         eye
     }
 
+    /// Creates a Blood Squid: a Blood Moon flyer that shoots blood.
+    ///
+    /// The hitbox is provisional; the original's is not published.
+    #[must_use]
+    pub fn blood_squid(id: u16, x: f32, y: f32) -> Self {
+        let mut squid = Self::new(id, x, y, 40.0, 60.0, 750, 60);
+        squid.defense = 16;
+        squid.knockback_resist = 1.0;
+        squid.ai = Ai::BloodSquid {
+            attack_timer: 2.0,
+            aiming: false,
+        };
+        squid
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -4225,6 +4252,13 @@ impl Npc {
                     return false;
                 }
                 *attack_timer = SPIKE_COOLDOWN;
+                true
+            }
+            Ai::BloodSquid { attack_timer, aiming } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = 2.0;
                 true
             }
             Ai::IceGolem {
@@ -4929,6 +4963,10 @@ impl Npc {
         if let Ai::TacticalSkeleton { attack_timer, .. } = &mut self.ai {
             *attack_timer = TACTICAL_HIT_COOLDOWN;
         }
+        // Hits shorten a Blood Squid's shot cooldown.
+        if let Ai::BloodSquid { attack_timer, .. } = &mut self.ai {
+            *attack_timer = (*attack_timer - 0.17).max(0.0);
+        }
         // A hit cancels a Salamander's spit.
         if let Ai::Salamander {
             attack_timer,
@@ -5125,6 +5163,9 @@ impl Npc {
                 );
             }
             Ai::Flying => self.update_flying(dt, world, registry, target),
+            Ai::BloodSquid { attack_timer, .. } => {
+                self.update_blood_squid(dt, world, registry, target, attack_timer);
+            }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {
                 timer,
@@ -5621,6 +5662,29 @@ impl Npc {
         }
         self.move_x(self.vx * dt, world, registry);
         self.move_y(self.vy * dt, world, registry);
+    }
+
+    /// Blood Squid AI: flying movement plus blood shots.
+    fn update_blood_squid(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        self.update_flying(dt, world, registry, target);
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy <= (25.0 * TILE).powi(2)
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        self.ai = Ai::BloodSquid {
+            attack_timer,
+            aiming,
+        };
     }
 
     /// Demon AI: bat movement plus sickle volleys.

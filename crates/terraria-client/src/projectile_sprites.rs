@@ -257,6 +257,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileSprite::new(SpriteKey::Projectile(176), 10, 20, 1, FRAC_PI_2, true),
     ),
     (
+        // Soft glowing blood drop, drawn upright.
+        ProjectileType::BloodShot,
+        ProjectileSprite::new(SpriteKey::Projectile(811), 72, 72, 1, 0.0, false),
+    ),
+    (
         // The original spit is invisible: its sheet is fully transparent.
         ProjectileType::PoisonSpit,
         ProjectileSprite::new(SpriteKey::Projectile(572), 16, 16, 1, 0.0, false),

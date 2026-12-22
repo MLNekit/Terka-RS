@@ -6836,3 +6836,14 @@
 - Спека: docs/specs/npc_wandering_eye.md.
 - Проверено: `the_wandering_eye_matches_the_original` (включая смену формы), полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс и AI-константы не опубликованы, ускорение второй формы не реализовано.
+
+## 2026-12-23 · M4: Blood Squid
+
+- Blood Squid (оригинальный NPC 619): `NpcType::BloodSquid = 228`, 40×60 (хитбокс не публичен), 750 HP, урон 60, defense 16, KB resist 1.0.
+- `Ai::BloodSquid { attack_timer, aiming }`: Flying AI через общий `update_flying`, Blood Shot раз в 2 с при цели в 25 тайлах и зоне видимости; попадание уменьшает таймер на 0.17 с.
+- `ProjectileType::BloodShot = 47` (оригинальный projectile 811): hazard 12×12, 300 px/s, урон 70, сталкивается с тайлами.
+- Спавн не добавлен: в оригинале Blood Squid не спавнится естественно (призывается Dreadnautilus, которого пока нет).
+- Спрайты: `NPC_619` (48×74, 6 кадров), `Projectile_811` (72×72).
+- Спека: docs/specs/npc_blood_squid.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_blood_squid_shoots_blood`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс и параметры снаряда не публичны, семантика кадров не подтверждена, Dreadnautilus не реализован.
