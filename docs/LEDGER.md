@@ -6280,3 +6280,13 @@
 - Спека: docs/specs/npc_giant_shelly.md.
 - Проверено: `the_giant_shelly_rolls_at_the_target` (качение даёт defense 24 и урон 24, удар сбрасывает), полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: скорости и тайминги кадров не документированы, хитбокс не публикуется, семантика кадров 4–11 частично гипотетична.
+
+## 2026-12-22 · M4: Diabolist и Inferno Bolt
+
+- Diabolist (оригинальные NPC 285/286): `NpcType::DiabolistRed/DiabolistWhite = 152/153`, 18×40; Red 200 HP / урон 50 / def 12 / KB 0.30, White 250 HP / урон 60 / def 10 / KB 0.35.
+- `Ai::Diabolist { attack_timer, shots, teleport_timer }`: телепорт при спавне и каждые 6.67 с (общий поиск точки кастера, переименован в `DUNGEON_CASTER_TELEPORT_MIN`), 3 болта с замахом 1.67 с; удар обнуляет таймер телепорта и залп.
+- `ProjectileType::InfernoBolt = 33` (оригинальный projectile 291): hazard 12×12, урон 80, 300 px/s, сквозь блоки, On Fire! 8 с, 2.5 с жизни; спрайт-суррогат Projectile_295 (hostile-текстура прозрачна).
+- Спавн: оба варианта в подземном ростере (Hardmode/post-Plantera не смоделированы); список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_diabolist.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_diabolist_blinks_and_casts_three_bolts`, серверный `a_diabolist_casts_an_inferno_bolt`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: Inferno Blast (292) не создаётся, скорость/время жизни не подтверждены, семантика 3 кадров не подтверждена.

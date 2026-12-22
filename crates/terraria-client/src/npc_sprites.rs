@@ -166,6 +166,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::BoneLee, SpriteInfo::new(287, 44, 56, 1, 16, false)),
     (NpcType::GiantShelly, SpriteInfo::new(496, 40, 30, 1, 12, false)),
     (NpcType::GiantShellyOrange, SpriteInfo::new(497, 40, 30, 1, 12, false)),
+    (NpcType::DiabolistRed, SpriteInfo::new(285, 42, 56, 1, 3, false)),
+    (NpcType::DiabolistWhite, SpriteInfo::new(286, 40, 56, 1, 3, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -272,6 +274,9 @@ static ANIMS: &[(NpcType, Anim)] = &[
     // Walk cycle 0..3; the AI picks rolling frames 5..10 while charging.
     (NpcType::GiantShelly, Anim::bounded(0, 3, 6)),
     (NpcType::GiantShellyOrange, Anim::bounded(0, 3, 6)),
+    // Frame 0 rest, 1-2 cast; the exact meaning is unconfirmed.
+    (NpcType::DiabolistRed, Anim::new(0, 1, Some(1), 8)),
+    (NpcType::DiabolistWhite, Anim::new(0, 1, Some(1), 8)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

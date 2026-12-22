@@ -125,6 +125,12 @@ const SHELLY_ROLL_DAMAGE: i32 = 24;
 const SHELLY_DEFENSE: i32 = 12;
 /// Defense while rolling.
 const SHELLY_ROLL_DEFENSE: i32 = 24;
+/// Seconds between Diabolist teleports.
+const DIABOLIST_TELEPORT_INTERVAL: f32 = 6.67;
+/// Windup before each Inferno Bolt.
+const DIABOLIST_BOLT_INTERVAL: f32 = 1.67;
+/// Inferno Bolts per teleport.
+const DIABOLIST_BOLTS: u8 = 3;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -233,7 +239,7 @@ const NECROMANCER_SHOTS: u8 = 5;
 /// Teleport cooldown after a hit interrupts the Necromancer.
 const NECROMANCER_HIT_COOLDOWN: f32 = 1.0;
 /// Minimum Necromancer teleport distance from the target in tiles.
-const NECROMANCER_TELEPORT_MIN: f32 = 5.0;
+const DUNGEON_CASTER_TELEPORT_MIN: f32 = 5.0;
 /// Hoplite attack range (the original's 400 px).
 const HOPLITE_RANGE: f32 = 400.0;
 /// Length of the Hoplite throw animation (the original's 100 ticks).
@@ -463,6 +469,15 @@ enum Ai {
     /// Cavern shell critter that rolls at the target.
     GiantShelly {
         phase: TortoisePhase,
+    },
+    /// Dungeon caster that hurls Inferno Bolts.
+    Diabolist {
+        /// Seconds until the next bolt.
+        attack_timer: f32,
+        /// Bolts left after the current teleport.
+        shots: u8,
+        /// Seconds until the next teleport.
+        teleport_timer: f32,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -869,6 +884,10 @@ pub enum NpcType {
     GiantShelly = 150,
     /// Cavern shell critter (orange).
     GiantShellyOrange = 151,
+    /// Dungeon caster (red).
+    DiabolistRed = 152,
+    /// Dungeon caster (white).
+    DiabolistWhite = 153,
 }
 
 impl NpcType {
@@ -991,6 +1010,8 @@ impl NpcType {
             Self::BoneLee => "Bone Lee",
             Self::GiantShelly => "Giant Shelly",
             Self::GiantShellyOrange => "Giant Shelly (orange)",
+            Self::DiabolistRed => "Diabolist (red)",
+            Self::DiabolistWhite => "Diabolist (white)",
         }
     }
 
@@ -1107,6 +1128,8 @@ impl NpcType {
             149 => Self::BoneLee,
             150 => Self::GiantShelly,
             151 => Self::GiantShellyOrange,
+            152 => Self::DiabolistRed,
+            153 => Self::DiabolistWhite,
             _ => return None,
         })
     }
@@ -1187,6 +1210,8 @@ impl NpcType {
             Self::Paladin => Npc::paladin(id, x, y),
             Self::BoneLee => Npc::bone_lee(id, x, y),
             Self::GiantShelly | Self::GiantShellyOrange => Npc::giant_shelly(id, x, y),
+            Self::DiabolistRed => Npc::diabolist(id, x, y, false),
+            Self::DiabolistWhite => Npc::diabolist(id, x, y, true),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1520,6 +1545,28 @@ impl Npc {
             },
         };
         shelly
+    }
+
+    /// Creates a Diabolist: a Dungeon caster that hurls Inferno Bolts.
+    ///
+    /// `white` selects the stronger White Diabolist variant.
+    #[must_use]
+    pub fn diabolist(id: u16, x: f32, y: f32, white: bool) -> Self {
+        let (life, damage, defense, resist) = if white {
+            (250, 60, 10, 0.35)
+        } else {
+            (200, 50, 12, 0.30)
+        };
+        let mut mage = Self::new(id, x, y, 18.0, 40.0, life, damage);
+        mage.defense = defense;
+        mage.knockback_resist = resist;
+        mage.ai = Ai::Diabolist {
+            attack_timer: DIABOLIST_BOLT_INTERVAL,
+            shots: DIABOLIST_BOLTS,
+            // The original blinks immediately on spawn.
+            teleport_timer: 0.0,
+        };
+        mage
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -2572,6 +2619,18 @@ impl Npc {
                 *attack_timer = NECROMANCER_SHOT_INTERVAL;
                 true
             }
+            Ai::Diabolist {
+                attack_timer,
+                shots,
+                ..
+            } => {
+                if *shots == 0 || *attack_timer > 0.0 {
+                    return false;
+                }
+                *shots -= 1;
+                *attack_timer = DIABOLIST_BOLT_INTERVAL;
+                true
+            }
             Ai::Hoplite {
                 attack_timer,
                 thrown,
@@ -3100,6 +3159,16 @@ impl Npc {
                 *teleport_timer = NECROMANCER_HIT_COOLDOWN;
             }
         }
+        // A hit makes a Diabolist teleport at once and cancels the volley.
+        if let Ai::Diabolist {
+            shots,
+            teleport_timer,
+            ..
+        } = &mut self.ai
+        {
+            *shots = 0;
+            *teleport_timer = 0.0;
+        }
         // A hit restarts the Hoplite's throw animation and cancels the throw.
         if let Ai::Hoplite {
             attack_timer,
@@ -3310,6 +3379,19 @@ impl Npc {
             }
             Ai::GiantShelly { phase } => {
                 self.update_giant_shelly(dt, world, registry, target, phase);
+            }
+            Ai::Diabolist {
+                attack_timer,
+                shots,
+                teleport_timer,
+            } => {
+                self.update_diabolist(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (attack_timer, shots, teleport_timer),
+                );
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
@@ -3745,7 +3827,7 @@ impl Npc {
             // A failed search still resets the attack pattern, as in the
             // original.
             if let Some(target) = target {
-                self.try_teleport(world, registry, target, NECROMANCER_TELEPORT_MIN);
+                self.try_teleport(world, registry, target, DUNGEON_CASTER_TELEPORT_MIN);
             }
             teleport_timer = NECROMANCER_TELEPORT_INTERVAL;
             shots = NECROMANCER_SHOTS;
@@ -3753,6 +3835,39 @@ impl Npc {
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Necromancer {
+            attack_timer,
+            shots,
+            teleport_timer,
+        };
+    }
+
+    /// Diabolist AI: blink, then throw three Inferno Bolts before the next
+    /// blink.
+    fn update_diabolist(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut attack_timer, mut shots, mut teleport_timer): (f32, u8, f32),
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        teleport_timer = (teleport_timer - dt).max(0.0);
+        let center_x = self.x + self.width / 2.0;
+        if let Some((tx, _)) = target {
+            self.direction = if tx >= center_x { 1.0 } else { -1.0 };
+        }
+        if teleport_timer <= 0.0 {
+            // A failed search still resets the pattern, as in the original.
+            if let Some(target) = target {
+                self.try_teleport(world, registry, target, DUNGEON_CASTER_TELEPORT_MIN);
+            }
+            teleport_timer = DIABOLIST_TELEPORT_INTERVAL;
+            shots = DIABOLIST_BOLTS;
+            attack_timer = DIABOLIST_BOLT_INTERVAL;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Diabolist {
             attack_timer,
             shots,
             teleport_timer,

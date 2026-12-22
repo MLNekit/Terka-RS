@@ -192,6 +192,12 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::PaladinsHammer,
         ProjectileSprite::new(SpriteKey::Projectile(300), 38, 38, 1, 0.0, true),
     ),
+    (
+        // The hostile bolt texture is 1x1 transparent; the friendly sheet
+        // stands in for it.
+        ProjectileType::InfernoBolt,
+        ProjectileSprite::new(SpriteKey::Projectile(295), 12, 12, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

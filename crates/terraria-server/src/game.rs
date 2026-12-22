@@ -85,7 +85,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 42] = [
+const UNDERGROUND: [NpcType; 44] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -136,6 +136,8 @@ const UNDERGROUND: [NpcType; 42] = [
     // not modelled.
     NpcType::GiantShelly,
     NpcType::GiantShellyOrange,
+    NpcType::DiabolistRed,
+    NpcType::DiabolistWhite,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -1918,6 +1920,17 @@ impl GameState {
                     ProjectileType::PaladinsHammer,
                     None,
                 );
+            } else if kind == NpcType::DiabolistRed.id() || kind == NpcType::DiabolistWhite.id() {
+                // Inferno Bolt: passes through blocks and sets targets on fire.
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 20.0,
+                    dx / length * 300.0,
+                    dy / length * 300.0,
+                    80,
+                    ProjectileType::InfernoBolt,
+                    Some((BuffKind::OnFire, 8.0)),
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2700,6 +2713,7 @@ fn hazard_life(kind: ProjectileType) -> f32 {
         ProjectileType::SandBall | ProjectileType::HappyBomb => 5.0,
         // 112.5 tiles at 600 px/s.
         ProjectileType::ShadowBeam => 3.0,
+        ProjectileType::InfernoBolt => 2.5,
         _ => 4.0,
     }
 }

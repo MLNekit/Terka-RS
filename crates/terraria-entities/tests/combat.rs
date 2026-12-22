@@ -705,6 +705,53 @@ fn the_giant_shelly_rolls_at_the_target() {
 }
 
 #[test]
+fn the_diabolist_blinks_and_casts_three_bolts() {
+    let mut world = World::new(120, 40).unwrap();
+    let floor_y: u16 = 30;
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            usize::from(floor_y),
+            Tile {
+                block: 1,
+                ..Tile::default()
+            },
+        );
+        for y in 0..usize::from(floor_y) {
+            place_wall(&mut world, x, y, 7);
+        }
+    }
+    let registry = TileRegistry::new(true);
+    let start = (100.0, f32::from(floor_y) * TILE - 40.0);
+    let mut mage = Npc::diabolist(1, start.0, start.1, false);
+    assert_eq!(mage.life(), 200);
+    assert_eq!(mage.defense(), 12);
+    assert_eq!(mage.contact_damage(), 50);
+    let target = (500.0, f32::from(floor_y) * TILE - 20.0);
+    mage.update_toward(DT, &world, &registry, Some(target));
+    assert!(
+        (mage.x() - start.0).abs() > 0.5 || (mage.y() - start.1).abs() > 0.5,
+        "did not blink on spawn"
+    );
+    let mut shots = 0;
+    for _ in 0..360 {
+        mage.update_toward(DT, &world, &registry, Some(target));
+        if mage.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert_eq!(shots, 3);
+    // A hit forces the next teleport.
+    let before = (mage.x(), mage.y());
+    mage.take_damage(1);
+    mage.update_toward(DT, &world, &registry, Some(target));
+    assert!(
+        (mage.x() - before.0).abs() > 0.5 || (mage.y() - before.1).abs() > 0.5,
+        "did not blink after a hit"
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

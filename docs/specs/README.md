@@ -84,3 +84,5 @@
 - `npc_bone_lee.md` — Bone Lee: быстрый fighter Подземелья, статы и текстура.
 - `npc_giant_shelly.md` — Giant Shelly: Tortoise AI, качение с удвоенной
   защитой/уроном, два варианта и текстуры.
+- `npc_diabolist.md` — Diabolist: Caster AI, 3 Inferno Bolt, телепорт при
+  ударе, два варианта и текстуры.
