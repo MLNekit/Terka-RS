@@ -49,6 +49,12 @@ const CLIMB_SPEED: f32 = 90.0;
 const CORRUPTOR_INTERVAL: f32 = 3.0;
 /// Swimming speed of fish, in pixels per second (not documented).
 const SWIM_SPEED: f32 = 90.0;
+/// Blue/Pink Jellyfish burst speed (the original's 7 px/tick).
+const JELLYFISH_BURST: f32 = 420.0;
+/// Green Jellyfish burst speed (the original's 9 px/tick).
+const GREEN_JELLYFISH_BURST: f32 = 540.0;
+/// Speed below which a Jellyfish bursts again.
+const JELLYFISH_THRESHOLD: f32 = 12.0;
 /// Distance at which a Lost Girl reveals herself (the original's 12.5 tiles).
 const LOST_GIRL_RANGE: f32 = 200.0;
 /// Nymph walk speed (the original's 10 mph).
@@ -205,6 +211,11 @@ enum Ai {
         /// Alternates the small and big jump.
         jumps: u8,
         timer: f32,
+    },
+    /// Floating water drifter that bursts toward the target.
+    Jellyfish {
+        drift: f32,
+        vertical: f32,
     },
     Corruptor {
         attack_timer: f32,
@@ -558,6 +569,10 @@ pub enum NpcType {
     IceTortoise = 124,
     /// Chest disguise that hops at players.
     Mimic = 125,
+    /// Blue water drifter.
+    BlueJellyfish = 126,
+    /// Hardmode water drifter.
+    GreenJellyfish = 127,
 }
 
 impl NpcType {
@@ -653,6 +668,8 @@ impl NpcType {
             Self::GiantTortoise => "Giant Tortoise",
             Self::IceTortoise => "Ice Tortoise",
             Self::Mimic => "Mimic",
+            Self::BlueJellyfish => "Blue Jellyfish",
+            Self::GreenJellyfish => "Green Jellyfish",
         }
     }
 
@@ -742,6 +759,8 @@ impl NpcType {
             123 => Self::GiantTortoise,
             124 => Self::IceTortoise,
             125 => Self::Mimic,
+            126 => Self::BlueJellyfish,
+            127 => Self::GreenJellyfish,
             _ => return None,
         })
     }
@@ -796,6 +815,8 @@ impl NpcType {
             Self::GiantTortoise => Npc::giant_tortoise(id, x, y),
             Self::IceTortoise => Npc::ice_tortoise(id, x, y),
             Self::Mimic => Npc::mimic(id, x, y),
+            Self::BlueJellyfish => Npc::blue_jellyfish(id, x, y),
+            Self::GreenJellyfish => Npc::green_jellyfish(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1088,6 +1109,28 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Blue Jellyfish: a slow water drifter.
+    #[must_use]
+    pub fn blue_jellyfish(id: u16, x: f32, y: f32) -> Self {
+        Self::jellyfish(id, x, y, 34, 25, 4)
+    }
+
+    /// Creates a Green Jellyfish: the Hardmode variant with a faster burst.
+    #[must_use]
+    pub fn green_jellyfish(id: u16, x: f32, y: f32) -> Self {
+        Self::jellyfish(id, x, y, 120, 80, 30)
+    }
+
+    fn jellyfish(id: u16, x: f32, y: f32, life: i32, damage: i32, defense: i32) -> Self {
+        let mut jelly = Self::new(id, x, y, 26.0, 26.0, life, damage);
+        jelly.defense = defense;
+        jelly.ai = Ai::Jellyfish {
+            drift: 0.0,
+            vertical: 0.0,
+        };
+        jelly
     }
 
     /// Creates a Mimic: a chest disguise that hops at the target.
@@ -2443,6 +2486,9 @@ impl Npc {
                 self.ai = Ai::Nymph { jump_timer: timer };
             }
             Ai::Tortoise(phase) => self.update_tortoise(dt, world, registry, target, phase),
+            Ai::Jellyfish { drift, vertical } => {
+                self.update_jellyfish(dt, world, registry, target, drift, vertical);
+            }
             Ai::Mimic {
                 revealed,
                 jumps,
@@ -3069,6 +3115,50 @@ impl Npc {
         world
             .tile(x, y)
             .is_some_and(|tile| tile.liquid > 0 && tile.liquid_kind == LiquidKind::Water)
+    }
+
+    /// Jellyfish AI: bursts toward the target in water, falls on land.
+    fn update_jellyfish(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        drift: f32,
+        vertical: f32,
+    ) {
+        if self.in_water(world) {
+            let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+            let speed = (self.vx * self.vx + self.vy * self.vy).sqrt();
+            if let Some((target_x, target_y)) = target {
+                if speed < JELLYFISH_THRESHOLD {
+                    let dx = target_x - center.0;
+                    let dy = target_y - center.1;
+                    let length = (dx * dx + dy * dy).sqrt().max(1.0);
+                    let burst = if self.id == NpcType::GreenJellyfish.id() {
+                        GREEN_JELLYFISH_BURST
+                    } else {
+                        JELLYFISH_BURST
+                    };
+                    self.vx = dx / length * burst;
+                    self.vy = dy / length * burst;
+                }
+            } else {
+                self.vx = drift;
+                self.vy = vertical;
+            }
+            let damping = 0.98f32.powf(dt * 60.0);
+            self.vx *= damping;
+            self.vy *= damping;
+            self.move_x(self.vx * dt, world, registry);
+            self.move_y(self.vy * dt, world, registry);
+            self.on_ground = false;
+        } else {
+            self.apply_gravity(dt, world, registry);
+            self.vx *= 0.95;
+            self.move_x(self.vx * dt, world, registry);
+        }
+        self.ai = Ai::Jellyfish { drift, vertical };
     }
 
     /// Mimic AI: a chest disguise that hops once revealed.

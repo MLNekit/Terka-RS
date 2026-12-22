@@ -469,6 +469,35 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn the_jellyfish_bursts_in_water_and_falls_on_land() {
+    let registry = TileRegistry::new(true);
+    let mut world = World::new(40, 20).unwrap();
+    let mut jelly = NpcType::BlueJellyfish.spawn(100.0, 100.0);
+    assert_eq!(jelly.life(), 34);
+    assert_eq!(jelly.defense(), 4);
+    let start_y = jelly.y();
+    for _ in 0..60 {
+        jelly.update_toward(DT, &world, &registry, Some((400.0, 100.0)));
+    }
+    assert!(jelly.y() > start_y + 10.0, "jellyfish did not fall");
+    // Flood the world: it bursts toward the target instead.
+    for x in 0..40 {
+        for y in 0..20 {
+            let mut tile = *world.tile(x, y).unwrap();
+            tile.liquid = 255;
+            tile.liquid_kind = terraria_core::LiquidKind::Water;
+            world.set_tile(x, y, tile);
+        }
+    }
+    let mut jelly = NpcType::BlueJellyfish.spawn(100.0, 100.0);
+    let start_x = jelly.x();
+    for _ in 0..60 {
+        jelly.update_toward(DT, &world, &registry, Some((400.0, 100.0)));
+    }
+    assert!(jelly.x() > start_x + 10.0, "jellyfish did not swim");
+}
+
+#[test]
 fn the_mimic_disguises_then_jumps() {
     let mut world = World::new(40, 20).unwrap();
     floor(&mut world, 15);

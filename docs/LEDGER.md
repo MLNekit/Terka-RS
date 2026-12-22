@@ -6071,3 +6071,10 @@
 - `Npc::frame_override()`: маскировка рисует кадр Gold Chest (6), прыжок 7–11; App использует его вместо обычной анимации.
 - Проверено: `the_mimic_disguises_then_jumps` (далёкая цель не раскрывает, близкая раскрывает и он прыгает); workspace-тесты и clippy зелёные.
 - Ограничения: варианты сундуков по высоте и биомные мимики не реализованы.
+
+## 2026-12-21 · M4: Jellyfish
+
+- Clean-room спека docs/specs/npc_jellyfish.md: NPC 63/64/103, Jellyfish AI, 34/70/120 HP, урон 25/30/80, защита 4/6/30, хитбокс 26×26; в воде рывок к игроку 420 px/s (Green 540), вне воды гравитация; Expert+ электризация.
+- `Npc::blue_jellyfish`/`green_jellyfish`, `Ai::Jellyfish { drift, vertical }`, `NpcType::BlueJellyfish = 126`, `GreenJellyfish = 127`, листы NPC_63/103, подземная таблица спавна.
+- Проверено: `the_jellyfish_bursts_in_water_and_falls_on_land` (без воды падает, в затопленном мире плывёт к цели); workspace-тесты и clippy зелёные.
+- Ограничения: электризация, испускаемый свет, блуждание без цели и Pink Jellyfish не реализованы.
