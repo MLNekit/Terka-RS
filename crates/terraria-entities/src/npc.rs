@@ -1142,6 +1142,12 @@ pub enum NpcType {
     AntlionSwarmer = 188,
     /// Large desert flyer.
     GiantAntlionSwarmer = 189,
+    /// Tomb Crawler head.
+    TombCrawlerHead = 190,
+    /// Tomb Crawler body segment.
+    TombCrawlerBody = 191,
+    /// Tomb Crawler tail segment.
+    TombCrawlerTail = 192,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1306,6 +1312,9 @@ impl NpcType {
             Self::DuneSplicerTail => "Dune Splicer Tail",
             Self::AntlionSwarmer => "Antlion Swarmer",
             Self::GiantAntlionSwarmer => "Giant Antlion Swarmer",
+            Self::TombCrawlerHead => "Tomb Crawler",
+            Self::TombCrawlerBody => "Tomb Crawler Body",
+            Self::TombCrawlerTail => "Tomb Crawler Tail",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1460,6 +1469,9 @@ impl NpcType {
             187 => Self::DuneSplicerTail,
             188 => Self::AntlionSwarmer,
             189 => Self::GiantAntlionSwarmer,
+            190 => Self::TombCrawlerHead,
+            191 => Self::TombCrawlerBody,
+            192 => Self::TombCrawlerTail,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1576,6 +1588,9 @@ impl NpcType {
             Self::DuneSplicerTail => Npc::dune_splicer_tail(id, x, y),
             Self::AntlionSwarmer => Npc::antlion_swarmer(id, x, y),
             Self::GiantAntlionSwarmer => Npc::giant_antlion_swarmer(id, x, y),
+            Self::TombCrawlerHead => Npc::tomb_crawler_head(id, x, y),
+            Self::TombCrawlerBody => Npc::tomb_crawler_body(id, x, y),
+            Self::TombCrawlerTail => Npc::tomb_crawler_tail(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2800,6 +2815,41 @@ impl Npc {
         swarmer.knockback_resist = 0.70;
         swarmer.ai = Ai::Flying;
         swarmer
+    }
+
+    /// Creates a Tomb Crawler head: a pre-Hardmode desert burrower.
+    ///
+    /// Segment hitboxes follow the visible sprite content; the original's
+    /// are not published.
+    #[must_use]
+    pub fn tomb_crawler_head(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 26.0, 28.0, 60, 18);
+        head.knockback_resist = 1.0;
+        head.no_collision = true;
+        head.ai = Ai::Flying;
+        head
+    }
+
+    /// Creates a Tomb Crawler body segment.
+    #[must_use]
+    pub fn tomb_crawler_body(id: u16, x: f32, y: f32) -> Self {
+        let mut body = Self::new(id, x, y, 26.0, 20.0, 60, 7);
+        body.defense = 12;
+        body.knockback_resist = 1.0;
+        body.no_collision = true;
+        body.ai = Ai::WormSegment;
+        body
+    }
+
+    /// Creates a Tomb Crawler tail segment.
+    #[must_use]
+    pub fn tomb_crawler_tail(id: u16, x: f32, y: f32) -> Self {
+        let mut tail = Self::new(id, x, y, 26.0, 20.0, 60, 7);
+        tail.defense = 14;
+        tail.knockback_resist = 1.0;
+        tail.no_collision = true;
+        tail.ai = Ai::WormSegment;
+        tail
     }
 
     /// Creates a Devourer head: a burrowing worm leader with a shared pool.

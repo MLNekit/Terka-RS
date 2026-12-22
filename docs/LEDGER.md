@@ -6493,3 +6493,13 @@
 - Спека: docs/specs/npc_antlion_swarmer.md.
 - Проверено: `the_antlion_swarmer_variants_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбоксы не опубликованы, константы AI не подтверждены, послеобраз не воспроизводится.
+
+## 2026-12-22 · M4: Tomb Crawler
+
+- Tomb Crawler (оригинальные NPC 513/514/515): `NpcType::TombCrawlerHead/Body/Tail = 190/191/192`; голова 26×28, 60 HP, урон 18, defense 0; тело 26×20, урон 7, defense 12; хвост 26×20, урон 7, defense 14; KB resist 1.0. Хитбоксы по видимому контенту (не опубликованы).
+- `GameState::add_tomb_crawler`: цепочка «голова + 8 тел + хвост» (10 сегментов) через общий `add_worm_chain`.
+- Спавн: `TombCrawlerHead` в подземном ростере; список id в тесте спавна дополнен.
+- Спрайты: `NPC_513/514/515`, по одному кадру.
+- Спека: docs/specs/npc_tomb_crawler.md.
+- Проверено: `the_tomb_crawler_segments_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбоксы не опубликованы, константы Worm AI и лимит одной особи не смоделированы.

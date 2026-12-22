@@ -1175,6 +1175,25 @@ fn the_antlion_swarmer_variants_match_the_original() {
 }
 
 #[test]
+fn the_tomb_crawler_segments_match_the_original() {
+    let head = NpcType::TombCrawlerHead.spawn(0.0, 0.0);
+    assert_eq!(
+        (head.life(), head.contact_damage(), head.defense()),
+        (60, 18, 0)
+    );
+    let body = NpcType::TombCrawlerBody.spawn(0.0, 0.0);
+    assert_eq!(
+        (body.life(), body.contact_damage(), body.defense()),
+        (60, 7, 12)
+    );
+    let tail = NpcType::TombCrawlerTail.spawn(0.0, 0.0);
+    assert_eq!(
+        (tail.life(), tail.contact_damage(), tail.defense()),
+        (60, 7, 14)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

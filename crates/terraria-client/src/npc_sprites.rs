@@ -204,6 +204,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::DuneSplicerTail, SpriteInfo::new(512, 50, 24, 1, 2, false)),
     (NpcType::AntlionSwarmer, SpriteInfo::new(581, 100, 42, 1, 9, false)),
     (NpcType::GiantAntlionSwarmer, SpriteInfo::new(509, 138, 58, 1, 9, false)),
+    (NpcType::TombCrawlerHead, SpriteInfo::new(513, 26, 32, 1, 1, false)),
+    (NpcType::TombCrawlerBody, SpriteInfo::new(514, 26, 32, 1, 1, false)),
+    (NpcType::TombCrawlerTail, SpriteInfo::new(515, 26, 32, 1, 1, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

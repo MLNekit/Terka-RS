@@ -101,7 +101,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 76] = [
+const UNDERGROUND: [NpcType; 77] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -191,6 +191,7 @@ const UNDERGROUND: [NpcType; 76] = [
     NpcType::DuneSplicerHead,
     NpcType::AntlionSwarmer,
     NpcType::GiantAntlionSwarmer,
+    NpcType::TombCrawlerHead,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -743,6 +744,9 @@ impl GameState {
             }
             NpcType::DuneSplicerHead => {
                 self.add_dune_splicer(x, y);
+            }
+            NpcType::TombCrawlerHead => {
+                self.add_tomb_crawler(x, y);
             }
             _ => {
                 self.add_npc(kind.spawn(x, y));
@@ -1585,6 +1589,18 @@ impl GameState {
             x,
             y,
             16,
+        )
+    }
+
+    /// Spawns a Tomb Crawler: head, eight body segments and a tail.
+    pub fn add_tomb_crawler(&mut self, x: f32, y: f32) -> usize {
+        self.add_worm_chain(
+            NpcType::TombCrawlerHead,
+            NpcType::TombCrawlerBody,
+            Some(NpcType::TombCrawlerTail),
+            x,
+            y,
+            8,
         )
     }
 
