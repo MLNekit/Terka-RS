@@ -92,6 +92,8 @@ pub enum ProjectileType {
     PaladinsHammer = 32,
     /// Diabolist fire bolt.
     InfernoBolt = 33,
+    /// Desert Spirit homing curse.
+    DesertCurse = 34,
 }
 
 impl ProjectileType {
@@ -139,6 +141,7 @@ impl ProjectileType {
             31 => Self::FrostBlast,
             32 => Self::PaladinsHammer,
             33 => Self::InfernoBolt,
+            34 => Self::DesertCurse,
             _ => return None,
         })
     }

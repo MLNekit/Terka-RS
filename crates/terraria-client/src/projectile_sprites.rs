@@ -198,6 +198,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::InfernoBolt,
         ProjectileSprite::new(SpriteKey::Projectile(295), 12, 12, 1, 0.0, false),
     ),
+    (
+        // Six 20x20 frames on a 20x120 sheet.
+        ProjectileType::DesertCurse,
+        ProjectileSprite::new(SpriteKey::Projectile(596), 20, 20, 6, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

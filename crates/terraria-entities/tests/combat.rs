@@ -770,6 +770,34 @@ fn the_angry_bones_family_matches_the_original() {
 }
 
 #[test]
+fn the_desert_spirit_blinks_and_casts_curses() {
+    let mut world = World::new(120, 40).unwrap();
+    floor(&mut world, 30);
+    let registry = TileRegistry::new(true);
+    let start = (100.0, 30.0 * TILE - 40.0);
+    let mut spirit = NpcType::DesertSpirit.spawn(start.0, start.1);
+    assert_eq!(spirit.life(), 220);
+    assert_eq!(spirit.defense(), 20);
+    assert_eq!(spirit.contact_damage(), 40);
+    let target = (500.0, 30.0 * TILE - 20.0);
+    spirit.update_toward(DT, &world, &registry, Some(target));
+    assert!(
+        (spirit.x() - start.0).abs() > 0.5 || (spirit.y() - start.1).abs() > 0.5,
+        "did not blink on spawn"
+    );
+    let mut shots = 0;
+    for _ in 0..360 {
+        spirit.update_toward(DT, &world, &registry, Some(target));
+        if spirit.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    // The last curse shares its tick with the next teleport, so it may or may
+    // not leave.
+    assert!((4..=5).contains(&shots), "fired {shots}");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

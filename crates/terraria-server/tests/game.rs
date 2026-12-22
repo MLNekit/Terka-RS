@@ -190,7 +190,7 @@ fn underground_spawns_use_the_underground_table() {
                 2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100 | 101 | 103 | 104 | 105 | 106 | 107
                     | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 132 | 133 | 134 | 135 | 136
                     | 140 | 141 | 142 | 143 | 145 | 146 | 147 | 148 | 149 | 150 | 151 | 152 | 153
-                    | 154 | 155 | 156 | 157
+                    | 154 | 155 | 156 | 157 | 158
             ),
             "unexpected type {}",
             npc.id()
@@ -560,6 +560,27 @@ fn a_hoplite_throws_a_javelin() {
     }
     let javelin = javelin.expect("no javelin hazard");
     assert_eq!(javelin.damage, 18);
+}
+
+#[test]
+fn a_desert_spirit_casts_a_curse() {
+    let mut game = state();
+    game.add_player(0, Player::new(300.0, 5.0 * TILE - 42.0));
+    game.add_npc(NpcType::DesertSpirit.spawn(100.0, 5.0 * TILE - 40.0));
+    let mut curse = None;
+    for _ in 0..400 {
+        game.tick(DT);
+        if let Some(hazard) = game
+            .hazards()
+            .iter()
+            .find(|hazard| hazard.kind == ProjectileType::DesertCurse)
+        {
+            curse = Some(*hazard);
+            break;
+        }
+    }
+    let curse = curse.expect("no desert curse hazard");
+    assert_eq!(curse.damage, 60);
 }
 
 #[test]

@@ -131,6 +131,16 @@ const DIABOLIST_TELEPORT_INTERVAL: f32 = 6.67;
 const DIABOLIST_BOLT_INTERVAL: f32 = 1.67;
 /// Inferno Bolts per teleport.
 const DIABOLIST_BOLTS: u8 = 3;
+/// Seconds between Desert Spirit teleports.
+const DESERT_SPIRIT_TELEPORT_INTERVAL: f32 = 6.0;
+/// Windup before the first Desert Spirit's Curse.
+const DESERT_SPIRIT_FIRST_SHOT: f32 = 4.0;
+/// Windup between later curses.
+const DESERT_SPIRIT_SHOT_INTERVAL: f32 = 0.5;
+/// Curses per teleport.
+const DESERT_SPIRIT_SHOTS: u8 = 5;
+/// Teleport cooldown after a hit.
+const DESERT_SPIRIT_HIT_COOLDOWN: f32 = 3.0;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -475,6 +485,15 @@ enum Ai {
         /// Seconds until the next bolt.
         attack_timer: f32,
         /// Bolts left after the current teleport.
+        shots: u8,
+        /// Seconds until the next teleport.
+        teleport_timer: f32,
+    },
+    /// Desert caster that hurls homing curses.
+    DesertSpirit {
+        /// Seconds until the next curse.
+        attack_timer: f32,
+        /// Curses left after the current teleport.
         shots: u8,
         /// Seconds until the next teleport.
         teleport_timer: f32,
@@ -888,6 +907,8 @@ pub enum NpcType {
     DiabolistRed = 152,
     /// Dungeon caster (white).
     DiabolistWhite = 153,
+    /// Desert caster.
+    DesertSpirit = 158,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1020,6 +1041,7 @@ impl NpcType {
             Self::GiantShellyOrange => "Giant Shelly (orange)",
             Self::DiabolistRed => "Diabolist (red)",
             Self::DiabolistWhite => "Diabolist (white)",
+            Self::DesertSpirit => "Desert Spirit",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1142,6 +1164,7 @@ impl NpcType {
             151 => Self::GiantShellyOrange,
             152 => Self::DiabolistRed,
             153 => Self::DiabolistWhite,
+            158 => Self::DesertSpirit,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1228,6 +1251,7 @@ impl NpcType {
             Self::GiantShelly | Self::GiantShellyOrange => Npc::giant_shelly(id, x, y),
             Self::DiabolistRed => Npc::diabolist(id, x, y, false),
             Self::DiabolistWhite => Npc::diabolist(id, x, y, true),
+            Self::DesertSpirit => Npc::desert_spirit(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -1628,6 +1652,21 @@ impl Npc {
     #[must_use]
     pub fn big_helmet_bones(id: u16, x: f32, y: f32) -> Self {
         Self::dungeon_bones(id, x, y, (120, 24, 14, 0.40))
+    }
+
+    /// Creates a Desert Spirit: a Desert caster with homing curses.
+    #[must_use]
+    pub fn desert_spirit(id: u16, x: f32, y: f32) -> Self {
+        let mut spirit = Self::new(id, x, y, 18.0, 40.0, 220, 40);
+        spirit.defense = 20;
+        spirit.knockback_resist = 1.0;
+        spirit.ai = Ai::DesertSpirit {
+            attack_timer: DESERT_SPIRIT_FIRST_SHOT,
+            shots: DESERT_SPIRIT_SHOTS,
+            // The original blinks immediately on spawn.
+            teleport_timer: 0.0,
+        };
+        spirit
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -2692,6 +2731,18 @@ impl Npc {
                 *attack_timer = DIABOLIST_BOLT_INTERVAL;
                 true
             }
+            Ai::DesertSpirit {
+                attack_timer,
+                shots,
+                ..
+            } => {
+                if *shots == 0 || *attack_timer > 0.0 {
+                    return false;
+                }
+                *shots -= 1;
+                *attack_timer = DESERT_SPIRIT_SHOT_INTERVAL;
+                true
+            }
             Ai::Hoplite {
                 attack_timer,
                 thrown,
@@ -3230,6 +3281,23 @@ impl Npc {
             *shots = 0;
             *teleport_timer = 0.0;
         }
+        // Two thirds of hits interrupt a Desert Spirit.
+        if let Ai::DesertSpirit {
+            shots,
+            teleport_timer,
+            ..
+        } = &mut self.ai
+        {
+            let mut rng = SplitMix64::new(
+                u64::from(self.id)
+                    ^ (u64::from(self.x.to_bits()) << 16)
+                    ^ u64::from(self.y.to_bits()),
+            );
+            if !rng.next_u64().is_multiple_of(3) {
+                *shots = 0;
+                *teleport_timer = DESERT_SPIRIT_HIT_COOLDOWN;
+            }
+        }
         // A hit restarts the Hoplite's throw animation and cancels the throw.
         if let Ai::Hoplite {
             attack_timer,
@@ -3447,6 +3515,19 @@ impl Npc {
                 teleport_timer,
             } => {
                 self.update_diabolist(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (attack_timer, shots, teleport_timer),
+                );
+            }
+            Ai::DesertSpirit {
+                attack_timer,
+                shots,
+                teleport_timer,
+            } => {
+                self.update_desert_spirit(
                     dt,
                     world,
                     registry,
@@ -3855,7 +3936,7 @@ impl Npc {
         }
         if casts >= CASTER_CASTS && attack_timer <= 0.0 {
             if let Some(target) = target {
-                self.try_teleport(world, registry, target, CASTER_TELEPORT_MIN);
+                self.try_teleport(world, registry, target, CASTER_TELEPORT_MIN, true);
             }
             casts = 0;
             attack_timer = CASTER_INTERVAL;
@@ -3888,7 +3969,7 @@ impl Npc {
             // A failed search still resets the attack pattern, as in the
             // original.
             if let Some(target) = target {
-                self.try_teleport(world, registry, target, DUNGEON_CASTER_TELEPORT_MIN);
+                self.try_teleport(world, registry, target, DUNGEON_CASTER_TELEPORT_MIN, true);
             }
             teleport_timer = NECROMANCER_TELEPORT_INTERVAL;
             shots = NECROMANCER_SHOTS;
@@ -3921,7 +4002,7 @@ impl Npc {
         if teleport_timer <= 0.0 {
             // A failed search still resets the pattern, as in the original.
             if let Some(target) = target {
-                self.try_teleport(world, registry, target, DUNGEON_CASTER_TELEPORT_MIN);
+                self.try_teleport(world, registry, target, DUNGEON_CASTER_TELEPORT_MIN, true);
             }
             teleport_timer = DIABOLIST_TELEPORT_INTERVAL;
             shots = DIABOLIST_BOLTS;
@@ -3929,6 +4010,38 @@ impl Npc {
         }
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Diabolist {
+            attack_timer,
+            shots,
+            teleport_timer,
+        };
+    }
+
+    /// Desert Spirit AI: blink, then throw five homing curses.
+    fn update_desert_spirit(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut attack_timer, mut shots, mut teleport_timer): (f32, u8, f32),
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        teleport_timer = (teleport_timer - dt).max(0.0);
+        let center_x = self.x + self.width / 2.0;
+        if let Some((tx, _)) = target {
+            self.direction = if tx >= center_x { 1.0 } else { -1.0 };
+        }
+        if teleport_timer <= 0.0 {
+            if let Some(target) = target {
+                // The Desert Spirit is not in the Dungeon: no wall requirement.
+                self.try_teleport(world, registry, target, DUNGEON_CASTER_TELEPORT_MIN, false);
+            }
+            teleport_timer = DESERT_SPIRIT_TELEPORT_INTERVAL;
+            shots = DESERT_SPIRIT_SHOTS;
+            attack_timer = DESERT_SPIRIT_FIRST_SHOT;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::DesertSpirit {
             attack_timer,
             shots,
             teleport_timer,
@@ -4250,6 +4363,7 @@ impl Npc {
         registry: &TileRegistry,
         target: (f32, f32),
         min_tiles: f32,
+        require_dungeon_wall: bool,
     ) -> bool {
         let side = CASTER_TELEPORT_HALF * 2 + 1;
         let count = (side * side) as usize;
@@ -4273,7 +4387,7 @@ impl Npc {
             let index = index as i32;
             let tx = center.0 - CASTER_TELEPORT_HALF + index % side;
             let ty = center.1 - CASTER_TELEPORT_HALF + index / side;
-            if self.teleport_spot(world, registry, target, tx, ty, min_tiles) {
+            if self.teleport_spot(world, registry, target, (tx, ty), min_tiles, require_dungeon_wall) {
                 return true;
             }
         }
@@ -4286,9 +4400,9 @@ impl Npc {
         world: &World,
         registry: &TileRegistry,
         target: (f32, f32),
-        tx: i32,
-        ty: i32,
+        (tx, ty): (i32, i32),
         min_tiles: f32,
+        require_dungeon_wall: bool,
     ) -> bool {
         let spot_x = (tx as f32 + CASTER_FREE_WIDTH as f32 / 2.0) * TILE;
         let spot_y = (ty as f32 + CASTER_FREE_HEIGHT as f32 / 2.0) * TILE;
@@ -4319,7 +4433,7 @@ impl Npc {
                 {
                     // No lava directly above the support.
                     return false;
-                } else if !DUNGEON_WALLS.contains(&tile.wall) {
+                } else if require_dungeon_wall && !DUNGEON_WALLS.contains(&tile.wall) {
                     return false;
                 }
             }

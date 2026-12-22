@@ -172,6 +172,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::BigAngryBones, SpriteInfo::new(294, 40, 56, 1, 16, false)),
     (NpcType::BigMuscleBones, SpriteInfo::new(295, 40, 56, 1, 15, false)),
     (NpcType::BigHelmetBones, SpriteInfo::new(296, 40, 56, 1, 15, false)),
+    (NpcType::DesertSpirit, SpriteInfo::new(533, 44, 64, 1, 16, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -286,6 +287,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::BigAngryBones, Anim::new(0, 1, Some(2), 6)),
     (NpcType::BigMuscleBones, Anim::new(0, 1, Some(2), 6)),
     (NpcType::BigHelmetBones, Anim::new(0, 1, Some(2), 6)),
+    // Sixteen-frame cycle; semantics unconfirmed.
+    (NpcType::DesertSpirit, Anim::flying(0, 15, 8)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

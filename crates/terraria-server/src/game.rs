@@ -85,7 +85,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 48] = [
+const UNDERGROUND: [NpcType; 49] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -144,7 +144,13 @@ const UNDERGROUND: [NpcType; 48] = [
     NpcType::BigAngryBones,
     NpcType::BigMuscleBones,
     NpcType::BigHelmetBones,
+    // Underground Desert in the original; biome not modelled yet.
+    NpcType::DesertSpirit,
 ];
+/// Damage of a Desert Spirit's Curse burst.
+const DESERT_CURSE_DAMAGE: i32 = 60;
+/// Radius of the curse burst in pixels (unconfirmed).
+const DESERT_CURSE_RADIUS: f32 = 40.0;
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
 /// Damage of a Clown's Happy Bomb explosion.
@@ -898,6 +904,7 @@ impl GameState {
             ProjectileType::SandBall => (10.0, 10.0),
             ProjectileType::ShadowBeam | ProjectileType::Javelin => (4.0, 4.0),
             ProjectileType::PaladinsHammer => (38.0, 38.0),
+            ProjectileType::DesertCurse => (20.0, 20.0),
             _ => (12.0, 12.0),
         };
         self.hazards.push(Hazard {
@@ -1937,6 +1944,18 @@ impl GameState {
                     ProjectileType::InfernoBolt,
                     Some((BuffKind::OnFire, 8.0)),
                 );
+            } else if kind == NpcType::DesertSpirit.id() {
+                // Desert Spirit's Curse: slow homing orb, harmless until it
+                // bursts after three seconds.
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 20.0,
+                    dx / length * 180.0,
+                    dy / length * 180.0,
+                    60,
+                    ProjectileType::DesertCurse,
+                    None,
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2492,9 +2511,38 @@ impl GameState {
         }
         let mut sand = Vec::new();
         let mut blasts = Vec::new();
+        let targets: Vec<(f32, f32)> = self
+            .players
+            .values()
+            .map(|player| {
+                let bounds = player.player.bounds();
+                (
+                    bounds.x + bounds.width / 2.0,
+                    bounds.y + bounds.height / 2.0,
+                )
+            })
+            .collect();
+        let mut curses = Vec::new();
         for hazard in &mut self.hazards {
             if hazard.gravity > 0.0 {
                 hazard.vy = (hazard.vy + hazard.gravity * dt).min(600.0);
+            }
+            if hazard.kind == ProjectileType::DesertCurse {
+                // The curse homes in on the nearest player.
+                let center = (
+                    hazard.x + hazard.width / 2.0,
+                    hazard.y + hazard.height / 2.0,
+                );
+                if let Some((px, py)) = nearest_target(center.0, center.1, &targets) {
+                    let (dx, dy) = (px - center.0, py - center.1);
+                    let distance = (dx * dx + dy * dy).sqrt().max(1.0);
+                    let speed = (hazard.vx * hazard.vx + hazard.vy * hazard.vy)
+                        .sqrt()
+                        .max(1.0);
+                    let turn = (3.0 * dt).min(1.0);
+                    hazard.vx += (dx / distance * speed - hazard.vx) * turn;
+                    hazard.vy += (dy / distance * speed - hazard.vy) * turn;
+                }
             }
             let next_x = hazard.x + hazard.vx * dt;
             let next_y = hazard.y + hazard.vy * dt;
@@ -2502,6 +2550,9 @@ impl GameState {
             if hazard.life <= 0.0 {
                 if hazard.kind == ProjectileType::HappyBomb {
                     blasts.push((hazard.x + hazard.width / 2.0, hazard.y + hazard.height / 2.0));
+                }
+                if hazard.kind == ProjectileType::DesertCurse {
+                    curses.push((hazard.x + hazard.width / 2.0, hazard.y + hazard.height / 2.0));
                 }
                 continue;
             }
@@ -2564,6 +2615,10 @@ impl GameState {
                 if !hazard.bounds().intersects(&player.player.bounds()) {
                     continue;
                 }
+                // The curse only damages with its final burst.
+                if hazard.kind == ProjectileType::DesertCurse {
+                    continue;
+                }
                 // Bombs explode over an area instead of hitting once.
                 if hazard.kind == ProjectileType::HappyBomb {
                     blasts.push((
@@ -2591,11 +2646,24 @@ impl GameState {
                 }
             }
         }
+        // Desert Spirit curses burst after three seconds.
+        for (x, y) in curses {
+            let area = Rect::new(
+                x - DESERT_CURSE_RADIUS,
+                y - DESERT_CURSE_RADIUS,
+                DESERT_CURSE_RADIUS * 2.0,
+                DESERT_CURSE_RADIUS * 2.0,
+            );
+            for player in self.players.values_mut() {
+                if area.intersects(&player.player.bounds()) {
+                    player.player.take_damage(DESERT_CURSE_DAMAGE);
+                }
+            }
+        }
         for (x, y) in sand {
             let Some(tile) = self.world.tile(x, y).copied() else {
                 continue;
-            };
-            if tile.is_active() {
+            };            if tile.is_active() {
                 continue;
             }
             let mut placed = tile;
@@ -2717,8 +2785,8 @@ fn hazard_gravity(kind: ProjectileType) -> f32 {
 fn hazard_life(kind: ProjectileType) -> f32 {
     match kind {
         ProjectileType::SandBall | ProjectileType::HappyBomb => 5.0,
-        // 112.5 tiles at 600 px/s.
-        ProjectileType::ShadowBeam => 3.0,
+        // Shadow Beam: 112.5 tiles at 600 px/s; the curse bursts at 3 s.
+        ProjectileType::ShadowBeam | ProjectileType::DesertCurse => 3.0,
         ProjectileType::InfernoBolt => 2.5,
         _ => 4.0,
     }

@@ -6299,3 +6299,14 @@
 - Спека: docs/specs/npc_angry_bones.md.
 - Проверено: `the_angry_bones_family_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: Short Bones (−13) и Big Boned (−14) не реализованы (отрицательные id и масштаб спрайта), хитбокс и тайминги не подтверждены.
+
+## 2026-12-22 · M4: Desert Spirit и Desert Spirit's Curse
+
+- Desert Spirit (оригинальный NPC 533): `NpcType::DesertSpirit = 158`, 18×40, 220 HP, урон 40, defense 20, KB resist 1.0.
+- `Ai::DesertSpirit { attack_timer, shots, teleport_timer }`: телепорт при спавне и каждые 6 с, 5 проклятий (замах 4 с, затем 0.5 с), 2/3 шанс прерывания при ударе.
+- `try_teleport`/`teleport_spot` параметризованы флагом `require_dungeon_wall` (true для Dungeon-кастеров, false для Desert Spirit; аргументы сгруппированы под лимит clippy).
+- `ProjectileType::DesertCurse = 34` (оригинальный projectile 596): hazard 20×20, 180 px/s, самонаведение на ближайшего игрока, сквозь блоки, без прямого урона; через 3 с взрывается и наносит 60 в радиусе 40 px.
+- Спавн: подземный ростер (пустыня/Corruption/Crimson не смоделированы); список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_desert_spirit.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_desert_spirit_blinks_and_casts_curses`, серверный `a_desert_spirit_casts_a_curse`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбоксы, радиус взрыва, скорость и гравитация не подтверждены; сетка кадров проклятия не подтверждена.

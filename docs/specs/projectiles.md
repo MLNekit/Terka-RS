@@ -27,6 +27,7 @@
 | FrostBlast | 128 Frost Blast | Projectile_128 | 16×16 | 16×16 × 1 | без вращения | высокая |
 | PaladinsHammer | 300 Paladin's Hammer (hostile) | Projectile_300 | 38×38 | 38×38 × 1 | по скорости | высокая |
 | InfernoBolt | 291 Inferno Bolt (hostile) | 1×1 прозрачная (суррогат Projectile_295) | 12×12 | 12×12 × 1 | без вращения | средняя |
+| DesertCurse | 596 Desert Spirit's Curse | Projectile_596 | 20×120 | 20×20 × 6 | без вращения | средняя |
 | Skull | 270 Skull | Projectile_270 | 26×90 | 26×30 × 3 | по скорости | высокая |
 
 Стрелок-скелет на сервере стреляет враждебной стрелой (`Projectile_82`,
