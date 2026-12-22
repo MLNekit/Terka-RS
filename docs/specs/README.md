@@ -162,3 +162,4 @@
 - `npc_lava_bat.md` — Lava Bat: летучая мышь Ада Hardmode, статы и текстура.
 - `npc_ice_bat.md` — Ice Bat: снежная мышь с Chilled/Frozen.
 - `npc_jungle_bat.md` — Jungle Bat: мышь джунглей, статы и текстура.
+- `npc_spore_bat.md` — Spore Bat: мышь грибного биома, статы и текстура.

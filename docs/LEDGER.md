@@ -6777,3 +6777,13 @@
 - Спека: docs/specs/npc_jungle_bat.md.
 - Проверено: `the_jungle_bat_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не публикуется, веса спавна и темп анимации не подтверждены.
+
+## 2026-12-23 · M4: Spore Bat
+
+- Spore Bat (оригинальный NPC 634): `NpcType::SporeBat = 222`, 22×18 (хитбокс не публикуется), 16 HP, урон 13, defense 2, KB resist 0.20; общий `Ai::Bat`.
+- Feral Bite не добавлен (только Expert/Master).
+- Спавн: подземный ростер (Glowing Mushroom не смоделирован); список id в тесте спавна дополнен.
+- Спрайт: `NPC_634` (44×32, 5 кадров; альфа не совпадает с Cave/Jungle Bat).
+- Спека: docs/specs/npc_spore_bat.md.
+- Проверено: `the_spore_bat_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не публикуется, свет и веса спавна не подтверждены, темп кадров не измерен.
