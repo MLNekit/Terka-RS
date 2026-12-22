@@ -210,6 +210,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Derpling, SpriteInfo::new(177, 76, 76, 1, 3, false)),
     (NpcType::Herpling, SpriteInfo::new(174, 70, 46, 1, 5, false)),
     (NpcType::Moth, SpriteInfo::new(205, 80, 66, 1, 3, false)),
+    (NpcType::Bee, SpriteInfo::new(210, 16, 18, 1, 4, false)),
+    (NpcType::SmallBee, SpriteInfo::new(211, 10, 12, 1, 4, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

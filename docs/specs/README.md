@@ -133,3 +133,4 @@
   спавн-таблиц по списку Hardmode-врагов.
 - `npc_herpling.md` — Herpling: Crimson-прыгун на общем Herpling AI.
 - `npc_moth.md` — Moth: летун Underground Jungle, статы и текстура.
+- `npc_bee.md` — Bee / Small Bee: крошечные летуны джунглей, статы и текстуры.

@@ -6542,3 +6542,13 @@
 - Спека: docs/specs/npc_moth.md.
 - Проверено: `the_moth_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс и параметры Flying AI не подтверждены, семантика кадров и веса спавна не подтверждены.
+
+## 2026-12-22 · M4: Bee
+
+- Bee/Small Bee (оригинальные NPC 210/211): `NpcType::Bee/SmallBee = 196/197`; 16×16, 20 HP, урон 20, defense 5 и 10×10, 10 HP, урон 15, defense 2; KB resist 0.50; общий `Ai::Flying`.
+- Контактный Poisoned не добавлен: в Classic его нет (только Expert/Master).
+- Спавн: оба варианта в подземном ростере (ульи и Jungle не смоделированы); список id в тесте спавна дополнен.
+- Спрайты: `NPC_210`/`NPC_211`, по 4 кадра.
+- Спека: docs/specs/npc_bee.md.
+- Проверено: `the_bee_variants_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбоксы и числа AI не подтверждены, атака врагов и спавн из ульев не смоделированы.

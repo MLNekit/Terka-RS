@@ -1240,6 +1240,20 @@ fn the_moth_matches_the_original() {
 }
 
 #[test]
+fn the_bee_variants_match_the_original() {
+    let bee = NpcType::Bee.spawn(0.0, 0.0);
+    assert_eq!(
+        (bee.life(), bee.contact_damage(), bee.defense()),
+        (20, 20, 5)
+    );
+    let small = NpcType::SmallBee.spawn(0.0, 0.0);
+    assert_eq!(
+        (small.life(), small.contact_damage(), small.defense()),
+        (10, 15, 2)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

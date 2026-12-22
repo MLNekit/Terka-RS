@@ -1158,6 +1158,10 @@ pub enum NpcType {
     Herpling = 194,
     /// Jungle moth.
     Moth = 195,
+    /// Jungle bee.
+    Bee = 196,
+    /// Small jungle bee.
+    SmallBee = 197,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1328,6 +1332,8 @@ impl NpcType {
             Self::Derpling => "Derpling",
             Self::Herpling => "Herpling",
             Self::Moth => "Moth",
+            Self::Bee => "Bee",
+            Self::SmallBee => "Small Bee",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1488,6 +1494,8 @@ impl NpcType {
             193 => Self::Derpling,
             194 => Self::Herpling,
             195 => Self::Moth,
+            196 => Self::Bee,
+            197 => Self::SmallBee,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1610,6 +1618,8 @@ impl NpcType {
             Self::Derpling => Npc::derpling(id, x, y),
             Self::Herpling => Npc::herpling(id, x, y),
             Self::Moth => Npc::moth(id, x, y),
+            Self::Bee => Npc::bee(id, x, y),
+            Self::SmallBee => Npc::small_bee(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2906,6 +2916,28 @@ impl Npc {
         moth.knockback_resist = 0.60;
         moth.ai = Ai::Flying;
         moth
+    }
+
+    /// Creates a Bee: a tiny Jungle flyer.
+    ///
+    /// The hitbox follows the sprite; the original's is not published.
+    #[must_use]
+    pub fn bee(id: u16, x: f32, y: f32) -> Self {
+        let mut bee = Self::new(id, x, y, 16.0, 16.0, 20, 20);
+        bee.defense = 5;
+        bee.knockback_resist = 0.50;
+        bee.ai = Ai::Flying;
+        bee
+    }
+
+    /// Creates a Small Bee: a smaller, weaker Jungle flyer.
+    #[must_use]
+    pub fn small_bee(id: u16, x: f32, y: f32) -> Self {
+        let mut bee = Self::new(id, x, y, 10.0, 10.0, 10, 15);
+        bee.defense = 2;
+        bee.knockback_resist = 0.50;
+        bee.ai = Ai::Flying;
+        bee
     }
 
     /// Creates a Devourer head: a burrowing worm leader with a shared pool.
