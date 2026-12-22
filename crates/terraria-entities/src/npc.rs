@@ -411,6 +411,14 @@ const SKULL_CHASE_RANGE: f32 = 400.0;
 const DEMON_INTERVAL: f32 = 3.0;
 /// Demon volley range.
 const DEMON_RANGE: f32 = 700.0;
+/// Interval between Red Devil tridents.
+const DEVIL_SHOT_INTERVAL: f32 = 20.0 / 60.0;
+/// Tridents per Red Devil volley.
+const DEVIL_SHOTS: u8 = 5;
+/// Cooldown after a Red Devil volley.
+const DEVIL_CYCLE: f32 = 6.0;
+/// Red Devil volley range.
+const DEVIL_RANGE: f32 = 700.0;
 /// Ice Elemental hover speed.
 const ICE_MAX_SPEED: f32 = 80.0;
 /// Ice Elemental acceleration.
@@ -461,6 +469,17 @@ enum Ai {
         timer: f32,
         /// Seconds until the next volley.
         attack_timer: f32,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
+    },
+    /// Underworld fighter that hurls tridents.
+    RedDevil {
+        /// Bat movement timer.
+        timer: f32,
+        /// Seconds until the next trident.
+        attack_timer: f32,
+        /// Tridents left in the current volley.
+        shots: u8,
         /// Whether a target was in range and sight this tick.
         aiming: bool,
     },
@@ -1253,6 +1272,8 @@ pub enum NpcType {
     Demon = 214,
     /// Demon variant carrying a voodoo doll.
     VoodooDemon = 215,
+    /// Hardmode Underworld fighter.
+    RedDevil = 216,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1443,6 +1464,7 @@ impl NpcType {
             Self::Orca => "Orca",
             Self::Demon => "Demon",
             Self::VoodooDemon => "Voodoo Demon",
+            Self::RedDevil => "Red Devil",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1623,6 +1645,7 @@ impl NpcType {
             213 => Self::Orca,
             214 => Self::Demon,
             215 => Self::VoodooDemon,
+            216 => Self::RedDevil,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1765,6 +1788,7 @@ impl NpcType {
             Self::Orca => Npc::orca(id, x, y),
             Self::Demon => Npc::demon(id, x, y),
             Self::VoodooDemon => Npc::voodoo_demon(id, x, y),
+            Self::RedDevil => Npc::red_devil(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -3589,6 +3613,24 @@ impl Npc {
         demon
     }
 
+    /// Creates a Red Devil: a Hardmode Underworld fighter that hurls
+    /// tridents.
+    ///
+    /// The hitbox is the documented 28x48.
+    #[must_use]
+    pub fn red_devil(id: u16, x: f32, y: f32) -> Self {
+        let mut devil = Self::new(id, x, y, 28.0, 48.0, 600, 50);
+        devil.defense = 40;
+        devil.knockback_resist = 0.50;
+        devil.ai = Ai::RedDevil {
+            timer: 0.0,
+            attack_timer: 0.0,
+            shots: 0,
+            aiming: false,
+        };
+        devil
+    }
+
     /// Creates a Giant Bat: the Hardmode cavern bat.
     ///
     /// The hitbox is provisional: the original's is not published.
@@ -4026,6 +4068,23 @@ impl Npc {
                     return false;
                 }
                 *attack_timer = DEMON_INTERVAL;
+                true
+            }
+            Ai::RedDevil {
+                attack_timer,
+                shots,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *shots == 0 || *attack_timer > 0.0 {
+                    return false;
+                }
+                *shots -= 1;
+                *attack_timer = if *shots == 0 {
+                    DEVIL_CYCLE
+                } else {
+                    DEVIL_SHOT_INTERVAL
+                };
                 true
             }
             Ai::TacticalSkeleton {
@@ -4824,6 +4883,20 @@ impl Npc {
             } => {
                 self.update_demon(dt, world, registry, target, (timer, attack_timer));
             }
+            Ai::RedDevil {
+                timer,
+                attack_timer,
+                shots,
+                ..
+            } => {
+                self.update_red_devil(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (timer, attack_timer, shots),
+                );
+            }
             Ai::Zombie { jump_timer } => {
                 self.update_zombie(dt, world, registry, target, jump_timer);
             }
@@ -5323,6 +5396,37 @@ impl Npc {
         self.ai = Ai::Demon {
             timer,
             attack_timer,
+            aiming,
+        };
+    }
+
+    /// Red Devil AI: bat movement plus a trident volley.
+    fn update_red_devil(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (timer, mut attack_timer, mut shots): (f32, f32, u8),
+    ) {
+        self.update_bat(dt, world, registry, target, timer);
+        let Ai::Bat { timer } = self.ai else {
+            return;
+        };
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy <= DEVIL_RANGE * DEVIL_RANGE
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        if shots == 0 && aiming && attack_timer <= 0.0 {
+            shots = DEVIL_SHOTS;
+        }
+        self.ai = Ai::RedDevil {
+            timer,
+            attack_timer,
+            shots,
             aiming,
         };
     }

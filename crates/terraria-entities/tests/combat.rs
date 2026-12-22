@@ -1467,6 +1467,15 @@ fn the_voodoo_demon_matches_the_original() {
 }
 
 #[test]
+fn the_red_devil_matches_the_original() {
+    let devil = NpcType::RedDevil.spawn(0.0, 0.0);
+    assert_eq!(
+        (devil.life(), devil.contact_damage(), devil.defense()),
+        (600, 50, 40)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

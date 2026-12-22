@@ -240,6 +240,18 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileSprite::new(SpriteKey::Projectile(44), 48, 48, 1, 0.0, true),
     ),
     (
+        // Diagonal sprite: a 45-degree offset.
+        ProjectileType::UnholyTrident,
+        ProjectileSprite::new(
+            SpriteKey::Projectile(115),
+            48,
+            48,
+            1,
+            std::f32::consts::FRAC_PI_4,
+            true,
+        ),
+    ),
+    (
         // The original spit is invisible: its sheet is fully transparent.
         ProjectileType::PoisonSpit,
         ProjectileSprite::new(SpriteKey::Projectile(572), 16, 16, 1, 0.0, false),

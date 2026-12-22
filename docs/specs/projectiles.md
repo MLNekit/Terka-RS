@@ -36,6 +36,7 @@
 | DeadeyeBullet | 180 Deadeye Bullet | Projectile_180 | 2×20 | 2×20 × 1 | по скорости, +90° | средне-высокая |
 | RuneBlast | 129 Rune Blast | Projectile_129 | 16×16 | 16×16 × 1 | без вращения | средняя |
 | DemonSickle | 44 Demon Sickle (hostile) | Projectile_44 | 48×48 | 48×48 × 1 | по скорости | средняя |
+| UnholyTrident | 115 Unholy Trident (hostile) | Projectile_115 | 48×48 | 48×48 × 1 | по скорости, +45° | высокая |
 | PoisonSpit | 572 Poison Spit | Projectile_572 (прозрачная) | 16×16 | 16×16 × 1 | без вращения | высокая |
 | Shadowflame | 299 Shadowflames (hostile) | Projectile_299 (прозрачная) | 1×1 | 1×1 × 1 | без вращения | средняя |
 | Skull | 270 Skull | Projectile_270 | 26×90 | 26×30 × 3 | по скорости | высокая |

@@ -6710,3 +6710,14 @@
 - Спавн: подземный ростер; список id в тесте спавна дополнен. Спрайт: `NPC_66` (86×88, 5 кадров).
 - Проверено: `the_voodoo_demon_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не опубликован, дроп куклы не реализован.
+
+## 2026-12-23 · M4: Red Devil
+
+- Red Devil (оригинальный NPC 156): `NpcType::RedDevil = 216`, 28×48 (справочник), 600 HP, урон 50, defense 40, KB resist 0.50.
+- `Ai::RedDevil { timer, attack_timer, shots, aiming }`: Bat AI через общий `update_bat`, залп из 5 трезубцев с интервалом 0.33 с и циклом 6 с после залпа.
+- `ProjectileType::UnholyTrident = 45` (оригинальный projectile 115): hazard 16×16, 365 px/s, урон 160, без гравитации, сталкивается с тайлами, 5 с жизни.
+- Спавн: подземный ростер; список id в тесте спавна дополнен.
+- Спрайты: `NPC_156` (104×100, 5 кадров), `Projectile_115` (48×48, поворот +45°).
+- Спека: docs/specs/npc_red_devil.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_red_devil_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: разгон трезубца приближён постоянной скоростью, тайминги захватом не проверены.

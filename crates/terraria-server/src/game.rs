@@ -102,7 +102,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 99] = [
+const UNDERGROUND: [NpcType; 100] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -216,6 +216,7 @@ const UNDERGROUND: [NpcType; 99] = [
     NpcType::Orca,
     NpcType::Demon,
     NpcType::VoodooDemon,
+    NpcType::RedDevil,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -1066,6 +1067,7 @@ impl GameState {
             ProjectileType::SandBall | ProjectileType::AncientStorm => (10.0, 10.0),
             ProjectileType::Rocket | ProjectileType::RuneBlast => (14.0, 14.0),
             ProjectileType::DemonSickle => (24.0, 24.0),
+            ProjectileType::UnholyTrident => (16.0, 16.0),
             ProjectileType::Shadowflame => (6.0, 6.0),
             ProjectileType::SniperBullet
             | ProjectileType::DeadeyeBullet
@@ -2303,6 +2305,17 @@ impl GameState {
                         debuff,
                     );
                 }
+            } else if kind == NpcType::RedDevil.id() {
+                // Unholy Trident: accelerates to about 365 px/s.
+                self.push_hazard_with(
+                    x + 14.0,
+                    y + 24.0,
+                    dx / length * 365.0,
+                    dy / length * 365.0,
+                    160,
+                    ProjectileType::UnholyTrident,
+                    None,
+                );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -3200,7 +3213,10 @@ fn hazard_gravity(kind: ProjectileType) -> f32 {
 /// Lifetime of a hazard kind in seconds.
 fn hazard_life(kind: ProjectileType) -> f32 {
     match kind {
-        ProjectileType::SandBall | ProjectileType::HappyBomb | ProjectileType::AncientStorm => 5.0,
+        ProjectileType::SandBall
+        | ProjectileType::HappyBomb
+        | ProjectileType::AncientStorm
+        | ProjectileType::UnholyTrident => 5.0,
         // Shadow Beam: 112.5 tiles at 600 px/s; the curse bursts at 3 s.
         ProjectileType::ShadowBeam | ProjectileType::DesertCurse => 3.0,
         ProjectileType::InfernoBolt | ProjectileType::LostSoul => 2.5,
