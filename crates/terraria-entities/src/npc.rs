@@ -229,8 +229,8 @@ enum Ai {
         drift: f32,
         vertical: f32,
     },
-    /// Teleporting caster that volleys burning spheres.
-    FireImp {
+    /// Teleporting caster that volleys projectiles (Fire Imp, Goblin Sorcerer).
+    Caster {
         /// Seconds until the next teleport.
         teleport: f32,
         /// Spheres left in the current volley.
@@ -652,6 +652,8 @@ pub enum NpcType {
     WyvernTail = 136,
     /// Harmless hopping critter.
     Bunny = 137,
+    /// Goblin invasion caster.
+    GoblinSorcerer = 138,
 }
 
 impl NpcType {
@@ -759,6 +761,7 @@ impl NpcType {
             Self::WyvernBody => "Wyvern Body",
             Self::WyvernTail => "Wyvern Tail",
             Self::Bunny => "Bunny",
+            Self::GoblinSorcerer => "Goblin Sorcerer",
         }
     }
 
@@ -860,6 +863,7 @@ impl NpcType {
             135 => Self::WyvernBody,
             136 => Self::WyvernTail,
             137 => Self::Bunny,
+            138 => Self::GoblinSorcerer,
             _ => return None,
         })
     }
@@ -926,6 +930,7 @@ impl NpcType {
             Self::WyvernBody => Npc::wyvern_body(id, x, y),
             Self::WyvernTail => Npc::wyvern_tail(id, x, y),
             Self::Bunny => Npc::bunny(id, x, y),
+            Self::GoblinSorcerer => Npc::goblin_sorcerer(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1226,7 +1231,7 @@ impl Npc {
         let mut imp = Self::new(id, x, y, 18.0, 40.0, 70, 30);
         imp.defense = 16;
         imp.knockback_resist = 0.50;
-        imp.ai = Ai::FireImp {
+        imp.ai = Ai::Caster {
             teleport: IMP_FIRST_TELEPORT,
             shots: 0,
             windup: 0.0,
@@ -1441,6 +1446,20 @@ impl Npc {
             gaze: false,
         };
         medusa
+    }
+
+    /// Creates a Goblin Sorcerer: a caster that teleports and hurls Chaos Balls.
+    #[must_use]
+    pub fn goblin_sorcerer(id: u16, x: f32, y: f32) -> Self {
+        let mut sorcerer = Self::new(id, x, y, 18.0, 38.0, 40, 20);
+        sorcerer.defense = 2;
+        sorcerer.knockback_resist = 0.40;
+        sorcerer.ai = Ai::Caster {
+            teleport: IMP_FIRST_TELEPORT,
+            shots: 0,
+            windup: 0.0,
+        };
+        sorcerer
     }
 
     /// Creates a Bunny: a harmless critter that flees from players.
@@ -2148,7 +2167,7 @@ impl Npc {
                 *attack_timer = CORRUPTOR_INTERVAL;
                 true
             }
-            Ai::FireImp { shots, windup, .. } => {
+            Ai::Caster { shots, windup, .. } => {
                 if *shots == 0 || *windup > 0.0 {
                     return false;
                 }
@@ -2591,7 +2610,7 @@ impl Npc {
             phase.cooldown = TORTOISE_COOLDOWN;
         }
         // A hit also delays the Fire Imp's next teleport.
-        if let Ai::FireImp { teleport, .. } = &mut self.ai {
+        if let Ai::Caster { teleport, .. } = &mut self.ai {
             *teleport = IMP_HIT_TELEPORT;
         }
         // A hit interrupts Medusa's gaze.
@@ -2737,12 +2756,12 @@ impl Npc {
             Ai::Jellyfish { drift, vertical } => {
                 self.update_jellyfish(dt, world, registry, target, drift, vertical);
             }
-            Ai::FireImp {
+            Ai::Caster {
                 teleport,
                 shots,
                 windup,
             } => {
-                self.update_fire_imp(dt, world, registry, target, (teleport, shots, windup));
+                self.update_caster(dt, world, registry, target, (teleport, shots, windup));
             }
             Ai::Medusa {
                 phase,
@@ -3420,7 +3439,7 @@ impl Npc {
     }
 
     /// Fire Imp AI: teleports near the target, then volleys three spheres.
-    fn update_fire_imp(
+    fn update_caster(
         &mut self,
         dt: f32,
         world: &World,
@@ -3445,7 +3464,7 @@ impl Npc {
         self.vx *= 0.93;
         self.move_x(self.vx * dt, world, registry);
         self.apply_gravity(dt, world, registry);
-        self.ai = Ai::FireImp {
+        self.ai = Ai::Caster {
             teleport,
             shots,
             windup,

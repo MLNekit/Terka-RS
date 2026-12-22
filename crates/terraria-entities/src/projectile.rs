@@ -78,6 +78,8 @@ pub enum ProjectileType {
     VileSpit = 25,
     /// Fire Imp burning sphere (NPC 25 in the original).
     BurningSphere = 26,
+    /// Goblin Sorcerer spell (NPC 30 in the original).
+    ChaosBall = 27,
 }
 
 impl ProjectileType {
@@ -118,6 +120,7 @@ impl ProjectileType {
             24 => Self::SandBall,
             25 => Self::VileSpit,
             26 => Self::BurningSphere,
+            27 => Self::ChaosBall,
             _ => return None,
         })
     }

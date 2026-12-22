@@ -164,6 +164,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::BurningSphere,
         ProjectileSprite::new(SpriteKey::Npc(25), 16, 16, 1, 0.0, false),
     ),
+    // The Chaos Ball is NPC 30 in the original.
+    (
+        ProjectileType::ChaosBall,
+        ProjectileSprite::new(SpriteKey::Npc(30), 16, 16, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

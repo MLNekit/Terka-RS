@@ -551,6 +551,24 @@ fn the_shark_swims_faster_than_a_piranha() {
 }
 
 #[test]
+fn the_goblin_sorcerer_casts_three_chaos_balls() {
+    let mut world = World::new(60, 30).unwrap();
+    floor(&mut world, 25);
+    let registry = TileRegistry::new(true);
+    let mut sorcerer = NpcType::GoblinSorcerer.spawn(100.0, 25.0 * TILE - 38.0);
+    assert_eq!(sorcerer.life(), 40);
+    assert_eq!(sorcerer.defense(), 2);
+    let mut fired = 0;
+    for _ in 0..(60 * 12) {
+        sorcerer.update_toward(DT, &world, &registry, Some((400.0, 25.0 * TILE)));
+        if sorcerer.take_ranged_attack() {
+            fired += 1;
+        }
+    }
+    assert!(fired >= 3, "cast only {fired} orbs");
+}
+
+#[test]
 fn the_fire_imp_teleports_and_casts() {
     let mut world = World::new(60, 30).unwrap();
     floor(&mut world, 25);

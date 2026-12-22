@@ -56,7 +56,7 @@ const SOLAR_ECLIPSE: [NpcType; 5] = [
     NpcType::SwampThing,
 ];
 /// Enemies spawned by a goblin invasion.
-const GOBLIN_ENEMIES: [NpcType; 1] = [NpcType::Goblin];
+const GOBLIN_ENEMIES: [NpcType; 2] = [NpcType::Goblin, NpcType::GoblinSorcerer];
 /// Enemies spawned by a Pumpkin Moon.
 const PUMPKIN_MOON_ENEMIES: [NpcType; 3] =
     [NpcType::Scarecrow, NpcType::Hellhound, NpcType::Poltergeist];
@@ -1834,6 +1834,17 @@ impl GameState {
                     30,
                     ProjectileType::BurningSphere,
                     debuff,
+                );
+            } else if kind == NpcType::GoblinSorcerer.id() {
+                // Chaos Balls fly straight through blocks at ~6 px/tick.
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 19.0,
+                    dx / length * 364.0,
+                    dy / length * 364.0,
+                    20,
+                    ProjectileType::ChaosBall,
+                    None,
                 );
             } else if kind == NpcType::Corruptor.id() {
                 // Vile Spit flies straight at 7 px/tick.

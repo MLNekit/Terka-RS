@@ -6150,3 +6150,11 @@
 - `Npc::wyvern_head/body/tail`, `NpcType::WyvernHead/Body/Tail = 134/135/136`, `GameState::add_wyvern` (голова, 13 тел, хвост), серверный спавн, листы NPC_87/89/92.
 - Проверено: `a_wyvern_spawns_as_a_chain_with_a_tail` (15 NPC, один хвост), обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.
 - Ограничения: «ноги» и варианты тела не смоделированы (цепь использует один тип тела), хитбоксы и константы Worm AI не подтверждены.
+
+## 2026-12-22 · M4: Goblin Sorcerer и Chaos Ball
+
+- Clean-room спека docs/specs/npc_goblin_sorcerer.md: Terraria NPC 29, Caster AI, 40 HP, урон 20, защита 2, хитбокс 18×38; телепорт 2.5/10.83 с (250 тиков после удара), залп из трёх Chaos Ball; во вторжении ~каждый девятый гоблин.
+- Chaos Ball — NPC 30, а не projectile: NPC_30 16×16, 364 px/s, урон 20, проходит сквозь блоки.
+- `Ai::FireImp` переименован в `Ai::Caster` (общий Caster AI), `Npc::goblin_sorcerer`, `NpcType::GoblinSorcerer = 138`, `ProjectileType::ChaosBall = 27`, листы NPC_29/30, состав вторжения гоблинов расширен.
+- Проверено: `the_goblin_sorcerer_casts_three_chaos_balls` (≥3 шара за 12 с); workspace-тесты и clippy зелёные.
+- Ограничения: тайминги из 1.4.5.x не перепроверены, свет Chaos Ball не реализован.

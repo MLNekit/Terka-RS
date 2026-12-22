@@ -61,3 +61,5 @@
   текстуры сегментов.
 - `npc_bunny.md` — Bunny: мирный криттер, пассивный AI, варианты, спавн и
   текстура.
+- `npc_goblin_sorcerer.md` — Goblin Sorcerer: Caster AI, Chaos Ball (NPC 30),
+  участие во вторжении гоблинов.
