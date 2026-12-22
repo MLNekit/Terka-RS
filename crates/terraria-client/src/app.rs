@@ -49,6 +49,8 @@ use crate::chest;
 use crate::crafting;
 use crate::equipment;
 use crate::host::EmbeddedServer;
+use crate::map;
+use crate::minimap;
 use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
 use crate::multiplayer::{
@@ -341,6 +343,7 @@ struct App {
     respawn_timer: f32,
     tile_registry: TileRegistry,
     lighting: terraria_world::lighting::Lighting,
+    map: map::MapState,
     npcs: Vec<Npc>,
     projectiles: Vec<Projectile>,
     drops: Vec<ItemDrop>,
@@ -486,6 +489,7 @@ impl App {
             loaded.world_surface,
             i32::try_from(loaded.world.width()).unwrap_or(i32::MAX),
         );
+        let map = map::MapState::new(loaded.world.width(), loaded.world.height());
         Ok(Self {
             world: loaded.world,
             install,
@@ -495,6 +499,7 @@ impl App {
             respawn_timer: 0.0,
             tile_registry: loaded.tile_registry,
             lighting: loaded.lighting,
+            map,
             npcs,
             projectiles,
             drops,
@@ -740,6 +745,7 @@ impl App {
         }
         self.weapon_use.update(FIXED_DT);
         self.item_animation = (self.item_animation - FIXED_DT).max(0.0);
+        self.reveal_map();
         self.mine_timer = (self.mine_timer - FIXED_DT).max(0.0);
         self.place_timer = (self.place_timer - FIXED_DT).max(0.0);
         if self.mouse_left && !self.try_summon() && !self.try_consume() && !self.try_equip() {
@@ -2634,7 +2640,72 @@ impl App {
         }
         hud.extend(self.boss_overlays());
         hud.extend(self.wire_overlays());
+        hud.extend(self.minimap());
         hud
+    }
+
+    /// Records visible tiles on the map, within the per-tick budget.
+    fn reveal_map(&mut self) {
+        let range = self
+            .camera
+            .visible_tiles(self.world.width(), self.world.height());
+        self.map.reveal(
+            &self.world,
+            &self.lighting,
+            (range.min_x, range.min_y, range.max_x, range.max_y),
+            1000,
+        );
+    }
+
+    /// Minimap panel: explored tiles around the player, top right.
+    fn minimap(&self) -> Vec<Overlay> {
+        const SCALE: f32 = 2.0;
+        const TILES_X: usize = 70;
+        const TILES_Y: usize = 45;
+        let (viewport_width, _) = self.camera.viewport();
+        let origin_x = viewport_width - TILES_X as f32 * SCALE - 12.0;
+        let origin_y = 12.0;
+        let mut overlays = vec![Overlay {
+            bounds: Rect::new(
+                origin_x - 4.0,
+                origin_y - 4.0,
+                TILES_X as f32 * SCALE + 8.0,
+                TILES_Y as f32 * SCALE + 8.0,
+            ),
+            color: [0.0, 0.0, 0.0, 0.5],
+        }];
+        let start_x =
+            ((self.player.x() / TILE_SIZE) as isize - TILES_X as isize / 2).max(0) as usize;
+        let start_y =
+            ((self.player.y() / TILE_SIZE) as isize - TILES_Y as isize / 2).max(0) as usize;
+        for ty in 0..TILES_Y {
+            for tx in 0..TILES_X {
+                let Some(cell) = self.map.cell(start_x + tx, start_y + ty) else {
+                    continue;
+                };
+                let rgba = minimap::cell_rgba(
+                    cell.classification,
+                    cell.light,
+                    start_y + ty,
+                    self.map.height(),
+                );
+                overlays.push(Overlay {
+                    bounds: Rect::new(
+                        origin_x + tx as f32 * SCALE,
+                        origin_y + ty as f32 * SCALE,
+                        SCALE,
+                        SCALE,
+                    ),
+                    color: [
+                        f32::from(rgba[0]) / 255.0,
+                        f32::from(rgba[1]) / 255.0,
+                        f32::from(rgba[2]) / 255.0,
+                        1.0,
+                    ],
+                });
+            }
+        }
+        overlays
     }
 
     /// Background and row overlays for an open list panel.

@@ -16,10 +16,21 @@ pub fn render(map: &MapFile) -> Vec<u8> {
     let mut pixels = Vec::with_capacity(map.tiles.len() * PIXEL);
     for (index, tile) in map.tiles.iter().enumerate() {
         let y = index / map.width.max(1);
-        let color = shade(base_color(tile.classification, y, map.height), tile.light);
-        pixels.extend_from_slice(&[color[0], color[1], color[2], 255]);
+        pixels.extend_from_slice(&cell_rgba(tile.classification, tile.light, y, map.height));
     }
     pixels
+}
+
+/// RGBA color of one map cell at row `y` of `height`.
+#[must_use]
+pub fn cell_rgba(
+    classification: MapClassification,
+    light: u8,
+    y: usize,
+    height: usize,
+) -> [u8; 4] {
+    let color = shade(base_color(classification, y, height), light);
+    [color[0], color[1], color[2], 255]
 }
 
 /// Base color for a classification before lighting.

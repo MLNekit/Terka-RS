@@ -12,6 +12,7 @@ pub mod equipment;
 pub mod host;
 pub mod interaction;
 pub mod loader;
+pub mod map;
 pub mod minimap;
 pub mod multiplayer;
 pub mod npc_sprites;
