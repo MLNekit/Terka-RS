@@ -354,6 +354,8 @@ struct App {
     map: map::MapState,
     /// Loaded block colors for the map.
     palette: map::Palette,
+    /// Loaded wall colors for the map.
+    wall_palette: map::Palette,
     /// Asset cache for palette textures.
     palette_cache: AssetCache,
     /// Whether the fullscreen map is open.
@@ -538,6 +540,7 @@ impl App {
             lighting: loaded.lighting,
             map,
             palette: map::Palette::default(),
+            wall_palette: map::Palette::default(),
             palette_cache,
             npcs,
             projectiles,
@@ -2781,10 +2784,20 @@ impl App {
                 let Some(cell) = self.map.cell(x, y) else {
                     continue;
                 };
-                if cell.tile_type == 0 || self.palette.contains(cell.tile_type) {
+                if cell.tile_type == 0 {
                     continue;
                 }
-                let path = format!("Images/Tiles_{}.xnb", cell.tile_type);
+                let wall = cell.is_wall();
+                let known = if wall {
+                    self.wall_palette.contains(cell.tile_type)
+                } else {
+                    self.palette.contains(cell.tile_type)
+                };
+                if known {
+                    continue;
+                }
+                let prefix = if wall { "Wall" } else { "Tiles" };
+                let path = format!("Images/{prefix}_{}.xnb", cell.tile_type);
                 let color = match self.palette_cache.load(std::path::Path::new(&path)) {
                     Ok(asset) => match &*asset {
                         Asset::Texture(texture) => map::average_color(&texture.to_rgba8()),
@@ -2792,7 +2805,11 @@ impl App {
                     },
                     Err(_) => None,
                 };
-                self.palette.insert(cell.tile_type, color);
+                if wall {
+                    self.wall_palette.insert(cell.tile_type, color);
+                } else {
+                    self.palette.insert(cell.tile_type, color);
+                }
                 loaded += 1;
             }
         }
@@ -2800,7 +2817,12 @@ impl App {
 
     /// Screen color of one map cell, using the texture palette when loaded.
     fn cell_color(&self, cell: map::MapCell, y: usize) -> [f32; 4] {
-        let rgba = match self.palette.get(cell.tile_type) {
+        let color = if cell.is_wall() {
+            self.wall_palette.get(cell.tile_type)
+        } else {
+            self.palette.get(cell.tile_type)
+        };
+        let rgba = match color {
             Some(color) => {
                 let light = u32::from(cell.light);
                 let shaded = color

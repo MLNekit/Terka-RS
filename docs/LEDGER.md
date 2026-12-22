@@ -6138,3 +6138,8 @@
 - `MapCell.tile_type` (id блока), `map::Palette` (кэш цвет/промах) и `map::average_color` (средний цвет непрозрачных пикселей RGBA-текстуры).
 - Клиент лениво грузит `Images/Tiles_<id>.xnb` для видимых ячеек по 4 цвета за тик и затемняет светом карты; стены пока остаются цветом классификации.
 - Проверено: `average_color_ignores_transparent_pixels`, `the_palette_caches_colors_and_misses`; скриншот с `--ticks 60` показывает изменившиеся цвета панели мини-карты (регион 140×24); workspace-тесты и clippy зелёные.
+
+**Палитра стен на карте**
+
+- Отдельный кэш `wall_palette`: стены грузят `Images/Wall_<id>.xnb`, блоки — `Tiles_<id>`; `MapCell::is_wall` различает их.
+- Проверено: `walls_are_distinguished_from_blocks`; скриншот на поверхности не изменился (в видимой области нет стен), workspace-тесты и clippy зелёные.

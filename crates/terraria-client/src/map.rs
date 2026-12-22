@@ -22,6 +22,14 @@ pub struct MapCell {
     pub tile_type: u16,
 }
 
+impl MapCell {
+    /// Whether the cell shows a wall (its id is a wall id).
+    #[must_use]
+    pub fn is_wall(&self) -> bool {
+        self.classification == MapClassification::Wall
+    }
+}
+
 /// Explored map of the world, one cell per tile.
 #[derive(Debug, Clone)]
 pub struct MapState {
@@ -356,6 +364,21 @@ mod tests {
         let rgba = [255, 0, 0, 255, 0, 0, 255, 255, 9, 9, 9, 0];
         assert_eq!(average_color(&rgba), Some([127, 0, 127]));
         assert_eq!(average_color(&[0, 0, 0, 0]), None);
+    }
+
+    #[test]
+    fn walls_are_distinguished_from_blocks() {
+        let wall = MapCell {
+            classification: MapClassification::Wall,
+            light: 255,
+            tile_type: 2,
+        };
+        assert!(wall.is_wall());
+        let block = MapCell {
+            classification: MapClassification::Tile,
+            ..wall
+        };
+        assert!(!block.is_wall());
     }
 
     #[test]
