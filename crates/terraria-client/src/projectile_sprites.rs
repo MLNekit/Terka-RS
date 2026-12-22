@@ -236,6 +236,8 @@ mod tests {
         // Downward flight is a quarter turn past that.
         assert!((rotation(arrow, 0.0, 1.0) - std::f32::consts::PI).abs() < 0.001);
         let water = sprite(ProjectileType::WaterSphere).unwrap();
+        // Water Sphere is an NPC-style projectile: NPC 33, not Water Bolt.
+        assert_eq!(water.texture, SpriteKey::Npc(33));
         assert_eq!(rotation(water, 1.0, 1.0), 0.0);
     }
 
