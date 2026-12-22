@@ -640,6 +640,12 @@ pub enum NpcType {
     LavaSlime = 132,
     /// Marble-cave gaze enemy.
     Medusa = 133,
+    /// Wyvern head.
+    WyvernHead = 134,
+    /// Wyvern body segment.
+    WyvernBody = 135,
+    /// Wyvern tail segment.
+    WyvernTail = 136,
 }
 
 impl NpcType {
@@ -743,6 +749,9 @@ impl NpcType {
             Self::GiantFlyingFox => "Giant Flying Fox",
             Self::LavaSlime => "Lava Slime",
             Self::Medusa => "Medusa",
+            Self::WyvernHead => "Wyvern",
+            Self::WyvernBody => "Wyvern Body",
+            Self::WyvernTail => "Wyvern Tail",
         }
     }
 
@@ -840,6 +849,9 @@ impl NpcType {
             131 => Self::GiantFlyingFox,
             132 => Self::LavaSlime,
             133 => Self::Medusa,
+            134 => Self::WyvernHead,
+            135 => Self::WyvernBody,
+            136 => Self::WyvernTail,
             _ => return None,
         })
     }
@@ -902,6 +914,9 @@ impl NpcType {
             Self::GiantFlyingFox => Npc::giant_flying_fox(id, x, y),
             Self::LavaSlime => Npc::lava_slime(id, x, y),
             Self::Medusa => Npc::medusa(id, x, y),
+            Self::WyvernHead => Npc::wyvern_head(id, x, y),
+            Self::WyvernBody => Npc::wyvern_body(id, x, y),
+            Self::WyvernTail => Npc::wyvern_tail(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1369,6 +1384,36 @@ impl Npc {
     pub fn bone_serpent_tail(id: u16, x: f32, y: f32) -> Self {
         let mut tail = Self::new(id, x, y, 22.0, 24.0, 300, 16);
         tail.defense = 18;
+        tail.no_collision = true;
+        tail.ai = Ai::WormSegment;
+        tail
+    }
+
+    /// Creates a Wyvern head: a Hardmode sky worm leader.
+    #[must_use]
+    pub fn wyvern_head(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 36.0, 100.0, 4000, 80);
+        head.defense = 10;
+        head.no_collision = true;
+        head.ai = Ai::Flying;
+        head
+    }
+
+    /// Creates a Wyvern body segment.
+    #[must_use]
+    pub fn wyvern_body(id: u16, x: f32, y: f32) -> Self {
+        let mut body = Self::new(id, x, y, 32.0, 44.0, 4000, 40);
+        body.defense = 20;
+        body.no_collision = true;
+        body.ai = Ai::WormSegment;
+        body
+    }
+
+    /// Creates a Wyvern tail segment.
+    #[must_use]
+    pub fn wyvern_tail(id: u16, x: f32, y: f32) -> Self {
+        let mut tail = Self::new(id, x, y, 18.0, 96.0, 4000, 40);
+        tail.defense = 20;
         tail.no_collision = true;
         tail.ai = Ai::WormSegment;
         tail

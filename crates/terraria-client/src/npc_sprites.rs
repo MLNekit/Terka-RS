@@ -148,6 +148,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::GiantFlyingFox, SpriteInfo::new(152, 80, 46, 1, 4, true)),
     (NpcType::LavaSlime, SpriteInfo::new(59, 32, 26, 1, 2, true)),
     (NpcType::Medusa, SpriteInfo::new(480, 46, 62, 1, 25, true)),
+    (NpcType::WyvernHead, SpriteInfo::new(87, 76, 156, 1, 1, false)),
+    (NpcType::WyvernBody, SpriteInfo::new(89, 76, 156, 1, 1, false)),
+    (NpcType::WyvernTail, SpriteInfo::new(92, 76, 156, 1, 1, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

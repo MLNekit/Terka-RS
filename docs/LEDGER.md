@@ -6143,3 +6143,10 @@
 
 - Отдельный кэш `wall_palette`: стены грузят `Images/Wall_<id>.xnb`, блоки — `Tiles_<id>`; `MapCell::is_wall` различает их.
 - Проверено: `walls_are_distinguished_from_blocks`; скриншот на поверхности не изменился (в видимой области нет стен), workspace-тесты и clippy зелёные.
+
+## 2026-12-21 · M4: Wyvern
+
+- Clean-room спека docs/specs/npc_wyvern.md: Terraria NPC 87/89/92, общий пул 4000 HP, урон 80/40, защита 10/20, 15 сегментов (голова, ноги, тела, хвост), Worm AI в Space только в Hardmode.
+- `Npc::wyvern_head/body/tail`, `NpcType::WyvernHead/Body/Tail = 134/135/136`, `GameState::add_wyvern` (голова, 13 тел, хвост), серверный спавн, листы NPC_87/89/92.
+- Проверено: `a_wyvern_spawns_as_a_chain_with_a_tail` (15 NPC, один хвост), обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.
+- Ограничения: «ноги» и варианты тела не смоделированы (цепь использует один тип тела), хитбоксы и константы Worm AI не подтверждены.
