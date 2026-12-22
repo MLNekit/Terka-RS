@@ -6513,3 +6513,12 @@
 - Спека: docs/specs/npc_derpling.md.
 - Проверено: `the_derpling_hops_toward_its_target` (прыгает и смещается к цели), полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не опубликован, константы прыжка не подтверждены, семантика 3 кадров не подтверждена.
+
+## 2026-12-22 · M4: гейтинг Hardmode
+
+- `GameState` получил флаг `hardmode` (по умолчанию false) с `hardmode()`/`set_hardmode()`.
+- `requires_hardmode(kind)` — первый проход по спекам (Wraith, Ice Elemental/Golem, Pigron×3, Necromancer, Paladin, Bone Lee, Diabolist×2, Ragged Caster×2, Giant Cursed Skull, Skeleton Commando/Sniper, Tactical Skeleton, Basilisk, Dune Splicer, Desert Spirit, Lamia×2, Ghoul×4, Sand Poacher, Clown, Medusa, World Feeder, Mimic, Corruptor, Giant/Ice Tortoise, Wyvern, Giant Bat/Flying Fox, Derpling).
+- `allowed_spawns(table)` фильтрует таблицу до Hardmode (таблица только из Hardmode-врагов сохраняется как есть); `enemy_type()` выбирает из отфильтрованного пула.
+- Спека: docs/specs/hardmode_gating.md.
+- Проверено: `hardmode_gates_hardmode_enemies`, `underground_spawns_use_the_underground_table` (до Hardmode не спавнится ни один Hardmode-only враг), полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: переключение не привязано к Wall of Flesh (API), список неполон, биомы по-прежнему не моделируются.

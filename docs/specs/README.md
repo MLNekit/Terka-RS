@@ -129,3 +129,5 @@
   HP, статы и текстуры.
 - `npc_derpling.md` — Derpling: прыгун джунглей с управлением в воздухе,
   статы и текстура.
+- `hardmode_gating.md` — флаг Hardmode в GameState и фильтрация
+  спавн-таблиц по списку Hardmode-врагов.

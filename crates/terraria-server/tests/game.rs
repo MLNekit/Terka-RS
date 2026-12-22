@@ -37,6 +37,27 @@ fn state() -> GameState {
 
 /// Returns the `index`-th worm segment (0 = closest to the head).
 #[test]
+fn hardmode_gates_hardmode_enemies() {
+    let mut game = state();
+    assert!(!game.hardmode());
+    let table = [NpcType::Slime, NpcType::Wraith, NpcType::DarkCaster];
+    assert_eq!(
+        game.allowed_spawns(&table),
+        vec![NpcType::Slime, NpcType::DarkCaster]
+    );
+    game.set_hardmode(true);
+    assert!(game.hardmode());
+    assert_eq!(
+        game.allowed_spawns(&table),
+        vec![NpcType::Slime, NpcType::Wraith, NpcType::DarkCaster]
+    );
+    assert!(terraria_server::game::requires_hardmode(NpcType::Wraith));
+    assert!(!terraria_server::game::requires_hardmode(
+        NpcType::DarkCaster
+    ));
+}
+
+#[test]
 fn weather_cycles_deterministically() {
     let mut weather = Weather::new(7);
     assert!(!weather.is_raining());
@@ -198,6 +219,13 @@ fn underground_spawns_use_the_underground_table() {
             "unexpected type {}",
             npc.id()
         );
+        if let Some(kind) = NpcType::from_id(npc.id()) {
+            assert!(
+                !terraria_server::game::requires_hardmode(kind),
+                "hardmode enemy {} spawned before Hardmode",
+                kind.name()
+            );
+        }
     }
 }
 

@@ -228,6 +228,54 @@ pub enum Biome {
     Underground,
 }
 
+/// Whether a kind is Hardmode-only in the original.
+///
+/// First pass from the per-NPC specs; extend as more are described.
+#[must_use]
+pub fn requires_hardmode(kind: NpcType) -> bool {
+    matches!(
+        kind,
+        NpcType::Wraith
+            | NpcType::IceElemental
+            | NpcType::IceGolem
+            | NpcType::PigronCorruption
+            | NpcType::PigronHallow
+            | NpcType::PigronCrimson
+            | NpcType::Necromancer
+            | NpcType::Paladin
+            | NpcType::BoneLee
+            | NpcType::DiabolistRed
+            | NpcType::DiabolistWhite
+            | NpcType::RaggedCaster
+            | NpcType::RaggedCasterOpenCoat
+            | NpcType::GiantCursedSkull
+            | NpcType::SkeletonCommando
+            | NpcType::SkeletonSniper
+            | NpcType::TacticalSkeleton
+            | NpcType::Basilisk
+            | NpcType::DuneSplicerHead
+            | NpcType::DesertSpirit
+            | NpcType::LamiaLight
+            | NpcType::LamiaDark
+            | NpcType::Ghoul
+            | NpcType::VileGhoul
+            | NpcType::TaintedGhoul
+            | NpcType::DreamerGhoul
+            | NpcType::SandPoacher
+            | NpcType::Clown
+            | NpcType::Medusa
+            | NpcType::WorldFeederHead
+            | NpcType::Mimic
+            | NpcType::Corruptor
+            | NpcType::GiantTortoise
+            | NpcType::IceTortoise
+            | NpcType::WyvernHead
+            | NpcType::GiantBat
+            | NpcType::GiantFlyingFox
+            | NpcType::Derpling
+    )
+}
+
 /// Enemy table for a biome and time of day.
 fn enemy_table(biome: Biome, night: bool) -> &'static [NpcType] {
     match (biome, night) {
@@ -529,6 +577,7 @@ pub struct GameState {
     was_night: bool,
     solar_eclipse: bool,
     was_day: bool,
+    hardmode: bool,
     creeper_owner: BTreeMap<u16, u16>,
     next_npc_id: u16,
     servant_timer: f32,
@@ -569,6 +618,7 @@ impl GameState {
             was_night: false,
             solar_eclipse: false,
             was_day: false,
+            hardmode: false,
             creeper_owner: BTreeMap::new(),
             next_npc_id: 1,
             servant_timer: SERVANT_INTERVAL,
@@ -685,6 +735,38 @@ impl GameState {
         self.spawning
     }
 
+    /// Whether the world is in Hardmode.
+    #[must_use]
+    pub fn hardmode(&self) -> bool {
+        self.hardmode
+    }
+
+    /// Enters or leaves Hardmode (the original switches on Wall of Flesh).
+    pub fn set_hardmode(&mut self, hardmode: bool) {
+        self.hardmode = hardmode;
+    }
+
+    /// Types from `table` that may spawn now.
+    ///
+    /// Hardmode-only enemies are filtered out before Hardmode; a table made
+    /// only of them is kept as is.
+    #[must_use]
+    pub fn allowed_spawns(&self, table: &[NpcType]) -> Vec<NpcType> {
+        if self.hardmode {
+            return table.to_vec();
+        }
+        let allowed: Vec<NpcType> = table
+            .iter()
+            .copied()
+            .filter(|kind| !requires_hardmode(*kind))
+            .collect();
+        if allowed.is_empty() {
+            table.to_vec()
+        } else {
+            allowed
+        }
+    }
+
     fn spawn_enemies(&mut self, dt: f32) {
         if !self.spawning {
             return;
@@ -764,8 +846,10 @@ impl GameState {
         } else {
             enemy_table(self.biome(), self.is_night())
         };
-        let roll = self.spawn_rng.next_u64() % u64::try_from(table.len()).unwrap_or(1);
-        table[usize::try_from(roll).unwrap_or(0)]
+        let pool = self.allowed_spawns(table);
+        let len = u64::try_from(pool.len()).unwrap_or(1).max(1);
+        let roll = self.spawn_rng.next_u64() % len;
+        pool[usize::try_from(roll).unwrap_or(0)]
     }
 
     /// Rough biome around the first player.
