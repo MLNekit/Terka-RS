@@ -53,6 +53,14 @@ const SWIM_SPEED: f32 = 90.0;
 const LOST_GIRL_RANGE: f32 = 200.0;
 /// Nymph walk speed (the original's 10 mph).
 const NYMPH_MAX_SPEED: f32 = 120.0;
+/// First Mimic jump's upward speed (the original's 4 px/tick).
+const MIMIC_JUMP: f32 = 240.0;
+/// Second Mimic jump's upward speed (the original's 8 px/tick).
+const MIMIC_BIG_JUMP: f32 = 480.0;
+/// Mimic disguise frame for the underground (Gold Chest) look.
+const MIMIC_DISGUISE_FRAME: u32 = 6;
+/// Mimic frame after the disguise in the underground group.
+const MIMIC_ACTIVE_FRAME: u32 = 7;
 /// Tortoise crawl speed in pixels per second (not documented).
 const TORTOISE_WALK: f32 = 60.0;
 /// Tortoise crawl acceleration.
@@ -191,6 +199,13 @@ enum Ai {
     },
     /// Shelled charger: walks, retracts, then leaps at the target.
     Tortoise(TortoisePhase),
+    /// Chest disguise that hops at the target once revealed.
+    Mimic {
+        revealed: bool,
+        /// Alternates the small and big jump.
+        jumps: u8,
+        timer: f32,
+    },
     Corruptor {
         attack_timer: f32,
         /// Whether a target was in sight this tick.
@@ -364,6 +379,15 @@ struct TortoisePhase {
     charge: (f32, f32),
 }
 
+/// State of a Mimic's disguise and hopping.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct MimicPhase {
+    revealed: bool,
+    /// Alternates the small and big jump.
+    jumps: u8,
+    timer: f32,
+}
+
 /// Known NPC type ids shared by client and server.
 ///
 /// Type ids identify the kind of NPC; each spawned NPC additionally gets a
@@ -532,6 +556,8 @@ pub enum NpcType {
     GiantTortoise = 123,
     /// Ice shelled charger.
     IceTortoise = 124,
+    /// Chest disguise that hops at players.
+    Mimic = 125,
 }
 
 impl NpcType {
@@ -626,6 +652,7 @@ impl NpcType {
             Self::Nymph => "Nymph",
             Self::GiantTortoise => "Giant Tortoise",
             Self::IceTortoise => "Ice Tortoise",
+            Self::Mimic => "Mimic",
         }
     }
 
@@ -714,6 +741,7 @@ impl NpcType {
             122 => Self::Nymph,
             123 => Self::GiantTortoise,
             124 => Self::IceTortoise,
+            125 => Self::Mimic,
             _ => return None,
         })
     }
@@ -767,6 +795,7 @@ impl NpcType {
             Self::Nymph => Npc::nymph(id, x, y),
             Self::GiantTortoise => Npc::giant_tortoise(id, x, y),
             Self::IceTortoise => Npc::ice_tortoise(id, x, y),
+            Self::Mimic => Npc::mimic(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1059,6 +1088,36 @@ impl Npc {
         spider.knockback_resist = 0.50;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Mimic: a chest disguise that hops at the target.
+    #[must_use]
+    pub fn mimic(id: u16, x: f32, y: f32) -> Self {
+        let mut mimic = Self::new(id, x, y, 24.0, 24.0, 500, 80);
+        mimic.defense = 30;
+        mimic.knockback_resist = 0.70;
+        mimic.ai = Ai::Mimic {
+            revealed: false,
+            jumps: 0,
+            timer: 0.0,
+        };
+        mimic
+    }
+
+    /// Frame chosen by the AI, when it overrides the sheet animation.
+    #[must_use]
+    pub fn frame_override(&self) -> Option<u32> {
+        match self.ai {
+            Ai::Mimic {
+                revealed: false, ..
+            } => Some(MIMIC_DISGUISE_FRAME),
+            Ai::Mimic {
+                revealed: true,
+                timer,
+                ..
+            } => Some(MIMIC_ACTIVE_FRAME + (timer * 12.0) as u32 % 5),
+            _ => None,
+        }
     }
 
     /// Creates a Giant Tortoise: a shelled charger of the Jungle.
@@ -2384,6 +2443,23 @@ impl Npc {
                 self.ai = Ai::Nymph { jump_timer: timer };
             }
             Ai::Tortoise(phase) => self.update_tortoise(dt, world, registry, target, phase),
+            Ai::Mimic {
+                revealed,
+                jumps,
+                timer,
+            } => {
+                self.update_mimic(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    MimicPhase {
+                        revealed,
+                        jumps,
+                        timer,
+                    },
+                );
+            }
             Ai::Antlion { attack_timer, .. } => {
                 self.update_antlion(dt, world, registry, target, attack_timer);
             }
@@ -2993,6 +3069,77 @@ impl Npc {
         world
             .tile(x, y)
             .is_some_and(|tile| tile.liquid > 0 && tile.liquid_kind == LiquidKind::Water)
+    }
+
+    /// Mimic AI: a chest disguise that hops once revealed.
+    fn update_mimic(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut phase: MimicPhase,
+    ) {
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        if !phase.revealed {
+            let near = target.is_some_and(|(target_x, target_y)| {
+                (target_x - center.0).abs() <= self.width / 2.0 + 100.0
+                    && (target_y - center.1).abs() <= self.height / 2.0 + 100.0
+            });
+            // A nearby player, damage or any movement reveals the chest.
+            if near
+                || self.life < self.max_life
+                || self.vx.abs() > 0.001
+                || self.vy.abs() > 0.001
+            {
+                phase.revealed = true;
+            }
+        }
+        if let Some((target_x, _)) = target {
+            self.direction = if target_x >= center.0 { 1.0 } else { -1.0 };
+        }
+        if phase.revealed {
+            if self.on_ground {
+                phase.timer += dt;
+                let threshold = if phase.jumps == 0 {
+                    12.0 / 60.0
+                } else {
+                    20.0 / 60.0
+                };
+                if phase.timer >= threshold {
+                    phase.timer = 0.0;
+                    if phase.jumps == 0 {
+                        self.vy = -MIMIC_JUMP;
+                        self.vx = self.direction * 210.0;
+                    } else {
+                        self.vy = -MIMIC_BIG_JUMP;
+                        self.vx = self.direction * 150.0;
+                    }
+                    phase.jumps = (phase.jumps + 1) % 2;
+                    self.on_ground = false;
+                } else {
+                    self.vx *= 0.9;
+                }
+            } else {
+                // Steer toward the target while airborne.
+                let direction = if target.is_some_and(|(target_x, _)| target_x < center.0) {
+                    -1.0
+                } else {
+                    1.0
+                };
+                self.vx += direction * 360.0 * dt;
+                if self.vx.abs() < 60.0 {
+                    self.vx = direction * 60.0;
+                }
+            }
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Mimic {
+            revealed: phase.revealed,
+            jumps: phase.jumps,
+            timer: phase.timer,
+        };
     }
 
     /// Tortoise AI: crawl, aim, leap, recover.

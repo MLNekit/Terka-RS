@@ -6063,3 +6063,11 @@
 - `Ai::Tortoise(TortoisePhase)` с состояниями Walk/Retract/Charge/Recover; `Npc::giant_tortoise`/`ice_tortoise`, `NpcType::GiantTortoise = 123`, `IceTortoise = 124`, листы NPC_153/154, подземная таблица.
 - Проверено: `the_tortoise_leaps_at_the_target` (скорость рывка >200 px/s после кулдауна); workspace-тесты и clippy зелёные.
 - Ограничения: двойная защита/урон в рывке, коррекция в полёте и вода не реализованы; скорости не документированы.
+
+## 2026-12-21 · M4: Mimic
+
+- Clean-room спека docs/specs/npc_mimic.md: NPC 85, Mimic AI, 500 HP, урон 80, защита 30, KB resist 70%, хитбокс 24×24; маскировка и активная форма — один NPC, раскрытие по близости ±100 px, урону или движению; прыжки чередуются (−4/−8 px/tick).
+- `Npc::mimic`, `Ai::Mimic { revealed, jumps, timer }`, `NpcType::Mimic = 125`, лист NPC_85 (18 кадров), подземная таблица спавна.
+- `Npc::frame_override()`: маскировка рисует кадр Gold Chest (6), прыжок 7–11; App использует его вместо обычной анимации.
+- Проверено: `the_mimic_disguises_then_jumps` (далёкая цель не раскрывает, близкая раскрывает и он прыгает); workspace-тесты и clippy зелёные.
+- Ограничения: варианты сундуков по высоте и биомные мимики не реализованы.

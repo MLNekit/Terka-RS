@@ -2001,7 +2001,9 @@ impl App {
                     .attacking()
                     .then(|| npc_sprites::attack_frame(kind, (self.frames / 7) as u32))
                     .flatten();
-                let frame = if let Some(frame) = attack {
+                let frame = if let Some(frame) = npc.frame_override() {
+                    frame
+                } else if let Some(frame) = attack {
                     frame
                 } else if let Some(anim) = npc_sprites::anim(kind) {
                     let phase = (self.frames / u64::from(anim.ticks)) as u32;

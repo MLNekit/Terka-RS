@@ -469,6 +469,29 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn the_mimic_disguises_then_jumps() {
+    let mut world = World::new(40, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut mimic = NpcType::Mimic.spawn(100.0, 15.0 * TILE - 24.0);
+    assert_eq!(mimic.life(), 500);
+    assert_eq!(mimic.defense(), 30);
+    assert_eq!(mimic.frame_override(), Some(6));
+    // A far target keeps it disguised.
+    for _ in 0..60 {
+        mimic.update_toward(DT, &world, &registry, Some((900.0, 100.0)));
+    }
+    assert_eq!(mimic.frame_override(), Some(6));
+    // A nearby target reveals it and it jumps.
+    let mut jumped = false;
+    for _ in 0..180 {
+        mimic.update_toward(DT, &world, &registry, Some((150.0, 15.0 * TILE)));
+        jumped |= mimic.vy() < -100.0;
+    }
+    assert!(jumped, "the mimic never jumped");
+}
+
+#[test]
 fn the_tortoise_leaps_at_the_target() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
