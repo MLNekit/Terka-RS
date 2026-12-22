@@ -79,3 +79,5 @@
   128, Frostburn), статы и текстуры.
 - `npc_pigron.md` — Pigron: три варианта, Demon Eye AI с фазированием сквозь
   блоки, статы и текстуры.
+- `npc_paladin.md` — Paladin: fighter с броском молота (Projectile 300,
+  сквозь блоки), статы и текстуры.

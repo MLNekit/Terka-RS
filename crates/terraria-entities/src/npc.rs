@@ -248,6 +248,14 @@ const PIGRON_SPEED: f32 = 110.0;
 const PIGRON_SMOOTH: f32 = 2.0;
 /// Seconds without line of sight before the Pigron phases through blocks.
 const PIGRON_PHASE_DELAY: f32 = 1.5;
+/// Paladin hammer range.
+const PALADIN_RANGE: f32 = 600.0;
+/// Seconds between Paladin hammer throws.
+const PALADIN_INTERVAL: f32 = 2.0;
+/// Paladin walk speed (fighter default).
+const PALADIN_MAX_SPEED: f32 = 60.0;
+/// Paladin walk acceleration.
+const PALADIN_ACCEL: f32 = 252.0;
 /// Wraith top speed (the original's 10 mph, about 7.5 tiles per second).
 const WRAITH_MAX_SPEED: f32 = 120.0;
 /// Wraith acceleration in pixels per second squared.
@@ -405,6 +413,14 @@ enum Ai {
         phasing: bool,
         /// Seconds without line of sight.
         blocked: f32,
+    },
+    /// Heavy Dungeon knight that hurls hammers.
+    Paladin {
+        jump_timer: f32,
+        /// Seconds until the next hammer.
+        attack_timer: f32,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -803,6 +819,8 @@ pub enum NpcType {
     PigronHallow = 146,
     /// Flying pig (Crimson colors).
     PigronCrimson = 147,
+    /// Heavy Dungeon knight.
+    Paladin = 148,
 }
 
 impl NpcType {
@@ -921,6 +939,7 @@ impl NpcType {
             Self::PigronCorruption => "Pigron (Corruption)",
             Self::PigronHallow => "Pigron (Hallow)",
             Self::PigronCrimson => "Pigron (Crimson)",
+            Self::Paladin => "Paladin",
         }
     }
 
@@ -1033,6 +1052,7 @@ impl NpcType {
             145 => Self::PigronCorruption,
             146 => Self::PigronHallow,
             147 => Self::PigronCrimson,
+            148 => Self::Paladin,
             _ => return None,
         })
     }
@@ -1110,6 +1130,7 @@ impl NpcType {
             Self::PigronCorruption | Self::PigronHallow | Self::PigronCrimson => {
                 Npc::pigron(id, x, y)
             }
+            Self::Paladin => Npc::paladin(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1397,6 +1418,20 @@ impl Npc {
             blocked: 0.0,
         };
         pigron
+    }
+
+    /// Creates a Paladin: a heavy Dungeon knight that hurls hammers.
+    #[must_use]
+    pub fn paladin(id: u16, x: f32, y: f32) -> Self {
+        let mut paladin = Self::new(id, x, y, 34.0, 62.0, 5000, 100);
+        paladin.defense = 50;
+        paladin.knockback_resist = 1.0;
+        paladin.ai = Ai::Paladin {
+            jump_timer: 0.0,
+            attack_timer: PALADIN_INTERVAL,
+            aiming: false,
+        };
+        paladin
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -2467,6 +2502,17 @@ impl Npc {
                 *attack_timer = ICE_SHOT_INTERVAL;
                 true
             }
+            Ai::Paladin {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = PALADIN_INTERVAL;
+                true
+            }
             Ai::Antlion {
                 attack_timer,
                 aiming,
@@ -3151,6 +3197,13 @@ impl Npc {
             }
             Ai::Pigron { phasing, blocked } => {
                 self.update_pigron(dt, world, registry, target, (phasing, blocked));
+            }
+            Ai::Paladin {
+                jump_timer,
+                attack_timer,
+                ..
+            } => {
+                self.update_paladin(dt, world, registry, target, (jump_timer, attack_timer));
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
@@ -3846,6 +3899,62 @@ impl Npc {
             self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
         }
         self.ai = Ai::Pigron { phasing, blocked };
+    }
+
+    /// Paladin AI: walks like a fighter and stops to hurl hammers.
+    fn update_paladin(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut jump_timer, mut attack_timer): (f32, f32),
+    ) {
+        jump_timer = (jump_timer - dt).max(0.0);
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy <= PALADIN_RANGE * PALADIN_RANGE
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        if aiming {
+            // Stand still while throwing.
+            self.vx = 0.0;
+        } else {
+            let desired = self.direction * PALADIN_MAX_SPEED;
+            let delta = desired - self.vx;
+            let max_delta = PALADIN_ACCEL * dt;
+            self.vx += delta.clamp(-max_delta, max_delta);
+            if self.move_x(self.vx * dt, world, registry) && self.on_ground {
+                if let Some(door) = self.door_ahead(world) {
+                    self.door_request = Some(door);
+                } else if jump_timer <= 0.0 {
+                    let probe_x = if self.direction > 0.0 {
+                        self.x + self.width
+                    } else {
+                        self.x - TILE
+                    };
+                    let above = rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
+                    self.vy = if above.blocked() {
+                        -SKELETON_LOW_JUMP_SPEED
+                    } else {
+                        -SKELETON_JUMP_SPEED
+                    };
+                    self.on_ground = false;
+                    jump_timer = 0.4;
+                }
+            }
+        }
+        if aiming && let Some((tx, _)) = target {
+            self.direction = if tx >= center.0 { 1.0 } else { -1.0 };
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Paladin {
+            jump_timer,
+            attack_timer,
+            aiming,
+        };
     }
 
     /// Blinks to a pseudo-random valid spot in the original's 41x41 tile

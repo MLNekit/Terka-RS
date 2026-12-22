@@ -6253,3 +6253,12 @@
 - Спека: docs/specs/npc_pigron.md.
 - Проверено: `the_pigron_phases_through_blocks`, `underground_spawns_use_the_underground_table`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не опубликован (90×66 — верхняя граница), тайминги фаз не подтверждены, визуальная прозрачность не воспроизводится.
+
+## 2026-12-22 · M4: Paladin и Paladin's Hammer
+
+- Paladin (оригинальный NPC 290): `NpcType::Paladin = 148`, 34×62, 5000 HP, урон 100, defense 50, KB resist 1.0; `Ai::Paladin` — fighter-ходьба с прыжками, остановка и бросок молота при цели в 600 px и зоне видимости (интервал 2 с).
+- `ProjectileType::PaladinsHammer = 32` (оригинальный projectile 300): hazard 38×38, урон 120, 300 px/s, без гравитации (проходит сквозь блоки), 4 с жизни.
+- Спавн: Paladin в подземном ростере (post-Plantera гейтинг не смоделирован); список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_paladin.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_paladin_throws_hammers`, серверный `a_paladin_throws_its_hammer`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: тайминги, скорость, гравитация и время жизни молота не подтверждены; хитбокс 34×62 конфликтует с данными о проходе через 3-тайловые коридоры; семантика 12 кадров не подтверждена.

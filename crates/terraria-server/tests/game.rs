@@ -189,7 +189,7 @@ fn underground_spawns_use_the_underground_table() {
                 npc.id(),
                 2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100 | 101 | 103 | 104 | 105 | 106 | 107
                     | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 132 | 133 | 134 | 135 | 136
-                    | 140 | 141 | 142 | 143 | 145 | 146 | 147
+                    | 140 | 141 | 142 | 143 | 145 | 146 | 147 | 148
             ),
             "unexpected type {}",
             npc.id()
@@ -559,6 +559,27 @@ fn a_hoplite_throws_a_javelin() {
     }
     let javelin = javelin.expect("no javelin hazard");
     assert_eq!(javelin.damage, 18);
+}
+
+#[test]
+fn a_paladin_throws_its_hammer() {
+    let mut game = state();
+    game.add_player(0, Player::new(300.0, 5.0 * TILE - 42.0));
+    game.add_npc(NpcType::Paladin.spawn(100.0, 5.0 * TILE - 62.0));
+    let mut hammer = None;
+    for _ in 0..300 {
+        game.tick(DT);
+        if let Some(hazard) = game
+            .hazards()
+            .iter()
+            .find(|hazard| hazard.kind == ProjectileType::PaladinsHammer)
+        {
+            hammer = Some(*hazard);
+            break;
+        }
+    }
+    let hammer = hammer.expect("no hammer hazard");
+    assert_eq!(hammer.damage, 120);
 }
 
 #[test]

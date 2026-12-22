@@ -85,7 +85,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 38] = [
+const UNDERGROUND: [NpcType; 39] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -129,6 +129,8 @@ const UNDERGROUND: [NpcType; 38] = [
     NpcType::PigronCorruption,
     NpcType::PigronHallow,
     NpcType::PigronCrimson,
+    // Post-Plantera Dungeon in the original; gating is not modelled yet.
+    NpcType::Paladin,
 ];
 /// Block id of sand.
 const BLOCK_SAND: u16 = 53;
@@ -882,6 +884,7 @@ impl GameState {
         let (width, height) = match kind {
             ProjectileType::SandBall => (10.0, 10.0),
             ProjectileType::ShadowBeam | ProjectileType::Javelin => (4.0, 4.0),
+            ProjectileType::PaladinsHammer => (38.0, 38.0),
             _ => (12.0, 12.0),
         };
         self.hazards.push(Hazard {
@@ -1898,6 +1901,17 @@ impl GameState {
                     90,
                     ProjectileType::FrostBlast,
                     debuff,
+                );
+            } else if kind == NpcType::Paladin.id() {
+                // Paladin's Hammer: passes through blocks and spins.
+                self.push_hazard_with(
+                    x + 17.0,
+                    y + 31.0,
+                    dx / length * 300.0,
+                    dy / length * 300.0,
+                    120,
+                    ProjectileType::PaladinsHammer,
+                    None,
                 );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.

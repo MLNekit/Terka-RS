@@ -641,6 +641,26 @@ fn the_pigron_phases_through_blocks() {
 }
 
 #[test]
+fn the_paladin_throws_hammers() {
+    let mut world = World::new(80, 30).unwrap();
+    floor(&mut world, 20);
+    let registry = TileRegistry::new(true);
+    let mut paladin = NpcType::Paladin.spawn(100.0, 20.0 * TILE - 62.0);
+    assert_eq!(paladin.life(), 5000);
+    assert_eq!(paladin.defense(), 50);
+    assert_eq!(paladin.contact_damage(), 100);
+    let target = (400.0, 20.0 * TILE - 20.0);
+    let mut thrown = 0;
+    for _ in 0..240 {
+        paladin.update_toward(DT, &world, &registry, Some(target));
+        if paladin.take_ranged_attack() {
+            thrown += 1;
+        }
+    }
+    assert!(thrown >= 1, "never threw a hammer");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
