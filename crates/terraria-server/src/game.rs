@@ -102,7 +102,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 89] = [
+const UNDERGROUND: [NpcType; 90] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -205,6 +205,7 @@ const UNDERGROUND: [NpcType; 89] = [
     NpcType::Goldfish,
     NpcType::CorruptGoldfish,
     NpcType::ViciousGoldfish,
+    NpcType::RuneWizard,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -1053,7 +1054,7 @@ impl GameState {
         // The Sand Ball's hitbox is 10x10; its sprite is 14x14.
         let (width, height) = match kind {
             ProjectileType::SandBall | ProjectileType::AncientStorm => (10.0, 10.0),
-            ProjectileType::Rocket => (14.0, 14.0),
+            ProjectileType::Rocket | ProjectileType::RuneBlast => (14.0, 14.0),
             ProjectileType::Shadowflame => (6.0, 6.0),
             ProjectileType::SniperBullet
             | ProjectileType::DeadeyeBullet
@@ -2247,6 +2248,17 @@ impl GameState {
                     50,
                     ProjectileType::Shadowflame,
                     Some((BuffKind::Cursed, 4.0)),
+                );
+            } else if kind == NpcType::RuneWizard.id() {
+                // Rune Blast: passes through blocks and cannot be destroyed.
+                self.push_hazard_with(
+                    x + 17.0,
+                    y + 28.0,
+                    dx / length * 300.0,
+                    dy / length * 300.0,
+                    80,
+                    ProjectileType::RuneBlast,
+                    None,
                 );
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.

@@ -215,7 +215,7 @@ fn underground_spawns_use_the_underground_table() {
                     | 166 | 167 | 168 | 169 | 170 | 171 | 172 | 173 | 174 | 175 | 176 | 177
                     | 178 | 179 | 180 | 181 | 182 | 183 | 184 | 185 | 186 | 187 | 188 | 189
                     | 190 | 191 | 192 | 193 | 194 | 195 | 196 | 197 | 198 | 199 | 200 | 201
-                    | 202 | 203 | 204 | 205
+                    | 202 | 203 | 204 | 205 | 206
             ),
             "unexpected type {}",
             npc.id()
@@ -635,6 +635,27 @@ fn a_tactical_skeleton_fires_a_fan() {
         }
     }
     assert!(most >= 4, "only {most} bullets");
+}
+
+#[test]
+fn a_rune_wizard_casts_a_rune_blast() {
+    let mut game = state();
+    game.add_player(0, Player::new(300.0, 60.0));
+    game.add_npc(NpcType::RuneWizard.spawn(100.0, 60.0));
+    let mut blast = None;
+    for _ in 0..400 {
+        game.tick(DT);
+        if let Some(hazard) = game
+            .hazards()
+            .iter()
+            .find(|hazard| hazard.kind == ProjectileType::RuneBlast)
+        {
+            blast = Some(*hazard);
+            break;
+        }
+    }
+    let blast = blast.expect("no rune blast hazard");
+    assert_eq!(blast.damage, 80);
 }
 
 #[test]

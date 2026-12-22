@@ -106,6 +106,8 @@ pub enum ProjectileType {
     SniperBullet = 39,
     /// Tactical Skeleton shotgun pellet.
     DeadeyeBullet = 40,
+    /// Rune Wizard blast.
+    RuneBlast = 43,
     /// Salamander poison spit.
     PoisonSpit = 41,
     /// Giant Cursed Skull flame.
@@ -164,6 +166,7 @@ impl ProjectileType {
             38 => Self::Rocket,
             39 => Self::SniperBullet,
             40 => Self::DeadeyeBullet,
+            43 => Self::RuneBlast,
             41 => Self::PoisonSpit,
             42 => Self::Shadowflame,
             _ => return None,

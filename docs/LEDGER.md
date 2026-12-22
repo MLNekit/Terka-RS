@@ -6609,3 +6609,14 @@
 - Спека: docs/specs/npc_goldfish.md.
 - Проверено: `the_goldfish_variants_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: walker/gold-варианты не реализованы, flop и дождевая конверсия приближены общим Swimmer, хитбоксы не опубликованы.
+
+## 2026-12-22 · M4: Rune Wizard
+
+- Rune Wizard (оригинальный NPC 172): `NpcType::RuneWizard = 206`, 34×56 (хитбокс не публикуется), 600 HP, урон 200, defense 30, KB resist 0.70.
+- `Ai::RuneWizard { attack_timer, shots, teleport_timer }`: первый телепорт через 2.5 с, далее каждые 10.83 с (общий поиск точки кастера без требования dungeon-стены), 6 Rune Blast с замахом 1.25 с; удар прерывает и ставит 3.33 с.
+- `ProjectileType::RuneBlast = 43` (оригинальный projectile 129): hazard 14×14, урон 80, 300 px/s, сквозь блоки, без дебаффа.
+- Спавн: подземный ростер (Cavern-глубина и редкость 1/400 не смоделированы); список id в тесте спавна дополнен.
+- Спрайты: `NPC_172` (40×70, 3 кадра), `Projectile_129` (16×16).
+- Спека: docs/specs/npc_rune_wizard.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_rune_wizard_blinks_and_casts_six_blasts`, серверный `a_rune_wizard_casts_a_rune_blast`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс NPC, скорость/время жизни/дебафф Rune Blast и семантика кадров не подтверждены.

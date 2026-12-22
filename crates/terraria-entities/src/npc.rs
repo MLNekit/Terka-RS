@@ -212,6 +212,16 @@ const TACTICAL_CYCLE: f32 = 2.0;
 const TACTICAL_FIRST_SHOT: f32 = 1.0;
 /// Tactical Skeleton cooldown after a hit.
 const TACTICAL_HIT_COOLDOWN: f32 = 1.5;
+/// Rune Wizard first teleport delay.
+const RUNE_FIRST_TELEPORT: f32 = 2.5;
+/// Seconds between Rune Wizard teleports.
+const RUNE_TELEPORT_INTERVAL: f32 = 10.83;
+/// Windup before each Rune Blast.
+const RUNE_WINDUP: f32 = 1.25;
+/// Rune Blasts per teleport.
+const RUNE_SHOTS: u8 = 6;
+/// Teleport cooldown after a hit.
+const RUNE_HIT_COOLDOWN: f32 = 3.33;
 /// Salamander spit range.
 const SALAMANDER_RANGE: f32 = 190.0;
 /// Length of the Salamander spit cycle.
@@ -664,6 +674,15 @@ enum Ai {
         attack_timer: f32,
         /// Whether a target was in range and sight this tick.
         aiming: bool,
+    },
+    /// Cavern caster that fires Rune Blasts.
+    RuneWizard {
+        /// Seconds until the next blast.
+        attack_timer: f32,
+        /// Blasts left after the current teleport.
+        shots: u8,
+        /// Seconds until the next teleport.
+        teleport_timer: f32,
     },
     /// Desert antlion that charges the target.
     AntlionCharger {
@@ -1182,6 +1201,8 @@ pub enum NpcType {
     CorruptGoldfish = 204,
     /// Crimson fish.
     ViciousGoldfish = 205,
+    /// Rare Cavern caster.
+    RuneWizard = 206,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1362,6 +1383,7 @@ impl NpcType {
             Self::Goldfish => "Goldfish",
             Self::CorruptGoldfish => "Corrupt Goldfish",
             Self::ViciousGoldfish => "Vicious Goldfish",
+            Self::RuneWizard => "Rune Wizard",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1532,6 +1554,7 @@ impl NpcType {
             203 => Self::Goldfish,
             204 => Self::CorruptGoldfish,
             205 => Self::ViciousGoldfish,
+            206 => Self::RuneWizard,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1664,6 +1687,7 @@ impl NpcType {
             Self::Goldfish => Npc::goldfish(id, x, y),
             Self::CorruptGoldfish => Npc::corrupt_goldfish(id, x, y),
             Self::ViciousGoldfish => Npc::vicious_goldfish(id, x, y),
+            Self::RuneWizard => Npc::rune_wizard(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2799,6 +2823,22 @@ impl Npc {
         fish
     }
 
+    /// Creates a Rune Wizard: a rare Cavern caster.
+    ///
+    /// The hitbox follows the visible sprite; the original's is not published.
+    #[must_use]
+    pub fn rune_wizard(id: u16, x: f32, y: f32) -> Self {
+        let mut mage = Self::new(id, x, y, 34.0, 56.0, 600, 200);
+        mage.defense = 30;
+        mage.knockback_resist = 0.70;
+        mage.ai = Ai::RuneWizard {
+            attack_timer: RUNE_WINDUP,
+            shots: RUNE_SHOTS,
+            teleport_timer: RUNE_FIRST_TELEPORT,
+        };
+        mage
+    }
+
     /// Creates a Mother Slime: a large slime that sheds babies on death.
     #[must_use]
     pub fn mother_slime(id: u16, x: f32, y: f32) -> Self {
@@ -3717,6 +3757,18 @@ impl Npc {
                 *attack_timer = DESERT_SPIRIT_SHOT_INTERVAL;
                 true
             }
+            Ai::RuneWizard {
+                attack_timer,
+                shots,
+                ..
+            } => {
+                if *shots == 0 || *attack_timer > 0.0 {
+                    return false;
+                }
+                *shots -= 1;
+                *attack_timer = RUNE_WINDUP;
+                true
+            }
             Ai::CursedSkull { attack_timer, .. } => {
                 if !giant_skull || *attack_timer > 0.0 {
                     return false;
@@ -4370,6 +4422,16 @@ impl Npc {
             *shots = RAGGED_SOULS;
             *teleport_timer = RAGGED_HIT_COOLDOWN;
         }
+        // A hit interrupts a Rune Wizard.
+        if let Ai::RuneWizard {
+            shots,
+            teleport_timer,
+            ..
+        } = &mut self.ai
+        {
+            *shots = 0;
+            *teleport_timer = RUNE_HIT_COOLDOWN;
+        }
         // A hit delays the next rocket.
         if let Ai::SkeletonCommando { attack_timer, .. } = &mut self.ai {
             *attack_timer = COMMANDO_HIT_COOLDOWN;
@@ -4717,6 +4779,19 @@ impl Npc {
                 teleport_timer,
             } => {
                 self.update_ragged_caster(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (attack_timer, shots, teleport_timer),
+                );
+            }
+            Ai::RuneWizard {
+                attack_timer,
+                shots,
+                teleport_timer,
+            } => {
+                self.update_rune_wizard(
                     dt,
                     world,
                     registry,
@@ -5941,6 +6016,39 @@ impl Npc {
         self.move_x(self.vx * dt, world, registry);
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Derpling { jump_timer };
+    }
+
+    /// Rune Wizard AI: blink, then fire six Rune Blasts.
+    fn update_rune_wizard(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut attack_timer, mut shots, mut teleport_timer): (f32, u8, f32),
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        teleport_timer = (teleport_timer - dt).max(0.0);
+        let center_x = self.x + self.width / 2.0;
+        if let Some((tx, _)) = target {
+            self.direction = if tx >= center_x { 1.0 } else { -1.0 };
+        }
+        if teleport_timer <= 0.0 {
+            // A failed search still resets the pattern, as in the original.
+            if let Some(target) = target {
+                // The Rune Wizard lives in the Caverns, not the Dungeon.
+                self.try_teleport(world, registry, target, DUNGEON_CASTER_TELEPORT_MIN, false);
+            }
+            teleport_timer = RUNE_TELEPORT_INTERVAL;
+            shots = RUNE_SHOTS;
+            attack_timer = RUNE_WINDUP;
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::RuneWizard {
+            attack_timer,
+            shots,
+            teleport_timer,
+        };
     }
 
     /// Blinks to a pseudo-random valid spot in the original's 41x41 tile

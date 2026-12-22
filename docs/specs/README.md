@@ -146,3 +146,4 @@
   текстура.
 - `npc_goldfish.md` — Goldfish: криттер и злые варианты (Corrupt/Vicious),
   статы и текстуры.
+- `npc_rune_wizard.md` — Rune Wizard: редкий кастер Cavern, 6 Rune Blast.

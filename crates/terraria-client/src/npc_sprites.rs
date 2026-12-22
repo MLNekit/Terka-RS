@@ -220,6 +220,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Goldfish, SpriteInfo::new(55, 38, 28, 1, 6, false)),
     (NpcType::CorruptGoldfish, SpriteInfo::new(57, 38, 28, 1, 6, false)),
     (NpcType::ViciousGoldfish, SpriteInfo::new(465, 38, 28, 1, 6, false)),
+    (NpcType::RuneWizard, SpriteInfo::new(172, 40, 70, 1, 3, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
