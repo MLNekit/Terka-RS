@@ -68,13 +68,14 @@ const BLOOD_MOON: [NpcType; 4] = [
     NpcType::Clown,
 ];
 /// Enemies during a solar eclipse, regardless of biome.
-const SOLAR_ECLIPSE: [NpcType; 6] = [
+const SOLAR_ECLIPSE: [NpcType; 7] = [
     NpcType::Mothron,
     NpcType::Vampire,
     NpcType::Vampire,
     NpcType::Frankenstein,
     NpcType::SwampThing,
     NpcType::Nailhead,
+    NpcType::Psycho,
 ];
 /// Enemies spawned by a goblin invasion.
 const GOBLIN_ENEMIES: [NpcType; 2] = [NpcType::Goblin, NpcType::GoblinSorcerer];
@@ -327,6 +328,7 @@ pub fn requires_hardmode(kind: NpcType) -> bool {
             | NpcType::WanderingEye
             | NpcType::BloodFeeder
             | NpcType::Nailhead
+            | NpcType::Psycho
     )
 }
 

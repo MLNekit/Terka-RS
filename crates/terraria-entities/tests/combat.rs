@@ -1652,6 +1652,15 @@ fn the_nailhead_shoots_nails_when_hit() {
 }
 
 #[test]
+fn the_psycho_matches_the_original() {
+    let psycho = NpcType::Psycho.spawn(0.0, 0.0);
+    assert_eq!(
+        (psycho.life(), psycho.contact_damage(), psycho.defense()),
+        (550, 70, 40)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

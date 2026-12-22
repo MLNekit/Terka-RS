@@ -173,3 +173,4 @@
 - `npc_blood_squid.md` — Blood Squid: Flying AI + Blood Shot, призывается Dreadnautilus.
 - `npc_blood_feeder.md` — Blood Feeder: водный хищник Crimson, статы и текстура.
 - `npc_nailhead.md` — Nailhead: стреляет гвоздями при уроне, статы и текстура.
+- `npc_psycho.md` — Psycho: быстрый fighter Solar Eclipse со стелсом (не реализован).

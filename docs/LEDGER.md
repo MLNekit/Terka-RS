@@ -6866,3 +6866,13 @@
 - Спека: docs/specs/npc_nailhead.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_nailhead_shoots_nails_when_hit`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбоксы не публикуются, скорость и разброс гвоздей не подтверждены, гравитация приближена.
+
+## 2026-12-23 · M4: Psycho
+
+- Psycho (оригинальный NPC 466): `NpcType::Psycho = 231`, 18×40, 550 HP, урон 70, defense 40, KB resist 0.50.
+- AI: общий `Ai::AntlionCharger` через `update_ground_fighter` (без дверей); стелс и отдельный хитбокс ножа (+75% урона) не реализованы.
+- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(Psycho)` = true; лимит «один экземпляр» не смоделирован.
+- Спрайт: `NPC_466` (64×46, 18 кадров).
+- Спека: docs/specs/npc_psycho.md.
+- Проверено: `the_psycho_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: стелс, хитбокс ножа и точные константы AI не реализованы/не подтверждены.

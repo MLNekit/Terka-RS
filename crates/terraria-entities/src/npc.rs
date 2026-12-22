@@ -1327,6 +1327,8 @@ pub enum NpcType {
     BloodFeeder = 229,
     /// Solar Eclipse nail gunner.
     Nailhead = 230,
+    /// Solar Eclipse knife fighter.
+    Psycho = 231,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1533,6 +1535,7 @@ impl NpcType {
             Self::BloodSquid => "Blood Squid",
             Self::BloodFeeder => "Blood Feeder",
             Self::Nailhead => "Nailhead",
+            Self::Psycho => "Psycho",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1728,6 +1731,7 @@ impl NpcType {
             228 => Self::BloodSquid,
             229 => Self::BloodFeeder,
             230 => Self::Nailhead,
+            231 => Self::Psycho,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1885,6 +1889,7 @@ impl NpcType {
             Self::BloodSquid => Npc::blood_squid(id, x, y),
             Self::BloodFeeder => Npc::blood_feeder(id, x, y),
             Self::Nailhead => Npc::nailhead(id, x, y),
+            Self::Psycho => Npc::psycho(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3898,6 +3903,17 @@ impl Npc {
             attack_timer: 0.0,
         };
         head
+    }
+
+    /// Creates a Psycho: a fast Solar Eclipse knife fighter.
+    #[must_use]
+    pub fn psycho(id: u16, x: f32, y: f32) -> Self {
+        let mut psycho = Self::new(id, x, y, 18.0, 40.0, 550, 70);
+        psycho.defense = 40;
+        psycho.knockback_resist = 0.50;
+        // The charging ground fighter is shared with the Antlion Charger.
+        psycho.ai = Ai::AntlionCharger { jump_timer: 0.0 };
+        psycho
     }
 
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
