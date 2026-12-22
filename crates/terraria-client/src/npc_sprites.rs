@@ -175,6 +175,10 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::DesertSpirit, SpriteInfo::new(533, 44, 64, 1, 16, false)),
     (NpcType::LamiaLight, SpriteInfo::new(528, 50, 62, 1, 9, false)),
     (NpcType::LamiaDark, SpriteInfo::new(529, 50, 62, 1, 9, false)),
+    (NpcType::Ghoul, SpriteInfo::new(524, 36, 52, 1, 8, false)),
+    (NpcType::VileGhoul, SpriteInfo::new(525, 36, 52, 1, 8, false)),
+    (NpcType::TaintedGhoul, SpriteInfo::new(526, 36, 52, 1, 8, false)),
+    (NpcType::DreamerGhoul, SpriteInfo::new(527, 36, 52, 1, 8, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -307,6 +311,11 @@ static ANIMS: &[(NpcType, Anim)] = &[
     // Idle 0, walk 1..7, air 8.
     (NpcType::LamiaLight, Anim::walking(0, 8, 1, 7, 2)),
     (NpcType::LamiaDark, Anim::walking(0, 8, 1, 7, 2)),
+    // Walk cycle; frame semantics unconfirmed.
+    (NpcType::Ghoul, Anim::walking(0, 1, 2, 7, 6)),
+    (NpcType::VileGhoul, Anim::walking(0, 1, 2, 7, 6)),
+    (NpcType::TaintedGhoul, Anim::walking(0, 1, 2, 7, 6)),
+    (NpcType::DreamerGhoul, Anim::walking(0, 1, 2, 7, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

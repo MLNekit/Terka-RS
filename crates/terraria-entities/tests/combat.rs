@@ -813,6 +813,47 @@ fn the_lamia_variants_match_the_original() {
 }
 
 #[test]
+fn the_ghoul_variants_match_the_original() {
+    let base = NpcType::Ghoul.spawn(0.0, 0.0);
+    assert_eq!(
+        (base.life(), base.contact_damage(), base.defense()),
+        (180, 50, 26)
+    );
+    let vile = NpcType::VileGhoul.spawn(0.0, 0.0);
+    assert_eq!(
+        (vile.life(), vile.contact_damage(), vile.defense()),
+        (250, 60, 30)
+    );
+    let tainted = NpcType::TaintedGhoul.spawn(0.0, 0.0);
+    assert_eq!(
+        (tainted.life(), tainted.contact_damage(), tainted.defense()),
+        (220, 64, 32)
+    );
+    let dreamer = NpcType::DreamerGhoul.spawn(0.0, 0.0);
+    assert_eq!(
+        (dreamer.life(), dreamer.contact_damage(), dreamer.defense()),
+        (300, 54, 32)
+    );
+}
+
+#[test]
+fn confused_reverses_horizontal_input() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut player = Player::new(100.0, 15.0 * TILE - 42.0);
+    player.buffs_mut().apply(BuffKind::Confused, 5.0);
+    let input = Input {
+        right: true,
+        ..Input::default()
+    };
+    for _ in 0..30 {
+        player.update(DT, input, &world, &registry);
+    }
+    assert!(player.vx() < 0.0, "moved {}", player.vx());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

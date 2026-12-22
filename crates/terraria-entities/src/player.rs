@@ -379,6 +379,13 @@ impl Player {
         // Petrified players cannot move or act, but still fall.
         let input = if self.buffs.is_active(BuffKind::Stoned) {
             Input::default()
+        } else if self.buffs.is_active(BuffKind::Confused) {
+            // Confused reverses the horizontal controls.
+            Input {
+                left: input.right,
+                right: input.left,
+                ..input
+            }
         } else {
             input
         };

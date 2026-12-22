@@ -17,6 +17,12 @@ pub enum BuffKind {
     Cursed,
     /// Frostburn: burning damage over time from ice attacks.
     Frostburn,
+    /// Cursed Inferno: green fire damage over time.
+    CursedInferno,
+    /// Ichor: defense reduction (effect not wired yet).
+    Ichor,
+    /// Confused: horizontal controls are reversed.
+    Confused,
 }
 
 impl BuffKind {
@@ -24,10 +30,10 @@ impl BuffKind {
     #[must_use]
     pub fn life_per_second(self) -> f32 {
         match self {
-            Self::OnFire | Self::Frostburn => -3.0,
+            Self::OnFire | Self::Frostburn | Self::CursedInferno => -3.0,
             Self::Poisoned => -2.0,
             Self::Regeneration => 2.0,
-            Self::Stoned | Self::Slow | Self::Cursed => 0.0,
+            Self::Stoned | Self::Slow | Self::Cursed | Self::Ichor | Self::Confused => 0.0,
         }
     }
 
@@ -48,6 +54,9 @@ impl BuffKind {
             Self::Slow => 5,
             Self::Cursed => 6,
             Self::Frostburn => 7,
+            Self::CursedInferno => 8,
+            Self::Ichor => 9,
+            Self::Confused => 10,
         }
     }
 
@@ -62,6 +71,9 @@ impl BuffKind {
             5 => Some(Self::Slow),
             6 => Some(Self::Cursed),
             7 => Some(Self::Frostburn),
+            8 => Some(Self::CursedInferno),
+            9 => Some(Self::Ichor),
+            10 => Some(Self::Confused),
             _ => None,
         }
     }

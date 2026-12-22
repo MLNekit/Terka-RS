@@ -6320,3 +6320,13 @@
 - Спека: docs/specs/npc_lamia.md.
 - Проверено: `the_lamia_variants_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: гравитация и прыжковые константы общие с проектом (не 0.3 px/тик²), смещение спрайта не проверено.
+
+## 2026-12-22 · M4: Ghoul
+
+- Ghoul (оригинальные NPC 524–527): `NpcType::Ghoul/VileGhoul/TaintedGhoul/DreamerGhoul = 161–164`, 30×48, статы 180/50/26, 250/60/30, 220/64/32, 300/54/32; общий `Ai::Skeleton`.
+- Контактные дебаффы вариантов: Cursed Inferno 7 с, Ichor 7 с, Confused 14 с.
+- `BuffKind::CursedInferno` (id 8, урон −3/с), `BuffKind::Ichor` (id 9, эффект пока не реализован), `BuffKind::Confused` (id 10, инверсия горизонтального управления в `Player::update`).
+- Спавн: четыре варианта в подземном ростере (биомы не смоделированы); список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_ghoul.md.
+- Проверено: `the_ghoul_variants_match_the_original`, `confused_reverses_horizontal_input`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не опубликован, эффект Ichor не реализован, открывание дверей и веса спавна не подтверждены.

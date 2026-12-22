@@ -921,6 +921,14 @@ pub enum NpcType {
     LamiaLight = 159,
     /// Desert serpent (dark).
     LamiaDark = 160,
+    /// Underground Desert ghoul.
+    Ghoul = 161,
+    /// Corruption ghoul.
+    VileGhoul = 162,
+    /// Crimson ghoul.
+    TaintedGhoul = 163,
+    /// Hallow ghoul.
+    DreamerGhoul = 164,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1056,6 +1064,10 @@ impl NpcType {
             Self::DesertSpirit => "Desert Spirit",
             Self::LamiaLight => "Lamia (light)",
             Self::LamiaDark => "Lamia (dark)",
+            Self::Ghoul => "Ghoul",
+            Self::VileGhoul => "Vile Ghoul",
+            Self::TaintedGhoul => "Tainted Ghoul",
+            Self::DreamerGhoul => "Dreamer Ghoul",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1181,6 +1193,10 @@ impl NpcType {
             158 => Self::DesertSpirit,
             159 => Self::LamiaLight,
             160 => Self::LamiaDark,
+            161 => Self::Ghoul,
+            162 => Self::VileGhoul,
+            163 => Self::TaintedGhoul,
+            164 => Self::DreamerGhoul,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1269,6 +1285,10 @@ impl NpcType {
             Self::DiabolistWhite => Npc::diabolist(id, x, y, true),
             Self::DesertSpirit => Npc::desert_spirit(id, x, y),
             Self::LamiaLight | Self::LamiaDark => Npc::lamia(id, x, y),
+            Self::Ghoul => Npc::ghoul(id, x, y),
+            Self::VileGhoul => Npc::vile_ghoul(id, x, y),
+            Self::TaintedGhoul => Npc::tainted_ghoul(id, x, y),
+            Self::DreamerGhoul => Npc::dreamer_ghoul(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -1696,6 +1716,46 @@ impl Npc {
         lamia.knockback_resist = 0.65;
         lamia.ai = Ai::Lamia { jump_timer: 0.0 };
         lamia
+    }
+
+    /// Creates a Ghoul variant: an Underground Desert fighter.
+    ///
+    /// The hitbox follows the visible sprite; the original's is not published.
+    fn ghoul_with(
+        id: u16,
+        x: f32,
+        y: f32,
+        (life, damage, defense, resist): (i32, i32, i32, f32),
+    ) -> Self {
+        let mut ghoul = Self::new(id, x, y, 30.0, 48.0, life, damage);
+        ghoul.defense = defense;
+        ghoul.knockback_resist = resist;
+        ghoul.ai = Ai::Skeleton { jump_timer: 0.0 };
+        ghoul
+    }
+
+    /// Creates a Ghoul (180 HP, 50 damage, 26 defense).
+    #[must_use]
+    pub fn ghoul(id: u16, x: f32, y: f32) -> Self {
+        Self::ghoul_with(id, x, y, (180, 50, 26, 0.40))
+    }
+
+    /// Creates a Vile Ghoul (250 HP, 60 damage, 30 defense).
+    #[must_use]
+    pub fn vile_ghoul(id: u16, x: f32, y: f32) -> Self {
+        Self::ghoul_with(id, x, y, (250, 60, 30, 0.50))
+    }
+
+    /// Creates a Tainted Ghoul (220 HP, 64 damage, 32 defense).
+    #[must_use]
+    pub fn tainted_ghoul(id: u16, x: f32, y: f32) -> Self {
+        Self::ghoul_with(id, x, y, (220, 64, 32, 0.50))
+    }
+
+    /// Creates a Dreamer Ghoul (300 HP, 54 damage, 32 defense).
+    #[must_use]
+    pub fn dreamer_ghoul(id: u16, x: f32, y: f32) -> Self {
+        Self::ghoul_with(id, x, y, (300, 54, 32, 0.60))
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3400,6 +3460,11 @@ impl Npc {
                         .is_multiple_of(3)
                         .then_some((crate::buffs::BuffKind::Cursed, 4.0))
                 }
+                Some(NpcType::VileGhoul) => {
+                    Some((crate::buffs::BuffKind::CursedInferno, 7.0))
+                }
+                Some(NpcType::TaintedGhoul) => Some((crate::buffs::BuffKind::Ichor, 7.0)),
+                Some(NpcType::DreamerGhoul) => Some((crate::buffs::BuffKind::Confused, 14.0)),
                 _ => None,
             };
             if let Some((kind, seconds)) = debuff {
