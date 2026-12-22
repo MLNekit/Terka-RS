@@ -57,6 +57,12 @@ struct Cli {
     /// Spawn one NPC of this kind id near the player for captures.
     #[arg(long)]
     spawn_npc: Option<u16>,
+    /// Load explored map cells from this .map file.
+    #[arg(long)]
+    map_in: Option<PathBuf>,
+    /// Write the live map to this .map file.
+    #[arg(long)]
+    map_out: Option<PathBuf>,
     /// Music volume input (0..1) fed through the XGS Volume RPC.
     #[arg(long, default_value_t = 1.0)]
     music_volume: f32,
@@ -130,6 +136,8 @@ fn main() -> ExitCode {
             spawn_projectile: cli.spawn_projectile,
             selected_slot: cli.selected_slot,
             spawn_npc: cli.spawn_npc,
+            map_in: cli.map_in,
+            map_out: cli.map_out,
         },
     ) {
         eprintln!("client error: {err}");

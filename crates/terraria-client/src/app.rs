@@ -109,6 +109,10 @@ pub struct ClientOptions {
     pub selected_slot: Option<usize>,
     /// Spawn one NPC of this kind id near the player for captures.
     pub spawn_npc: Option<u16>,
+    /// Load explored map cells from this `.map` file.
+    pub map_in: Option<PathBuf>,
+    /// Write the live map to this `.map` file.
+    pub map_out: Option<PathBuf>,
 }
 
 /// Runs the client until the window closes or `max_frames` frames were drawn.
@@ -344,6 +348,10 @@ struct App {
     tile_registry: TileRegistry,
     lighting: terraria_world::lighting::Lighting,
     map: map::MapState,
+    /// World name used in the `.map` save.
+    world_name: String,
+    /// Where to write the live map, if requested.
+    map_out: Option<PathBuf>,
     npcs: Vec<Npc>,
     projectiles: Vec<Projectile>,
     drops: Vec<ItemDrop>,
@@ -427,6 +435,8 @@ impl App {
             spawn_projectile,
             selected_slot,
             spawn_npc,
+            map_in,
+            map_out,
         } = options;
         let item_animation = item_animation.map(|phase| phase.clamp(0.0, 1.0));
         let mut camera = Camera::new(1280, 720);
@@ -489,9 +499,17 @@ impl App {
             loaded.world_surface,
             i32::try_from(loaded.world.width()).unwrap_or(i32::MAX),
         );
-        let map = map::MapState::new(loaded.world.width(), loaded.world.height());
+        let mut map = map::MapState::new(loaded.world.width(), loaded.world.height());
+        if let Some(path) = &map_in
+            && let Ok(bytes) = std::fs::read(path)
+            && let Ok(file) = terraria_saves::map::MapFile::parse(&bytes)
+        {
+            map.merge_map_file(&file);
+        }
         Ok(Self {
             world: loaded.world,
+            world_name: loaded.name,
+            map_out,
             install,
             camera,
             player,
@@ -2644,6 +2662,21 @@ impl App {
         hud
     }
 
+    /// Writes the live map to `map_out`, if requested.
+    fn save_map(&self) {
+        let Some(path) = &self.map_out else {
+            return;
+        };
+        match self.map.to_map_file(&self.world_name).write() {
+            Ok(bytes) => {
+                if let Err(err) = std::fs::write(path, bytes) {
+                    eprintln!("failed to write {}: {err}", path.display());
+                }
+            }
+            Err(err) => eprintln!("failed to encode map: {err}"),
+        }
+    }
+
     /// Records visible tiles on the map, within the per-tick budget.
     fn reveal_map(&mut self) {
         let range = self
@@ -2909,6 +2942,7 @@ impl ApplicationHandler for App {
             if let Some(ticks) = self.ticks.take() {
                 self.advance_ticks(ticks);
             }
+            self.save_map();
             let overlays = if self.no_hud || self.no_entities {
                 Vec::new()
             } else {
@@ -2975,7 +3009,10 @@ impl ApplicationHandler for App {
             return;
         }
         match event {
-            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::CloseRequested => {
+                self.save_map();
+                event_loop.exit();
+            }
             WindowEvent::Resized(size) => {
                 self.camera.set_viewport(size.width, size.height);
                 if let Some(renderer) = &mut self.renderer {

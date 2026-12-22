@@ -5,7 +5,7 @@
 //! ever seen there. Rendering and `.map` round-trips build on this state.
 
 use terraria_core::{LiquidKind, Rect, Tile};
-use terraria_saves::map::MapClassification;
+use terraria_saves::map::{MapClassification, MapFile, MapPalette, MapTile};
 use terraria_world::lighting::Lighting;
 use terraria_world::world::World;
 
@@ -100,6 +100,72 @@ impl MapState {
                     });
                     explored += 1;
                 }
+            }
+        }
+        explored
+    }
+}
+
+impl MapState {
+    /// Builds a `.map` save from the explored cells.
+    ///
+    /// The palette is the default one: cells carry classifications and light,
+    /// not texel palette indices yet.
+    #[must_use]
+    pub fn to_map_file(&self, world_name: &str) -> MapFile {
+        let tiles = self
+            .cells
+            .iter()
+            .map(|cell| match cell {
+                Some(cell) => MapTile {
+                    classification: cell.classification,
+                    tile_type: 0,
+                    paint: 0,
+                    light: cell.light,
+                },
+                None => MapTile {
+                    classification: MapClassification::Unknown,
+                    tile_type: 0,
+                    paint: 0,
+                    light: 0,
+                },
+            })
+            .collect();
+        MapFile {
+            version: 1,
+            revision: 0,
+            favorite: 0,
+            world_name: world_name.to_string(),
+            world_id: 0,
+            width: self.width,
+            height: self.height,
+            palette: MapPalette::default(),
+            tiles,
+        }
+    }
+
+    /// Merges explored cells from a `.map` save, keeping the brighter light.
+    ///
+    /// Returns how many cells were newly explored; a save of another size is
+    /// ignored.
+    pub fn merge_map_file(&mut self, file: &MapFile) -> usize {
+        if file.width != self.width || file.height != self.height {
+            return 0;
+        }
+        let mut explored = 0;
+        for (index, tile) in file.tiles.iter().enumerate() {
+            if tile.classification == MapClassification::Unknown {
+                continue;
+            }
+            let slot = &mut self.cells[index];
+            if let Some(cell) = slot {
+                cell.light = cell.light.max(tile.light);
+            } else {
+                *slot = Some(MapCell {
+                    classification: tile.classification,
+                    light: tile.light,
+                });
+                explored += 1;
             }
         }
         explored
@@ -212,6 +278,22 @@ mod tests {
         let explored = map.reveal(&world, &lighting, (0, 0, 19, 9), 7);
         assert_eq!(explored, 7);
         assert_eq!(map.cell(0, 0).map(|cell| cell.classification), Some(MapClassification::SkyOrHell));
+    }
+
+    #[test]
+    fn map_files_roundtrip_through_the_save_format() {
+        let (world, lighting) = world();
+        let mut map = MapState::new(20, 10);
+        map.reveal(&world, &lighting, (0, 0, 19, 9), 1000);
+        let explored: usize = map.cells.iter().filter(|cell| cell.is_some()).count();
+        let bytes = map.to_map_file("Test").write().unwrap();
+        let parsed = MapFile::parse(&bytes).unwrap();
+        let mut loaded = MapState::new(20, 10);
+        assert_eq!(loaded.merge_map_file(&parsed), explored);
+        assert_eq!(loaded.cell(5, 5), map.cell(5, 5));
+        // A save of another size is ignored.
+        let mut other = MapState::new(10, 10);
+        assert_eq!(other.merge_map_file(&parsed), 0);
     }
 
     #[test]
