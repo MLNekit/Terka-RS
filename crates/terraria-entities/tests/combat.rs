@@ -965,6 +965,28 @@ fn the_sand_poacher_poisons_on_contact() {
 }
 
 #[test]
+fn the_sand_elemental_flies_and_summons_storms() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut elemental = NpcType::SandElemental.spawn(100.0, 200.0);
+    assert_eq!(elemental.life(), 5000);
+    assert_eq!(elemental.defense(), 30);
+    assert_eq!(elemental.contact_damage(), 40);
+    let target = (500.0, 200.0);
+    let mut volleys = 0;
+    for _ in 0..300 {
+        elemental.update_toward(DT, &world, &registry, Some(target));
+        if elemental.take_ranged_attack() {
+            volleys += 1;
+        }
+    }
+    assert!(elemental.x() > 100.0, "did not approach");
+    // It flies toward the target center instead of falling.
+    assert!(elemental.y() < 200.0, "fell: {}", elemental.y());
+    assert!(volleys >= 1, "never summoned a storm");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

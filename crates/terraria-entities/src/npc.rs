@@ -168,6 +168,12 @@ const CRAWDAD_DAMAGE: i32 = 28;
 const CRAWDAD_CLAW_TIME: f32 = 20.0 / 60.0;
 /// Remaining time when the claw stretches (after the first 5 ticks).
 const CRAWDAD_CLAW_STRETCH: f32 = 15.0 / 60.0;
+/// Sand Elemental base flight speed.
+const SAND_ELEMENTAL_SPEED: f32 = 100.0;
+/// Extra flight speed at zero health.
+const SAND_ELEMENTAL_RAGE: f32 = 150.0;
+/// Seconds between Ancient Storm volleys.
+const SAND_ELEMENTAL_INTERVAL: f32 = 4.0;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -542,6 +548,11 @@ enum Ai {
         jump_timer: f32,
         /// Remaining claw attack time; 0 when idle.
         claw_timer: f32,
+    },
+    /// Sandstorm elemental that summons stationary sandnadoes.
+    SandElemental {
+        /// Seconds until the next storm volley.
+        attack_timer: f32,
     },
     /// Ghost that hovers above the ground and passes through blocks.
     Wraith,
@@ -984,6 +995,8 @@ pub enum NpcType {
     CrawdadBlue = 172,
     /// Underground Desert scorpion.
     SandPoacher = 173,
+    /// Sandstorm elemental.
+    SandElemental = 174,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1132,6 +1145,7 @@ impl NpcType {
             Self::Crawdad => "Crawdad",
             Self::CrawdadBlue => "Crawdad (blue)",
             Self::SandPoacher => "Sand Poacher",
+            Self::SandElemental => "Sand Elemental",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1270,6 +1284,7 @@ impl NpcType {
             171 => Self::Crawdad,
             172 => Self::CrawdadBlue,
             173 => Self::SandPoacher,
+            174 => Self::SandElemental,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1370,6 +1385,7 @@ impl NpcType {
             Self::IceGolem => Npc::ice_golem(id, x, y),
             Self::Crawdad | Self::CrawdadBlue => Npc::crawdad(id, x, y),
             Self::SandPoacher => Npc::sand_poacher(id, x, y),
+            Self::SandElemental => Npc::sand_elemental(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -1933,6 +1949,20 @@ impl Npc {
         poacher.knockback_resist = 0.50;
         poacher.ai = Ai::Climber { jump_timer: 0.0 };
         poacher
+    }
+
+    /// Creates a Sand Elemental: a Hardmode sandstorm flyer.
+    ///
+    /// The hitbox is the documented 30x76.
+    #[must_use]
+    pub fn sand_elemental(id: u16, x: f32, y: f32) -> Self {
+        let mut elemental = Self::new(id, x, y, 30.0, 76.0, 5000, 40);
+        elemental.defense = 30;
+        elemental.knockback_resist = 0.95;
+        elemental.ai = Ai::SandElemental {
+            attack_timer: SAND_ELEMENTAL_INTERVAL,
+        };
+        elemental
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3023,6 +3053,13 @@ impl Npc {
                 *attack_timer = (ICE_GOLEM_MIN_COOLDOWN + ICE_GOLEM_COOLDOWN * health).max(0.5);
                 true
             }
+            Ai::SandElemental { attack_timer } => {
+                if *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = SAND_ELEMENTAL_INTERVAL;
+                true
+            }
             Ai::Hoplite {
                 attack_timer,
                 thrown,
@@ -3855,6 +3892,9 @@ impl Npc {
                 claw_timer,
             } => {
                 self.update_crawdad(dt, world, registry, target, jump_timer, claw_timer);
+            }
+            Ai::SandElemental { attack_timer } => {
+                self.update_sand_elemental(dt, world, registry, target, attack_timer);
             }
             Ai::Wraith => self.update_wraith(dt, world, registry, target),
             Ai::Corruptor { attack_timer, .. } => {
@@ -4809,6 +4849,39 @@ impl Npc {
             jump_timer,
             claw_timer,
         };
+    }
+
+    /// Sand Elemental AI: flies at the target, faster as it loses health.
+    fn update_sand_elemental(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let health = self.life() as f32 / self.max_life().max(1) as f32;
+        let speed = SAND_ELEMENTAL_SPEED + SAND_ELEMENTAL_RAGE * (1.0 - health);
+        if let Some((tx, ty)) = target {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            let distance = (dx * dx + dy * dy).sqrt().max(1.0);
+            let desired = (dx / distance * speed, dy / distance * speed);
+            let smooth = (2.0 * dt).min(1.0);
+            self.vx += (desired.0 - self.vx) * smooth;
+            self.vy += (desired.1 - self.vy) * smooth;
+            self.direction = if dx >= 0.0 { 1.0 } else { -1.0 };
+        }
+        if self.move_x(self.vx * dt, world, registry) {
+            self.vx = -self.vx;
+        }
+        if self.move_y(self.vy * dt, world, registry) {
+            self.vy = -self.vy;
+        }
+        // It flies: it is never standing on the ground.
+        self.on_ground = false;
+        self.ai = Ai::SandElemental { attack_timer };
     }
 
     /// Blinks to a pseudo-random valid spot in the original's 41x41 tile

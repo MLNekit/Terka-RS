@@ -188,6 +188,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Crawdad, SpriteInfo::new(494, 62, 32, 1, 8, false)),
     (NpcType::CrawdadBlue, SpriteInfo::new(495, 54, 32, 1, 8, false)),
     (NpcType::SandPoacher, SpriteInfo::new(530, 64, 46, 1, 5, false)),
+    (NpcType::SandElemental, SpriteInfo::new(541, 78, 122, 1, 13, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -339,6 +340,8 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::CrawdadBlue, Anim::bounded(0, 4, 6)),
     // Ground cycle 0..4 (the wall sheet clips the end to its 4 frames).
     (NpcType::SandPoacher, Anim::bounded(0, 4, 6)),
+    // Thirteen-frame cycle; semantics unconfirmed.
+    (NpcType::SandElemental, Anim::bounded(0, 12, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

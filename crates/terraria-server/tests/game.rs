@@ -564,6 +564,27 @@ fn a_hoplite_throws_a_javelin() {
 }
 
 #[test]
+fn a_sand_elemental_summons_ancient_storms() {
+    let mut game = state();
+    game.add_player(0, Player::new(300.0, 5.0 * TILE - 42.0));
+    game.add_npc(NpcType::SandElemental.spawn(100.0, 0.0));
+    let mut most = 0;
+    for _ in 0..300 {
+        game.tick(DT);
+        let storms = game
+            .hazards()
+            .iter()
+            .filter(|hazard| hazard.kind == ProjectileType::AncientStorm)
+            .count();
+        most = most.max(storms);
+        if most >= 3 {
+            break;
+        }
+    }
+    assert!(most >= 3, "only {most} storms");
+}
+
+#[test]
 fn an_ice_golem_fires_a_frost_beam() {
     let mut world = World::new(60, 30).unwrap();
     for x in 0..world.width() {

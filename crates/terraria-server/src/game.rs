@@ -44,7 +44,14 @@ const FOREST_DAY: [NpcType; 2] = [NpcType::Slime, NpcType::Bunny];
 // The Wraith is Hardmode-only in the original; Hardmode is not modelled yet.
 const FOREST_NIGHT: [NpcType; 3] = [NpcType::Zombie, NpcType::DemonEye, NpcType::Wraith];
 /// Enemies in a desert during the day.
-const DESERT_DAY: [NpcType; 3] = [NpcType::Vulture, NpcType::Slime, NpcType::Antlion];
+// The Sand Elemental is Hardmode and Sandstorm-only in the original; neither
+// is modelled yet.
+const DESERT_DAY: [NpcType; 4] = [
+    NpcType::Vulture,
+    NpcType::Slime,
+    NpcType::Antlion,
+    NpcType::SandElemental,
+];
 /// Enemies during a blood moon, regardless of biome.
 const BLOOD_MOON: [NpcType; 4] = [
     NpcType::BloodZombie,
@@ -72,7 +79,11 @@ const PIRATE_ENEMIES: [NpcType; 2] = [NpcType::PirateDeckhand, NpcType::PirateCo
 /// Enemies spawned by Martian Madness.
 const MARTIAN_MADNESS_ENEMIES: [NpcType; 1] = [NpcType::MartianDrone];
 /// Enemies in a desert at night.
-const DESERT_NIGHT: [NpcType; 2] = [NpcType::Vulture, NpcType::Zombie];
+const DESERT_NIGHT: [NpcType; 3] = [
+    NpcType::Vulture,
+    NpcType::Zombie,
+    NpcType::SandElemental,
+];
 /// Enemies in a snow biome during the day.
 const SNOW_DAY: [NpcType; 2] = [NpcType::IceSlime, NpcType::Slime];
 /// Enemies in a snow biome at night.
@@ -921,7 +932,7 @@ impl GameState {
         self.next_hazard_id = self.next_hazard_id.wrapping_add(1).max(1);
         // The Sand Ball's hitbox is 10x10; its sprite is 14x14.
         let (width, height) = match kind {
-            ProjectileType::SandBall => (10.0, 10.0),
+            ProjectileType::SandBall | ProjectileType::AncientStorm => (10.0, 10.0),
             ProjectileType::ShadowBeam | ProjectileType::Javelin => (4.0, 4.0),
             ProjectileType::PaladinsHammer => (38.0, 38.0),
             ProjectileType::DesertCurse => (20.0, 20.0),
@@ -1988,6 +1999,22 @@ impl GameState {
                     ProjectileType::FrostBeam,
                     Some((BuffKind::Chilled, 45.0)),
                 );
+            } else if kind == NpcType::SandElemental.id() {
+                // Three stationary sandnadoes scattered around the player.
+                let (target_x, target_y) = (x + dx, y + dy);
+                for _ in 0..3 {
+                    let offset_x = (self.spawn_rng.next_f32() - 0.5) * 160.0;
+                    let offset_y = (self.spawn_rng.next_f32() - 0.5) * 120.0;
+                    self.push_hazard_with(
+                        target_x + offset_x,
+                        target_y + offset_y,
+                        0.0,
+                        0.0,
+                        60,
+                        ProjectileType::AncientStorm,
+                        None,
+                    );
+                }
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2822,7 +2849,7 @@ fn hazard_gravity(kind: ProjectileType) -> f32 {
 /// Lifetime of a hazard kind in seconds.
 fn hazard_life(kind: ProjectileType) -> f32 {
     match kind {
-        ProjectileType::SandBall | ProjectileType::HappyBomb => 5.0,
+        ProjectileType::SandBall | ProjectileType::HappyBomb | ProjectileType::AncientStorm => 5.0,
         // Shadow Beam: 112.5 tiles at 600 px/s; the curse bursts at 3 s.
         ProjectileType::ShadowBeam | ProjectileType::DesertCurse => 3.0,
         ProjectileType::InfernoBolt => 2.5,

@@ -103,3 +103,5 @@
 - `npc_crawdad.md` — Crawdad: два варианта, 20-тиковая клешнёвая атака с
   усиленным уроном.
 - `npc_sand_poacher.md` — Sand Poacher: земля/стена, Acid Venom, две текстуры.
+- `npc_sand_elemental.md` — Sand Elemental: уникальный AI, 3 Ancient Storm,
+  статы и текстуры.

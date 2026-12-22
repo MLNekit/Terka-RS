@@ -96,6 +96,8 @@ pub enum ProjectileType {
     DesertCurse = 34,
     /// Ice Golem frost beam.
     FrostBeam = 35,
+    /// Sand Elemental stationary sandnado.
+    AncientStorm = 36,
 }
 
 impl ProjectileType {
@@ -145,6 +147,7 @@ impl ProjectileType {
             33 => Self::InfernoBolt,
             34 => Self::DesertCurse,
             35 => Self::FrostBeam,
+            36 => Self::AncientStorm,
             _ => return None,
         })
     }

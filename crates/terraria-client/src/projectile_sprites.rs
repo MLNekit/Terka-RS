@@ -208,6 +208,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::FrostBeam,
         ProjectileSprite::new(SpriteKey::Projectile(257), 2, 120, 1, FRAC_PI_2, true),
     ),
+    (
+        // 60x60 sheet holding a 2x-stretched 30x30 sandnado.
+        ProjectileType::AncientStorm,
+        ProjectileSprite::new(SpriteKey::Projectile(657), 60, 60, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

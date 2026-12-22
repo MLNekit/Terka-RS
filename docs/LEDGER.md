@@ -6380,3 +6380,12 @@
 - Спека: docs/specs/npc_sand_poacher.md.
 - Проверено: `the_sand_poacher_poisons_on_contact`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс и веса спавна не подтверждены, точный DPS Acid Venom не подтверждён.
+
+## 2026-12-22 · M4: Sand Elemental и Ancient Storm
+
+- Sand Elemental (оригинальный NPC 541): `NpcType::SandElemental = 174`, 30×76, 5000 HP, урон 40, defense 30, KB resist 0.95; `Ai::SandElemental` — полёт к цели со сглаживанием, скорость 100 + 150·(1 − HP/max), коллизия с тайлами и отскок.
+- `ProjectileType::AncientStorm = 36` (оригинальный projectile 657): hazard 10×10, урон 60, неподвижный, 5 с жизни, спрайт 60×60. Атака раз в 4 с создаёт 3 смерча вокруг игрока со случайным разбросом.
+- Спавн: добавлен в `DESERT_DAY`/`DESERT_NIGHT` (Hardmode и Sandstorm не смоделированы).
+- Спека: docs/specs/npc_sand_elemental.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_sand_elemental_flies_and_summons_storms`, серверный `a_sand_elemental_summons_ancient_storms`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: тайминги и дальность не подтверждены, урон смерча однократный (i-frames не моделируются), Mark (658) не воспроизводится.
