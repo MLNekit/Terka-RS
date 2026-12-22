@@ -101,7 +101,7 @@ const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 67] = [
+const UNDERGROUND: [NpcType; 68] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -159,6 +159,7 @@ const UNDERGROUND: [NpcType; 67] = [
     NpcType::RaggedCasterOpenCoat,
     NpcType::SkeletonCommando,
     NpcType::SkeletonSniper,
+    NpcType::TacticalSkeleton,
     NpcType::DiabolistRed,
     NpcType::DiabolistWhite,
     // Dungeon skeletons; the Dungeon is part of the generic underground
@@ -941,6 +942,7 @@ impl GameState {
             ProjectileType::SandBall | ProjectileType::AncientStorm => (10.0, 10.0),
             ProjectileType::Rocket => (14.0, 14.0),
             ProjectileType::SniperBullet
+            | ProjectileType::DeadeyeBullet
             | ProjectileType::ShadowBeam
             | ProjectileType::Javelin => (4.0, 4.0),
             ProjectileType::PaladinsHammer => (38.0, 38.0),
@@ -2069,6 +2071,21 @@ impl GameState {
                     ProjectileType::SniperBullet,
                     None,
                 );
+            } else if kind == NpcType::TacticalSkeleton.id() {
+                // Deadeye Bullet: a fan of four fast bullets.
+                let angle = dy.atan2(dx);
+                for offset in [-0.15_f32, -0.05, 0.05, 0.15] {
+                    let (sin, cos) = (angle + offset).sin_cos();
+                    self.push_hazard_with(
+                        x + 9.0,
+                        y + 20.0,
+                        cos * 900.0,
+                        sin * 900.0,
+                        100,
+                        ProjectileType::DeadeyeBullet,
+                        None,
+                    );
+                }
             } else if kind == NpcType::Clown.id() {
                 // Lobbed bomb: forward and up, then gravity.
                 self.push_hazard_with(
@@ -2961,6 +2978,7 @@ fn hazard_life(kind: ProjectileType) -> f32 {
         ProjectileType::InfernoBolt | ProjectileType::LostSoul => 2.5,
         ProjectileType::FrostBeam => 2.0,
         ProjectileType::SniperBullet => 0.63,
+        ProjectileType::DeadeyeBullet => 1.5,
         _ => 4.0,
     }
 }

@@ -204,6 +204,14 @@ const SNIPER_CYCLE: f32 = 200.0 / 60.0;
 const SNIPER_FIRST_SHOT: f32 = 100.0 / 60.0;
 /// Cooldown forced by a hit.
 const SNIPER_HIT_COOLDOWN: f32 = 130.0 / 60.0;
+/// Tactical Skeleton range.
+const TACTICAL_RANGE: f32 = 700.0;
+/// Tactical Skeleton full cycle.
+const TACTICAL_CYCLE: f32 = 2.0;
+/// Tactical Skeleton first-shot windup.
+const TACTICAL_FIRST_SHOT: f32 = 1.0;
+/// Tactical Skeleton cooldown after a hit.
+const TACTICAL_HIT_COOLDOWN: f32 = 1.5;
 
 const NYMPH_FIGHTER: FighterSpec = FighterSpec {
     max_speed: NYMPH_MAX_SPEED,
@@ -605,6 +613,14 @@ enum Ai {
     SkeletonSniper {
         jump_timer: f32,
         /// Seconds until the next shot.
+        attack_timer: f32,
+        /// Whether a target was in range and sight this tick.
+        aiming: bool,
+    },
+    /// Dungeon trooper with a shotgun.
+    TacticalSkeleton {
+        jump_timer: f32,
+        /// Seconds until the next fan.
         attack_timer: f32,
         /// Whether a target was in range and sight this tick.
         aiming: bool,
@@ -1060,6 +1076,8 @@ pub enum NpcType {
     SkeletonCommando = 177,
     /// Dungeon marksman.
     SkeletonSniper = 178,
+    /// Dungeon trooper.
+    TacticalSkeleton = 179,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1213,6 +1231,7 @@ impl NpcType {
             Self::RaggedCasterOpenCoat => "Open Coat Ragged Caster",
             Self::SkeletonCommando => "Skeleton Commando",
             Self::SkeletonSniper => "Skeleton Sniper",
+            Self::TacticalSkeleton => "Tactical Skeleton",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1356,6 +1375,7 @@ impl NpcType {
             176 => Self::RaggedCasterOpenCoat,
             177 => Self::SkeletonCommando,
             178 => Self::SkeletonSniper,
+            179 => Self::TacticalSkeleton,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1461,6 +1481,7 @@ impl NpcType {
             Self::RaggedCasterOpenCoat => Npc::open_coat_ragged_caster(id, x, y),
             Self::SkeletonCommando => Npc::skeleton_commando(id, x, y),
             Self::SkeletonSniper => Npc::skeleton_sniper(id, x, y),
+            Self::TacticalSkeleton => Npc::tactical_skeleton(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2098,6 +2119,20 @@ impl Npc {
             aiming: false,
         };
         sniper
+    }
+
+    /// Creates a Tactical Skeleton: a Dungeon trooper with a shotgun.
+    #[must_use]
+    pub fn tactical_skeleton(id: u16, x: f32, y: f32) -> Self {
+        let mut tactical = Self::new(id, x, y, 18.0, 40.0, 400, 60);
+        tactical.defense = 28;
+        tactical.knockback_resist = 0.60;
+        tactical.ai = Ai::TacticalSkeleton {
+            jump_timer: 0.0,
+            attack_timer: TACTICAL_FIRST_SHOT,
+            aiming: false,
+        };
+        tactical
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3234,6 +3269,17 @@ impl Npc {
                 *attack_timer = SNIPER_CYCLE;
                 true
             }
+            Ai::TacticalSkeleton {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = TACTICAL_CYCLE;
+                true
+            }
             Ai::Hoplite {
                 attack_timer,
                 thrown,
@@ -3808,6 +3854,10 @@ impl Npc {
         if let Ai::SkeletonSniper { attack_timer, .. } = &mut self.ai {
             *attack_timer = SNIPER_HIT_COOLDOWN;
         }
+        // A hit resets the tactical skeleton's burst.
+        if let Ai::TacticalSkeleton { attack_timer, .. } = &mut self.ai {
+            *attack_timer = TACTICAL_HIT_COOLDOWN;
+        }
         // A hit restarts the Hoplite's throw animation and cancels the throw.
         if let Ai::Hoplite {
             attack_timer,
@@ -4135,6 +4185,25 @@ impl Npc {
                     SNIPER_RANGE,
                 );
                 self.ai = Ai::SkeletonSniper {
+                    jump_timer: jump,
+                    attack_timer: timer,
+                    aiming,
+                };
+            }
+            Ai::TacticalSkeleton {
+                jump_timer,
+                attack_timer,
+                ..
+            } => {
+                let (jump, timer, aiming) = self.update_marksman(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (jump_timer, attack_timer),
+                    TACTICAL_RANGE,
+                );
+                self.ai = Ai::TacticalSkeleton {
                     jump_timer: jump,
                     attack_timer: timer,
                     aiming,

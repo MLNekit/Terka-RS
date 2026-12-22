@@ -192,7 +192,7 @@ fn underground_spawns_use_the_underground_table() {
                     | 140 | 141 | 142 | 143 | 145 | 146 | 147 | 148 | 149 | 150 | 151 | 152 | 153
                     | 154 | 155 | 156 | 157 | 158 | 159 | 160 | 161 | 162 | 163 | 164 | 165
                     | 166 | 167 | 168 | 169 | 170 | 171 | 172 | 173 | 174 | 175 | 176 | 177
-                    | 178
+                    | 178 | 179
             ),
             "unexpected type {}",
             npc.id()
@@ -562,6 +562,27 @@ fn a_hoplite_throws_a_javelin() {
     }
     let javelin = javelin.expect("no javelin hazard");
     assert_eq!(javelin.damage, 18);
+}
+
+#[test]
+fn a_tactical_skeleton_fires_a_fan() {
+    let mut game = state();
+    game.add_player(0, Player::new(300.0, 5.0 * TILE - 42.0));
+    game.add_npc(NpcType::TacticalSkeleton.spawn(100.0, 5.0 * TILE - 40.0));
+    let mut most = 0;
+    for _ in 0..300 {
+        game.tick(DT);
+        let bullets = game
+            .hazards()
+            .iter()
+            .filter(|hazard| hazard.kind == ProjectileType::DeadeyeBullet)
+            .count();
+        most = most.max(bullets);
+        if most >= 4 {
+            break;
+        }
+    }
+    assert!(most >= 4, "only {most} bullets");
 }
 
 #[test]

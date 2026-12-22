@@ -104,6 +104,8 @@ pub enum ProjectileType {
     Rocket = 38,
     /// Skeleton Sniper bullet.
     SniperBullet = 39,
+    /// Tactical Skeleton shotgun pellet.
+    DeadeyeBullet = 40,
 }
 
 impl ProjectileType {
@@ -157,6 +159,7 @@ impl ProjectileType {
             37 => Self::LostSoul,
             38 => Self::Rocket,
             39 => Self::SniperBullet,
+            40 => Self::DeadeyeBullet,
             _ => return None,
         })
     }

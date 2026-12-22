@@ -193,6 +193,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::RaggedCasterOpenCoat, SpriteInfo::new(282, 40, 56, 1, 3, false)),
     (NpcType::SkeletonCommando, SpriteInfo::new(293, 60, 60, 1, 20, false)),
     (NpcType::SkeletonSniper, SpriteInfo::new(291, 68, 63, 1, 20, false)),
+    (NpcType::TacticalSkeleton, SpriteInfo::new(292, 60, 60, 1, 21, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -352,6 +353,7 @@ static ANIMS: &[(NpcType, Anim)] = &[
     // Idle 0, air 1, walk 2..19.
     (NpcType::SkeletonCommando, Anim::walking(0, 1, 2, 19, 6)),
     (NpcType::SkeletonSniper, Anim::walking(0, 1, 2, 19, 6)),
+    (NpcType::TacticalSkeleton, Anim::walking(0, 1, 2, 20, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

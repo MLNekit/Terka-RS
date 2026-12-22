@@ -6421,3 +6421,13 @@
 - Спека: docs/specs/npc_skeleton_sniper.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_skeleton_sniper_fires`, серверный `a_skeleton_sniper_fires_a_bullet`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: семантика кадров NPC покадрово не подтверждена, тайминги для 1.4.6.2 отдельно не перепроверены.
+
+## 2026-12-22 · M4: Tactical Skeleton
+
+- Tactical Skeleton (оригинальный NPC 292): `NpcType::TacticalSkeleton = 179`, 18×40, 400 HP, урон 60, defense 28, KB resist 0.60.
+- `Ai::TacticalSkeleton { jump_timer, attack_timer, aiming }` через общий `update_marksman`: первый веер через 1 с, цикл 2 с, попадание сбрасывает на 1.5 с.
+- `ProjectileType::DeadeyeBullet = 40` (оригинальный projectile 180): веер из 4 снарядов под углами ±0.15/±0.05 рад, 900 px/s, урон 100, 4×4, без гравитации, 1.5 с жизни.
+- Спавн: подземный ростер; список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_tactical_skeleton.md; снаряд внесён в docs/specs/projectiles.md.
+- Проверено: `the_tactical_skeleton_fires`, серверный `a_tactical_skeleton_fires_a_fan` (≥4 пуль), полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс NPC не публикуется, углы веера и скорость пуль не опубликованы (гипотезы).
