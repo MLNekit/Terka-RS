@@ -223,6 +223,12 @@ impl Player {
         &mut self.buffs
     }
 
+    /// Whether the player may use items; the Cursed debuff disables it.
+    #[must_use]
+    pub fn can_use_items(&self) -> bool {
+        !self.buffs.is_active(BuffKind::Cursed)
+    }
+
     /// Applies authoritative health from the network.
     ///
     /// A positive `max_life` replaces the maximum; life is clamped to

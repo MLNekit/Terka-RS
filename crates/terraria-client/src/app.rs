@@ -721,6 +721,7 @@ impl App {
     }
 
     /// One fixed simulation step.
+    #[allow(clippy::too_many_lines)]
     fn step(&mut self, input: Input) {
         let simulated = if self.player.is_dead() {
             self.respawn_timer += FIXED_DT;
@@ -802,7 +803,12 @@ impl App {
         self.load_palette();
         self.mine_timer = (self.mine_timer - FIXED_DT).max(0.0);
         self.place_timer = (self.place_timer - FIXED_DT).max(0.0);
-        if self.mouse_left && !self.try_summon() && !self.try_consume() && !self.try_equip() {
+        if self.mouse_left
+            && self.player.can_use_items()
+            && !self.try_summon()
+            && !self.try_consume()
+            && !self.try_equip()
+        {
             self.shoot();
             if !self.try_hammer() {
                 self.try_mine();
@@ -814,7 +820,10 @@ impl App {
             && !self.try_toggle_door()
         {
             self.try_open_chest();
-            self.try_place();
+            // Placing blocks uses an item; Cursed blocks it.
+            if self.player.can_use_items() {
+                self.try_place();
+            }
         }
         if let Some((x, y)) = self.open_chest
             && self.world.chest(x, y).is_none()

@@ -580,6 +580,14 @@ fn the_cursed_skull_dashes_through_blocks() {
 }
 
 #[test]
+fn cursed_blocks_item_use() {
+    let mut player = Player::new(0.0, 0.0);
+    assert!(player.can_use_items());
+    player.buffs_mut().apply(BuffKind::Cursed, 4.0);
+    assert!(!player.can_use_items());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
