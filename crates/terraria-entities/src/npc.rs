@@ -1234,6 +1234,8 @@ pub enum NpcType {
     FungoFish = 211,
     /// Crimson jellyfish.
     BloodJelly = 212,
+    /// Hardmode ocean predator.
+    Orca = 213,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1421,6 +1423,7 @@ impl NpcType {
             Self::PinkJellyfish => "Pink Jellyfish",
             Self::FungoFish => "Fungo Fish",
             Self::BloodJelly => "Blood Jelly",
+            Self::Orca => "Orca",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1598,6 +1601,7 @@ impl NpcType {
             210 => Self::PinkJellyfish,
             211 => Self::FungoFish,
             212 => Self::BloodJelly,
+            213 => Self::Orca,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1737,6 +1741,7 @@ impl NpcType {
             Self::PinkJellyfish => Npc::pink_jellyfish(id, x, y),
             Self::FungoFish => Npc::fungo_fish(id, x, y),
             Self::BloodJelly => Npc::blood_jelly(id, x, y),
+            Self::Orca => Npc::orca(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2610,6 +2615,18 @@ impl Npc {
     #[must_use]
     pub fn blood_jelly(id: u16, x: f32, y: f32) -> Self {
         Self::jellyfish(id, x, y, 150, 75, 20)
+    }
+
+    /// Creates an Orca: a large Hardmode Ocean predator.
+    ///
+    /// The hitbox is provisional: the original's is not published.
+    #[must_use]
+    pub fn orca(id: u16, x: f32, y: f32) -> Self {
+        let mut orca = Self::new(id, x, y, 120.0, 44.0, 400, 50);
+        orca.defense = 20;
+        orca.knockback_resist = 0.30;
+        orca.ai = Ai::Swimmer { timer: 0.0 };
+        orca
     }
 
     fn jellyfish(id: u16, x: f32, y: f32, life: i32, damage: i32, defense: i32) -> Self {

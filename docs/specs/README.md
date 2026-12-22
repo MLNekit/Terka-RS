@@ -153,3 +153,4 @@
 - `npc_pink_jellyfish.md` — Pink Jellyfish: океанский дрейфующий враг, статы и текстура.
 - `npc_fungo_fish.md` — Fungo Fish: медуза Glowing Mushroom, не электризуется.
 - `npc_blood_jelly.md` — Blood Jelly: медуза Crimson, статы и текстура.
+- `npc_orca.md` — Orca: водный хищник океана Hardmode, статы и текстура.
