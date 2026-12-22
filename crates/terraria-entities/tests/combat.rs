@@ -1670,6 +1670,15 @@ fn the_reaper_matches_the_original() {
 }
 
 #[test]
+fn the_butcher_matches_the_original() {
+    let butcher = NpcType::Butcher.spawn(0.0, 0.0);
+    assert_eq!(
+        (butcher.life(), butcher.contact_damage(), butcher.defense()),
+        (700, 70, 30)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

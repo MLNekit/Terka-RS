@@ -6886,3 +6886,14 @@
 - Спека: docs/specs/npc_reaper.md.
 - Проверено: `the_reaper_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не подтверждён, скорость не воспроизведена, тайминг кадров не подтверждён.
+
+## 2026-12-23 · M4: Butcher
+
+- Butcher (оригинальный NPC 460): `NpcType::Butcher = 233`, 18×40, 700 HP, урон 70, defense 30, KB resist 0.75.
+- `Ai::Butcher { jump_timer }`: `update_fighter` с динамической спекой, `max_speed = 180 + 180·(1 − HP/max)` px/s (потолок скорости растёт по мере потери HP).
+- Бонус бензопилы (+35%) и удар через 1-тайловую стену не реализованы.
+- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(Butcher)` = true.
+- Спрайт: `NPC_460` (48×52, 16 кадров).
+- Спека: docs/specs/npc_butcher.md.
+- Проверено: `the_butcher_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: точные константы AI и хитбокс бензопилы не публикуются, семантика кадров не подтверждена.

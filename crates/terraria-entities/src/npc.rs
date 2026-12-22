@@ -692,6 +692,10 @@ enum Ai {
         /// Seconds until the next nail.
         attack_timer: f32,
     },
+    /// Solar Eclipse chainsaw fighter that speeds up as it loses health.
+    Butcher {
+        jump_timer: f32,
+    },
     /// Snow golem that hurls Frost Beams.
     IceGolem {
         jump_timer: f32,
@@ -1331,6 +1335,8 @@ pub enum NpcType {
     Psycho = 231,
     /// Solar Eclipse hovering scythe ghost.
     Reaper = 232,
+    /// Solar Eclipse chainsaw maniac.
+    Butcher = 233,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1539,6 +1545,7 @@ impl NpcType {
             Self::Nailhead => "Nailhead",
             Self::Psycho => "Psycho",
             Self::Reaper => "Reaper",
+            Self::Butcher => "Butcher",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1736,6 +1743,7 @@ impl NpcType {
             230 => Self::Nailhead,
             231 => Self::Psycho,
             232 => Self::Reaper,
+            233 => Self::Butcher,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1895,6 +1903,7 @@ impl NpcType {
             Self::Nailhead => Npc::nailhead(id, x, y),
             Self::Psycho => Npc::psycho(id, x, y),
             Self::Reaper => Npc::reaper(id, x, y),
+            Self::Butcher => Npc::butcher(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3936,6 +3945,18 @@ impl Npc {
         reaper
     }
 
+    /// Creates a Butcher: a Solar Eclipse chainsaw fighter.
+    ///
+    /// The hitbox is the documented 18x40.
+    #[must_use]
+    pub fn butcher(id: u16, x: f32, y: f32) -> Self {
+        let mut butcher = Self::new(id, x, y, 18.0, 40.0, 700, 70);
+        butcher.defense = 30;
+        butcher.knockback_resist = 0.75;
+        butcher.ai = Ai::Butcher { jump_timer: 0.0 };
+        butcher
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5285,6 +5306,9 @@ impl Npc {
                     (jump_timer, shots, attack_timer),
                 );
             }
+            Ai::Butcher { jump_timer } => {
+                self.update_butcher(dt, world, registry, target, jump_timer);
+            }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {
                 timer,
@@ -5822,6 +5846,26 @@ impl Npc {
             shots,
             attack_timer,
         };
+    }
+
+    /// Butcher AI: fighter whose top speed grows as it loses health.
+    fn update_butcher(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        jump_timer: f32,
+    ) {
+        let health = self.life() as f32 / self.max_life().max(1) as f32;
+        // The original: 3 + 3·(1 − HP/max) px/tick.
+        let speed = 180.0 + 180.0 * (1.0 - health);
+        let spec = FighterSpec {
+            max_speed: speed,
+            ..CHARGER_FIGHTER
+        };
+        let timer = self.update_fighter(dt, world, registry, target, jump_timer, spec);
+        self.ai = Ai::Butcher { jump_timer: timer };
     }
 
     /// Demon AI: bat movement plus sickle volleys.
