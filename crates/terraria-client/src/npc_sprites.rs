@@ -242,6 +242,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::ArmoredSkeleton, SpriteInfo::new(77, 40, 56, 1, 15, false)),
     (NpcType::WanderingEye, SpriteInfo::new(133, 56, 44, 1, 4, false)),
     (NpcType::BloodSquid, SpriteInfo::new(619, 48, 74, 1, 6, false)),
+    (NpcType::BloodFeeder, SpriteInfo::new(241, 36, 30, 1, 6, false)),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 

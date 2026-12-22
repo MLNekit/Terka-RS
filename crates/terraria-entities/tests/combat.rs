@@ -1622,6 +1622,15 @@ fn the_blood_squid_shoots_blood() {
 }
 
 #[test]
+fn the_blood_feeder_matches_the_original() {
+    let fish = NpcType::BloodFeeder.spawn(0.0, 0.0);
+    assert_eq!(
+        (fish.life(), fish.contact_damage(), fish.defense()),
+        (150, 50, 20)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

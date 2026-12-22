@@ -1315,6 +1315,8 @@ pub enum NpcType {
     WanderingEye = 227,
     /// Blood Moon flying squid.
     BloodSquid = 228,
+    /// Crimson water predator.
+    BloodFeeder = 229,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1519,6 +1521,7 @@ impl NpcType {
             Self::ArmoredSkeleton => "Armored Skeleton",
             Self::WanderingEye => "Wandering Eye",
             Self::BloodSquid => "Blood Squid",
+            Self::BloodFeeder => "Blood Feeder",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1712,6 +1715,7 @@ impl NpcType {
             226 => Self::ArmoredSkeleton,
             227 => Self::WanderingEye,
             228 => Self::BloodSquid,
+            229 => Self::BloodFeeder,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1867,6 +1871,7 @@ impl NpcType {
             Self::ArmoredSkeleton => Npc::armored_skeleton(id, x, y),
             Self::WanderingEye => Npc::wandering_eye(id, x, y),
             Self::BloodSquid => Npc::blood_squid(id, x, y),
+            Self::BloodFeeder => Npc::blood_feeder(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3852,6 +3857,17 @@ impl Npc {
             aiming: false,
         };
         squid
+    }
+
+    /// Creates a Blood Feeder: a Crimson water predator.
+    ///
+    /// The hitbox follows the visible sprite; the original's is not published.
+    #[must_use]
+    pub fn blood_feeder(id: u16, x: f32, y: f32) -> Self {
+        let mut fish = Self::new(id, x, y, 32.0, 24.0, 150, 50);
+        fish.defense = 20;
+        fish.ai = Ai::Swimmer { timer: 0.0 };
+        fish
     }
 
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.

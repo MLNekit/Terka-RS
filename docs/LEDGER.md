@@ -6847,3 +6847,12 @@
 - Спека: docs/specs/npc_blood_squid.md; снаряд внесён в docs/specs/projectiles.md.
 - Проверено: `the_blood_squid_shoots_blood`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс и параметры снаряда не публичны, семантика кадров не подтверждена, Dreadnautilus не реализован.
+
+## 2026-12-23 · M4: Blood Feeder
+
+- Blood Feeder (оригинальный NPC 241): `NpcType::BloodFeeder = 229`, 32×24 (хитбокс не публичен), 150 HP, урон 50, defense 20, KB resist 0; общий `Ai::Swimmer`.
+- Спавн: подземный ростер, `requires_hardmode(BloodFeeder)` = true; список id в тесте спавна дополнен.
+- Спрайт: `NPC_241` (36×30, 6 кадров; кадры 0 и 2 идентичны).
+- Спека: docs/specs/npc_blood_feeder.md.
+- Проверено: `the_blood_feeder_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс не публичен, параметры Swimming AI не подтверждены, семантика кадров 4–5 не подтверждена.
