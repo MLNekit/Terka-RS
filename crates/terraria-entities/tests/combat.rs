@@ -469,6 +469,19 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn giant_bat_stats_match_the_original() {
+    let bat = Npc::giant_bat(1, 0.0, 0.0);
+    assert_eq!(bat.life(), 100);
+    assert_eq!(bat.defense(), 16);
+    assert_eq!(bat.contact_damage(), 45);
+    let fox = Npc::giant_flying_fox(2, 0.0, 0.0);
+    assert_eq!(fox.life(), 220);
+    assert_eq!(fox.defense(), 24);
+    assert_eq!(NpcType::from_id(130), Some(NpcType::GiantBat));
+    assert_eq!(NpcType::from_id(131), Some(NpcType::GiantFlyingFox));
+}
+
+#[test]
 fn the_shark_swims_faster_than_a_piranha() {
     let mut world = World::new(40, 20).unwrap();
     for x in 0..40 {

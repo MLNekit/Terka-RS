@@ -6093,3 +6093,10 @@
 - `Npc::shark`, `NpcType::Shark = 129`, лист NPC_65 (120×48, 4 кадра), подземная таблица спавна; скорость плавания 150 px/s против 90 у прочих пловцов.
 - Проверено: `the_shark_swims_faster_than_a_piranha` (за одинаковое время акула уходит дальше) и статы; workspace-тесты и clippy зелёные.
 - Ограничения: хитбокс 100×36 предварительный, точные числа Swimming AI, кадровый тайминг и минимальная глубина воды не подтверждены; Orca не добавлена.
+
+## 2026-12-21 · M4: Giant Bat и Giant Flying Fox
+
+- Clean-room спека docs/specs/npc_giant_bat.md: NPC 93/152, Bat AI, 100/220 HP, урон 45/80, защита 16/24; Giant Bat в Cavern (Hardmode), Flying Fox в ночной джунгле.
+- `Npc::giant_bat`/`giant_flying_fox` на общем `Ai::Bat`, `NpcType::GiantBat = 130`, `GiantFlyingFox = 131`, листы NPC_93/152 (4 кадра), Giant Bat в подземной таблице.
+- Проверено: `giant_bat_stats_match_the_original`; workspace-тесты и clippy зелёные.
+- Ограничения: хитбоксы предварительные, дебаффы (Confused, Feral Bite) не реализованы, Flying Fox без записи в таблице спавна.

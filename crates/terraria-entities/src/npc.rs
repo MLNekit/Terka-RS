@@ -598,6 +598,10 @@ pub enum NpcType {
     FireImp = 128,
     /// Fast ocean predator.
     Shark = 129,
+    /// Hardmode cavern bat.
+    GiantBat = 130,
+    /// Large Jungle night bat.
+    GiantFlyingFox = 131,
 }
 
 impl NpcType {
@@ -697,6 +701,8 @@ impl NpcType {
             Self::GreenJellyfish => "Green Jellyfish",
             Self::FireImp => "Fire Imp",
             Self::Shark => "Shark",
+            Self::GiantBat => "Giant Bat",
+            Self::GiantFlyingFox => "Giant Flying Fox",
         }
     }
 
@@ -790,6 +796,8 @@ impl NpcType {
             127 => Self::GreenJellyfish,
             128 => Self::FireImp,
             129 => Self::Shark,
+            130 => Self::GiantBat,
+            131 => Self::GiantFlyingFox,
             _ => return None,
         })
     }
@@ -848,6 +856,8 @@ impl NpcType {
             Self::GreenJellyfish => Npc::green_jellyfish(id, x, y),
             Self::FireImp => Npc::fire_imp(id, x, y),
             Self::Shark => Npc::shark(id, x, y),
+            Self::GiantBat => Npc::giant_bat(id, x, y),
+            Self::GiantFlyingFox => Npc::giant_flying_fox(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1680,6 +1690,30 @@ impl Npc {
         let mut bat = Self::new(id, x, y, 16.0, 12.0, 15, 6);
         bat.ai = Ai::Bat { timer: 0.0 };
         bat.loot = vec![ItemStack { item: 3, stack: 1 }];
+        bat
+    }
+
+    /// Creates a Giant Bat: the Hardmode cavern bat.
+    ///
+    /// The hitbox is provisional: the original's is not published.
+    #[must_use]
+    pub fn giant_bat(id: u16, x: f32, y: f32) -> Self {
+        let mut bat = Self::new(id, x, y, 40.0, 22.0, 100, 45);
+        bat.defense = 16;
+        bat.knockback_resist = 0.25;
+        bat.ai = Ai::Bat { timer: 0.0 };
+        bat
+    }
+
+    /// Creates a Giant Flying Fox: the large Jungle night bat.
+    ///
+    /// The hitbox is provisional: the original's is not published.
+    #[must_use]
+    pub fn giant_flying_fox(id: u16, x: f32, y: f32) -> Self {
+        let mut bat = Self::new(id, x, y, 76.0, 40.0, 220, 80);
+        bat.defense = 24;
+        bat.knockback_resist = 0.35;
+        bat.ai = Ai::Bat { timer: 0.0 };
         bat
     }
 
