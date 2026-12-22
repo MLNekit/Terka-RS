@@ -132,3 +132,4 @@
 - `hardmode_gating.md` — флаг Hardmode в GameState и фильтрация
   спавн-таблиц по списку Hardmode-врагов.
 - `npc_herpling.md` — Herpling: Crimson-прыгун на общем Herpling AI.
+- `npc_moth.md` — Moth: летун Underground Jungle, статы и текстура.

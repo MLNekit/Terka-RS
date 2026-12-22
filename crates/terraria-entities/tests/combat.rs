@@ -1231,6 +1231,15 @@ fn the_herpling_matches_the_original() {
 }
 
 #[test]
+fn the_moth_matches_the_original() {
+    let moth = NpcType::Moth.spawn(0.0, 0.0);
+    assert_eq!(
+        (moth.life(), moth.contact_damage(), moth.defense()),
+        (1000, 70, 28)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

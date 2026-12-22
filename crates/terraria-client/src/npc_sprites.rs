@@ -209,6 +209,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::TombCrawlerTail, SpriteInfo::new(515, 26, 32, 1, 1, false)),
     (NpcType::Derpling, SpriteInfo::new(177, 76, 76, 1, 3, false)),
     (NpcType::Herpling, SpriteInfo::new(174, 70, 46, 1, 5, false)),
+    (NpcType::Moth, SpriteInfo::new(205, 80, 66, 1, 3, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
