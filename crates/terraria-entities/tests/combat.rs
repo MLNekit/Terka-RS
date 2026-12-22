@@ -498,6 +498,22 @@ fn medusa_petrifies_a_target_in_front() {
 }
 
 #[test]
+fn the_bunny_is_harmless_and_flees() {
+    let mut world = World::new(40, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut bunny = NpcType::Bunny.spawn(200.0, 15.0 * TILE - 20.0);
+    assert_eq!(bunny.contact_damage(), 0);
+    assert_eq!(bunny.life(), 5);
+    let start = bunny.x();
+    // The player is left of it, so it flees to the right.
+    for _ in 0..120 {
+        bunny.update_toward(DT, &world, &registry, Some((100.0, 15.0 * TILE)));
+    }
+    assert!(bunny.x() > start + 10.0, "bunny did not flee: {}", bunny.x());
+}
+
+#[test]
 fn giant_bat_stats_match_the_original() {
     let bat = Npc::giant_bat(1, 0.0, 0.0);
     assert_eq!(bat.life(), 100);

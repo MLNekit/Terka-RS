@@ -39,7 +39,7 @@ const SPAWN_DISTANCE: f32 = 24.0 * 16.0;
 /// Vertical search radius around the player when spawning, in tiles.
 const SPAWN_SCAN_TILES: i32 = 20;
 /// Enemies in a forest during the day.
-const FOREST_DAY: [NpcType; 1] = [NpcType::Slime];
+const FOREST_DAY: [NpcType; 2] = [NpcType::Slime, NpcType::Bunny];
 /// Enemies in a forest at night.
 // The Wraith is Hardmode-only in the original; Hardmode is not modelled yet.
 const FOREST_NIGHT: [NpcType; 3] = [NpcType::Zombie, NpcType::DemonEye, NpcType::Wraith];

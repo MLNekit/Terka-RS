@@ -151,6 +151,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::WyvernHead, SpriteInfo::new(87, 76, 156, 1, 1, false)),
     (NpcType::WyvernBody, SpriteInfo::new(89, 76, 156, 1, 1, false)),
     (NpcType::WyvernTail, SpriteInfo::new(92, 76, 156, 1, 1, false)),
+    (NpcType::Bunny, SpriteInfo::new(46, 48, 40, 1, 7, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

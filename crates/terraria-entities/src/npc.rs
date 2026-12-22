@@ -251,6 +251,10 @@ enum Ai {
         /// Whether a target was in sight this tick.
         aiming: bool,
     },
+    /// Harmless critter that hops around and flees from players.
+    Critter {
+        timer: f32,
+    },
     /// Plant rooted to an anchor point.
     Plant {
         anchor_x: f32,
@@ -646,6 +650,8 @@ pub enum NpcType {
     WyvernBody = 135,
     /// Wyvern tail segment.
     WyvernTail = 136,
+    /// Harmless hopping critter.
+    Bunny = 137,
 }
 
 impl NpcType {
@@ -752,6 +758,7 @@ impl NpcType {
             Self::WyvernHead => "Wyvern",
             Self::WyvernBody => "Wyvern Body",
             Self::WyvernTail => "Wyvern Tail",
+            Self::Bunny => "Bunny",
         }
     }
 
@@ -852,6 +859,7 @@ impl NpcType {
             134 => Self::WyvernHead,
             135 => Self::WyvernBody,
             136 => Self::WyvernTail,
+            137 => Self::Bunny,
             _ => return None,
         })
     }
@@ -917,6 +925,7 @@ impl NpcType {
             Self::WyvernHead => Npc::wyvern_head(id, x, y),
             Self::WyvernBody => Npc::wyvern_body(id, x, y),
             Self::WyvernTail => Npc::wyvern_tail(id, x, y),
+            Self::Bunny => Npc::bunny(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1432,6 +1441,14 @@ impl Npc {
             gaze: false,
         };
         medusa
+    }
+
+    /// Creates a Bunny: a harmless critter that flees from players.
+    #[must_use]
+    pub fn bunny(id: u16, x: f32, y: f32) -> Self {
+        let mut bunny = Self::new(id, x, y, 18.0, 20.0, 5, 0);
+        bunny.ai = Ai::Critter { timer: 0.0 };
+        bunny
     }
 
     /// Creates a Piranha: a fish that swims in water and flops on land.
@@ -2760,6 +2777,9 @@ impl Npc {
                     self.update_climber(dt, world, registry, target, jump_timer, CLIMBER_FIGHTER);
                 self.ai = Ai::Climber { jump_timer: timer };
             }
+            Ai::Critter { timer } => {
+                self.update_critter(dt, world, registry, target, timer);
+            }
             Ai::Plant {
                 anchor_x,
                 anchor_y,
@@ -3234,6 +3254,37 @@ impl Npc {
         let x = ((self.x + self.width / 2.0) / TILE).max(0.0) as usize;
         let y = ((self.y + self.height / 2.0) / TILE).max(0.0) as usize;
         world.tile(x, y).is_some_and(|tile| tile.wall != 0)
+    }
+
+    /// Critter AI: hops around, fleeing when a player is close.
+    fn update_critter(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut timer: f32,
+    ) {
+        timer += dt;
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let flee_range = 8.0 * TILE;
+        let fleeing = target.is_some_and(|(target_x, target_y)| {
+            let (dx, dy) = (target_x - center.0, target_y - center.1);
+            dx * dx + dy * dy < flee_range * flee_range
+        });
+        if fleeing && let Some((target_x, _)) = target {
+            self.direction = if center.0 >= target_x { 1.0 } else { -1.0 };
+        } else if self.on_ground && (timer * 1.3).fract() < dt {
+            self.direction = if (timer * 3.0).sin() > 0.0 { 1.0 } else { -1.0 };
+        }
+        if self.on_ground {
+            self.vy = -180.0;
+            self.vx = self.direction * if fleeing { 90.0 } else { 40.0 };
+            self.on_ground = false;
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Critter { timer };
     }
 
     /// Plant AI: reach for the target, capped by the anchor's phase reach.
