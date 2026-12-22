@@ -884,6 +884,30 @@ fn the_meteor_head_flies_through_blocks() {
 }
 
 #[test]
+fn the_mummy_variants_match_the_original() {
+    let base = NpcType::Mummy.spawn(0.0, 0.0);
+    assert_eq!(
+        (base.life(), base.contact_damage(), base.defense()),
+        (130, 50, 16)
+    );
+    let dark = NpcType::DarkMummy.spawn(0.0, 0.0);
+    assert_eq!(
+        (dark.life(), dark.contact_damage(), dark.defense()),
+        (180, 60, 18)
+    );
+    let light = NpcType::LightMummy.spawn(0.0, 0.0);
+    assert_eq!(
+        (light.life(), light.contact_damage(), light.defense()),
+        (200, 55, 18)
+    );
+    let blood = NpcType::BloodMummy.spawn(0.0, 0.0);
+    assert_eq!(
+        (blood.life(), blood.contact_damage(), blood.defense()),
+        (180, 60, 18)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

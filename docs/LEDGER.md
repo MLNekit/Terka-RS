@@ -6340,3 +6340,13 @@
 - Спека: docs/specs/npc_meteor_head.md.
 - Проверено: `the_meteor_head_flies_through_blocks`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не подтверждён, скорости AI не известны, огненный след не реализован.
+
+## 2026-12-22 · M4: Mummy
+
+- Mummy (оригинальные NPC 78/79/80/630): `NpcType::Mummy/DarkMummy/LightMummy/BloodMummy = 166–169`, 18×40, статы 130/50/16, 180/60/18, 200/55/18, 180/60/18; общий `Ai::Skeleton`.
+- Контактные дебаффы: Slow 1/8 (15 с); Silenced 1/5 + Darkness 1/4 (два ролла); Confused 1/14 (5 с). `damage_player` переработан на общий `SplitMix64`-ролл.
+- `BuffKind::Silenced` (id 11) и `Darkness` (id 12) добавлены (эффекты пока не подключены).
+- Спавн: четыре варианта в подземном ростере; список id в тесте спавна дополнен.
+- Спека: docs/specs/npc_mummy.md.
+- Проверено: `the_mummy_variants_match_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: скорость/ускорение общие, Dark/Blood ×1.5 не реализован, эффекты Silenced/Darkness не реализованы.

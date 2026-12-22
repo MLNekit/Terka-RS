@@ -931,6 +931,14 @@ pub enum NpcType {
     DreamerGhoul = 164,
     /// Flaming meteorite flyer.
     MeteorHead = 165,
+    /// Underground Desert mummy.
+    Mummy = 166,
+    /// Corruption mummy.
+    DarkMummy = 167,
+    /// Hallow mummy.
+    LightMummy = 168,
+    /// Crimson mummy.
+    BloodMummy = 169,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1071,6 +1079,10 @@ impl NpcType {
             Self::TaintedGhoul => "Tainted Ghoul",
             Self::DreamerGhoul => "Dreamer Ghoul",
             Self::MeteorHead => "Meteor Head",
+            Self::Mummy => "Mummy",
+            Self::DarkMummy => "Dark Mummy",
+            Self::LightMummy => "Light Mummy",
+            Self::BloodMummy => "Blood Mummy",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1201,6 +1213,10 @@ impl NpcType {
             163 => Self::TaintedGhoul,
             164 => Self::DreamerGhoul,
             165 => Self::MeteorHead,
+            166 => Self::Mummy,
+            167 => Self::DarkMummy,
+            168 => Self::LightMummy,
+            169 => Self::BloodMummy,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1294,6 +1310,10 @@ impl NpcType {
             Self::TaintedGhoul => Npc::tainted_ghoul(id, x, y),
             Self::DreamerGhoul => Npc::dreamer_ghoul(id, x, y),
             Self::MeteorHead => Npc::meteor_head(id, x, y),
+            Self::Mummy => Npc::mummy(id, x, y),
+            Self::DarkMummy => Npc::dark_mummy(id, x, y),
+            Self::LightMummy => Npc::light_mummy(id, x, y),
+            Self::BloodMummy => Npc::blood_mummy(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -1774,6 +1794,46 @@ impl Npc {
         head.no_collision = true;
         head.ai = Ai::Flying;
         head
+    }
+
+    /// Creates a Mummy variant: an Underground Desert fighter.
+    ///
+    /// The hitbox is the original's 18x40.
+    fn mummy_with(
+        id: u16,
+        x: f32,
+        y: f32,
+        (life, damage, defense, resist): (i32, i32, i32, f32),
+    ) -> Self {
+        let mut mummy = Self::new(id, x, y, 18.0, 40.0, life, damage);
+        mummy.defense = defense;
+        mummy.knockback_resist = resist;
+        mummy.ai = Ai::Skeleton { jump_timer: 0.0 };
+        mummy
+    }
+
+    /// Creates a Mummy (130 HP, 50 damage, 16 defense).
+    #[must_use]
+    pub fn mummy(id: u16, x: f32, y: f32) -> Self {
+        Self::mummy_with(id, x, y, (130, 50, 16, 0.40))
+    }
+
+    /// Creates a Dark Mummy (180 HP, 60 damage, 18 defense).
+    #[must_use]
+    pub fn dark_mummy(id: u16, x: f32, y: f32) -> Self {
+        Self::mummy_with(id, x, y, (180, 60, 18, 0.50))
+    }
+
+    /// Creates a Light Mummy (200 HP, 55 damage, 18 defense).
+    #[must_use]
+    pub fn light_mummy(id: u16, x: f32, y: f32) -> Self {
+        Self::mummy_with(id, x, y, (200, 55, 18, 0.45))
+    }
+
+    /// Creates a Blood Mummy (180 HP, 60 damage, 18 defense).
+    #[must_use]
+    pub fn blood_mummy(id: u16, x: f32, y: f32) -> Self {
+        Self::mummy_with(id, x, y, (180, 60, 18, 0.50))
     }
 
     /// Creates a wraith: a hovering ghost that passes through blocks.
@@ -3455,53 +3515,60 @@ impl Npc {
         self.knockback = self.knockback.max(seconds.clamp(0.0, 1.0));
     }
 
-    /// Damages the player on contact, respecting the player's i-frames.
-    ///
-    /// A hornet also poisons a player it hits.
+    /// Damages the player on contact, respecting the player's i-frames, and
+    /// applies the NPC's contact debuffs.
+    #[allow(clippy::collapsible_match)]
     pub fn damage_player(&self, player: &mut Player) -> bool {
         if !self.active || !self.bounds().intersects(&player.bounds()) {
             return false;
         }
-        let landed = player.take_damage(self.contact_damage);
-        if landed {
-            let debuff = match NpcType::from_id(self.id) {
-                Some(NpcType::Hornet) => Some((crate::buffs::BuffKind::Poisoned, 5.0)),
-                Some(NpcType::CursedSkull) => {
-                    // The original curses a third of all hits.
-                    let spot = player.bounds();
-                    let mut rng = SplitMix64::new(
-                        u64::from(self.id)
-                            ^ u64::from(spot.x.to_bits())
-                            ^ (u64::from(spot.y.to_bits()) << 32),
-                    );
-                    rng.next_u64()
-                        .is_multiple_of(3)
-                        .then_some((crate::buffs::BuffKind::Cursed, 4.0))
-                }
-                Some(NpcType::VileGhoul) => {
-                    Some((crate::buffs::BuffKind::CursedInferno, 7.0))
-                }
-                Some(NpcType::TaintedGhoul) => Some((crate::buffs::BuffKind::Ichor, 7.0)),
-                Some(NpcType::DreamerGhoul) => Some((crate::buffs::BuffKind::Confused, 14.0)),
-                Some(NpcType::MeteorHead) => {
-                    // The original ignites a third of all hits.
-                    let spot = player.bounds();
-                    let mut rng = SplitMix64::new(
-                        u64::from(self.id)
-                            ^ u64::from(spot.x.to_bits())
-                            ^ (u64::from(spot.y.to_bits()) << 32),
-                    );
-                    rng.next_u64()
-                        .is_multiple_of(3)
-                        .then_some((crate::buffs::BuffKind::OnFire, 7.0))
-                }
-                _ => None,
-            };
-            if let Some((kind, seconds)) = debuff {
-                player.buffs_mut().apply(kind, seconds);
-            }
+        if !player.take_damage(self.contact_damage) {
+            return false;
         }
-        landed
+        let spot = player.bounds();
+        let mut rng = SplitMix64::new(
+            u64::from(self.id)
+                ^ u64::from(spot.x.to_bits())
+                ^ (u64::from(spot.y.to_bits()) << 32),
+        );
+        let roll = |rng: &mut SplitMix64, one_in: u64| rng.next_u64().is_multiple_of(one_in);
+        let buffs = player.buffs_mut();
+        match NpcType::from_id(self.id) {
+            Some(NpcType::Hornet) => buffs.apply(crate::buffs::BuffKind::Poisoned, 5.0),
+            Some(NpcType::CursedSkull) => {
+                if roll(&mut rng, 3) {
+                    buffs.apply(crate::buffs::BuffKind::Cursed, 4.0);
+                }
+            }
+            Some(NpcType::MeteorHead) => {
+                if roll(&mut rng, 3) {
+                    buffs.apply(crate::buffs::BuffKind::OnFire, 7.0);
+                }
+            }
+            Some(NpcType::VileGhoul) => buffs.apply(crate::buffs::BuffKind::CursedInferno, 7.0),
+            Some(NpcType::TaintedGhoul) => buffs.apply(crate::buffs::BuffKind::Ichor, 7.0),
+            Some(NpcType::DreamerGhoul) => buffs.apply(crate::buffs::BuffKind::Confused, 14.0),
+            Some(NpcType::Mummy) => {
+                if roll(&mut rng, 8) {
+                    buffs.apply(crate::buffs::BuffKind::Slow, 15.0);
+                }
+            }
+            Some(NpcType::DarkMummy | NpcType::BloodMummy) => {
+                if roll(&mut rng, 5) {
+                    buffs.apply(crate::buffs::BuffKind::Silenced, 7.0);
+                }
+                if roll(&mut rng, 4) {
+                    buffs.apply(crate::buffs::BuffKind::Darkness, 15.0);
+                }
+            }
+            Some(NpcType::LightMummy) => {
+                if roll(&mut rng, 14) {
+                    buffs.apply(crate::buffs::BuffKind::Confused, 5.0);
+                }
+            }
+            _ => {}
+        }
+        true
     }
 
     /// Advances the NPC without a target.

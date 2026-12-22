@@ -180,6 +180,10 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::TaintedGhoul, SpriteInfo::new(526, 36, 52, 1, 8, false)),
     (NpcType::DreamerGhoul, SpriteInfo::new(527, 36, 52, 1, 8, false)),
     (NpcType::MeteorHead, SpriteInfo::new(23, 26, 28, 1, 2, false)),
+    (NpcType::Mummy, SpriteInfo::new(78, 40, 56, 1, 16, false)),
+    (NpcType::DarkMummy, SpriteInfo::new(79, 40, 56, 1, 16, false)),
+    (NpcType::LightMummy, SpriteInfo::new(80, 40, 56, 1, 16, false)),
+    (NpcType::BloodMummy, SpriteInfo::new(630, 40, 56, 1, 16, false)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.
@@ -319,6 +323,11 @@ static ANIMS: &[(NpcType, Anim)] = &[
     (NpcType::DreamerGhoul, Anim::walking(0, 1, 2, 7, 6)),
     // Two-frame flame flicker.
     (NpcType::MeteorHead, Anim::flying(0, 1, 6)),
+    // Sixteen-frame walk cycle.
+    (NpcType::Mummy, Anim::walking(0, 1, 2, 15, 6)),
+    (NpcType::DarkMummy, Anim::walking(0, 1, 2, 15, 6)),
+    (NpcType::LightMummy, Anim::walking(0, 1, 2, 15, 6)),
+    (NpcType::BloodMummy, Anim::walking(0, 1, 2, 15, 6)),
     // Zombie-like walk: 0, 1, 2, 1 with the frame-2 jump pose shared.
     (NpcType::Zombie, Anim::bouncing(0, 1, Some(0), 8)),
     (NpcType::GingerbreadMan, Anim::bouncing(0, 1, Some(0), 8)),

@@ -23,6 +23,10 @@ pub enum BuffKind {
     Ichor,
     /// Confused: horizontal controls are reversed.
     Confused,
+    /// Silenced: magic use is disabled (effect not wired yet).
+    Silenced,
+    /// Darkness: light radius is reduced (effect not wired yet).
+    Darkness,
 }
 
 impl BuffKind {
@@ -33,7 +37,8 @@ impl BuffKind {
             Self::OnFire | Self::Frostburn | Self::CursedInferno => -3.0,
             Self::Poisoned => -2.0,
             Self::Regeneration => 2.0,
-            Self::Stoned | Self::Slow | Self::Cursed | Self::Ichor | Self::Confused => 0.0,
+            Self::Stoned | Self::Slow | Self::Cursed | Self::Ichor | Self::Confused
+            | Self::Silenced | Self::Darkness => 0.0,
         }
     }
 
@@ -57,6 +62,8 @@ impl BuffKind {
             Self::CursedInferno => 8,
             Self::Ichor => 9,
             Self::Confused => 10,
+            Self::Silenced => 11,
+            Self::Darkness => 12,
         }
     }
 
@@ -74,6 +81,8 @@ impl BuffKind {
             8 => Some(Self::CursedInferno),
             9 => Some(Self::Ichor),
             10 => Some(Self::Confused),
+            11 => Some(Self::Silenced),
+            12 => Some(Self::Darkness),
             _ => None,
         }
     }
