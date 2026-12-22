@@ -95,7 +95,8 @@ const SNOW_NIGHT: [NpcType; 4] = [
     NpcType::IceGolem,
 ];
 /// Enemies in a jungle during the day.
-const JUNGLE_DAY: [NpcType; 2] = [NpcType::Hornet, NpcType::Slime];
+// The Derpling is Hardmode-only in the original; Hardmode is not modelled yet.
+const JUNGLE_DAY: [NpcType; 3] = [NpcType::Hornet, NpcType::Slime, NpcType::Derpling];
 /// Enemies in a jungle at night.
 const JUNGLE_NIGHT: [NpcType; 2] = [NpcType::Hornet, NpcType::DemonEye];
 /// Enemies that spawn underground.

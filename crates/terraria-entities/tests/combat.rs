@@ -1194,6 +1194,30 @@ fn the_tomb_crawler_segments_match_the_original() {
 }
 
 #[test]
+fn the_derpling_hops_toward_its_target() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut derpling = NpcType::Derpling.spawn(100.0, 15.0 * TILE - 62.0);
+    assert_eq!(derpling.life(), 300);
+    assert_eq!(derpling.defense(), 26);
+    assert_eq!(derpling.contact_damage(), 80);
+    let target = (600.0, 15.0 * TILE - 20.0);
+    let start = derpling.x();
+    let mut highest = derpling.y();
+    for _ in 0..120 {
+        derpling.update_toward(DT, &world, &registry, Some(target));
+        highest = highest.min(derpling.y());
+    }
+    assert!(
+        derpling.x() - start > 60.0,
+        "moved only {}",
+        derpling.x() - start
+    );
+    assert!(highest < 15.0 * TILE - 80.0, "never left the ground");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

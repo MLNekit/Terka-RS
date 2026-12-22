@@ -605,6 +605,10 @@ enum Ai {
     Lamia {
         jump_timer: f32,
     },
+    /// Herpling-style hopper.
+    Derpling {
+        jump_timer: f32,
+    },
     /// Snow golem that hurls Frost Beams.
     IceGolem {
         jump_timer: f32,
@@ -1148,6 +1152,8 @@ pub enum NpcType {
     TombCrawlerBody = 191,
     /// Tomb Crawler tail segment.
     TombCrawlerTail = 192,
+    /// Jungle jumper.
+    Derpling = 193,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1315,6 +1321,7 @@ impl NpcType {
             Self::TombCrawlerHead => "Tomb Crawler",
             Self::TombCrawlerBody => "Tomb Crawler Body",
             Self::TombCrawlerTail => "Tomb Crawler Tail",
+            Self::Derpling => "Derpling",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1472,6 +1479,7 @@ impl NpcType {
             190 => Self::TombCrawlerHead,
             191 => Self::TombCrawlerBody,
             192 => Self::TombCrawlerTail,
+            193 => Self::Derpling,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1591,6 +1599,7 @@ impl NpcType {
             Self::TombCrawlerHead => Npc::tomb_crawler_head(id, x, y),
             Self::TombCrawlerBody => Npc::tomb_crawler_body(id, x, y),
             Self::TombCrawlerTail => Npc::tomb_crawler_tail(id, x, y),
+            Self::Derpling => Npc::derpling(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2850,6 +2859,18 @@ impl Npc {
         tail.no_collision = true;
         tail.ai = Ai::WormSegment;
         tail
+    }
+
+    /// Creates a Derpling: a Jungle hopper that leaps at the target.
+    ///
+    /// The hitbox follows the visible sprite; the original's is not published.
+    #[must_use]
+    pub fn derpling(id: u16, x: f32, y: f32) -> Self {
+        let mut derpling = Self::new(id, x, y, 66.0, 62.0, 300, 80);
+        derpling.defense = 26;
+        derpling.knockback_resist = 0.50;
+        derpling.ai = Ai::Derpling { jump_timer: 0.0 };
+        derpling
     }
 
     /// Creates a Devourer head: a burrowing worm leader with a shared pool.
@@ -4432,6 +4453,9 @@ impl Npc {
                     self.update_ground_fighter(dt, world, registry, target, jump_timer, LAMIA_FIGHTER);
                 self.ai = Ai::Lamia { jump_timer: timer };
             }
+            Ai::Derpling { jump_timer } => {
+                self.update_derpling(dt, world, registry, target, jump_timer);
+            }
             Ai::AntlionCharger { jump_timer } => {
                 let timer =
                     self.update_ground_fighter(dt, world, registry, target, jump_timer, CHARGER_FIGHTER);
@@ -5663,6 +5687,39 @@ impl Npc {
             attack_timer,
             fired,
         };
+    }
+
+    /// Derpling AI: hop toward the target with mid-air steering.
+    fn update_derpling(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut jump_timer: f32,
+    ) {
+        jump_timer = (jump_timer - dt).max(0.0);
+        let center_x = self.x + self.width / 2.0;
+        if let Some((target_x, _)) = target {
+            if target_x > center_x + 4.0 {
+                self.direction = 1.0;
+            } else if target_x < center_x - 4.0 {
+                self.direction = -1.0;
+            }
+        }
+        // Air control toward the target.
+        let desired = self.direction * 120.0;
+        let max_delta = 252.0 * dt;
+        self.vx += (desired - self.vx).clamp(-max_delta, max_delta);
+        if self.on_ground && jump_timer <= 0.0 {
+            // A high leap aimed at the target.
+            self.vy = -520.0;
+            self.on_ground = false;
+            jump_timer = 0.8;
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::Derpling { jump_timer };
     }
 
     /// Blinks to a pseudo-random valid spot in the original's 41x41 tile
