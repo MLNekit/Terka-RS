@@ -6100,3 +6100,10 @@
 - `Npc::giant_bat`/`giant_flying_fox` на общем `Ai::Bat`, `NpcType::GiantBat = 130`, `GiantFlyingFox = 131`, листы NPC_93/152 (4 кадра), Giant Bat в подземной таблице.
 - Проверено: `giant_bat_stats_match_the_original`; workspace-тесты и clippy зелёные.
 - Ограничения: хитбоксы предварительные, дебаффы (Confused, Feral Bite) не реализованы, Flying Fox без записи в таблице спавна.
+
+## 2026-12-21 · M4: Lava Slime
+
+- Clean-room спека docs/specs/npc_lava_slime.md: NPC 59, Slime AI, 50 HP, урон 15, защита 10, иммунитет к лаве; лаву при смерти оставляет только в Expert/Master (и Skyblock).
+- `Npc::lava_slime`, `NpcType::LavaSlime = 132`, лист NPC_59 (2 кадра), подземная таблица спавна.
+- Проверено: `lava_slime_stats_match_the_original`; workspace-тесты и clippy зелёные.
+- Ограничения: лава при смерти не реализована, потому что режимы сложности не смоделированы (Classic-поведение без лавы соответствует модели); иммунитет к лаве и хитбокс не подтверждены.

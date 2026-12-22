@@ -51,3 +51,5 @@
 - `npc_shark.md` — Shark: быстрый водный хищник, спавн в Ocean, дропы,
   текстура.
 - `npc_giant_bat.md` — Giant Bat и Giant Flying Fox: Bat AI, статы, текстуры.
+- `npc_lava_slime.md` — Lava Slime: Slime AI в Underworld, лава при смерти
+  (только Expert+), текстура.

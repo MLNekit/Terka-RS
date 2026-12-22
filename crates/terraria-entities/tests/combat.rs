@@ -469,6 +469,15 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
 }
 
 #[test]
+fn lava_slime_stats_match_the_original() {
+    let slime = Npc::lava_slime(1, 0.0, 0.0);
+    assert_eq!(slime.life(), 50);
+    assert_eq!(slime.defense(), 10);
+    assert_eq!(slime.contact_damage(), 15);
+    assert_eq!(NpcType::from_id(132), Some(NpcType::LavaSlime));
+}
+
+#[test]
 fn giant_bat_stats_match_the_original() {
     let bat = Npc::giant_bat(1, 0.0, 0.0);
     assert_eq!(bat.life(), 100);

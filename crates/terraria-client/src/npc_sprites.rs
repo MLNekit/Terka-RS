@@ -146,6 +146,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Shark, SpriteInfo::new(65, 120, 48, 1, 4, true)),
     (NpcType::GiantBat, SpriteInfo::new(93, 44, 32, 1, 4, true)),
     (NpcType::GiantFlyingFox, SpriteInfo::new(152, 80, 46, 1, 4, true)),
+    (NpcType::LavaSlime, SpriteInfo::new(59, 32, 26, 1, 2, true)),
 ];
 
 /// State-based animation for NPCs whose sheet mixes poses.

@@ -602,6 +602,8 @@ pub enum NpcType {
     GiantBat = 130,
     /// Large Jungle night bat.
     GiantFlyingFox = 131,
+    /// Underworld slime.
+    LavaSlime = 132,
 }
 
 impl NpcType {
@@ -703,6 +705,7 @@ impl NpcType {
             Self::Shark => "Shark",
             Self::GiantBat => "Giant Bat",
             Self::GiantFlyingFox => "Giant Flying Fox",
+            Self::LavaSlime => "Lava Slime",
         }
     }
 
@@ -798,6 +801,7 @@ impl NpcType {
             129 => Self::Shark,
             130 => Self::GiantBat,
             131 => Self::GiantFlyingFox,
+            132 => Self::LavaSlime,
             _ => return None,
         })
     }
@@ -858,6 +862,7 @@ impl NpcType {
             Self::Shark => Npc::shark(id, x, y),
             Self::GiantBat => Npc::giant_bat(id, x, y),
             Self::GiantFlyingFox => Npc::giant_flying_fox(id, x, y),
+            Self::LavaSlime => Npc::lava_slime(id, x, y),
             Self::Vulture => Npc::vulture(id, x, y),
             Self::Hornet => Npc::hornet(id, x, y),
             Self::WallOfFlesh => Npc::wall_of_flesh(id, x, y),
@@ -1682,6 +1687,18 @@ impl Npc {
         vampire.ai = Ai::Flying;
         vampire.loot = vec![ItemStack { item: 3, stack: 1 }];
         vampire
+    }
+
+    /// Creates a Lava Slime: an Underworld slime immune to lava.
+    ///
+    /// It only leaves lava on death in Expert/Master, which the project does
+    /// not model yet.
+    #[must_use]
+    pub fn lava_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 24.0, 18.0, 50, 15);
+        slime.defense = 10;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
     }
 
     /// Creates a cave bat: an erratic flyer.
