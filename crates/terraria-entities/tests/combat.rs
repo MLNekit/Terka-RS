@@ -1276,6 +1276,15 @@ fn the_jungle_creeper_matches_the_original() {
 }
 
 #[test]
+fn the_moss_hornet_matches_the_original() {
+    let hornet = NpcType::MossHornet.spawn(0.0, 0.0);
+    assert_eq!(
+        (hornet.life(), hornet.contact_damage(), hornet.defense()),
+        (220, 70, 22)
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

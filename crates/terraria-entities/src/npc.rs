@@ -1166,6 +1166,8 @@ pub enum NpcType {
     BlackRecluse = 198,
     /// Hardmode jungle spider.
     JungleCreeper = 199,
+    /// Hardmode jungle hornet.
+    MossHornet = 200,
     /// Dungeon skeleton fighter.
     AngryBones = 154,
     /// Large Dungeon skeleton.
@@ -1340,6 +1342,7 @@ impl NpcType {
             Self::SmallBee => "Small Bee",
             Self::BlackRecluse => "Black Recluse",
             Self::JungleCreeper => "Jungle Creeper",
+            Self::MossHornet => "Moss Hornet",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
             Self::BigMuscleBones => "Big Muscle Angry Bones",
@@ -1504,6 +1507,7 @@ impl NpcType {
             197 => Self::SmallBee,
             198 => Self::BlackRecluse,
             199 => Self::JungleCreeper,
+            200 => Self::MossHornet,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
             156 => Self::BigMuscleBones,
@@ -1630,6 +1634,7 @@ impl NpcType {
             Self::SmallBee => Npc::small_bee(id, x, y),
             Self::BlackRecluse => Npc::black_recluse(id, x, y),
             Self::JungleCreeper => Npc::jungle_creeper(id, x, y),
+            Self::MossHornet => Npc::moss_hornet(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
             Self::BigMuscleBones => Npc::big_muscle_bones(id, x, y),
@@ -2974,6 +2979,21 @@ impl Npc {
         spider.knockback_resist = 0.75;
         spider.ai = Ai::Climber { jump_timer: 0.0 };
         spider
+    }
+
+    /// Creates a Moss Hornet: a Hardmode Jungle flyer.
+    ///
+    /// The five original size variants are keys of NPC 176, not separate
+    /// ids; this is the main variant.
+    #[must_use]
+    pub fn moss_hornet(id: u16, x: f32, y: f32) -> Self {
+        let mut hornet = Self::new(id, x, y, 34.0, 32.0, 220, 70);
+        hornet.defense = 22;
+        hornet.knockback_resist = 0.50;
+        hornet.ai = Ai::Hornet {
+            attack_timer: 1.0,
+        };
+        hornet
     }
 
     /// Creates a Devourer head: a burrowing worm leader with a shared pool.

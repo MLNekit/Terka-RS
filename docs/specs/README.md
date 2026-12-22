@@ -138,3 +138,5 @@
   текстуры (земля/стена).
 - `npc_jungle_creeper.md` — Jungle Creeper: паук Underground Jungle,
   Acid Venom, две текстуры.
+- `npc_moss_hornet.md` — Moss Hornet: Hardmode-оса с жалом (Stinger), статы
+  и текстура.

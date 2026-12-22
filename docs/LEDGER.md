@@ -6570,3 +6570,13 @@
 - Спека: docs/specs/npc_jungle_creeper.md.
 - Проверено: `the_jungle_creeper_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс не публичен, Web Spit (Expert) не реализован, скорости AI и семантика кадров не подтверждены.
+
+## 2026-12-22 · M4: Moss Hornet
+
+- Moss Hornet (оригинальный NPC 176): `NpcType::MossHornet = 200`, 34×32, 220 HP, урон 70, defense 22, KB resist 0.50; AI переиспользован `Ai::Hornet` (общий с Hornet).
+- Сервер: жало Hornet/Moss Hornet летит как `ProjectileType::Stinger`; у Moss Hornet урон 60 (у Hornet 12), шанс 1/3 наложить Poisoned на 10 с (уточнение для общего Stinger-пути).
+- Спавн: подземный ростер (Underground Jungle и Hardmode не смоделированы); список id в тесте спавна дополнен.
+- Спрайт: `NPC_176` (48×47, 2 кадра).
+- Спека: docs/specs/npc_moss_hornet.md.
+- Проверено: `the_moss_hornet_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: размерные варианты не реализованы, тайминги стрельбы и скорость жала не подтверждены.
