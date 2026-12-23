@@ -431,6 +431,14 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::NebulaPillar, SpriteInfo::new(507, 174, 364, 1, 1, false)),
     (NpcType::VortexPillar, SpriteInfo::new(422, 174, 364, 1, 1, false)),
     (NpcType::StardustPillar, SpriteInfo::new(493, 174, 364, 1, 1, false)),
+    (NpcType::EterniaCrystal, SpriteInfo::new(548, 58, 44, 1, 1, false)),
+    (NpcType::Betsy, SpriteInfo::new(551, 302, 170, 1, 11, false)),
+    // 600×972 sheets; the 5×9 frame grid is inferred, not published.
+    (NpcType::DarkMageT1, SpriteInfo::new(564, 120, 108, 5, 45, false)),
+    (NpcType::DarkMageT3, SpriteInfo::new(565, 120, 108, 5, 45, false)),
+    // 1162×1740 sheets, 5 columns × 10 rows.
+    (NpcType::OgreT2, SpriteInfo::new(576, 232, 174, 5, 50, false)),
+    (NpcType::OgreT3, SpriteInfo::new(577, 232, 174, 5, 50, false)),
     (NpcType::LightningBug, SpriteInfo::new(358, 14, 16, 1, 4, false)),
     (NpcType::GlowingSnail, SpriteInfo::new(360, 42, 24, 1, 6, false)),
     (NpcType::JungleTurtle, SpriteInfo::new(617, 50, 52, 1, 7, false)),

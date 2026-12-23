@@ -7968,6 +7968,16 @@
 - Спеки: docs/specs/npc_sand_slime.md, npc_angry_tumbler.md, npc_flesh_reaver.md.
 - Проверено: `sand_slime_matches_the_original`, `desert_dwellers_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1090 тестов), clippy зелёный.
 
+## 2026-12-23 · M4: Old One's Army (Eternia Crystal, Dark Mage, Ogre, Betsy)
+
+- Eternia Crystal (оригинальный NPC 548): `NpcType::EterniaCrystal = 429`, Tier 1: 1000 HP, урон 0, defense 14, KB resist 1.0, 40×30 (провизорно), стационарен (`Ai::Pillar`).
+- Dark Mage T1/T3 (NPC 564/565): `NpcType::DarkMageT1/T3 = 431/432`, 800/4000 HP, урон 40/90, defense 18/38, KB resist 1.0, `Ai::Flying`.
+- Ogre T2/T3 (NPC 576/577): `NpcType::OgreT2/T3 = 433/434`, 5000/13000 HP, урон 70/90, defense 34/40, KB resist 1.0, `Ai::Skeleton`.
+- Betsy (NPC 551): `NpcType::Betsy = 430`, 150×100 (провизорно), 50000 HP, урон 80, defense 38, KB resist 1.0, `Ai::Flying`.
+- Спрайты: `NPC_548` (58×44, 1), `NPC_564/565` (120×108, 5×9 сетка выведена), `NPC_576/577` (232×174, 5 столбцов × 10 строк), `NPC_551` (302×170, 11).
+- Спека: docs/specs/npc_old_ones_army.md (семейная).
+- Проверено: `eternia_crystal_is_stationary`, `bets_army_boss_matches_the_original`, `dark_mages_match_the_original`, `ogres_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1094 теста), clippy зелёный.
+
 ## 2026-12-23 · M4: Lunar Events, батч 3 (Predictor, Vortexian, Storm Diver, Twinkle Popper, Twinkle)
 
 - Predictor (оригинальный NPC 424): `NpcType::Predictor = 393`, 18×40 (провизорно), 700 HP, урон 80, defense 30, KB resist 0.40; `Ai::SkeletonArcher`; снаряд `ProjectileType::NebulaPiercer` (74) по `Projectile_573` (14×26), урон 120, 480 px/s.

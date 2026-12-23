@@ -887,7 +887,8 @@ enum Ai {
     Bird {
         timer: f32,
     },
-    /// Stationary Celestial Pillar.
+    /// Stationary NPC: never moves on its own (Celestial Pillar, Eternia
+    /// Crystal).
     Pillar,
     /// Plant rooted to an anchor point.
     Plant {
@@ -3394,6 +3395,83 @@ impl Npc {
     #[must_use]
     pub fn stardust_pillar(id: u16, x: f32, y: f32) -> Self {
         Self::pillar(id, x, y)
+    }
+
+    /// Creates an Eternia Crystal: the stationary Old One's Army objective.
+    ///
+    /// Stats are the Tier 1 values. The hitbox is provisional: the official
+    /// size is not published.
+    #[must_use]
+    pub fn eternia_crystal(id: u16, x: f32, y: f32) -> Self {
+        let mut crystal = Self::new(id, x, y, 40.0, 30.0, 1000, 0);
+        crystal.defense = 14;
+        crystal.knockback_resist = 1.0;
+        crystal.no_collision = true;
+        crystal.ai = Ai::Pillar;
+        crystal
+    }
+
+    /// Creates Betsy: the Old One's Army dragon boss.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn betsy(id: u16, x: f32, y: f32) -> Self {
+        let mut betsy = Self::new(id, x, y, 150.0, 100.0, 50_000, 80);
+        betsy.defense = 38;
+        betsy.knockback_resist = 1.0;
+        betsy.no_collision = true;
+        betsy.ai = Ai::Flying;
+        betsy
+    }
+
+    /// Creates the Tier 1 Dark Mage.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn dark_mage_t1(id: u16, x: f32, y: f32) -> Self {
+        let mut mage = Self::new(id, x, y, 60.0, 80.0, 800, 40);
+        mage.defense = 18;
+        mage.knockback_resist = 1.0;
+        mage.no_collision = true;
+        mage.ai = Ai::Flying;
+        mage
+    }
+
+    /// Creates the Tier 3 Dark Mage.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn dark_mage_t3(id: u16, x: f32, y: f32) -> Self {
+        let mut mage = Self::new(id, x, y, 60.0, 80.0, 4_000, 90);
+        mage.defense = 38;
+        mage.knockback_resist = 1.0;
+        mage.no_collision = true;
+        mage.ai = Ai::Flying;
+        mage
+    }
+
+    /// Creates the Tier 2 Ogre.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn ogre_t2(id: u16, x: f32, y: f32) -> Self {
+        let mut ogre = Self::new(id, x, y, 80.0, 90.0, 5_000, 70);
+        ogre.defense = 34;
+        ogre.knockback_resist = 1.0;
+        ogre.ai = Ai::Skeleton { jump_timer: 0.0 };
+        ogre
+    }
+
+    /// Creates the Tier 3 Ogre.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn ogre_t3(id: u16, x: f32, y: f32) -> Self {
+        let mut ogre = Self::new(id, x, y, 80.0, 90.0, 13_000, 90);
+        ogre.defense = 40;
+        ogre.knockback_resist = 1.0;
+        ogre.ai = Ai::Skeleton { jump_timer: 0.0 };
+        ogre
     }
 
     /// Creates a Lightning Bug: a glowing night critter.

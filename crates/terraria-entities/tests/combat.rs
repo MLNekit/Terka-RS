@@ -4859,3 +4859,50 @@ fn desert_dwellers_match_the_original() {
     assert_eq!(reaver.defense(), 22);
     assert_eq!(reaver.contact_damage(), 64);
 }
+
+#[test]
+fn eternia_crystal_is_stationary() {
+    let world = World::new(60, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut crystal = NpcType::EterniaCrystal.spawn(300.0, 300.0);
+    assert_eq!(crystal.life(), 1000);
+    assert_eq!(crystal.defense(), 14);
+    assert_eq!(crystal.contact_damage(), 0);
+    let start = (crystal.x(), crystal.y());
+    for _ in 0..60 {
+        crystal.update_toward(DT, &world, &registry, Some((100.0, 100.0)));
+    }
+    assert_eq!((crystal.x(), crystal.y()), start, "crystal moved");
+}
+
+#[test]
+fn bets_army_boss_matches_the_original() {
+    let betsy = NpcType::Betsy.spawn(0.0, 0.0);
+    assert_eq!(betsy.life(), 50_000);
+    assert_eq!(betsy.defense(), 38);
+    assert_eq!(betsy.contact_damage(), 80);
+}
+
+#[test]
+fn dark_mages_match_the_original() {
+    let t1 = NpcType::DarkMageT1.spawn(0.0, 0.0);
+    assert_eq!(t1.life(), 800);
+    assert_eq!(t1.defense(), 18);
+    assert_eq!(t1.contact_damage(), 40);
+    let t3 = NpcType::DarkMageT3.spawn(0.0, 0.0);
+    assert_eq!(t3.life(), 4_000);
+    assert_eq!(t3.defense(), 38);
+    assert_eq!(t3.contact_damage(), 90);
+}
+
+#[test]
+fn ogres_match_the_original() {
+    let t2 = NpcType::OgreT2.spawn(0.0, 0.0);
+    assert_eq!(t2.life(), 5_000);
+    assert_eq!(t2.defense(), 34);
+    assert_eq!(t2.contact_damage(), 70);
+    let t3 = NpcType::OgreT3.spawn(0.0, 0.0);
+    assert_eq!(t3.life(), 13_000);
+    assert_eq!(t3.defense(), 40);
+    assert_eq!(t3.contact_damage(), 90);
+}

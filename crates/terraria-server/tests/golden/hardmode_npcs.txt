@@ -168,3 +168,8 @@
 421|Drakomire
 422|Drakomire Rider
 428|Flesh Reaver
+430|Betsy
+431|Dark Mage (T1)
+432|Dark Mage (T3)
+433|Ogre (T2)
+434|Ogre (T3)

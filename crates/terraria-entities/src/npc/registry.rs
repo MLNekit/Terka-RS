@@ -789,6 +789,18 @@ npc_registry! {
     VortexPillar = 410, "Vortex Pillar", |id, x, y| Npc::vortex_pillar(id, x, y), true;
     /// Stardust Celestial Pillar.
     StardustPillar = 411, "Stardust Pillar", |id, x, y| Npc::stardust_pillar(id, x, y), true;
+    /// Old One's Army objective crystal.
+    EterniaCrystal = 429, "Eternia Crystal", |id, x, y| Npc::eternia_crystal(id, x, y), false;
+    /// Old One's Army final boss.
+    Betsy = 430, "Betsy", |id, x, y| Npc::betsy(id, x, y), true;
+    /// Old One's Army Tier 1 caster.
+    DarkMageT1 = 431, "Dark Mage (T1)", |id, x, y| Npc::dark_mage_t1(id, x, y), true;
+    /// Old One's Army Tier 3 caster.
+    DarkMageT3 = 432, "Dark Mage (T3)", |id, x, y| Npc::dark_mage_t3(id, x, y), true;
+    /// Old One's Army Tier 2 bruiser.
+    OgreT2 = 433, "Ogre (T2)", |id, x, y| Npc::ogre_t2(id, x, y), true;
+    /// Old One's Army Tier 3 bruiser.
+    OgreT3 = 434, "Ogre (T3)", |id, x, y| Npc::ogre_t3(id, x, y), true;
     /// Hallow night firefly.
     LightningBug = 412, "Lightning Bug", |id, x, y| Npc::lightning_bug(id, x, y), false;
     /// Glowing Mushroom snail.

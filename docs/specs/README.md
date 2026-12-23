@@ -377,4 +377,5 @@
 - `npc_sand_slime.md` — Sand Slime: слизень подземной пустыни.
 - `npc_angry_tumbler.md` — Angry Tumbler: перекати-поле песчаной бури.
 - `npc_flesh_reaver.md` — Flesh Reaver: акула Crimson-пустыни.
+- `npc_old_ones_army.md` — Old One's Army: Eternia Crystal, Dark Mage, Ogre, Betsy.
 - `player_save.md` — .plr: формат сохранения игрока.
