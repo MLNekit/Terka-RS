@@ -21,6 +21,7 @@ use terraria_entities::crafting::{CraftingRegistry, Recipe};
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{ItemRegistry, ItemStack, consumable_effect};
+use terraria_entities::npc::town;
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, PLAYER_HEIGHT, PLAYER_WIDTH, Player};
 use terraria_entities::projectile::{Projectile, ProjectileType};
@@ -46,6 +47,7 @@ use winit::window::{Window, WindowId};
 use crate::boss_bar;
 use crate::camera::{Camera, TILE_SIZE};
 use crate::chest;
+use crate::shop;
 use crate::crafting;
 use crate::equipment;
 use crate::host::EmbeddedServer;
@@ -392,6 +394,7 @@ struct App {
     mine_timer: f32,
     place_timer: f32,
     open_chest: Option<(usize, usize)>,
+    open_shop: Option<u16>,
     recipes: CraftingRegistry,
     open_crafting: bool,
     open_equipment: bool,
@@ -561,6 +564,7 @@ impl App {
             mine_timer: 0.0,
             place_timer: 0.0,
             open_chest: None,
+            open_shop: None,
             recipes: default_recipes(),
             open_crafting: false,
             open_equipment: false,
@@ -821,6 +825,7 @@ impl App {
             && !self.try_toggle_door()
         {
             self.try_open_chest();
+            self.try_open_shop();
             // Placing blocks uses an item; Cursed blocks it.
             if self.player.can_use_items() {
                 self.try_place();
@@ -830,6 +835,18 @@ impl App {
             && self.world.chest(x, y).is_none()
         {
             self.open_chest = None;
+        }
+        if let Some(id) = self.open_shop {
+            let (px, py) = self.player.center();
+            let near = self.npcs.iter().any(|npc| {
+                npc.net_id() == id
+                    && npc.active()
+                    && (npc.x() - px).abs() <= 30.0 * TILE_SIZE
+                    && (npc.y() - py).abs() <= 30.0 * TILE_SIZE
+            });
+            if !near {
+                self.open_shop = None;
+            }
         }
         self.npcs.retain(Npc::active);
         self.projectiles.retain(Projectile::active);
@@ -1670,12 +1687,41 @@ impl App {
         if self.world.chest(x, y).is_some() {
             let newly_opened = self.open_chest != Some((x, y));
             self.open_chest = Some((x, y));
+            self.open_shop = None;
             self.open_crafting = false;
             self.open_equipment = false;
             if newly_opened {
                 self.request_chest_contents((x, y));
             }
         }
+    }
+
+    /// Opens the shop of the town NPC under the cursor, if any.
+    fn try_open_shop(&mut self) {
+        let Some((x, y)) = self.cursor_tile() else {
+            return;
+        };
+        let cursor = Rect::new(
+            x as f32 * TILE_SIZE,
+            y as f32 * TILE_SIZE,
+            TILE_SIZE,
+            TILE_SIZE,
+        );
+        let id = {
+            let Some(npc) = self.npcs.iter().find(|npc| {
+                npc.is_town_npc()
+                    && NpcType::from_id(npc.id())
+                        .is_some_and(|kind| !town::shop_entries(kind).is_empty())
+                    && npc.bounds().intersects(&cursor)
+            }) else {
+                return;
+            };
+            npc.net_id()
+        };
+        self.open_shop = Some(id);
+        self.open_chest = None;
+        self.open_crafting = false;
+        self.open_equipment = false;
     }
 
     /// Asks the server for a chest's contents, if connected.
@@ -1740,6 +1786,89 @@ impl App {
             }
         }
         true
+    }
+
+    /// Kind of the town NPC whose shop is open.
+    fn shop_kind(&self) -> Option<NpcType> {
+        let id = self.open_shop?;
+        self.npcs
+            .iter()
+            .find(|npc| npc.net_id() == id && npc.active())
+            .and_then(|npc| NpcType::from_id(npc.id()))
+    }
+
+    /// Offers of the open shop.
+    ///
+    /// Boss kills are not tracked by the client yet, so only always-sold rows
+    /// appear.
+    fn shop_offers(&self) -> Vec<town::ShopOffer> {
+        self.shop_kind().map_or_else(Vec::new, |kind| {
+            town::resolve_shop(kind, town::ShopProgress::default())
+        })
+    }
+
+    /// Panel and row rectangles of the open shop.
+    fn shop_layout(&self) -> Option<(Rect, Vec<Rect>)> {
+        self.shop_kind()?;
+        let offers = self.shop_offers();
+        let (viewport_width, viewport_height) = self.camera.viewport();
+        let (bar, _) = self.hotbar_layout();
+        let bottom_margin = viewport_height - bar.y + 4.0;
+        Some(shop::shop_layout(
+            (viewport_width, viewport_height),
+            offers.len(),
+            bottom_margin,
+        ))
+    }
+
+    /// Handles a left click on the shop panel. Returns whether it was consumed.
+    fn click_shop_panel(&mut self) -> bool {
+        let offers = self.shop_offers();
+        let Some((panel, rows)) = self.shop_layout() else {
+            return false;
+        };
+        let cursor = Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0);
+        if !panel.intersects(&cursor) {
+            return false;
+        }
+        if let Some(index) = rows.iter().position(|row| row.intersects(&cursor))
+            && let Some(offer) = offers.get(index)
+        {
+            shop::buy(&mut self.inventory, &self.item_registry, *offer);
+        }
+        true
+    }
+
+    /// Shop rows as HUD text.
+    fn shop_text(&self) -> Vec<TextOverlay> {
+        let Some((panel, rows)) = self.shop_layout() else {
+            return Vec::new();
+        };
+        let mut text = vec![TextOverlay {
+            text: "Shop".to_string(),
+            x: panel.x + 8.0,
+            y: panel.y + 4.0,
+            scale: 0.6,
+            color: [1.0, 0.95, 0.7, 1.0],
+        }];
+        let offers = self.shop_offers();
+        for (index, row) in rows.iter().enumerate() {
+            let Some(offer) = offers.get(index) else {
+                continue;
+            };
+            let name = self
+                .item_registry
+                .definition(offer.item)
+                .map_or("?", |definition| definition.name);
+            text.push(TextOverlay {
+                text: format!("{} - {}", name, shop::format_price(offer.price)),
+                x: row.x + 6.0,
+                y: row.y + 5.0,
+                scale: 0.5,
+                color: [1.0, 1.0, 1.0, 1.0],
+            });
+        }
+        text
     }
 
     /// Station tile ids within reach of the player.
@@ -2561,6 +2690,7 @@ impl App {
                 color: [1.0, 0.95, 0.7, 1.0],
             });
         }
+        text.extend(self.shop_text());
         if self.open_crafting {
             let (panel, rows) = self.crafting_layout();
             text.push(TextOverlay {
@@ -2667,6 +2797,24 @@ impl App {
                         inner,
                     ),
                     color: item_color(stack.item),
+                });
+            }
+        }
+        if let Some((panel, rows)) = self.shop_layout() {
+            hud.push(Overlay {
+                bounds: panel,
+                color: [0.05, 0.05, 0.08, 0.9],
+            });
+            for row in &rows {
+                let hovered =
+                    Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0).intersects(row);
+                hud.push(Overlay {
+                    bounds: *row,
+                    color: if hovered {
+                        [0.26, 0.26, 0.34, 1.0]
+                    } else {
+                        [0.12, 0.12, 0.16, 1.0]
+                    },
                 });
             }
         }
@@ -3250,6 +3398,7 @@ impl ApplicationHandler for App {
                         return;
                     }
                     if self.open_chest.take().is_none()
+                        && self.open_shop.take().is_none()
                         && !std::mem::take(&mut self.open_crafting)
                         && !std::mem::take(&mut self.open_equipment)
                     {
@@ -3317,6 +3466,7 @@ impl ApplicationHandler for App {
                     MouseButton::Left => {
                         if pressed
                             && (self.click_chest_panel()
+                                || self.click_shop_panel()
                                 || self.click_crafting_panel()
                                 || self.click_equipment_panel())
                         {
