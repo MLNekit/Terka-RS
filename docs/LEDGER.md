@@ -8040,3 +8040,13 @@
 - Спрайты: `NPC_56` (52×36, 3), `NPC_1` (как у Slime), `NPC_597` (20×12, 4).
 - Спеки: docs/specs/npc_snatcher.md, npc_jungle_slime.md, npc_dragonfly.md.
 - Проверено: `snatcher_matches_the_original`, `jungle_plants_and_critters_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1084 теста), clippy зелёный.
+
+## 2026-12-23 · M2: .plr, заголовок и метаданные
+
+- Новый `terraria-saves::plr`: публичный ключ/IV `h3y_gUyZ` в UTF-16 LE, `decrypt`/`encrypt` на AES-128-CBC с PKCS7, `parse` → `PlrHeader { version, file_type, revision, favorite }`.
+- Для `version >= 135` читается блок метаданных: magic `relogic` (проверяется), тип файла (3 для игрока, проверяется), `revision` u32, `favorite` bool; для старых версий метаданных нет.
+- Добавлены зависимости `aes` и `cbc` (обновлён `Cargo.lock`).
+- `SaveError`: `BadPlayerMagic`, `BadPlayerFileType`, `BadPadding`.
+- 4 unit-теста: roundtrip современного заголовка, старый формат, не-игрок, мусор.
+- Спека: docs/specs/player_save.md; ROADMAP: `.plr` переведён в частичный статус (заголовок готов, секции персонажа и запись ещё нет).
+- Проверено: `cargo test -p terraria-saves plr` (4 теста), полный `cargo test --workspace` зелёный (1088 тестов), clippy зелёный.

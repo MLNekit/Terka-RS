@@ -374,3 +374,4 @@
 - `npc_snatcher.md` — Snatcher: растение поверхности джунглей.
 - `npc_jungle_slime.md` — Jungle Slime: джунглевый вариант слизня.
 - `npc_dragonfly.md` — Dragonfly: дневная стрекоза.
+- `player_save.md` — .plr: формат сохранения игрока.

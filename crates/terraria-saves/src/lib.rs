@@ -9,6 +9,7 @@
 
 mod error;
 pub mod map;
+pub mod plr;
 mod reader;
 pub mod tile;
 mod writer;

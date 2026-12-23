@@ -28,6 +28,15 @@ pub enum SaveError {
     /// The world magic is not `relogic`.
     #[error("invalid world magic {0:?}")]
     BadMagic([u8; 7]),
+    /// The player magic is not `relogic`.
+    #[error("invalid player magic {0:?}")]
+    BadPlayerMagic([u8; 7]),
+    /// The file is not a player file.
+    #[error("unsupported save file type {0} (expected 3 for a player)")]
+    BadPlayerFileType(u8),
+    /// The AES padding or key length is invalid.
+    #[error("invalid AES padding")]
+    BadPadding,
     /// The file is not a world file.
     #[error("unsupported save file type {0} (expected 2 for a world)")]
     BadFileType(u8),

@@ -17,7 +17,9 @@ terraria-net = { path = "crates/terraria-net" }
 terraria-saves = { path = "crates/terraria-saves" }
 terraria-server = { path = "crates/terraria-server" }
 terraria-world = { path = "crates/terraria-world" }
+aes = "0.8"
 bytemuck = { version = "1", features = ["derive"] }
+cbc = "0.1"
 clap = { version = "4", features = ["derive"] }
 cpal = "0.18"
 flate2 = "1"
