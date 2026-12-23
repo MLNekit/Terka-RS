@@ -7410,3 +7410,12 @@
 - Спрайт: `Projectile_590` (96×20, измерено).
 - Проверено: `the_truffle_defends_itself_with_spores` (слизень получает урон), полный `cargo test --workspace` зелёный (946 тестов), clippy зелёный.
 - Осталось по ADR 0011: Phase 4 (сетевой магазин).
+
+## 2026-12-23 · M4: Flying Snake
+
+- Flying Snake (оригинальный NPC 226): `NpcType::FlyingSnake = 282`, 32×20 (провизорно, хитбокс не публикуется), 260 HP, урон 85, defense 28, KB resist 0.35.
+- AI: общий `Ai::Bat { timer }` (Bat AI, «судорожный» полёт к игроку) — совпадает с оригинальным aiStyle 14.
+- Спавн: добавлена в `UNDERGROUND` (Jungle Temple не смоделирован), без Hardmode-гейта.
+- Спрайт: `NPC_226` (64×62, 4 кадра; лист 64×248).
+- Спека: docs/specs/npc_flying_snake.md.
+- Проверено: `flying_snake_matches_the_original`, golden-снимки регенерированы (диффом только строка Flying Snake), полный `cargo test --workspace` зелёный (947 тестов), clippy зелёный.

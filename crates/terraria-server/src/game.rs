@@ -140,7 +140,7 @@ const JUNGLE_NIGHT: [NpcType; 3] = [NpcType::Hornet, NpcType::DemonEye, NpcType:
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 136] = [
+const UNDERGROUND: [NpcType; 137] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -300,6 +300,8 @@ const UNDERGROUND: [NpcType; 136] = [
     // Ocean in the original; biome not modelled yet.
     NpcType::Squid,
     NpcType::SeaSnail,
+    // Jungle Temple in the original; biome not modelled yet.
+    NpcType::FlyingSnake,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;

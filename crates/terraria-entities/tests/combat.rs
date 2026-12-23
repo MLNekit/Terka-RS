@@ -2458,6 +2458,20 @@ fn sea_snail_matches_the_original() {
 }
 
 #[test]
+fn flying_snake_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut snake = NpcType::FlyingSnake.spawn(100.0, 200.0);
+    assert_eq!(snake.life(), 260);
+    assert_eq!(snake.defense(), 28);
+    assert_eq!(snake.contact_damage(), 85);
+    for _ in 0..120 {
+        snake.update_toward(DT, &world, &registry, Some((400.0, 400.0)));
+    }
+    assert!(snake.x() > 100.0, "did not fly: {}", snake.x());
+}
+
+#[test]
 fn truffle_is_a_friendly_town_npc() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

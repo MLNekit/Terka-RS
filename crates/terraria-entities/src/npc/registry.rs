@@ -539,6 +539,8 @@ npc_registry! {
     SeaSnail = 280, "Sea Snail", |id, x, y| Npc::sea_snail(id, x, y), false;
     /// Friendly Glowing Mushroom town NPC.
     Truffle = 281, "Truffle", |id, x, y| Npc::truffle(id, x, y), true;
+    /// Temple flying snake on Bat AI.
+    FlyingSnake = 282, "Flying Snake", |id, x, y| Npc::flying_snake(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

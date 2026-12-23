@@ -241,3 +241,4 @@
 - `npc_sea_snail.md` — Sea Snail: медленный ползун океана.
 - `fishing.md` — рыбалка: цикл поплавка, Fishing Power, улов и Blood Moon
   fishing (система; реализация не начата).
+- `npc_flying_snake.md` — Flying Snake: храмовый летун на Bat AI.

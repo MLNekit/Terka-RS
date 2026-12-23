@@ -3905,6 +3905,18 @@ impl Npc {
         truffle
     }
 
+    /// Creates a Flying Snake: a Temple flyer on the shared Bat AI.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn flying_snake(id: u16, x: f32, y: f32) -> Self {
+        let mut snake = Self::new(id, x, y, 32.0, 20.0, 260, 85);
+        snake.defense = 28;
+        snake.knockback_resist = 0.35;
+        snake.ai = Ai::Bat { timer: 0.0 };
+        snake
+    }
+
     /// Creates a Blood Eel head. Hitbox is secondary wiki data.
     #[must_use]
     pub fn blood_eel_head(id: u16, x: f32, y: f32) -> Self {
