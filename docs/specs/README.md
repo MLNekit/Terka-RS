@@ -239,3 +239,5 @@
   Blood Moon.
 - `npc_squid.md` — Squid: дрейфующая медуза-стиль враг океана.
 - `npc_sea_snail.md` — Sea Snail: медленный ползун океана.
+- `fishing.md` — рыбалка: цикл поплавка, Fishing Power, улов и Blood Moon
+  fishing (система; реализация не начата).

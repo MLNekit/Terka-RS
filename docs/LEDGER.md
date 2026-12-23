@@ -7347,3 +7347,10 @@
 - Truffle (оригинальный NPC 160) исследован: Town NPC, Hardmode, вселение только в дом в Glowing Mushroom biome, магазин (Mushroom Cap, Strange Glowing Mushroom, My Son, Dark Blue Solution, Mushroom Spear, Hammush, Autohammer, Pylon), защитная атака Truffle Spore (Projectile 590), текстура 23 кадра 32×60 (лист 32×1380).
 - Спека: docs/specs/npc_truffle.md.
 - Реализация заблокирована отсутствием системы городских NPC; oracle-агенту поручено спроектировать минимальную систему (passive AI, жильё/вселение, магазин, синхронизация) фазами с зелёными тестами.
+
+## 2026-12-23 · M4: Рыбалка (спека)
+
+- Clean-room исследование механики рыбалки сохранено в docs/specs/fishing.md: цикл поплавка, счётчик улова, Fishing Power (время/погода/луна/водоём/Chum Bucket/предметы), catch quality, ящики, Blood Moon fishing (1/6 → распределение врагов).
+- Что уже есть: погода/дождь, приблизительные биомы, Blood Moon, зарегистрированные fishing-враги, `use_time`/`cooldown`.
+- Чего нет: поплавок, водоёмы, Fishing Power, бейт, ящики, логика вылова.
+- Реализация не начата: это система из нескольких фаз; oracle параллельно проектирует систему городских NPC для Truffle.
