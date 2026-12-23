@@ -31,7 +31,7 @@
   - [x] метаданные v≥135: magic `relogic`, тип файла 3, revision, favorite (бит u64)
   - [x] ядро персонажа v≥124: имя, сложность, время игры, внешность, статы, цвета, 20 слотов экипировки, 10 красителей, 58 слотов инвентаря
   - [x] misc-экипировка (5), банки 1–4 (40), Void Vault, баффы, spawn points
-  - [ ] Journey powers, super cart, loadouts, voice, crafting refunds, диалоги
+  - [x] Journey powers, super cart, loadouts, voice, crafting refunds, диалоги
   - [ ] запись круглого прохода
 - [~] `.wld` (мир): все версии, чтение и запись
   - [x] v329: file header, таблица секций, имя/seed/размеры, декодирование тайлов

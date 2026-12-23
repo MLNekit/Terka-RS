@@ -48,10 +48,13 @@ loadouts (v269), баффы (44 слота на v269+), spawn points, Journey re
   внешность (hair/hairDye/skin), 4 стата, 7 цветов, для v≥124 экипировка
   (20 слотов), красители (10) и основной инвентарь (58 слотов), misc-экипировка
   и красители (5), банки 1–4 (по 40 слотов; favorite только в банке 4 с v≥255),
-  Void Vault, баффы (44 сырых слота на v≥252) и spawn points.
-- Ошибки: `SaveError::BadPlayerMagic`, `BadPlayerFileType`, `BadPadding`.
-- 4 unit-теста (полное ядро персонажа с банками/баффами/spawn points,
-  не-игрок, мусор, старый формат).
+  Void Vault, баффы (44 сырых слота на v≥252), spawn points, Journey-полномочия
+  (цикл `bool → u16 id → bool/f32`), super cart, три loadout-а, voice (пропуск),
+  crafting refunds и one-time dialogues.
+- Ошибки: `SaveError::BadPlayerMagic`, `BadPlayerFileType`, `BadPadding`,
+  `UnsupportedCreativePower`.
+- 4 unit-теста (полное чтение персонажа со всеми секциями, не-игрок, мусор,
+  старый формат).
 
 ## Ограничения и открытые вопросы
 

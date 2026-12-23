@@ -83,8 +83,28 @@ pub struct PlrSpawnPoint {
     pub world_name: String,
 }
 
-/// Parsed player header and core character data.
+/// One Journey mode power.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlrPower {
+    /// Power id.
+    pub id: u16,
+    /// Numeric value; booleans are stored as 0 or 1.
+    pub value: f32,
+}
+
+/// One saved equipment loadout.
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlrLoadout {
+    /// Armor and accessories.
+    pub armor: Vec<PlrItem>,
+    /// Dyes.
+    pub dye: Vec<PlrItem>,
+    /// Hidden slot flags.
+    pub hide: Vec<bool>,
+}
+
+/// Parsed player header and core character data.
+#[derive(Debug, Clone, PartialEq)]
 pub struct PlrFile {
     /// Save format version, not the game version.
     pub version: i32,
@@ -141,6 +161,16 @@ pub struct PlrFile {
     pub buffs: Vec<(i32, i32)>,
     /// Saved spawn points.
     pub spawn_points: Vec<PlrSpawnPoint>,
+    /// Journey mode powers.
+    pub powers: Vec<PlrPower>,
+    /// Super cart bits.
+    pub super_cart: u8,
+    /// Saved equipment loadouts.
+    pub loadouts: Vec<PlrLoadout>,
+    /// Crafting refund items.
+    pub crafting_refunds: Vec<PlrItem>,
+    /// One-time dialogue keys seen.
+    pub dialogues: Vec<String>,
 }
 
 /// Decrypts a player save.
@@ -194,6 +224,20 @@ fn read_inventory(reader: &mut ByteReader<'_>, version: i32) -> Result<PlrItem, 
     let stack = reader.i32()?;
     let prefix = reader.u8()?;
     let favorited = version >= 114 && reader.bool()?;
+    Ok(PlrItem {
+        item,
+        stack,
+        prefix,
+        favorited,
+    })
+}
+
+/// Reads one loadout slot.
+fn read_loadout_item(reader: &mut ByteReader<'_>, version: i32) -> Result<PlrItem, SaveError> {
+    let item = reader.i32()?;
+    let stack = reader.i32()?;
+    let prefix = reader.u8()?;
+    let favorited = version >= 322 && reader.bool()?;
     Ok(PlrItem {
         item,
         stack,
@@ -460,6 +504,73 @@ pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
         let _golfer = reader.i32()?;
     }
 
+    let mut powers = Vec::new();
+    if version >= 220 {
+        while reader.bool()? {
+            let id = reader.u16()?;
+            let value = match id {
+                8 | 12 | 14 => reader.f32()?,
+                0 | 5 | 9 | 10 | 11 | 13 => f32::from(u8::from(reader.bool()?)),
+                _ => return Err(SaveError::UnsupportedCreativePower(id)),
+            };
+            powers.push(PlrPower { id, value });
+        }
+    }
+    let super_cart = if version >= 253 { reader.u8()? } else { 0 };
+    let mut loadouts = Vec::new();
+    if version >= 262 {
+        let _current_loadout = reader.i32()?;
+        for _ in 0..3 {
+            let mut armor = Vec::with_capacity(ARMOR_SLOTS);
+            for _ in 0..ARMOR_SLOTS {
+                armor.push(read_loadout_item(&mut reader, version)?);
+            }
+            let mut dye = Vec::with_capacity(DYE_SLOTS);
+            for _ in 0..DYE_SLOTS {
+                dye.push(read_loadout_item(&mut reader, version)?);
+            }
+            let mut hide = Vec::with_capacity(DYE_SLOTS);
+            for _ in 0..DYE_SLOTS {
+                hide.push(reader.bool()?);
+            }
+            loadouts.push(PlrLoadout { armor, dye, hide });
+        }
+    }
+    if version >= 280 {
+        let _voice_variant = reader.u8()?;
+    }
+    if version >= 281 {
+        let _voice_pitch = reader.f32()?;
+    }
+    let mut crafting_refunds = Vec::new();
+    if version >= 300 {
+        let count = reader.i32()?;
+        if count < 0 {
+            return Err(SaveError::InvalidCollectionCount(count));
+        }
+        for _ in 0..count {
+            let item = reader.i32()?;
+            let stack = reader.i32()?;
+            let prefix = reader.u8()?;
+            crafting_refunds.push(PlrItem {
+                item,
+                stack,
+                prefix,
+                favorited: false,
+            });
+        }
+    }
+    let mut dialogues = Vec::new();
+    if version >= 310 {
+        let count = reader.i32()?;
+        if count < 0 {
+            return Err(SaveError::InvalidCollectionCount(count));
+        }
+        for _ in 0..count {
+            dialogues.push(reader.string()?);
+        }
+    }
+
     Ok(PlrFile {
         version,
         file_type,
@@ -488,6 +599,11 @@ pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
         void_vault,
         buffs,
         spawn_points,
+        powers,
+        super_cart,
+        loadouts,
+        crafting_refunds,
+        dialogues,
     })
 }
 
@@ -518,6 +634,7 @@ mod tests {
     }
 
     /// A full modern payload with known values.
+    #[allow(clippy::too_many_lines)]
     fn payload(version: i32) -> Vec<u8> {
         let mut data = Vec::new();
         data.extend_from_slice(&version.to_le_bytes());
@@ -600,6 +717,43 @@ mod tests {
         data.push(0); // not dead
         data.extend_from_slice(&0u64.to_le_bytes()); // last save
         data.extend_from_slice(&0i32.to_le_bytes()); // golfer
+        // Journey powers: god mode on, time speed half, then end.
+        data.push(1);
+        data.extend_from_slice(&5u16.to_le_bytes());
+        data.push(1);
+        data.push(1);
+        data.extend_from_slice(&8u16.to_le_bytes());
+        data.extend_from_slice(&0.5f32.to_le_bytes());
+        data.push(0);
+        data.push(3); // super cart bits
+        // Three loadouts.
+        data.extend_from_slice(&0i32.to_le_bytes()); // current
+        for _ in 0..3 {
+            for item in 1..=20i32 {
+                data.extend_from_slice(&item.to_le_bytes());
+                data.extend_from_slice(&1i32.to_le_bytes());
+                data.push(0);
+                data.push(0);
+            }
+            for item in 21..=30i32 {
+                data.extend_from_slice(&item.to_le_bytes());
+                data.extend_from_slice(&1i32.to_le_bytes());
+                data.push(0);
+                data.push(0);
+            }
+            data.extend_from_slice(&[0; 10]); // hide flags
+        }
+        data.push(1); // voice variant
+        data.extend_from_slice(&0.0f32.to_le_bytes()); // pitch
+        // One crafting refund.
+        data.extend_from_slice(&1i32.to_le_bytes());
+        data.extend_from_slice(&5i32.to_le_bytes());
+        data.extend_from_slice(&1i32.to_le_bytes());
+        data.push(0);
+        // One dialogue.
+        data.extend_from_slice(&1i32.to_le_bytes());
+        data.push(5);
+        data.extend_from_slice(b"hello");
         data
     }
 
@@ -639,6 +793,15 @@ mod tests {
         assert_eq!(plr.buffs[0], (1, 100));
         assert_eq!(plr.spawn_points.len(), 1);
         assert_eq!(plr.spawn_points[0].world_name, "World");
+        assert_eq!(plr.powers.len(), 2);
+        assert_eq!(plr.powers[0], PlrPower { id: 5, value: 1.0 });
+        assert_eq!(plr.powers[1], PlrPower { id: 8, value: 0.5 });
+        assert_eq!(plr.super_cart, 3);
+        assert_eq!(plr.loadouts.len(), 3);
+        assert_eq!(plr.loadouts[0].armor[0].item, 1);
+        assert_eq!(plr.loadouts[0].dye[0].item, 21);
+        assert_eq!(plr.crafting_refunds[0].item, 5);
+        assert_eq!(plr.dialogues, vec!["hello".to_string()]);
     }
 
     #[test]

@@ -8067,3 +8067,12 @@
 - Тесты: payload v326 расширен банками/баффами/spawn points/misc, старый формат v40 дополнен баффами и терминаторами.
 - Ограничение: Journey powers, super cart, loadouts, voice, crafting refunds и one-time dialogues не разобраны (кодировка Journey публично не подтверждена).
 - Проверено: `cargo test -p terraria-saves plr` (4 теста), полный `cargo test --workspace` зелёный (1088 тестов), clippy зелёный.
+
+## 2026-12-23 · M2: .plr, Journey powers, loadouts и хвост файла
+
+- Новые `PlrPower { id, value }` (булевы силы как 0/1) и `PlrLoadout { armor, dye, hide }`; `PlrFile` дополнен полями `powers`, `super_cart`, `loadouts`, `crafting_refunds`, `dialogues`.
+- Кодировка Journey powers взята из публичного `CreativePowers.cs` TEdit: цикл `bool present → u16 id → значение` (f32 для id 8/12/14, bool для 0/5/9/10/11/13), терминатор — `false`; неизвестный id даёт `SaveError::UnsupportedCreativePower`.
+- После Journey читаются super cart (v≥253), текущий и три loadout-а (v≥262), voice variant/pitch (v≥280/281, пропускаются), crafting refunds (v≥300) и one-time dialogues (v≥310).
+- `PlrFile` теперь `PartialEq` без `Eq` (в Journey powers есть f32). Тестовый payload расширен соответствующими секциями и проверками.
+- Ограничение: запись (round-trip) ещё не реализована; чтение покрывает весь документированный файл.
+- Проверено: `cargo test -p terraria-saves plr` (4 теста), полный `cargo test --workspace` зелёный (1088 тестов), clippy зелёный.
