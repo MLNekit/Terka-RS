@@ -415,6 +415,22 @@ pub fn pay_coins(inventory: &mut Inventory, registry: &ItemRegistry, price: u32)
     true
 }
 
+/// Buys one offer: pays its price and adds the item atomically.
+///
+/// Returns false without touching the inventory when it cannot afford the
+/// offer or has no room for the item.
+pub fn buy(inventory: &mut Inventory, registry: &ItemRegistry, offer: ShopOffer) -> bool {
+    let mut trial = inventory.clone();
+    if !pay_coins(&mut trial, registry, offer.price) {
+        return false;
+    }
+    if trial.add(offer.item, 1, registry) != 0 {
+        return false;
+    }
+    *inventory = trial;
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

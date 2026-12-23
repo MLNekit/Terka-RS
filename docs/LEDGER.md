@@ -7570,3 +7570,12 @@
 - Спрайты: `NPC_183` (44×34, 2 кадра), `NPC_141` (60×36, 3 кадра), `NPC_225` (24×30, сетка 2×4 — вывод по аналогии).
 - Спеки: docs/specs/npc_crimslime.md, docs/specs/npc_toxic_sludge.md, docs/specs/npc_umbrella_slime.md.
 - Проверено: `crimslime_matches_the_original`, `toxic_sludge_matches_the_original`, `umbrella_slime_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (972 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Городские NPC, Phase 4b (серверный магазин)
+
+- `terraria-net`: очередь `SHOP_SYNC` от клиентов (`take_pending_shops`, лимит 1024), `ServerMessage::Shop`, `send_shop` у клиента и сплит-отправителя.
+- `terraria-entities`: общая `town::buy` (атомарная покупка через клон инвентаря); клиентский `shop::buy` делегирует ей.
+- `terraria-server`: `apply_shop_sync` — SHOP_OPEN отвечает SHOP_CONTENTS строками из серверной таблицы `shop_entries`/`resolve_shop`; SHOP_BUY проверяет NPC по net_id, берёт цену только с сервера, списывает монеты и выдаёт предмет, затем отправляет клиенту обновлённый инвентарь с новым sequence.
+- Клиент: connected-режим открывает магазин через SHOP_OPEN, показывает строки сервера, покупает через SHOP_BUY и закрывает через SHOP_CLOSE; локальная покупка остаётся для одиночной игры.
+- Ограничение: проверки дистанции до NPC нет (как и у сундуков), прогресс мира для строк магазина не моделируется.
+- Проверено: TCP-тест `shop_rows_are_requested_and_bought` (сервер отдаёт строки Truffle, покупка Mushroom Cap за 2 золота списывает монеты и выдаёт предмет), полный `cargo test --workspace` зелёный (973 теста), clippy зелёный.

@@ -32,6 +32,7 @@ use terraria_net::inventory_sync::InventorySync;
 use terraria_net::item_sync::ItemPickup;
 use terraria_net::player_sync::{PlayerSync, sequence};
 use terraria_net::projectile_sync::ProjectileSpawn;
+use terraria_net::shop_sync::{SHOP_BUY, SHOP_CLOSE, SHOP_CONTENTS, SHOP_OPEN, ShopSync};
 use terraria_net::tile_edit::TileEdit;
 use terraria_net::world_info::WorldInfo;
 use terraria_world::edits;
@@ -395,6 +396,7 @@ struct App {
     place_timer: f32,
     open_chest: Option<(usize, usize)>,
     open_shop: Option<u16>,
+    remote_shop: Option<(u16, Vec<terraria_net::shop_sync::ShopRow>)>,
     recipes: CraftingRegistry,
     open_crafting: bool,
     open_equipment: bool,
@@ -565,6 +567,7 @@ impl App {
             place_timer: 0.0,
             open_chest: None,
             open_shop: None,
+            remote_shop: None,
             recipes: default_recipes(),
             open_crafting: false,
             open_equipment: false,
@@ -845,7 +848,7 @@ impl App {
                     && (npc.y() - py).abs() <= 30.0 * TILE_SIZE
             });
             if !near {
-                self.open_shop = None;
+                self.close_shop();
             }
         }
         self.npcs.retain(Npc::active);
@@ -979,6 +982,14 @@ impl App {
                 ServerMessage::Item(sync) => apply_item_sync(&mut self.drops, &sync),
                 ServerMessage::Chest(sync) => {
                     chest::apply_chest_sync(&mut self.world, &sync);
+                }
+                ServerMessage::Shop(sync) => {
+                    if sync.kind == SHOP_CONTENTS
+                        && let Ok(id) = u16::try_from(sync.npc_id)
+                        && Some(id) == self.open_shop
+                    {
+                        self.remote_shop = Some((id, sync.rows));
+                    }
                 }
                 ServerMessage::TileEdit(edit) => {
                     apply_tile_edit(&mut self.world, &edit);
@@ -1687,7 +1698,7 @@ impl App {
         if self.world.chest(x, y).is_some() {
             let newly_opened = self.open_chest != Some((x, y));
             self.open_chest = Some((x, y));
-            self.open_shop = None;
+            self.close_shop();
             self.open_crafting = false;
             self.open_equipment = false;
             if newly_opened {
@@ -1719,9 +1730,59 @@ impl App {
             npc.net_id()
         };
         self.open_shop = Some(id);
+        self.remote_shop = None;
+        self.request_shop();
         self.open_chest = None;
         self.open_crafting = false;
         self.open_equipment = false;
+    }
+
+    /// Asks the server for the open shop's rows, if connected.
+    fn request_shop(&mut self) {
+        let (Some(id), Some(multiplayer)) = (self.open_shop, self.multiplayer.as_mut()) else {
+            return;
+        };
+        let Ok(npc_id) = i16::try_from(id) else {
+            return;
+        };
+        let _ = multiplayer.send_shop(&ShopSync {
+            npc_id,
+            kind: SHOP_OPEN,
+            row: 0,
+            rows: Vec::new(),
+        });
+    }
+
+    /// Closes the shop, telling the server when connected.
+    fn close_shop(&mut self) {
+        if let (Some(id), Some(multiplayer)) = (self.open_shop, self.multiplayer.as_mut())
+            && let Ok(npc_id) = i16::try_from(id)
+        {
+            let _ = multiplayer.send_shop(&ShopSync {
+                npc_id,
+                kind: SHOP_CLOSE,
+                row: 0,
+                rows: Vec::new(),
+            });
+        }
+        self.open_shop = None;
+        self.remote_shop = None;
+    }
+
+    /// Asks the server to buy one row of the open shop.
+    fn buy_remote(&mut self, index: usize) {
+        let (Some(id), Some(multiplayer)) = (self.open_shop, self.multiplayer.as_mut()) else {
+            return;
+        };
+        let (Ok(npc_id), Ok(row)) = (i16::try_from(id), u16::try_from(index)) else {
+            return;
+        };
+        let _ = multiplayer.send_shop(&ShopSync {
+            npc_id,
+            kind: SHOP_BUY,
+            row,
+            rows: Vec::new(),
+        });
     }
 
     /// Asks the server for a chest's contents, if connected.
@@ -1802,6 +1863,17 @@ impl App {
     /// Boss kills are not tracked by the client yet, so only always-sold rows
     /// appear.
     fn shop_offers(&self) -> Vec<town::ShopOffer> {
+        if let Some((id, rows)) = &self.remote_shop
+            && Some(*id) == self.open_shop
+        {
+            return rows
+                .iter()
+                .map(|row| town::ShopOffer {
+                    item: row.item,
+                    price: row.price,
+                })
+                .collect();
+        }
         self.shop_kind().map_or_else(Vec::new, |kind| {
             town::resolve_shop(kind, town::ShopProgress::default())
         })
@@ -1834,7 +1906,11 @@ impl App {
         if let Some(index) = rows.iter().position(|row| row.intersects(&cursor))
             && let Some(offer) = offers.get(index)
         {
-            shop::buy(&mut self.inventory, &self.item_registry, *offer);
+            if self.multiplayer.is_some() {
+                self.buy_remote(index);
+            } else {
+                shop::buy(&mut self.inventory, &self.item_registry, *offer);
+            }
         }
         true
     }
@@ -3397,8 +3473,11 @@ impl ApplicationHandler for App {
                     if std::mem::take(&mut self.map_open) {
                         return;
                     }
+                    if self.open_shop.is_some() {
+                        self.close_shop();
+                        return;
+                    }
                     if self.open_chest.take().is_none()
-                        && self.open_shop.take().is_none()
                         && !std::mem::take(&mut self.open_crafting)
                         && !std::mem::take(&mut self.open_equipment)
                     {

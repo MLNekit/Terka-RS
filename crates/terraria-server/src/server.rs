@@ -8,7 +8,8 @@ use std::thread::JoinHandle;
 use terraria_core::Tile;
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
-use terraria_entities::item::{Consumable, ItemStack, consumable_effect};
+use terraria_entities::item::{Consumable, ItemRegistry, ItemStack, consumable_effect};
+use terraria_entities::npc::town::{self, ShopProgress};
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::{Projectile, ProjectileType};
@@ -24,6 +25,7 @@ use terraria_net::projectile_sync::{ProjectileRemove, ProjectileSpawn};
 use terraria_net::remote_equip::RemoteEquip;
 use terraria_net::server::{ServerConfig, ServerError, SessionServer};
 use terraria_net::session::{SessionRegistry, SessionResponse};
+use terraria_net::shop_sync::{SHOP_BUY, SHOP_CONTENTS, SHOP_OPEN, ShopRow, ShopSync};
 use terraria_net::tile_edit::TileEdit;
 use terraria_net::time_sync::TimeSync;
 use terraria_net::world_info::WorldInfo;
@@ -184,6 +186,9 @@ impl GameServer {
         }
         for (slot, sync) in self.net.take_pending_chests() {
             self.apply_chest_sync(slot, &sync)?;
+        }
+        for (slot, sync) in self.net.take_pending_shops() {
+            self.apply_shop_sync(slot, &sync)?;
         }
         for (slot, edit) in self.net.take_pending_tile_edits() {
             self.apply_tile_edit(slot, edit)?;
@@ -350,6 +355,77 @@ impl GameServer {
                     self.net.broadcast_frame(&frame)?;
                 }
             }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// Serves shop requests and applies purchases.
+    ///
+    /// The NPC must still exist and sell something; the price comes from the
+    /// server's own shop table, never from the client. A nearby-range check is
+    /// not done (the chest path has none either).
+    fn apply_shop_sync(&mut self, slot: u8, sync: &ShopSync) -> Result<(), ServerError> {
+        let net_id = u16::try_from(sync.npc_id).unwrap_or(0);
+        let Some(kind) = self
+            .game
+            .npcs()
+            .iter()
+            .find(|npc| npc.net_id() == net_id)
+            .and_then(|npc| NpcType::from_id(npc.id()))
+        else {
+            return Ok(());
+        };
+        if town::shop_entries(kind).is_empty() {
+            return Ok(());
+        }
+        let offers = town::resolve_shop(kind, ShopProgress::default());
+        match sync.kind {
+            SHOP_OPEN => {
+                let reply = ShopSync {
+                    npc_id: sync.npc_id,
+                    kind: SHOP_CONTENTS,
+                    row: 0,
+                    rows: offers
+                        .iter()
+                        .map(|offer| ShopRow {
+                            item: offer.item,
+                            price: offer.price,
+                        })
+                        .collect(),
+                };
+                if let Ok(frame) = reply.to_frame() {
+                    let _ = self.net.send_to(slot, frame)?;
+                }
+            }
+            SHOP_BUY => {
+                let Some(offer) = offers.get(usize::from(sync.row)).copied() else {
+                    return Ok(());
+                };
+                let registry = ItemRegistry::prototype();
+                let bought = self
+                    .game
+                    .inventory_mut(slot)
+                    .is_some_and(|inventory| town::buy(inventory, &registry, offer));
+                if !bought {
+                    return Ok(());
+                }
+                let sequence = self
+                    .inventory_sequence
+                    .get(&slot)
+                    .copied()
+                    .unwrap_or(0)
+                    .wrapping_add(1);
+                self.inventory_sequence.insert(slot, sequence);
+                if let Some(inventory) = self.game.inventory(slot) {
+                    let message = inventory_message(slot, sequence, inventory);
+                    if let Ok(frame) = message.to_frame() {
+                        let _ = self.net.send_to(slot, frame)?;
+                        self.synced_inventory.insert(slot);
+                    }
+                }
+            }
+            // SHOP_CLOSE needs no server state.
             _ => {}
         }
         Ok(())

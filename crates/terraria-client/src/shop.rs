@@ -6,7 +6,7 @@
 use terraria_core::Rect;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::ItemRegistry;
-use terraria_entities::npc::town::{ShopOffer, pay_coins};
+use terraria_entities::npc::town::{self, ShopOffer};
 
 /// Width of the shop panel.
 const WIDTH: f32 = 260.0;
@@ -45,15 +45,7 @@ pub fn shop_layout(viewport: (f32, f32), rows: usize, bottom_margin: f32) -> (Re
 /// Returns false without touching the inventory when it cannot afford the
 /// offer or has no room for the item.
 pub fn buy(inventory: &mut Inventory, registry: &ItemRegistry, offer: ShopOffer) -> bool {
-    let mut trial = inventory.clone();
-    if !pay_coins(&mut trial, registry, offer.price) {
-        return false;
-    }
-    if trial.add(offer.item, 1, registry) != 0 {
-        return false;
-    }
-    *inventory = trial;
-    true
+    town::buy(inventory, registry, offer)
 }
 
 /// Price in the usual coin words, e.g. `2 Gold 50 Silver`.

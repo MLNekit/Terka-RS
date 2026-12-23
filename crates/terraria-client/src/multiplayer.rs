@@ -23,6 +23,7 @@ use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
 use terraria_net::projectile_sync::ProjectileSpawn;
+use terraria_net::shop_sync::ShopSync;
 use terraria_net::tile_edit::TileEdit;
 use terraria_net::tile_section::TileSection;
 use terraria_world::chest::Chest;
@@ -197,6 +198,11 @@ impl Multiplayer {
     /// Sends a chest request or contents update.
     pub fn send_chest(&mut self, chest: &ChestSync) -> Result<(), ClientError> {
         self.sender.send_chest(chest)
+    }
+
+    /// Sends a shop request, purchase or close.
+    pub fn send_shop(&mut self, shop: &ShopSync) -> Result<(), ClientError> {
+        self.sender.send_shop(shop)
     }
 
     /// Sends one tile edit to the server.

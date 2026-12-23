@@ -28,6 +28,7 @@ use crate::projectile_sync::{
 };
 use crate::remote_equip::{REMOTE_EQUIP, RemoteEquip, RemoteEquipError};
 use crate::session::{SessionMessageError, SessionRequest, SessionResponse};
+use crate::shop_sync::{SHOP_SYNC, ShopSync, ShopSyncError};
 use crate::tcp::{TcpError, client_handshake};
 use crate::tile_edit::{TILE_EDIT, TileEdit, TileEditError};
 use crate::tile_frames::{TILE_FRAMES, TileFrames, TileFramesError};
@@ -90,6 +91,9 @@ pub enum ClientError {
     /// Chest sync was invalid.
     #[error(transparent)]
     ChestSync(#[from] ChestSyncError),
+    /// Shop sync was invalid.
+    #[error(transparent)]
+    ShopSync(#[from] ShopSyncError),
     /// Tile edit was invalid.
     #[error(transparent)]
     TileEdit(#[from] TileEditError),
@@ -113,6 +117,8 @@ pub enum ServerMessage {
     TileSection(TileSection),
     /// Chest contents or request reply.
     Chest(ChestSync),
+    /// Shop rows or a shop reply.
+    Shop(ShopSync),
     /// A tile edited by another client.
     TileEdit(TileEdit),
     /// A projectile spawned by another client.
@@ -160,6 +166,7 @@ impl ServerMessage {
             WORLD_INFO => Self::WorldInfo(WorldInfo::parse(&frame)?),
             TILE_SECTION => Self::TileSection(TileSection::parse(&frame, frame_important)?),
             CHEST_SYNC => Self::Chest(ChestSync::parse(&frame)?),
+            SHOP_SYNC => Self::Shop(ShopSync::parse(&frame)?),
             TILE_EDIT => Self::TileEdit(TileEdit::parse(&frame)?),
             PROJECTILE_SPAWN => Self::Projectile(ProjectileSpawn::parse(&frame)?),
             PROJECTILE_REMOVE => Self::ProjectileRemove(ProjectileRemove::parse(&frame)?),
@@ -275,6 +282,12 @@ impl NetClient {
     /// Sends a chest request or contents update.
     pub fn send_chest(&mut self, chest: &ChestSync) -> Result<(), ClientError> {
         write_frame(&mut self.stream, &chest.to_frame()?)?;
+        Ok(())
+    }
+
+    /// Sends a shop request, purchase or close.
+    pub fn send_shop(&mut self, shop: &ShopSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &shop.to_frame()?)?;
         Ok(())
     }
 
@@ -412,6 +425,12 @@ impl NetSender {
     /// Sends a chest request or contents update.
     pub fn send_chest(&mut self, chest: &ChestSync) -> Result<(), ClientError> {
         write_frame(&mut self.stream, &chest.to_frame()?)?;
+        Ok(())
+    }
+
+    /// Sends a shop request, purchase or close.
+    pub fn send_shop(&mut self, shop: &ShopSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &shop.to_frame()?)?;
         Ok(())
     }
 
