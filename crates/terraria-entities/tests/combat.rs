@@ -2319,6 +2319,21 @@ fn dreadnautilus_matches_the_original_and_sprays() {
 }
 
 #[test]
+fn blood_eel_segments_match_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut head = NpcType::BloodEelHead.spawn(100.0, 200.0);
+    assert_eq!(head.life(), 6000);
+    assert_eq!(head.contact_damage(), 90);
+    let body = NpcType::BloodEelBody.spawn(100.0, 200.0);
+    assert_eq!(body.defense(), 30);
+    let mut tail = NpcType::BloodEelTail.spawn(100.0, 200.0);
+    assert_eq!(tail.defense(), 40);
+    head.update_toward(DT, &world, &registry, Some((400.0, 400.0)));
+    tail.update_toward(DT, &world, &registry, Some((400.0, 400.0)));
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

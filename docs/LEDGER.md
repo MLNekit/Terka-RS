@@ -7268,3 +7268,12 @@
 - Спека: docs/specs/npc_dreadnautilus.md.
 - Проверено: `dreadnautilus_matches_the_original_and_sprays`, golden-снимки регенерированы (диффом только строка Dreadnautilus), полный `cargo test --workspace` зелёный (922 теста), clippy зелёный.
 - Ограничения: последовательность атак упрощена, отражение снарядов при заряде не реализовано, рыбалка не смоделирована.
+
+## 2026-12-23 · M4: Blood Eel
+
+- Blood Eel (оригинальные NPC 621/622/623): `NpcType::BloodEelHead = 271`, `BloodEelBody = 272`, `BloodEelTail = 273`; 28×28, KB resist 1.0, `no_collision`; head 6000 HP / 90 урона, body defense 30 / 60 урона, tail defense 40 / 50 урона.
+- `GameState::add_blood_eel`: 15 тел и хвост (17 сегментов, общий пул головы) через существующий `add_worm_chain`.
+- Спавн: рыбалка не смоделирована; червь доступен через `add_blood_eel`, записи реестра помечены Hardmode.
+- Спрайты: `NPC_621`/`622`/`623` (38×74, один кадр).
+- Спека: docs/specs/npc_blood_eel.md.
+- Проверено: `blood_eel_segments_match_the_original`, `a_blood_eel_spawns_as_a_chain_with_a_tail`, golden-снимки регенерированы (диффом только три строки Blood Eel), полный `cargo test --workspace` зелёный (924 теста), clippy зелёный.

@@ -1916,6 +1916,22 @@ fn hardmode_enemies_match_the_golden_list() {
 }
 
 #[test]
+fn a_blood_eel_spawns_as_a_chain_with_a_tail() {
+    let mut game = state();
+    game.add_blood_eel(300.0, 100.0);
+    assert_eq!(game.worm_count(), 1);
+    // Head + 15 bodies + tail.
+    assert_eq!(game.npcs().len(), 17);
+    assert_eq!(
+        game.npcs()
+            .iter()
+            .filter(|npc| npc.id() == NpcType::BloodEelTail.id())
+            .count(),
+        1
+    );
+}
+
+#[test]
 fn a_bone_serpent_spawns_as_a_chain_with_a_tail() {
     let mut game = state();
     game.add_bone_serpent(300.0, 100.0);

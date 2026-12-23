@@ -325,6 +325,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::LihzahrdCrawler, SpriteInfo::new(199, 66, 50, 1, 8, false)),
     (NpcType::SandShark, SpriteInfo::new(542, 120, 74, 1, 4, false)),
     (NpcType::Dreadnautilus, SpriteInfo::new(618, 150, 132, 1, 4, false)),
+    (NpcType::BloodEelHead, SpriteInfo::new(621, 38, 74, 1, 1, false)),
+    (NpcType::BloodEelBody, SpriteInfo::new(622, 38, 74, 1, 1, false)),
+    (NpcType::BloodEelTail, SpriteInfo::new(623, 38, 74, 1, 1, false)),
     (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
     (
         NpcType::ShadowflameApparition,

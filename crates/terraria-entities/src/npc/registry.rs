@@ -517,6 +517,12 @@ npc_registry! {
     SandShark = 269, "Sand Shark", |id, x, y| Npc::sand_shark(id, x, y), true;
     /// Blood Moon fishing boss.
     Dreadnautilus = 270, "Dreadnautilus", |id, x, y| Npc::dreadnautilus(id, x, y), true;
+    /// Blood Eel head.
+    BloodEelHead = 271, "Blood Eel Head", |id, x, y| Npc::blood_eel_head(id, x, y), true;
+    /// Blood Eel body segment.
+    BloodEelBody = 272, "Blood Eel Body", |id, x, y| Npc::blood_eel_body(id, x, y), true;
+    /// Blood Eel tail.
+    BloodEelTail = 273, "Blood Eel Tail", |id, x, y| Npc::blood_eel_tail(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

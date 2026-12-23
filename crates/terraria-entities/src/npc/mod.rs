@@ -3702,6 +3702,38 @@ impl Npc {
         nautilus
     }
 
+    /// Creates a Blood Eel head. Hitbox is secondary wiki data.
+    #[must_use]
+    pub fn blood_eel_head(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 28.0, 28.0, 6000, 90);
+        head.knockback_resist = 1.0;
+        head.no_collision = true;
+        head.ai = Ai::Flying;
+        head
+    }
+
+    /// Creates a Blood Eel body segment. Hitbox is provisional.
+    #[must_use]
+    pub fn blood_eel_body(id: u16, x: f32, y: f32) -> Self {
+        let mut body = Self::new(id, x, y, 28.0, 28.0, 6000, 60);
+        body.defense = 30;
+        body.knockback_resist = 1.0;
+        body.no_collision = true;
+        body.ai = Ai::Flying;
+        body
+    }
+
+    /// Creates a Blood Eel tail. Hitbox is provisional.
+    #[must_use]
+    pub fn blood_eel_tail(id: u16, x: f32, y: f32) -> Self {
+        let mut tail = Self::new(id, x, y, 28.0, 28.0, 6000, 50);
+        tail.defense = 40;
+        tail.knockback_resist = 1.0;
+        tail.no_collision = true;
+        tail.ai = Ai::Flying;
+        tail
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.

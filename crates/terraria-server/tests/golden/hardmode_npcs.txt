@@ -75,3 +75,6 @@
 264|Shadowflame Apparition
 269|Sand Shark
 270|Dreadnautilus
+271|Blood Eel Head
+272|Blood Eel Body
+273|Blood Eel Tail

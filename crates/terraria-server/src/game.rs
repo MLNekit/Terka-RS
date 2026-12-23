@@ -1716,6 +1716,18 @@ impl GameState {
         )
     }
 
+    /// Spawns a Blood Eel: head, 15 body segments and a tail.
+    pub fn add_blood_eel(&mut self, x: f32, y: f32) -> usize {
+        self.add_worm_chain(
+            NpcType::BloodEelHead,
+            NpcType::BloodEelBody,
+            Some(NpcType::BloodEelTail),
+            x,
+            y,
+            16,
+        )
+    }
+
     /// Spawns a Wyvern: head, 13 body segments and a tail.
     pub fn add_wyvern(&mut self, x: f32, y: f32) -> usize {
         self.add_worm_chain(
