@@ -3502,6 +3502,46 @@ impl Npc {
         mimic
     }
 
+    /// Creates a Sroller: a Solar roller on the Tortoise AI.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn sroller(id: u16, x: f32, y: f32) -> Self {
+        let mut roller = Self::new(id, x, y, 40.0, 40.0, 700, 80);
+        roller.defense = 34;
+        roller.knockback_resist = 1.0;
+        roller.ai = Self::tortoise_ai();
+        roller
+    }
+
+    /// Creates a Drakomire: a Solar quadruped that spits flares.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn drakomire(id: u16, x: f32, y: f32) -> Self {
+        let mut beast = Self::new(id, x, y, 60.0, 40.0, 800, 55);
+        beast.defense = 32;
+        beast.knockback_resist = 0.80;
+        beast.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        beast
+    }
+
+    /// Creates a Drakomire Rider: a Drakanian on a Drakomire.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn drakomire_rider(id: u16, x: f32, y: f32) -> Self {
+        let mut rider = Self::new(id, x, y, 60.0, 40.0, 800, 80);
+        rider.defense = 28;
+        rider.knockback_resist = 0.80;
+        rider.ai = Ai::Skeleton { jump_timer: 0.0 };
+        rider
+    }
+
     /// Shared Celestial Pillar body: stationary, armored, no contact damage.
     fn pillar(id: u16, x: f32, y: f32) -> Self {
         let mut pillar = Self::new(id, x, y, 130.0, 270.0, 20_000, 0);

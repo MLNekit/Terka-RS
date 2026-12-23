@@ -375,6 +375,9 @@
 417|Crimson Mimic|28x44|3500|90|34|false|loot:
 418|Corrupt Mimic|28x44|3500|90|34|false|loot:
 419|Jungle Mimic|28x44|3500|90|34|false|loot:
+420|Sroller|40x40|700|80|34|false|loot:
+421|Drakomire|60x40|800|55|32|false|loot:
+422|Drakomire Rider|60x40|800|80|28|false|loot:
 [contact]
 43|2
 162|8

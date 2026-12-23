@@ -805,6 +805,12 @@ npc_registry! {
     CorruptMimic = 418, "Corrupt Mimic", |id, x, y| Npc::corrupt_mimic(id, x, y), true;
     /// Jungle Biome Mimic.
     JungleMimic = 419, "Jungle Mimic", |id, x, y| Npc::jungle_mimic(id, x, y), true;
+    /// Solar Pillar rolling tortoise.
+    Sroller = 420, "Sroller", |id, x, y| Npc::sroller(id, x, y), true;
+    /// Solar Pillar four-legged beast.
+    Drakomire = 421, "Drakomire", |id, x, y| Npc::drakomire(id, x, y), true;
+    /// Drakanian riding a Drakomire.
+    DrakomireRider = 422, "Drakomire Rider", |id, x, y| Npc::drakomire_rider(id, x, y), true;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Underworld butterfly critter.

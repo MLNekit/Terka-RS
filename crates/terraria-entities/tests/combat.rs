@@ -4800,3 +4800,19 @@ fn jungle_mimic_matches_the_original() {
     assert_eq!(mimic.defense(), 34);
     assert_eq!(mimic.contact_damage(), 90);
 }
+
+#[test]
+fn solar_riders_match_the_original() {
+    let sroller = NpcType::Sroller.spawn(0.0, 0.0);
+    assert_eq!(sroller.life(), 700);
+    assert_eq!(sroller.defense(), 34);
+    assert_eq!(sroller.contact_damage(), 80);
+    let drakomire = NpcType::Drakomire.spawn(0.0, 0.0);
+    assert_eq!(drakomire.life(), 800);
+    assert_eq!(drakomire.defense(), 32);
+    assert_eq!(drakomire.contact_damage(), 55);
+    let rider = NpcType::DrakomireRider.spawn(0.0, 0.0);
+    assert_eq!(rider.life(), 800);
+    assert_eq!(rider.defense(), 28);
+    assert_eq!(rider.contact_damage(), 80);
+}

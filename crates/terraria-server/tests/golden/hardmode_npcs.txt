@@ -164,3 +164,6 @@
 417|Crimson Mimic
 418|Corrupt Mimic
 419|Jungle Mimic
+420|Sroller
+421|Drakomire
+422|Drakomire Rider

@@ -8021,3 +8021,13 @@
 - Спека: docs/specs/npc_biome_mimics.md (общая на семейство).
 - Ограничение: фазы рывка/pound/закрытия, отражение снарядов и «stuff cannon» Jungle Mimic не смоделированы.
 - Проверено: тесты на статы четырёх Mimic-ов, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1081 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Solar riders (Sroller, Drakomire, Drakomire Rider)
+
+- Sroller (оригинальный NPC 417): `NpcType::Sroller = 420`, 40×40 (провизорно), 700 HP, урон 80, defense 34, KB resist 1.0; Tortoise AI (сворачивание и вращение разделяют общий AI с Giant/Ice Tortoise).
+- Drakomire (NPC 415): `NpcType::Drakomire = 421`, 60×40 (провизорно), 800 HP, урон 55, defense 32, KB resist 0.80; лучниковый AI; Solar Flare как отдельный hazard не заведён.
+- Drakomire Rider (NPC 416): `NpcType::DrakomireRider = 422`, 60×40 (провизорно), 800 HP, урон 80, defense 28, KB resist 0.80; связка наездника и лечение Drakanian не реализованы.
+- Спрайты: `NPC_417` (56×72, 15), `NPC_415` (102×56, 10), `NPC_416` (138×80, 10).
+- Спека: docs/specs/npc_solar_riders.md.
+- Попутно завершено clean-room исследование `.plr`: формат AES-128-CBC с публично известным ключом `h3y_gUyZ` (UTF-16LE), официальной спецификации нет; это основа для следующего шага в `terraria-saves`.
+- Проверено: `solar_riders_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1082 теста), clippy зелёный.
