@@ -8000,3 +8000,13 @@
 - Спеки: docs/specs/npc_solar_pillar.md, npc_nebula_pillar.md, npc_vortex_pillar.md, npc_stardust_pillar.md.
 - Ограничение: щит (100 убийств, 50 после Moon Lord), собственные атаки столпов и спавн ростеров задокументированы, но не реализованы.
 - Проверено: `celestial_pillars_are_stationary`, golden-снимки регенерированы, `cargo test --workspace` зелёный (1077 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Криттеры, батч 2 (Firefly, Lightning Bug, Glowing Snail, Jungle Turtle)
+
+- Firefly (оригинальный NPC 355): `NpcType::Firefly = 415`, 10×10 (вторичные данные), 5 HP, урон 0, defense 0, KB resist 0; `Ai::Bird`.
+- Lightning Bug (NPC 358): `NpcType::LightningBug = 412`, 12×12 (вторичные данные), 5 HP, 0, 0; `Ai::Bird`.
+- Glowing Snail (NPC 360): `NpcType::GlowingSnail = 413`, 20×14 (провизорно), 5 HP, 0, 0; `Ai::Critter`.
+- Jungle Turtle (NPC 617): `NpcType::JungleTurtle = 414`, 22×20 (вторичные данные), 5 HP, 0, 0, KB resist 0.50; `Ai::Critter`.
+- Спрайты: `NPC_355` (10×8, 4), `NPC_358` (14×16, 4), `NPC_360` (42×24, 6), `NPC_617` (50×52, 7).
+- Спеки: docs/specs/npc_firefly.md, npc_lightning_bug.md, npc_glowing_snail.md, npc_jungle_turtle.md.
+- Проверено: `critters_are_harmless` (расширен), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1077 тестов), clippy зелёный.

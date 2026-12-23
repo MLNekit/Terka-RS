@@ -4551,6 +4551,10 @@ fn critters_are_harmless() {
         NpcType::HellButterfly,
         NpcType::Lavafly,
         NpcType::MagmaSnail,
+        NpcType::LightningBug,
+        NpcType::GlowingSnail,
+        NpcType::JungleTurtle,
+        NpcType::Firefly,
     ] {
         let critter = kind.spawn(0.0, 0.0);
         assert_eq!(critter.life(), 5, "{kind:?}");

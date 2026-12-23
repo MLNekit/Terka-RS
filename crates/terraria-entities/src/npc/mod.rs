@@ -3396,6 +3396,47 @@ impl Npc {
         Self::pillar(id, x, y)
     }
 
+    /// Creates a Lightning Bug: a glowing night critter.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn lightning_bug(id: u16, x: f32, y: f32) -> Self {
+        let mut bug = Self::new(id, x, y, 12.0, 12.0, 5, 0);
+        bug.ai = Ai::Bird { timer: 0.0 };
+        bug
+    }
+
+    /// Creates a Glowing Snail: a Mushroom biome critter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn glowing_snail(id: u16, x: f32, y: f32) -> Self {
+        let mut snail = Self::new(id, x, y, 20.0, 14.0, 5, 0);
+        snail.ai = Ai::Critter { timer: 0.0 };
+        snail
+    }
+
+    /// Creates a Jungle Turtle: a Jungle critter.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn jungle_turtle(id: u16, x: f32, y: f32) -> Self {
+        let mut turtle = Self::new(id, x, y, 22.0, 20.0, 5, 0);
+        turtle.knockback_resist = 0.50;
+        turtle.ai = Ai::Critter { timer: 0.0 };
+        turtle
+    }
+
+    /// Creates a Firefly: the common night critter.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn firefly(id: u16, x: f32, y: f32) -> Self {
+        let mut fly = Self::new(id, x, y, 10.0, 10.0, 5, 0);
+        fly.ai = Ai::Bird { timer: 0.0 };
+        fly
+    }
+
     /// Shared Celestial Pillar body: stationary, armored, no contact damage.
     fn pillar(id: u16, x: f32, y: f32) -> Self {
         let mut pillar = Self::new(id, x, y, 130.0, 270.0, 20_000, 0);

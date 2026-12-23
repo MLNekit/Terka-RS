@@ -789,6 +789,14 @@ npc_registry! {
     VortexPillar = 410, "Vortex Pillar", |id, x, y| Npc::vortex_pillar(id, x, y), true;
     /// Stardust Celestial Pillar.
     StardustPillar = 411, "Stardust Pillar", |id, x, y| Npc::stardust_pillar(id, x, y), true;
+    /// Hallow night firefly.
+    LightningBug = 412, "Lightning Bug", |id, x, y| Npc::lightning_bug(id, x, y), false;
+    /// Glowing Mushroom snail.
+    GlowingSnail = 413, "Glowing Snail", |id, x, y| Npc::glowing_snail(id, x, y), false;
+    /// Jungle turtle critter.
+    JungleTurtle = 414, "Jungle Turtle", |id, x, y| Npc::jungle_turtle(id, x, y), false;
+    /// Forest night firefly.
+    Firefly = 415, "Firefly", |id, x, y| Npc::firefly(id, x, y), false;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Underworld butterfly critter.

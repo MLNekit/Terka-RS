@@ -365,3 +365,7 @@
 - `npc_nebula_pillar.md` — Nebula Pillar: столп Nebula.
 - `npc_vortex_pillar.md` — Vortex Pillar: столп Vortex.
 - `npc_stardust_pillar.md` — Stardust Pillar: столп Stardust.
+- `npc_firefly.md` — Firefly: светлячок.
+- `npc_lightning_bug.md` — Lightning Bug: светлячок Hallow.
+- `npc_glowing_snail.md` — Glowing Snail: улитка грибного биома.
+- `npc_jungle_turtle.md` — Jungle Turtle: черепаха джунглей.
