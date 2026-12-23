@@ -299,6 +299,18 @@ pub mod items {
     pub const ANGLER_VEST: u16 = 210;
     /// Angler Pants.
     pub const ANGLER_PANTS: u16 = 211;
+    /// Specular Fish.
+    pub const SPECULAR_FISH: u16 = 212;
+    /// Armored Cavefish.
+    pub const ARMORED_CAVEFISH: u16 = 213;
+    /// Rockfish.
+    pub const ROCKFISH: u16 = 214;
+    /// Stinkfish.
+    pub const STINKFISH: u16 = 215;
+    /// Golden Carp.
+    pub const GOLDEN_CARP: u16 = 216;
+    /// Green Jellyfish (bait).
+    pub const GREEN_JELLYFISH: u16 = 217;
 }
 
 /// Fishing power of a pole item.
@@ -1119,6 +1131,127 @@ pub fn main_reward(
     MainReward::Potions(potion, count)
 }
 
+/// Layer a catch row belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CatchLayer {
+    /// Anywhere.
+    Any,
+    /// Underground and below.
+    Underground,
+}
+
+/// One row of a biome catch group.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CatchEntry {
+    /// Item caught.
+    pub item: u16,
+    /// Quality slot that must trigger.
+    pub quality: CatchQuality,
+    /// Chance within the group, in percent (100 = always).
+    pub chance: u8,
+    /// Layer restriction.
+    pub layer: CatchLayer,
+}
+
+/// Shorthand for a catch row.
+const fn catch(item: u16, quality: CatchQuality, chance: u8, layer: CatchLayer) -> CatchEntry {
+    CatchEntry {
+        item,
+        quality,
+        chance,
+        layer,
+    }
+}
+
+/// Pure biome rows, in priority order: underground rows come first.
+pub const PURE_CATCHES: &[CatchEntry] = &[
+    catch(
+        items::SPECULAR_FISH,
+        CatchQuality::Plentiful,
+        33,
+        CatchLayer::Underground,
+    ),
+    catch(
+        items::SPECULAR_FISH,
+        CatchQuality::Uncommon,
+        25,
+        CatchLayer::Underground,
+    ),
+    catch(
+        items::ARMORED_CAVEFISH,
+        CatchQuality::Uncommon,
+        75,
+        CatchLayer::Underground,
+    ),
+    catch(
+        items::STINKFISH,
+        CatchQuality::Rare,
+        100,
+        CatchLayer::Underground,
+    ),
+    catch(
+        items::ROCKFISH,
+        CatchQuality::VeryRare,
+        50,
+        CatchLayer::Underground,
+    ),
+    catch(
+        items::GOLDEN_CARP,
+        CatchQuality::ExtremelyRare,
+        67,
+        CatchLayer::Underground,
+    ),
+    catch(items::BASS, CatchQuality::Plentiful, 100, CatchLayer::Any),
+    catch(items::SALMON, CatchQuality::Common, 50, CatchLayer::Any),
+];
+
+/// Catch rows of a biome, empty when not described yet.
+#[must_use]
+pub fn catch_table(biome: CatchBiome) -> &'static [CatchEntry] {
+    match biome {
+        CatchBiome::Pure => PURE_CATCHES,
+        _ => &[],
+    }
+}
+
+/// Picks one row for a successful catch, or `None` without a table.
+///
+/// Quality slots are rolled independently from rarest to most common; the
+/// first triggered slot walks its rows in table order.
+pub fn pick_catch(
+    rng: &mut SplitMix64,
+    fishing_power: u32,
+    biome: CatchBiome,
+    underground: bool,
+) -> Option<u16> {
+    let table = catch_table(biome);
+    if table.is_empty() {
+        return None;
+    }
+    for quality in [
+        CatchQuality::ExtremelyRare,
+        CatchQuality::VeryRare,
+        CatchQuality::Rare,
+        CatchQuality::Uncommon,
+        CatchQuality::Common,
+        CatchQuality::Plentiful,
+    ] {
+        let denominator = quality_denominator(quality, fishing_power);
+        if denominator > 1 && !rng.next_u64().is_multiple_of(u64::from(denominator)) {
+            continue;
+        }
+        for entry in table.iter().filter(|entry| entry.quality == quality) {
+            if !underground && entry.layer == CatchLayer::Underground {
+                continue;
+            }
+            if entry.chance >= 100 || (rng.next_u64() % 100) < u64::from(entry.chance) {
+                return Some(entry.item);
+            }
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1453,6 +1586,48 @@ mod tests {
         );
         assert_eq!(catch_item(CatchKind::Crate), items::WOODEN_CRATE);
         assert_eq!(catch_item(CatchKind::Junk), items::OLD_SHOE);
+    }
+
+    #[test]
+    fn pure_catches_always_land_something() {
+        let mut rng = SplitMix64::new(71);
+        for _ in 0..500 {
+            assert!(pick_catch(&mut rng, 0, CatchBiome::Pure, false).is_some());
+        }
+    }
+
+    #[test]
+    fn underground_rows_need_the_underground_layer() {
+        let cave = [
+            items::SPECULAR_FISH,
+            items::ARMORED_CAVEFISH,
+            items::ROCKFISH,
+            items::STINKFISH,
+            items::GOLDEN_CARP,
+        ];
+        let mut rng = SplitMix64::new(72);
+        for _ in 0..2000 {
+            let item = pick_catch(&mut rng, 100, CatchBiome::Pure, false).unwrap();
+            assert!(!cave.contains(&item), "caught {item} on the surface");
+        }
+        let mut rng = SplitMix64::new(72);
+        let mut saw = false;
+        for _ in 0..2000 {
+            let item = pick_catch(&mut rng, 100, CatchBiome::Pure, true).unwrap();
+            if cave.contains(&item) {
+                saw = true;
+            }
+        }
+        assert!(saw, "no underground fish");
+    }
+
+    #[test]
+    fn catch_tables_have_a_plentiful_row() {
+        assert!(
+            catch_table(CatchBiome::Pure)
+                .iter()
+                .any(|entry| entry.quality == CatchQuality::Plentiful && entry.chance == 100)
+        );
     }
 
     #[test]

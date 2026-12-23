@@ -851,6 +851,13 @@ impl ItemRegistry {
             simple(209, "Angler Hat", 1),
             simple(210, "Angler Vest", 1),
             simple(211, "Angler Pants", 1),
+            // More pure-biome fish.
+            simple(212, "Specular Fish", 99),
+            simple(213, "Armored Cavefish", 99),
+            simple(214, "Rockfish", 99),
+            simple(215, "Stinkfish", 99),
+            simple(216, "Golden Carp", 99),
+            simple(217, "Green Jellyfish", 99),
         ])
     }
 }
@@ -886,7 +893,7 @@ mod tests {
             assert!(registry.definition(id).is_some(), "missing item {id}");
         }
         // The fishing items are real, stackable entries.
-        for id in 130..=211 {
+        for id in 130..=217 {
             assert!(
                 registry.definition(id).is_some(),
                 "missing fishing item {id}"

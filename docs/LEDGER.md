@@ -7732,3 +7732,11 @@
 - `app.rs`: панель Angler доставляет рыбу из инвентаря строго через `QuestState`, считает выполненные квесты и выдаёт награды в инвентарь; панель показывает статус сдачи на сегодня.
 - 2 новых unit-теста в entities (31 в модуле рыбалки) и 1 в клиенте (149 в клиентской библиотеке).
 - Проверено: `quest_items_and_rewards_are_mapped`, `a_delivered_quest_grants_rewards`, полный `cargo test --workspace` зелёный (1031 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Рыбалка, таблица улова чистого биома
+
+- `CatchLayer` (Any/Underground), `CatchEntry { item, quality, chance, layer }`, `catch_table` и `pick_catch`: слоты качества проверяются независимо от редчайшего к обычному, строки группы — в порядке таблицы, подземные строки работают только под землёй.
+- `PURE_CATCHES`: в подземелье Specular Fish (Plentiful 33%, Uncommon 25%), Armored Cavefish (Uncommon 75%), Stinkfish (Rare 100%), Rockfish (Very Rare 50%), Golden Carp (Extremely Rare 67%); везде Bass (Plentiful 100%) и Salmon (Common 50%).
+- Item-пространство: 6 новых рыб 212–217 (Specular Fish, Armored Cavefish, Rockfish, Stinkfish, Golden Carp, Green Jellyfish).
+- 3 новых unit-теста (34 в модуле рыбалки).
+- Проверено: `pure_catches_always_land_something`, `underground_rows_need_the_underground_layer`, `catch_tables_have_a_plentiful_row`, полный `cargo test --workspace` зелёный (1034 теста), clippy зелёный.
