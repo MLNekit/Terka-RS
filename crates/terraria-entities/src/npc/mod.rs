@@ -2242,12 +2242,23 @@ impl Npc {
         match self.ai {
             Ai::Mimic {
                 revealed: false, ..
-            } => Some(MIMIC_DISGUISE_FRAME),
+            } => Some(if NpcType::from_id(self.id) == Some(NpcType::PresentMimic) {
+                0
+            } else {
+                MIMIC_DISGUISE_FRAME
+            }),
             Ai::Mimic {
                 revealed: true,
                 timer,
                 ..
-            } => Some(MIMIC_ACTIVE_FRAME + (timer * 12.0) as u32 % 5),
+            } => {
+                let base = if NpcType::from_id(self.id) == Some(NpcType::PresentMimic) {
+                    1
+                } else {
+                    MIMIC_ACTIVE_FRAME
+                };
+                Some(base + (timer * 12.0) as u32 % 5)
+            }
             Ai::GiantShelly { phase } if matches!(phase.state, TortoiseState::Charge) => {
                 let progress =
                     (SHELLY_CHARGE_TIME - phase.timer).max(0.0) / SHELLY_CHARGE_TIME;
@@ -3802,6 +3813,22 @@ impl Npc {
             aiming: false,
         };
         elf
+    }
+
+    /// Creates a Present Mimic: a Frost Moon mimic disguised as a gift.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn present_mimic(id: u16, x: f32, y: f32) -> Self {
+        let mut mimic = Self::new(id, x, y, 24.0, 24.0, 900, 100);
+        mimic.defense = 32;
+        mimic.knockback_resist = 0.75;
+        mimic.ai = Ai::Mimic {
+            revealed: false,
+            jumps: 0,
+            timer: 0.0,
+        };
+        mimic
     }
 
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.

@@ -2354,6 +2354,21 @@ fn hemogoblin_shark_matches_the_original_and_fires() {
 }
 
 #[test]
+fn present_mimic_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut mimic = NpcType::PresentMimic.spawn(100.0, 200.0);
+    assert_eq!(mimic.life(), 900);
+    assert_eq!(mimic.defense(), 32);
+    assert_eq!(mimic.contact_damage(), 100);
+    // It starts disguised as a present and reveals on damage.
+    assert_eq!(mimic.frame_override(), Some(0));
+    mimic.take_damage(1);
+    mimic.update_toward(DT, &world, &registry, Some((300.0, 200.0)));
+    assert_ne!(mimic.frame_override(), Some(0));
+}
+
+#[test]
 fn zombie_merman_matches_the_original_and_speeds_up_when_hurt() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

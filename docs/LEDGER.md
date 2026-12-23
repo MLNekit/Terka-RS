@@ -7484,3 +7484,12 @@
 - Спрайты: `NPC_350` (46×48, 20 кадров), `Projectile_82` (14×32, в спрайте уже общий Arrow-маппинг).
 - Спека: docs/specs/npc_elf_archer.md.
 - Проверено: `elf_archer_matches_the_original_and_fires`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (954 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Present Mimic
+
+- Present Mimic (оригинальный NPC 341): `NpcType::PresentMimic = 293`, 24×24 (вторичные данные), 900 HP, урон 100, defense 32, KB resist 0.75; переиспользует `Ai::Mimic`.
+- `frame_override` учитывает тип: Present Mimic показывает кадр 0 в маскировке и кадры 1–5 при раскрытии; обычный Mimic не изменился.
+- Спавн: добавлен в `FROST_MOON_ENEMIES` (7 записей), Hardmode-флаг в реестре.
+- Спрайт: `NPC_341` (32×32, 9 кадров; лист 32×288).
+- Спека: docs/specs/npc_present_mimic.md.
+- Проверено: `present_mimic_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (955 тестов), clippy зелёный.
