@@ -80,3 +80,4 @@
 273|Blood Eel Tail
 274|Hemogoblin Shark
 277|Gastropod
+281|Truffle

@@ -1317,7 +1317,7 @@ impl GameState {
             .map(|entry| entry.player.center())
             .collect();
         self.npcs.retain(|npc| {
-            if npc.boss_phase().is_some() {
+            if npc.boss_phase().is_some() || npc.is_town_npc() {
                 return true;
             }
             let center = (npc.x() + npc.width() / 2.0, npc.y() + npc.height() / 2.0);

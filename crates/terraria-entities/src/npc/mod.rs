@@ -9,6 +9,8 @@
 
 mod registry;
 pub use registry::NpcType;
+mod town;
+pub use town::TownState;
 
 use terraria_core::{LiquidKind, Rect, SplitMix64};
 use terraria_world::door::DOOR_CLOSED;
@@ -460,6 +462,13 @@ const GRANITE_FIGHTER: FighterSpec = FighterSpec {
     jump_speed: SKELETON_JUMP_SPEED,
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
+
+/// Town NPC walking speed.
+const TOWN_WALK_SPEED: f32 = 32.0;
+/// Seconds between town NPC direction changes.
+const TOWN_WANDER: f32 = 3.0;
+/// Town NPC hop speed over a step.
+const TOWN_JUMP: f32 = 240.0;
 
 /// Gastropod hover speed.
 const GASTROPOD_SPEED: f32 = 90.0;
@@ -935,6 +944,8 @@ enum Ai {
         /// Seconds until the next Chaos Ball.
         attack_timer: f32,
     },
+    /// Friendly town NPC that wanders inside a house.
+    TownNpc(TownState),
     /// Glowing Mushroom zombie fighter.
     SporeZombie {
         jump_timer: f32,
@@ -3876,6 +3887,22 @@ impl Npc {
         snail
     }
 
+    /// Creates the Truffle: a friendly town NPC.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn truffle(id: u16, x: f32, y: f32) -> Self {
+        let mut truffle = Self::new(id, x, y, 24.0, 40.0, 250, 10);
+        truffle.defense = 15;
+        truffle.knockback_resist = 0.50;
+        truffle.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        truffle
+    }
+
     /// Creates a Blood Eel head. Hitbox is secondary wiki data.
     #[must_use]
     pub fn blood_eel_head(id: u16, x: f32, y: f32) -> Self {
@@ -4837,6 +4864,12 @@ impl Npc {
         matches!(self.ai, Ai::GraniteGolem { shielded: true, .. })
     }
 
+    /// Whether this is a friendly town NPC.
+    #[must_use]
+    pub fn is_town_npc(&self) -> bool {
+        matches!(self.ai, Ai::TownNpc(_))
+    }
+
     /// Sprite rotation in radians (clockwise on screen).
     #[must_use]
     pub fn rotation(&self) -> f32 {
@@ -5228,6 +5261,10 @@ impl Npc {
         if !self.active || !self.bounds().intersects(&player.bounds()) {
             return false;
         }
+        // Town NPCs are friendly: they never hurt the player.
+        if self.is_town_npc() {
+            return false;
+        }
         if !player.take_damage(self.contact_damage) {
             return false;
         }
@@ -5541,6 +5578,7 @@ impl Npc {
                     (jump_timer, shield_timer, shielded),
                 );
             }
+            Ai::TownNpc(state) => self.update_town_npc(dt, world, registry, state),
             Ai::Gastropod {
                 attack_timer,
                 ..
@@ -6606,6 +6644,33 @@ impl Npc {
             attack_timer,
             aiming,
         };
+    }
+
+    /// Town NPC AI: wanders inside its house and never chases players.
+    fn update_town_npc(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        mut state: TownState,
+    ) {
+        state.wander -= dt;
+        state.attack = (state.attack - dt).max(0.0);
+        if state.wander <= 0.0 {
+            self.direction = -self.direction;
+            state.wander = TOWN_WANDER;
+        }
+        let next_x = self.x + self.direction * TOWN_WALK_SPEED * dt;
+        let blocked = self.move_x(self.direction * TOWN_WALK_SPEED * dt, world, registry);
+        if blocked || !state.inside(next_x, self.width) {
+            self.direction = -self.direction;
+            if blocked && self.on_ground {
+                self.vy = -TOWN_JUMP;
+                self.on_ground = false;
+            }
+        }
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::TownNpc(state);
     }
 
     /// Demon AI: bat movement plus sickle volleys.

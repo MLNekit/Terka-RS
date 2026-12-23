@@ -2458,6 +2458,24 @@ fn sea_snail_matches_the_original() {
 }
 
 #[test]
+fn truffle_is_a_friendly_town_npc() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut truffle = NpcType::Truffle.spawn(100.0, 200.0);
+    assert_eq!(truffle.life(), 250);
+    assert_eq!(truffle.defense(), 15);
+    assert!(truffle.is_town_npc());
+    // It wanders but never chases: the player is far to the right.
+    for _ in 0..300 {
+        truffle.update_toward(DT, &world, &registry, Some((1000.0, 200.0)));
+    }
+    assert!(truffle.x() < 500.0, "chased the player: {}", truffle.x());
+    // It does not damage the player on contact.
+    let mut player = Player::new(truffle.x(), truffle.y());
+    assert!(!truffle.damage_player(&mut player));
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

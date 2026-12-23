@@ -537,6 +537,8 @@ npc_registry! {
     Squid = 279, "Squid", |id, x, y| Npc::squid(id, x, y), false;
     /// Ocean snail.
     SeaSnail = 280, "Sea Snail", |id, x, y| Npc::sea_snail(id, x, y), false;
+    /// Friendly Glowing Mushroom town NPC.
+    Truffle = 281, "Truffle", |id, x, y| Npc::truffle(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.
