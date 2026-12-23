@@ -2160,6 +2160,35 @@ fn anomura_fungus_matches_the_original() {
 }
 
 #[test]
+fn giant_fungi_bulb_matches_the_original_and_fires_spores() {
+    let mut world = World::new(60, 20).unwrap();
+    // The plant is rooted: its anchor tile must exist.
+    world.set_tile(
+        7,
+        8,
+        Tile {
+            active: true,
+            block: 1,
+            ..Tile::default()
+        },
+    );
+    let registry = TileRegistry::new(true);
+    let mut bulb = NpcType::GiantFungiBulb.spawn(100.0, 100.0);
+    assert_eq!(bulb.life(), 300);
+    assert_eq!(bulb.defense(), 20);
+    assert_eq!(bulb.contact_damage(), 70);
+    let mut fired = false;
+    for _ in 0..600 {
+        bulb.update_toward(DT, &world, &registry, Some((400.0, 100.0)));
+        if bulb.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never fired a spore");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

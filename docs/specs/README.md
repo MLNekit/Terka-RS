@@ -221,3 +221,5 @@
 - `npc_mushi_ladybug.md` — Mushi Ladybug: грибной fighter с коротким полётом.
 - `npc_anomura_fungus.md` — Anomura Fungus: грибной fighter-краб; первый NPC
   через реестр.
+- `npc_giant_fungi_bulb.md` — Giant Fungi Bulb: стреляющее растение и Fungi
+  Spore.

@@ -380,6 +380,11 @@ const ANOMURA_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Range at which anchored plants fire (the Giant's extended reach).
+const PLANT_SHOOT_RANGE: f32 = 28.0 * TILE;
+/// Seconds between plant shots.
+const PLANT_SHOOT_INTERVAL: f32 = 2.0;
+
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 120.0,
@@ -660,6 +665,10 @@ enum Ai {
         anchor_y: f32,
         /// Seconds into the 7.5-second normal/extended cycle.
         timer: f32,
+        /// Seconds until the next spore or flame, for shooting plants.
+        attack_timer: f32,
+        /// Whether the player is in range with a clear line of sight.
+        aiming: bool,
     },
     SkeletonArcher {
         jump_timer: f32,
@@ -2601,6 +2610,8 @@ impl Npc {
             anchor_x: x + 15.0,
             anchor_y: y + 30.0,
             timer: 0.0,
+            attack_timer: 0.0,
+            aiming: false,
         };
         plant
     }
@@ -2619,6 +2630,8 @@ impl Npc {
             anchor_x: x + 20.0,
             anchor_y: y + 40.0,
             timer: 0.0,
+            attack_timer: 0.0,
+            aiming: false,
         };
         plant
     }
@@ -3415,6 +3428,8 @@ impl Npc {
             anchor_x: x + 13.0,
             anchor_y: y + 30.0,
             timer: 0.0,
+            attack_timer: 0.0,
+            aiming: false,
         };
         bulb
     }
@@ -3463,6 +3478,25 @@ impl Npc {
         crab.knockback_resist = 0.70;
         crab.ai = Ai::AnomuraFungus { jump_timer: 0.0 };
         crab
+    }
+
+    /// Creates a Giant Fungi Bulb: the Hardmode plant that fires spores.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn giant_fungi_bulb(id: u16, x: f32, y: f32) -> Self {
+        let mut bulb = Self::new(id, x, y, 36.0, 36.0, 300, 70);
+        bulb.defense = 20;
+        bulb.knockback_resist = 1.0;
+        bulb.no_collision = true;
+        bulb.ai = Ai::Plant {
+            anchor_x: x + 18.0,
+            anchor_y: y + 36.0,
+            timer: 0.0,
+            attack_timer: PLANT_SHOOT_INTERVAL,
+            aiming: false,
+        };
+        bulb
     }
 
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
@@ -4084,6 +4118,23 @@ impl Npc {
                     return false;
                 }
                 *attack_timer = ICHOR_INTERVAL;
+                true
+            }
+            Ai::Plant {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                // Only some plants shoot: the Giant Fungi Bulb does, the
+                // plain Fungi Bulb, Man Eater and Angry Trapper do not.
+                let shooting = matches!(
+                    NpcType::from_id(self.id),
+                    Some(NpcType::GiantFungiBulb)
+                );
+                if !shooting || !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = PLANT_SHOOT_INTERVAL;
                 true
             }
             Ai::Clown { attack_timer, .. } => {
@@ -5327,6 +5378,8 @@ impl Npc {
                 anchor_x,
                 anchor_y,
                 timer,
+                attack_timer,
+                ..
             } => {
                 self.update_plant(
                     dt,
@@ -5334,7 +5387,7 @@ impl Npc {
                     registry,
                     target,
                     (anchor_x, anchor_y),
-                    timer,
+                    (timer, attack_timer),
                 );
             }
             Ai::EyeOfCthulhu { .. } => self.update_eye(dt, world, registry, target),
@@ -7098,7 +7151,7 @@ impl Npc {
         registry: &TileRegistry,
         target: Option<(f32, f32)>,
         anchor: (f32, f32),
-        mut timer: f32,
+        (mut timer, mut attack_timer): (f32, f32),
     ) {
         let (anchor_x, anchor_y) = anchor;
         // A plant dies when its anchor tile is gone.
@@ -7151,10 +7204,18 @@ impl Npc {
         accelerate(&mut self.vy, aim.1 - center.1);
         self.move_x(self.vx * dt, world, registry);
         self.move_y(self.vy * dt, world, registry);
+        attack_timer = (attack_timer - dt).max(0.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy <= PLANT_SHOOT_RANGE * PLANT_SHOOT_RANGE
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
         self.ai = Ai::Plant {
             anchor_x,
             anchor_y,
             timer,
+            attack_timer,
+            aiming,
         };
     }
 

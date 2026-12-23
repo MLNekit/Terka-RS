@@ -130,6 +130,8 @@ pub enum ProjectileType {
     RainNimbus = 51,
     /// Ichor Sticker's Golden Shower stream.
     GoldenShower = 52,
+    /// Spore fired by a Giant Fungi Bulb.
+    FungiSpore = 53,
 }
 
 impl ProjectileType {
@@ -195,6 +197,8 @@ impl ProjectileType {
             49 => Self::Flask,
             50 => Self::ToxicGas,
             51 => Self::RainNimbus,
+            52 => Self::GoldenShower,
+            53 => Self::FungiSpore,
             _ => return None,
         })
     }

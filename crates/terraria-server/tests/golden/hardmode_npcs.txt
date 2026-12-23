@@ -69,3 +69,4 @@
 257|Corrupt Slime
 259|Mushi Ladybug
 260|Anomura Fungus
+261|Giant Fungi Bulb

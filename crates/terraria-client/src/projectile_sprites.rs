@@ -297,6 +297,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::GoldenShower,
         ProjectileSprite::new(SpriteKey::Projectile(288), 10, 16, 1, FRAC_PI_2, true),
     ),
+    (
+        // Fungi Spore is an NPC-style projectile (NPC 261), 12x18.
+        ProjectileType::FungiSpore,
+        ProjectileSprite::new(SpriteKey::Npc(261), 12, 18, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

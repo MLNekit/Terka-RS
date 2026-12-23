@@ -7194,3 +7194,15 @@
 - Спрайт: `NPC_257` (54×42, 5 кадров; лист 54×210).
 - Спека: docs/specs/npc_anomura_fungus.md.
 - Проверено: `anomura_fungus_matches_the_original`, golden-снимки реестра и Hardmode-списка регенерированы и проверены диффом (только строка Anomura Fungus), полный `cargo test --workspace` зелёный (914 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Giant Fungi Bulb и Fungi Spore
+
+- Giant Fungi Bulb (оригинальный NPC 260): `NpcType::GiantFungiBulb = 261`, 36×36 (вторичные данные), 300 HP, урон 70, defense 20, KB resist 1.0, `no_collision`.
+- `Ai::Plant` расширен полями `attack_timer` и `aiming` (общая база для стреляющих растений, пригодится Clinger); Man Eater, Angry Trapper и Fungi Bulb не стреляют.
+- Стрельба: цель ≤448 px и прямая видимость → спора раз в 2 с; попадание по растению сбрасывает кулдаун через `take_ranged_attack`.
+- Снаряд: `ProjectileType::FungiSpore` (оригинальный NPC 261), hazard 12×12, урон 80, 120 px/s к игроку и 180 px/s вниз; добавлен и маппинг `from_id`.
+- Спавн: `UNDERGROUND` + `hardmode` в записи реестра.
+- Спрайты: `NPC_260` (46×46, 2 кадра), спора `NPC_261` (12×18).
+- Спека: docs/specs/npc_giant_fungi_bulb.md.
+- Попутно найден и исправлен пропуск: у `ProjectileType::GoldenShower` не было маппинга в `from_id`.
+- Проверено: `giant_fungi_bulb_matches_the_original_and_fires_spores`, golden-снимки регенерированы (диффом только строка Giant Fungi Bulb), полный `cargo test --workspace` зелёный (915 тестов), clippy зелёный.
