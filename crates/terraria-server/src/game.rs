@@ -1513,6 +1513,10 @@ impl GameState {
             NpcType::Dryad,
             NpcType::Wizard,
             NpcType::Mechanic,
+            NpcType::Steampunker,
+            NpcType::PartyGirl,
+            NpcType::Tavernkeep,
+            NpcType::WitchDoctor,
             NpcType::Guide,
         ]
         .into_iter()

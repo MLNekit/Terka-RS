@@ -305,3 +305,7 @@
 - `npc_dryad.md` — Dryad: лесная жрица.
 - `npc_wizard.md` — Wizard: торговец магией (Hardmode).
 - `npc_mechanic.md` — Mechanic: торговка проводкой.
+- `npc_steampunker.md` — Steampunker: паровой торговец Hardmode.
+- `npc_party_girl.md` — Party Girl: праздничный торговец.
+- `npc_tavernkeep.md` — Tavernkeep: бармен DD2.
+- `npc_witch_doctor.md` — Witch Doctor: шаман джунглей.

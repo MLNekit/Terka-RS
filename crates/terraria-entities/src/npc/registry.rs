@@ -667,6 +667,14 @@ npc_registry! {
     Wizard = 344, "Wizard", |id, x, y| Npc::wizard(id, x, y), true;
     /// Town wiring vendor.
     Mechanic = 345, "Mechanic", |id, x, y| Npc::mechanic(id, x, y), false;
+    /// Town steampunk vendor.
+    Steampunker = 346, "Steampunker", |id, x, y| Npc::steampunker(id, x, y), true;
+    /// Town party vendor.
+    PartyGirl = 347, "Party Girl", |id, x, y| Npc::party_girl(id, x, y), false;
+    /// Town bartender.
+    Tavernkeep = 348, "Tavernkeep", |id, x, y| Npc::tavernkeep(id, x, y), false;
+    /// Town jungle shaman.
+    WitchDoctor = 349, "Witch Doctor", |id, x, y| Npc::witch_doctor(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

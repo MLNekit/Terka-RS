@@ -7834,3 +7834,16 @@
 - Спрайты: `NPC_19` (25), `NPC_20` (21), `NPC_108` (23), `NPC_124` (23).
 - Спеки: docs/specs/npc_arms_dealer.md, npc_dryad.md, npc_wizard.md, npc_mechanic.md.
 - Проверено: town-тесты (9), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Городские NPC, батч 3 (Steampunker, Party Girl, Tavernkeep, Witch Doctor)
+
+- Steampunker (оригинальный NPC 178): `NpcType::Steampunker = 346`, Hardmode, 250 HP, урон 10, defense 15, KB resist 0.50.
+- Party Girl (NPC 208): `NpcType::PartyGirl = 347`, 250 HP, урон 30, defense 15, KB resist 0.50.
+- Tavernkeep (NPC 550): `NpcType::Tavernkeep = 348`, 250 HP, урон 24, defense 15, KB resist 0.50.
+- Witch Doctor (NPC 228): `NpcType::WitchDoctor = 349`, 250 HP, урон 20, defense 15, KB resist 0.50.
+- Магазины этих NPC пусты: их товаров нет в item-пространстве проекта (кроме уже заведённых единиц).
+- Сетка Witch Doctor проверена по альфа-каналу через System.Drawing: `NPC_228` 50×56 × 26 кадров (не 23/56 из арифметики отчёта).
+- Все через `Ai::TownNpc`; список move-in расширен.
+- Спрайты: `NPC_178` (23), `NPC_208` (23), `NPC_550` (25), `NPC_228` (26).
+- Спеки: docs/specs/npc_steampunker.md, npc_party_girl.md, npc_tavernkeep.md, npc_witch_doctor.md.
+- Проверено: town-тесты (9), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.

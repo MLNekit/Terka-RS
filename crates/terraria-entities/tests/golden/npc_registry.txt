@@ -301,6 +301,10 @@
 343|Dryad|24x40|250|0|15|false|loot:
 344|Wizard|24x40|250|18|15|false|loot:
 345|Mechanic|24x40|250|11|15|false|loot:
+346|Steampunker|24x40|250|10|15|false|loot:
+347|Party Girl|24x40|250|30|15|false|loot:
+348|Tavernkeep|24x40|250|24|15|false|loot:
+349|Witch Doctor|24x40|250|20|15|false|loot:
 [contact]
 43|2
 162|8

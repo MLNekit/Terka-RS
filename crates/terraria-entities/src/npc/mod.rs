@@ -4780,6 +4780,62 @@ impl Npc {
         mechanic
     }
 
+    /// Creates a Steampunker: the Hardmode steampunk vendor.
+    #[must_use]
+    pub fn steampunker(id: u16, x: f32, y: f32) -> Self {
+        let mut steampunker = Self::new(id, x, y, 24.0, 40.0, 250, 10);
+        steampunker.defense = 15;
+        steampunker.knockback_resist = 0.50;
+        steampunker.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        steampunker
+    }
+
+    /// Creates a Party Girl: the town party vendor.
+    #[must_use]
+    pub fn party_girl(id: u16, x: f32, y: f32) -> Self {
+        let mut girl = Self::new(id, x, y, 24.0, 40.0, 250, 30);
+        girl.defense = 15;
+        girl.knockback_resist = 0.50;
+        girl.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        girl
+    }
+
+    /// Creates a Tavernkeep: the town bartender.
+    #[must_use]
+    pub fn tavernkeep(id: u16, x: f32, y: f32) -> Self {
+        let mut keep = Self::new(id, x, y, 24.0, 40.0, 250, 24);
+        keep.defense = 15;
+        keep.knockback_resist = 0.50;
+        keep.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        keep
+    }
+
+    /// Creates a Witch Doctor: the town jungle shaman.
+    #[must_use]
+    pub fn witch_doctor(id: u16, x: f32, y: f32) -> Self {
+        let mut doctor = Self::new(id, x, y, 24.0, 40.0, 250, 20);
+        doctor.defense = 15;
+        doctor.knockback_resist = 0.50;
+        doctor.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        doctor
+    }
+
     /// Creates a Goblin Thief: a fast goblin fighter with a dagger.
     ///
     /// The hitbox is unofficial data.

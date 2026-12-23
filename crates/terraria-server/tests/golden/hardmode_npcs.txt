@@ -121,3 +121,4 @@
 333|Rainbow Slime
 336|Hoppin' Jack
 344|Wizard
+346|Steampunker
