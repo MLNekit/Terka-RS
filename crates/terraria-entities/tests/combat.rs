@@ -4283,3 +4283,43 @@ fn brain_scrambler_matches_the_original_and_fires() {
     }
     assert!(soldier.take_ranged_attack());
 }
+
+#[test]
+fn goblin_thief_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut thief = NpcType::GoblinThief.spawn(5.0 * TILE, 5.0 * TILE - 36.0);
+    assert_eq!(thief.life(), 80);
+    assert_eq!(thief.defense(), 6);
+    assert_eq!(thief.contact_damage(), 20);
+    let start = thief.x();
+    for _ in 0..240 {
+        thief.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(thief.x() > start + TILE, "did not walk: {}", thief.x() - start);
+}
+
+#[test]
+fn goblin_scout_matches_the_original() {
+    let scout = NpcType::GoblinScout.spawn(100.0, 100.0);
+    assert_eq!(scout.life(), 80);
+    assert_eq!(scout.defense(), 6);
+    assert_eq!(scout.contact_damage(), 20);
+}
+
+#[test]
+fn goblin_warrior_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut warrior = NpcType::GoblinWarrior.spawn(5.0 * TILE, 5.0 * TILE - 36.0);
+    assert_eq!(warrior.life(), 110);
+    assert_eq!(warrior.defense(), 8);
+    assert_eq!(warrior.contact_damage(), 25);
+    let start = warrior.x();
+    for _ in 0..240 {
+        warrior.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(warrior.x() > start + TILE, "did not walk: {}", warrior.x() - start);
+}

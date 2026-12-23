@@ -7757,3 +7757,13 @@
 - Клиент в connected-режиме шлёт CAST/REEL и отображает удалённый поплавок по событиям сервера.
 - TCP-тест `a_cast_bites_and_reels_a_catch` (заброс в водоём 300 тайлов, поклёвка, вытягивание предмета).
 - Проверено: полный `cargo test --workspace` зелёный (1041 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Гоблины (Thief, Scout, Warrior)
+
+- Goblin Thief (оригинальный NPC 27): `NpcType::GoblinThief = 320`, 17×36 (неофициальные данные), 80 HP, урон 20, defense 6, KB resist 0.30; общий `Ai::Skeleton`.
+- Goblin Scout (NPC 73): `NpcType::GoblinScout = 321`, 17×36 (провизорно), 80 HP, урон 20, defense 6, KB resist 0.30; условия спавна (края мира, день, поверхность) не моделируются.
+- Goblin Warrior (NPC 28): `NpcType::GoblinWarrior = 322`, 17×36 (провизорно), 110 HP, урон 25, defense 8, KB resist 0.50.
+- Спавн: Thief и Warrior добавлены в `GOBLIN_ENEMIES` (6 записей), Hardmode-флаги false.
+- Спрайты: `NPC_27` (40×56, 16 кадров), `NPC_73` (40×56, 16), `NPC_28` (40×56, 16).
+- Спеки: docs/specs/npc_goblin_thief.md, npc_goblin_scout.md, npc_goblin_warrior.md.
+- Проверено: `goblin_thief_matches_the_original`, `goblin_scout_matches_the_original`, `goblin_warrior_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1044 теста), clippy зелёный.

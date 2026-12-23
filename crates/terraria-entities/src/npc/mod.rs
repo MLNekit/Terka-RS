@@ -4658,6 +4658,42 @@ impl Npc {
         angler
     }
 
+    /// Creates a Goblin Thief: a fast goblin fighter with a dagger.
+    ///
+    /// The hitbox is unofficial data.
+    #[must_use]
+    pub fn goblin_thief(id: u16, x: f32, y: f32) -> Self {
+        let mut thief = Self::new(id, x, y, 17.0, 36.0, 80, 20);
+        thief.defense = 6;
+        thief.knockback_resist = 0.30;
+        thief.ai = Ai::Skeleton { jump_timer: 0.0 };
+        thief
+    }
+
+    /// Creates a Goblin Scout: a surface goblin that carries Tattered Cloth.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn goblin_scout(id: u16, x: f32, y: f32) -> Self {
+        let mut scout = Self::new(id, x, y, 17.0, 36.0, 80, 20);
+        scout.defense = 6;
+        scout.knockback_resist = 0.30;
+        scout.ai = Ai::Skeleton { jump_timer: 0.0 };
+        scout
+    }
+
+    /// Creates a Goblin Warrior: the armored backbone of the invasion.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn goblin_warrior(id: u16, x: f32, y: f32) -> Self {
+        let mut warrior = Self::new(id, x, y, 17.0, 36.0, 110, 25);
+        warrior.defense = 8;
+        warrior.knockback_resist = 0.50;
+        warrior.ai = Ai::Skeleton { jump_timer: 0.0 };
+        warrior
+    }
+
     /// Creates a Flying Snake: a Temple flyer on the shared Bat AI.
     ///
     /// The hitbox is provisional: the official size is not published.

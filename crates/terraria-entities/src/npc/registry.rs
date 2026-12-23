@@ -615,6 +615,12 @@ npc_registry! {
     BrainScrambler = 318, "Brain Scrambler", |id, x, y| Npc::brain_scrambler(id, x, y), true;
     /// Town Angler who hands out fishing quests.
     Angler = 319, "Angler", |id, x, y| Npc::angler(id, x, y), false;
+    /// Goblin Invasion thief.
+    GoblinThief = 320, "Goblin Thief", |id, x, y| Npc::goblin_thief(id, x, y), false;
+    /// Surface goblin carrying Tattered Cloth.
+    GoblinScout = 321, "Goblin Scout", |id, x, y| Npc::goblin_scout(id, x, y), false;
+    /// Goblin Invasion armored soldier.
+    GoblinWarrior = 322, "Goblin Warrior", |id, x, y| Npc::goblin_warrior(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

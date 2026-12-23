@@ -336,6 +336,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::BrainScrambler, SpriteInfo::new(381, 40, 48, 1, 9, false)),
     // Sheet 40×1334: 23 frames of 40×58 is arithmetic, not published.
     (NpcType::Angler, SpriteInfo::new(369, 40, 58, 1, 23, false)),
+    (NpcType::GoblinThief, SpriteInfo::new(27, 40, 56, 1, 16, false)),
+    (NpcType::GoblinScout, SpriteInfo::new(73, 40, 56, 1, 16, false)),
+    (NpcType::GoblinWarrior, SpriteInfo::new(28, 40, 56, 1, 16, false)),
     (NpcType::MushiLadybug, SpriteInfo::new(258, 46, 38, 1, 6, false)),
     (NpcType::AnomuraFungus, SpriteInfo::new(257, 54, 42, 1, 5, false)),
     (NpcType::GiantFungiBulb, SpriteInfo::new(260, 46, 46, 1, 2, false)),

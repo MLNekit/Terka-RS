@@ -99,11 +99,13 @@ const SOLAR_ECLIPSE: [NpcType; 15] = [
     NpcType::CreatureFromTheDeep,
 ];
 /// Enemies spawned by a goblin invasion.
-const GOBLIN_ENEMIES: [NpcType; 4] = [
+const GOBLIN_ENEMIES: [NpcType; 6] = [
     NpcType::Goblin,
     NpcType::GoblinSorcerer,
     NpcType::GoblinWarlock,
     NpcType::GoblinArcher,
+    NpcType::GoblinThief,
+    NpcType::GoblinWarrior,
 ];
 /// Enemies spawned by a Pumpkin Moon.
 const PUMPKIN_MOON_ENEMIES: [NpcType; 5] = [

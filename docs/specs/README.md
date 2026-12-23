@@ -279,3 +279,6 @@
 - `npc_ray_gunner.md` — Ray Gunner: пехотинец с лазерной винтовкой.
 - `npc_brain_scrambler.md` — Brain Scrambler: болт с Confused.
 - `npc_angler.md` — Angler: городской NPC рыболовных квестов.
+- `npc_goblin_thief.md` — Goblin Thief: быстрый гоблин с кинжалом.
+- `npc_goblin_scout.md` — Goblin Scout: поверхностный гоблин с Tattered Cloth.
+- `npc_goblin_warrior.md` — Goblin Warrior: бронированный пехотинец вторжения.
