@@ -2940,6 +2940,49 @@ impl Npc {
         zombie
     }
 
+    /// Creates a Sea Turtle: an uncatchable Ocean critter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn sea_turtle(id: u16, x: f32, y: f32) -> Self {
+        let mut turtle = Self::new(id, x, y, 30.0, 18.0, 5, 0);
+        turtle.knockback_resist = 0.50;
+        turtle.ai = Ai::Swimmer { timer: 0.0 };
+        turtle
+    }
+
+    /// Creates a Dolphin: an uncatchable Ocean critter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn dolphin(id: u16, x: f32, y: f32) -> Self {
+        let mut dolphin = Self::new(id, x, y, 40.0, 20.0, 5, 0);
+        dolphin.knockback_resist = 0.50;
+        dolphin.ai = Ai::Swimmer { timer: 0.0 };
+        dolphin
+    }
+
+    /// Creates a Crab: an Ocean fighter.
+    ///
+    /// The hitbox is unofficial module data.
+    #[must_use]
+    pub fn crab(id: u16, x: f32, y: f32) -> Self {
+        let mut crab = Self::new(id, x, y, 28.0, 20.0, 40, 20);
+        crab.defense = 10;
+        crab.ai = Ai::Skeleton { jump_timer: 0.0 };
+        crab
+    }
+
+    /// Creates a Seahorse: an Ocean critter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn seahorse(id: u16, x: f32, y: f32) -> Self {
+        let mut seahorse = Self::new(id, x, y, 14.0, 18.0, 5, 0);
+        seahorse.ai = Ai::Swimmer { timer: 0.0 };
+        seahorse
+    }
+
     /// Creates a Piranha: a fish that swims in water and flops on land.
     ///
     /// The hitbox is provisional: the original's is not published.

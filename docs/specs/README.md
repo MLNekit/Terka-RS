@@ -329,3 +329,7 @@
 - `npc_doctor_bones.md` — Doctor Bones: редкий зомби джунглей.
 - `npc_the_bride.md` — The Bride: невеста-зомби Blood Moon.
 - `npc_raincoat_zombie.md` — Raincoat Zombie: зомби в дождевике.
+- `npc_sea_turtle.md` — Sea Turtle: морская черепаха.
+- `npc_dolphin.md` — Dolphin: дельфин.
+- `npc_crab.md` — Crab: океанский враг.
+- `npc_seahorse.md` — Seahorse: морской конёк.

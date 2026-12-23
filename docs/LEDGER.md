@@ -7905,3 +7905,13 @@
 - Спрайты: `NPC_53`, `NPC_52`, `NPC_536`, `NPC_223`.
 - Спеки: docs/specs/npc_the_groom.md, npc_doctor_bones.md, npc_the_bride.md, npc_raincoat_zombie.md.
 - Проверено: `special_zombies_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1064 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Океан (Sea Turtle, Dolphin, Crab, Seahorse)
+
+- Sea Turtle (оригинальный NPC 625): `NpcType::SeaTurtle = 370`, 30×18 (провизорно), 5 HP, урон 0, defense 0, KB resist 0.50; `Ai::Swimmer`; в оригинале не ловится сачком.
+- Dolphin (NPC 615): `NpcType::Dolphin = 371`, 40×20 (провизорно), 5 HP, 0, 0, KB resist 0.50; `Ai::Swimmer`; в оригинале не ловится.
+- Crab (NPC 67): `NpcType::Crab = 372`, 28×20 (неофициальные данные), 40 HP, урон 20, defense 10, KB resist 0; это враг, а не криттер; `Ai::Skeleton`; спавн в океане не моделируется.
+- Seahorse (NPC 626): `NpcType::Seahorse = 373`, 14×18 (провизорно), 5 HP, 0, 0, KB resist 0; `Ai::Swimmer`.
+- Спрайты: `NPC_625` (56×30, 12), `NPC_615` (66×42, 5), `NPC_67` (44×34, 8), `NPC_626` (20×22, 6).
+- Спеки: docs/specs/npc_sea_turtle.md, npc_dolphin.md, npc_crab.md, npc_seahorse.md.
+- Проверено: `critters_are_harmless` (расширен), `crab_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1065 тестов), clippy зелёный.

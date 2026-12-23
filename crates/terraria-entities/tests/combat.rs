@@ -4545,6 +4545,9 @@ fn critters_are_harmless() {
         NpcType::Squirrel,
         NpcType::Mouse,
         NpcType::Frog,
+        NpcType::SeaTurtle,
+        NpcType::Dolphin,
+        NpcType::Seahorse,
     ] {
         let critter = kind.spawn(0.0, 0.0);
         assert_eq!(critter.life(), 5, "{kind:?}");
@@ -4582,4 +4585,12 @@ fn special_zombies_match_the_original() {
     assert_eq!(raincoat.life(), 50);
     assert_eq!(raincoat.defense(), 8);
     assert_eq!(raincoat.contact_damage(), 16);
+}
+
+#[test]
+fn crab_matches_the_original() {
+    let crab = NpcType::Crab.spawn(0.0, 0.0);
+    assert_eq!(crab.life(), 40);
+    assert_eq!(crab.defense(), 10);
+    assert_eq!(crab.contact_damage(), 20);
 }

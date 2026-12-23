@@ -715,6 +715,14 @@ npc_registry! {
     TheBride = 368, "The Bride", |id, x, y| Npc::the_bride(id, x, y), false;
     /// Rain zombie in a raincoat.
     RaincoatZombie = 369, "Raincoat Zombie", |id, x, y| Npc::raincoat_zombie(id, x, y), false;
+    /// Ocean turtle critter.
+    SeaTurtle = 370, "Sea Turtle", |id, x, y| Npc::sea_turtle(id, x, y), false;
+    /// Ocean dolphin critter.
+    Dolphin = 371, "Dolphin", |id, x, y| Npc::dolphin(id, x, y), false;
+    /// Ocean crab enemy.
+    Crab = 372, "Crab", |id, x, y| Npc::crab(id, x, y), false;
+    /// Ocean seahorse critter.
+    Seahorse = 373, "Seahorse", |id, x, y| Npc::seahorse(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.
