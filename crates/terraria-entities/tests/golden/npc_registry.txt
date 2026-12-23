@@ -317,6 +317,10 @@
 359|Tax Collector|18x40|250|10|15|false|loot:
 360|Traveling Merchant|18x40|250|10|15|false|loot:
 361|Skeleton Merchant|24x40|250|10|30|false|loot:
+362|Bird|20x20|5|0|0|false|loot:
+363|Squirrel|20x16|5|0|0|false|loot:
+364|Mouse|16x12|5|0|0|false|loot:
+365|Frog|20x16|5|0|0|false|loot:
 [contact]
 43|2
 162|8

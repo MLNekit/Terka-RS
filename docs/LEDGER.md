@@ -7882,3 +7882,14 @@
 - Спрайты: `NPC_142` (25), `NPC_441` (25), `NPC_368` (26), `NPC_453` (26).
 - Спеки: docs/specs/npc_santa_claus.md, npc_tax_collector.md, npc_traveling_merchant.md, npc_skeleton_merchant.md.
 - Проверено: town-тесты (9), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Криттеры (Bird, Squirrel, Mouse, Frog)
+
+- Новый `Ai::Bird { timer }`: парит с покачиванием, а при игроке в радиусе 10 тайлов улетает вверх в сторону от него.
+- Bird (оригинальный NPC 74): `NpcType::Bird = 362`, 20×20 (провизорно), 5 HP, урон 0, defense 0, KB resist 0.20; спавн в `FOREST_DAY` (4 записи).
+- Squirrel (NPC 299): `NpcType::Squirrel = 363`, 20×16 (провизорно), 5 HP, 0, 0; `FOREST_DAY`, общий `Ai::Critter`.
+- Mouse (NPC 300): `NpcType::Mouse = 364`, 16×12 (провизорно), 5 HP, 0, 0.
+- Frog (NPC 361): `NpcType::Frog = 365`, 20×16 (провизорно), 5 HP, 0, 0.
+- Спрайты: `NPC_74` (30×30, 4), `NPC_299` (50×32, 6), `NPC_300` (20×16, 6), `NPC_361` (26×22, 13).
+- Спеки: docs/specs/npc_bird.md, npc_squirrel.md, npc_mouse.md, npc_frog.md.
+- Проверено: `critters_are_harmless`, `a_bird_flees_upward_from_the_player`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1063 теста), clippy зелёный.

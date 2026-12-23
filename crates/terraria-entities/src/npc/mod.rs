@@ -883,6 +883,10 @@ enum Ai {
     Critter {
         timer: f32,
     },
+    /// Flying critter that flees a nearby player.
+    Bird {
+        timer: f32,
+    },
     /// Plant rooted to an anchor point.
     Plant {
         anchor_x: f32,
@@ -2845,6 +2849,47 @@ impl Npc {
         let mut bunny = Self::new(id, x, y, 18.0, 20.0, 5, 0);
         bunny.ai = Ai::Critter { timer: 0.0 };
         bunny
+    }
+
+    /// Creates a Bird: a flying critter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn bird(id: u16, x: f32, y: f32) -> Self {
+        let mut bird = Self::new(id, x, y, 20.0, 20.0, 5, 0);
+        bird.knockback_resist = 0.20;
+        bird.ai = Ai::Bird { timer: 0.0 };
+        bird
+    }
+
+    /// Creates a Squirrel: a ground critter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn squirrel(id: u16, x: f32, y: f32) -> Self {
+        let mut squirrel = Self::new(id, x, y, 20.0, 16.0, 5, 0);
+        squirrel.ai = Ai::Critter { timer: 0.0 };
+        squirrel
+    }
+
+    /// Creates a Mouse: a small ground critter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn mouse(id: u16, x: f32, y: f32) -> Self {
+        let mut mouse = Self::new(id, x, y, 16.0, 12.0, 5, 0);
+        mouse.ai = Ai::Critter { timer: 0.0 };
+        mouse
+    }
+
+    /// Creates a Frog: a hopping critter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn frog(id: u16, x: f32, y: f32) -> Self {
+        let mut frog = Self::new(id, x, y, 20.0, 16.0, 5, 0);
+        frog.ai = Ai::Critter { timer: 0.0 };
+        frog
     }
 
     /// Creates a Piranha: a fish that swims in water and flops on land.
@@ -7747,6 +7792,9 @@ impl Npc {
             Ai::Critter { timer } => {
                 self.update_critter(dt, world, registry, target, timer);
             }
+            Ai::Bird { timer } => {
+                self.update_bird(dt, world, registry, target, timer);
+            }
             Ai::Plant {
                 anchor_x,
                 anchor_y,
@@ -9895,6 +9943,36 @@ impl Npc {
         self.move_x(self.vx * dt, world, registry);
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::Critter { timer };
+    }
+
+    /// Bird AI: hovers, fleeing upward when a player is close.
+    fn update_bird(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut timer: f32,
+    ) {
+        timer += dt;
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let flee_range = 10.0 * TILE;
+        let fleeing = target.is_some_and(|(target_x, target_y)| {
+            let (dx, dy) = (target_x - center.0, target_y - center.1);
+            dx * dx + dy * dy < flee_range * flee_range
+        });
+        if fleeing && let Some((target_x, _)) = target {
+            self.direction = if center.0 >= target_x { 1.0 } else { -1.0 };
+            self.vx = self.direction * 90.0;
+            self.vy = -70.0;
+        } else {
+            // Hover in place with a slow bob.
+            self.vx = 0.0;
+            self.vy = (timer * 2.0).sin() * 20.0;
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.ai = Ai::Bird { timer };
     }
 
     /// Plant AI: reach for the target, capped by the anchor's phase reach.

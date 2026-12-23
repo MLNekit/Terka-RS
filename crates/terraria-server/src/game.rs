@@ -44,7 +44,12 @@ const SPAWN_DISTANCE: f32 = 24.0 * 16.0;
 /// Vertical search radius around the player when spawning, in tiles.
 const SPAWN_SCAN_TILES: i32 = 20;
 /// Enemies in a forest during the day.
-const FOREST_DAY: [NpcType; 2] = [NpcType::Slime, NpcType::Bunny];
+const FOREST_DAY: [NpcType; 4] = [
+    NpcType::Slime,
+    NpcType::Bunny,
+    NpcType::Bird,
+    NpcType::Squirrel,
+];
 /// Enemies in a forest at night.
 // The Wraith and Werewolf are Hardmode-only in the original; Hardmode is not
 // modelled by the spawn tables yet.

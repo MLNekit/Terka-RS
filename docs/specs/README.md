@@ -321,3 +321,7 @@
 - `npc_tax_collector.md` — Tax Collector: сборщик налогов.
 - `npc_traveling_merchant.md` — Traveling Merchant: гость без дома.
 - `npc_skeleton_merchant.md` — Skeleton Merchant: торговец пещер.
+- `npc_bird.md` — Bird: летающий криттер.
+- `npc_squirrel.md` — Squirrel: наземный криттер.
+- `npc_mouse.md` — Mouse: мелкий криттер пещер.
+- `npc_frog.md` — Frog: прыгающий криттер джунглей.

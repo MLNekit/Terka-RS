@@ -274,7 +274,7 @@ fn day_spawns_day_enemies() {
     assert_eq!(game.biome(), Biome::Forest);
     for npc in game.npcs() {
         assert!(
-            matches!(npc.id(), 2 | 137 | 284),
+            matches!(npc.id(), 2 | 137 | 284 | 362 | 363),
             "unexpected type {}",
             npc.id()
         );

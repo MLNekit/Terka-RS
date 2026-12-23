@@ -699,6 +699,14 @@ npc_registry! {
     TravelingMerchant = 360, "Traveling Merchant", |id, x, y| Npc::traveling_merchant(id, x, y), false;
     /// Cavern merchant who despawns off screen.
     SkeletonMerchant = 361, "Skeleton Merchant", |id, x, y| Npc::skeleton_merchant(id, x, y), false;
+    /// Flying critter.
+    Bird = 362, "Bird", |id, x, y| Npc::bird(id, x, y), false;
+    /// Ground critter.
+    Squirrel = 363, "Squirrel", |id, x, y| Npc::squirrel(id, x, y), false;
+    /// Small ground critter.
+    Mouse = 364, "Mouse", |id, x, y| Npc::mouse(id, x, y), false;
+    /// Hopping critter.
+    Frog = 365, "Frog", |id, x, y| Npc::frog(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

@@ -4537,3 +4537,29 @@ fn maggot_zombie_matches_the_original() {
     assert_eq!(zombie.defense(), 6);
     assert_eq!(zombie.contact_damage(), 14);
 }
+
+#[test]
+fn critters_are_harmless() {
+    for kind in [
+        NpcType::Bird,
+        NpcType::Squirrel,
+        NpcType::Mouse,
+        NpcType::Frog,
+    ] {
+        let critter = kind.spawn(0.0, 0.0);
+        assert_eq!(critter.life(), 5, "{kind:?}");
+        assert_eq!(critter.contact_damage(), 0, "{kind:?}");
+    }
+}
+
+#[test]
+fn a_bird_flees_upward_from_the_player() {
+    let world = World::new(60, 20).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut bird = NpcType::Bird.spawn(300.0, 100.0);
+    let start = bird.y();
+    for _ in 0..120 {
+        bird.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+    }
+    assert!(bird.y() < start, "bird did not flee upward: {}", bird.y());
+}
