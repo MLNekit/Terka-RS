@@ -7033,3 +7033,13 @@
 - Спека: docs/specs/npc_rusty_armored_bones_flail.md.
 - Проверено: `rusty_armored_bones_flail_matches_the_original`, полный `cargo test --workspace` зелёный (898 тестов), clippy зелёный.
 - Семейство Armored Bones: реализованы 6 из 12 вариантов (4 Blue + 2 Rusty).
+
+## 2026-12-23 · M4: Sword Rusty Armored Bones
+
+- Sword Rusty Armored Bones (оригинальный NPC 271): `NpcType::RustyArmoredBonesSword = 247`, 18×40 (провизорно), 450 HP, урон 70, defense 40, KB resist 0.75.
+- AI общий: `Ai::ArmoredBones { jump_timer }`; контактный дебафф общий с остальными Rusty-вариантами (Bleeding 1/3 20 с, иначе Slow 2/9 5 с).
+- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(RustyArmoredBonesSword)` = true.
+- Спрайт: `NPC_271` (40×58, 15 кадров; лист 40×872, 2×2-дублирование).
+- Спека: docs/specs/npc_rusty_armored_bones_sword.md.
+- Проверено: `rusty_armored_bones_sword_matches_the_original`, 3 теста Rusty проходят, полный `cargo test --workspace` зелёный (899 тестов), clippy зелёный.
+- Семейство Armored Bones: реализованы 7 из 12 вариантов (4 Blue + 3 Rusty).

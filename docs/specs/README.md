@@ -199,3 +199,5 @@
   семейства с Bleeding/Slow.
 - `npc_rusty_armored_bones_flail.md` — Flail Rusty Armored Bones: вариант
   с цепом, высокие defense/KB resist.
+- `npc_rusty_armored_bones_sword.md` — Sword Rusty Armored Bones: вариант
+  с мечом.
