@@ -357,6 +357,12 @@
 399|Alien Hornet|24x20|500|75|20|false|loot:
 400|Brain Suckler|26x22|330|70|34|true|loot:
 401|Evolution Beast|50x44|850|90|46|false|loot:
+402|Rock Golem|40x50|1000|85|35|false|loot:
+403|Flow Invader|30x30|1500|70|38|true|loot:
+404|Gnome|16x24|25|10|0|false|loot:
+405|Milkyway Weaver Head|20x18|1200|80|10|true|loot:
+406|Milkyway Weaver Body|20x18|1200|0|0|true|loot:
+407|Milkyway Weaver Tail|20x22|1200|0|0|true|loot:
 [contact]
 43|2
 162|8

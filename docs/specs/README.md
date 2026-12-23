@@ -357,3 +357,7 @@
 - `npc_alien_larva.md` — Alien Larva: личинка Alien Queen.
 - `npc_brain_suckler.md` — Brain Suckler: паразит с Obstructed.
 - `npc_evolution_beast.md` — Evolution Beast: таран Nebula со сферой.
+- `npc_rock_golem.md` — Rock Golem: каменный голем, бросающий камни.
+- `npc_flow_invader.md` — Flow Invader: медуза Stardust с миньонами.
+- `npc_gnome.md` — Gnome: мелкий враг поверхности.
+- `npc_milkyway_weaver.md` — Milkyway Weaver: червь Stardust.

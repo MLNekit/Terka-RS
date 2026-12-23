@@ -7980,3 +7980,13 @@
 - Спрайты: `NPC_428` (5), `NPC_427` (9), `NPC_421` (6), `NPC_423` (12).
 - Спеки: docs/specs/npc_alien_larva.md, npc_alien_hornet.md, npc_brain_suckler.md, npc_evolution_beast.md.
 - Проверено: `vortex_and_nebula_insects_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1075 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Cavern/Lunar батч (Rock Golem, Flow Invader, Gnome, Milkyway Weaver)
+
+- Rock Golem (оригинальный NPC 631): `NpcType::RockGolem = 402`, 40×50 (провизорно), 1000 HP, урон 85, defense 35, KB resist 0.90; `Ai::SkeletonArcher`; камень `ProjectileType::Rock` (77) по `Projectile_909` (22×22, 6 кадров), урон 40, 300 px/s.
+- Flow Invader (NPC 407): `NpcType::FlowInvader = 403`, 30×30 (провизорно), 1500 HP, урон 70, defense 38, KB resist 0.97, без коллизии, `Ai::Flying`.
+- Gnome (NPC 624): `NpcType::Gnome = 404`, 16×24 (провизорно), 25 HP, урон 10, defense 0, KB resist 0; `Ai::Skeleton`.
+- Milkyway Weaver Head/Body/Tail (NPC 402–404): `NpcType::MilkywayWeaverHead/Body/Tail = 405–407`, 20×18/20×18/20×22, 1200 HP, урон 80/0/0, defense 10/0/0; через `add_worm_chain`.
+- Спрайты: `NPC_631` (21), `NPC_407` (5), `NPC_624` (14), `NPC_402/403/404` (по 1 кадру).
+- Спеки: docs/specs/npc_rock_golem.md, npc_flow_invader.md, npc_gnome.md, npc_milkyway_weaver.md.
+- Проверено: `cavern_and_lunar_oddities_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1076 тестов), clippy зелёный.

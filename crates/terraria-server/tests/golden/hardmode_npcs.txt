@@ -151,3 +151,8 @@
 399|Alien Hornet
 400|Brain Suckler
 401|Evolution Beast
+402|Rock Golem
+403|Flow Invader
+405|Milkyway Weaver Head
+406|Milkyway Weaver Body
+407|Milkyway Weaver Tail

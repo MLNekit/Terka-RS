@@ -2652,6 +2652,17 @@ impl GameState {
                     ProjectileType::NebulaSphere,
                     None,
                 );
+            } else if kind == NpcType::RockGolem.id() {
+                // Thrown rock: slow and heavy.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 300.0,
+                    dy / length * 300.0,
+                    40,
+                    ProjectileType::Rock,
+                    None,
+                );
             } else if kind == NpcType::Antlion.id() {
                 // Sand balls leave the mouth at 12 px/tick and arc down.
                 self.push_hazard_with(

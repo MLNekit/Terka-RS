@@ -3297,6 +3297,76 @@ impl Npc {
         beast
     }
 
+    /// Creates a Rock Golem: a Cavern golem that hurls rocks.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn rock_golem(id: u16, x: f32, y: f32) -> Self {
+        let mut golem = Self::new(id, x, y, 40.0, 50.0, 1000, 85);
+        golem.defense = 35;
+        golem.knockback_resist = 0.90;
+        golem.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        golem
+    }
+
+    /// Creates a Flow Invader: a Stardust jellyfish.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn flow_invader(id: u16, x: f32, y: f32) -> Self {
+        let mut invader = Self::new(id, x, y, 30.0, 30.0, 1500, 70);
+        invader.defense = 38;
+        invader.knockback_resist = 0.97;
+        invader.no_collision = true;
+        invader.ai = Ai::Flying;
+        invader
+    }
+
+    /// Creates a Gnome: a small surface fighter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn gnome(id: u16, x: f32, y: f32) -> Self {
+        let mut gnome = Self::new(id, x, y, 16.0, 24.0, 25, 10);
+        gnome.ai = Ai::Skeleton { jump_timer: 0.0 };
+        gnome
+    }
+
+    /// Creates a Milkyway Weaver head: the only vulnerable segment.
+    #[must_use]
+    pub fn milkyway_weaver_head(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 20.0, 18.0, 1200, 80);
+        head.defense = 10;
+        head.knockback_resist = 1.0;
+        head.no_collision = true;
+        head.ai = Ai::Flying;
+        head
+    }
+
+    /// Creates a Milkyway Weaver body segment.
+    #[must_use]
+    pub fn milkyway_weaver_body(id: u16, x: f32, y: f32) -> Self {
+        let mut body = Self::new(id, x, y, 20.0, 18.0, 1200, 0);
+        body.knockback_resist = 1.0;
+        body.no_collision = true;
+        body.ai = Ai::WormSegment;
+        body
+    }
+
+    /// Creates a Milkyway Weaver tail segment.
+    #[must_use]
+    pub fn milkyway_weaver_tail(id: u16, x: f32, y: f32) -> Self {
+        let mut tail = Self::new(id, x, y, 20.0, 22.0, 1200, 0);
+        tail.knockback_resist = 1.0;
+        tail.no_collision = true;
+        tail.ai = Ai::WormSegment;
+        tail
+    }
+
     /// Creates a Cursed Hammer: a flying weapon that charges the player.
     ///
     /// The hitbox is provisional: the official size is not published.

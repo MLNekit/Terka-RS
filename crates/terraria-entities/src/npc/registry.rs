@@ -769,6 +769,18 @@ npc_registry! {
     BrainSuckler = 400, "Brain Suckler", |id, x, y| Npc::brain_suckler(id, x, y), true;
     /// Nebula Pillar charging beast.
     EvolutionBeast = 401, "Evolution Beast", |id, x, y| Npc::evolution_beast(id, x, y), true;
+    /// Cavern stone golem that throws rocks.
+    RockGolem = 402, "Rock Golem", |id, x, y| Npc::rock_golem(id, x, y), true;
+    /// Stardust Pillar jellyfish that spawns minions.
+    FlowInvader = 403, "Flow Invader", |id, x, y| Npc::flow_invader(id, x, y), true;
+    /// Small surface enemy that petrifies in daylight.
+    Gnome = 404, "Gnome", |id, x, y| Npc::gnome(id, x, y), false;
+    /// Milkyway Weaver head.
+    MilkywayWeaverHead = 405, "Milkyway Weaver Head", |id, x, y| Npc::milkyway_weaver_head(id, x, y), true;
+    /// Milkyway Weaver body.
+    MilkywayWeaverBody = 406, "Milkyway Weaver Body", |id, x, y| Npc::milkyway_weaver_body(id, x, y), true;
+    /// Milkyway Weaver tail.
+    MilkywayWeaverTail = 407, "Milkyway Weaver Tail", |id, x, y| Npc::milkyway_weaver_tail(id, x, y), true;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Underworld butterfly critter.

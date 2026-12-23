@@ -4732,3 +4732,20 @@ fn vortex_and_nebula_insects_match_the_original() {
     assert_eq!(larva.life(), 200);
     assert_eq!(larva.contact_damage(), 50);
 }
+
+#[test]
+fn cavern_and_lunar_oddities_match_the_original() {
+    let golem = NpcType::RockGolem.spawn(0.0, 0.0);
+    assert_eq!(golem.life(), 1000);
+    assert_eq!(golem.defense(), 35);
+    assert_eq!(golem.contact_damage(), 85);
+    let invader = NpcType::FlowInvader.spawn(0.0, 0.0);
+    assert_eq!(invader.life(), 1500);
+    assert_eq!(invader.defense(), 38);
+    let gnome = NpcType::Gnome.spawn(0.0, 0.0);
+    assert_eq!(gnome.life(), 25);
+    assert_eq!(gnome.contact_damage(), 10);
+    let weaver = NpcType::MilkywayWeaverHead.spawn(0.0, 0.0);
+    assert_eq!(weaver.life(), 1200);
+    assert_eq!(weaver.contact_damage(), 80);
+}

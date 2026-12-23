@@ -417,6 +417,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::NebulaSphere,
         ProjectileSprite::new(SpriteKey::Projectile(575), 36, 36, 4, 0.0, false),
     ),
+    (
+        // Rock Golem boulder: 22x132 sheet, 6 frames of 22x22.
+        ProjectileType::Rock,
+        ProjectileSprite::new(SpriteKey::Projectile(909), 22, 22, 6, 0.0, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.
