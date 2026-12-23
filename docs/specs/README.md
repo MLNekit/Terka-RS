@@ -289,3 +289,7 @@
 - `npc_wolf.md` — Wolf: ночной хищник Snow biome.
 - `npc_snow_flinx.md` — Snow Flinx: лёгкий обитатель ледяных пещер.
 - `npc_ice_mimic.md` — Ice Mimic: сундук-обманка Snow biome.
+- `npc_pixie.md` — Pixie: парящая фея Hallow.
+- `npc_chaos_elemental.md` — Chaos Elemental: телепортирующийся боец Hallow.
+- `npc_unicorn.md` — Unicorn: быстрый таран Hallow.
+- `npc_rainbow_slime.md` — Rainbow Slime: радужный слизень под дождём.

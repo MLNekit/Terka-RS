@@ -554,6 +554,10 @@ const WALKER_FIGHTER: FighterSpec = FighterSpec {
 };
 /// Seconds between Scutlix Gunner lasers (extrapolated from Ray Gunner).
 const SCUTLIX_INTERVAL: f32 = 0.67;
+/// Seconds between Chaos Elemental teleport attempts.
+const CHAOS_TELEPORT_INTERVAL: f32 = 5.0;
+/// Speed under which the Chaos Elemental teleport timer runs.
+const CHAOS_TELEPORT_SPEED: f32 = 20.0;
 /// Seconds between Tesla Turret bolts.
 const TESLA_INTERVAL: f32 = 3.0;
 /// Seconds a Tesla Turret deploys invulnerably.
@@ -1211,6 +1215,12 @@ enum Ai {
         deploy_timer: f32,
         /// Whether the player is in range with a clear line of sight.
         aiming: bool,
+    },
+    /// Hallow fighter that blinks toward the player.
+    ChaosElemental {
+        jump_timer: f32,
+        /// Seconds until the next teleport attempt.
+        teleport_timer: f32,
     },
     /// Martian engineer that builds Tesla Turrets.
     MartianEngineer {
@@ -4788,6 +4798,57 @@ impl Npc {
         Self::mimic(id, x, y)
     }
 
+    /// Creates a Pixie: a hovering Hallow fey.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn pixie(id: u16, x: f32, y: f32) -> Self {
+        let mut pixie = Self::new(id, x, y, 20.0, 20.0, 150, 55);
+        pixie.defense = 20;
+        pixie.knockback_resist = 0.40;
+        pixie.ai = Ai::Flying;
+        pixie
+    }
+
+    /// Creates a Chaos Elemental: a Hallow fighter that teleports.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn chaos_elemental(id: u16, x: f32, y: f32) -> Self {
+        let mut elemental = Self::new(id, x, y, 18.0, 40.0, 370, 40);
+        elemental.defense = 30;
+        elemental.knockback_resist = 0.60;
+        elemental.ai = Ai::ChaosElemental {
+            jump_timer: 0.0,
+            teleport_timer: CHAOS_TELEPORT_INTERVAL,
+        };
+        elemental
+    }
+
+    /// Creates a Unicorn: a fast Hallow charger.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn unicorn(id: u16, x: f32, y: f32) -> Self {
+        let mut unicorn = Self::new(id, x, y, 46.0, 42.0, 400, 65);
+        unicorn.defense = 30;
+        unicorn.knockback_resist = 0.70;
+        unicorn.ai = Ai::Skeleton { jump_timer: 0.0 };
+        unicorn
+    }
+
+    /// Creates a Rainbow Slime: the Hallow slime that appears in rain.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn rainbow_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 24.0, 18.0, 400, 85);
+        slime.defense = 26;
+        slime.knockback_resist = 0.70;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
+    }
+
     /// Creates a Flying Snake: a Temple flyer on the shared Bat AI.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -6395,6 +6456,15 @@ impl Npc {
                     buffs.apply(crate::buffs::BuffKind::Frozen, 1.0);
                 }
             }
+            Some(NpcType::Pixie) => {
+                // A tenth of hits silence, an eighth slow.
+                if roll(&mut rng, 10) {
+                    buffs.apply(crate::buffs::BuffKind::Silenced, 7.0);
+                }
+                if roll(&mut rng, 8) {
+                    buffs.apply(crate::buffs::BuffKind::Slow, 15.0);
+                }
+            }
             Some(NpcType::AnglerFish | NpcType::Werewolf) => {
                 // The original bleeds a fifth of all hits.
                 if roll(&mut rng, 5) {
@@ -6937,6 +7007,29 @@ impl Npc {
                 self.ai = Ai::MartianProbe {
                     escape_timer,
                     detected,
+                };
+            }
+            Ai::ChaosElemental {
+                jump_timer,
+                teleport_timer,
+            } => {
+                let before = self.x;
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, SKELETON_FIGHTER);
+                // A stuck fighter counts as standing still.
+                let blocked = (self.x - before).abs() < 0.01;
+                let mut teleport_timer = (teleport_timer - dt).max(0.0);
+                if teleport_timer <= 0.0
+                    && (blocked || self.vx.abs() <= CHAOS_TELEPORT_SPEED)
+                    && let Some(target) = target
+                    && let Some((x, y)) = self.chaos_spot(world, registry, target)
+                {
+                    self.set_position(x, y);
+                    teleport_timer = CHAOS_TELEPORT_INTERVAL;
+                }
+                self.ai = Ai::ChaosElemental {
+                    jump_timer: timer,
+                    teleport_timer,
                 };
             }
             Ai::FaceMonster { jump_timer } => {
@@ -10112,6 +10205,35 @@ impl Npc {
                     return Some((tx as f32 * TILE + 14.0, (ty + 1) as f32 * TILE - 50.0));
                 }
             }
+        }
+        None
+    }
+
+    /// Finds a free spot 10–30 tiles from the target for a Chaos Elemental.
+    fn chaos_spot(
+        &self,
+        world: &World,
+        registry: &TileRegistry,
+        target: (f32, f32),
+    ) -> Option<(f32, f32)> {
+        let mut rng = SplitMix64::new(
+            u64::from(self.id)
+                ^ u64::from(self.x.to_bits())
+                ^ (u64::from(self.y.to_bits()) << 16)
+                ^ u64::from(u32::try_from(self.life).unwrap_or(0)),
+        );
+        for _ in 0..20 {
+            let angle = (rng.next_u64() % 360) as f32 * std::f32::consts::PI / 180.0;
+            let distance = 160.0 + (rng.next_u64() % 320) as f32;
+            let x = target.0 + angle.cos() * distance;
+            let y = target.1 + angle.sin() * distance;
+            if x < 0.0 || y < 0.0 {
+                continue;
+            }
+            if rect_collision(x, y, self.width, self.height, world, registry).blocked() {
+                continue;
+            }
+            return Some((x, y));
         }
         None
     }

@@ -635,6 +635,14 @@ npc_registry! {
     SnowFlinx = 328, "Snow Flinx", |id, x, y| Npc::snow_flinx(id, x, y), false;
     /// Snow chest in disguise.
     IceMimic = 329, "Ice Mimic", |id, x, y| Npc::ice_mimic(id, x, y), true;
+    /// Hallow hovering fey.
+    Pixie = 330, "Pixie", |id, x, y| Npc::pixie(id, x, y), true;
+    /// Underground Hallow teleporter.
+    ChaosElemental = 331, "Chaos Elemental", |id, x, y| Npc::chaos_elemental(id, x, y), true;
+    /// Hallow charging beast.
+    Unicorn = 332, "Unicorn", |id, x, y| Npc::unicorn(id, x, y), true;
+    /// Hallow rain slime.
+    RainbowSlime = 333, "Rainbow Slime", |id, x, y| Npc::rainbow_slime(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

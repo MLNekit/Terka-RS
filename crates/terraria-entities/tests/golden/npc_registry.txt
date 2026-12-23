@@ -285,6 +285,10 @@
 327|Wolf|60x40|300|65|30|false|loot:
 328|Snow Flinx|24x16|70|26|12|false|loot:
 329|Ice Mimic|24x24|500|80|30|false|loot:
+330|Pixie|20x20|150|55|20|false|loot:
+331|Chaos Elemental|18x40|370|40|30|false|loot:
+332|Unicorn|46x42|400|65|30|false|loot:
+333|Rainbow Slime|24x18|400|85|26|false|loot:
 [contact]
 43|2
 162|8

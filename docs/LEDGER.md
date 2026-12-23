@@ -7789,3 +7789,14 @@
 - Спрайты: `NPC_184` (48×32, 2), `NPC_155` (90×52, 13), `NPC_185` (34×36, 12), `NPC_629` (32×46, 6).
 - Спеки: docs/specs/npc_spiked_ice_slime.md, npc_wolf.md, npc_snow_flinx.md, npc_ice_mimic.md.
 - Проверено: `the_spiked_ice_slime_shoots_ice_spikes`, `wolf_matches_the_original`, `snow_flinx_takes_extra_knockback`, `ice_mimic_matches_the_mimic`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1052 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Hallow-батч (Pixie, Chaos Elemental, Unicorn, Rainbow Slime)
+
+- Pixie (оригинальный NPC 75): `NpcType::Pixie = 330`, 20×20 (провизорно), 150 HP, урон 55, defense 20, KB resist 0.40; общий `Ai::Flying`; контакт Silenced 7 с (1/10) и Slow 15 с (1/8).
+- Chaos Elemental (NPC 120): `NpcType::ChaosElemental = 331`, 18×40 (провизорно), 370 HP, урон 40, defense 30, KB resist 0.60; `Ai::ChaosElemental { jump_timer, teleport_timer }` — раз в 5 с, если стоит или застрял, ищет свободное место 3×4 в 10–30 тайлах от игрока и телепортируется.
+- Unicorn (NPC 86): `NpcType::Unicorn = 332`, 46×42 (вторичные данные), 400 HP, урон 65, defense 30, KB resist 0.70; общий `Ai::Skeleton`.
+- Rainbow Slime (NPC 244): `NpcType::RainbowSlime = 333`, 24×18 (провизорно), 400 HP, урон 85, defense 26, KB resist 0.70; общий `Ai::Slime`.
+- Спавн: Hallow-биом не моделируется, таблицы спавна не менялись; Hardmode-флаги в реестре.
+- Спрайты: `NPC_75` (54×34, 4), `NPC_120` (38×48, 15), `NPC_86` (126×82, 16), `NPC_244` (74×52, 4).
+- Спеки: docs/specs/npc_pixie.md, npc_chaos_elemental.md, npc_unicorn.md, npc_rainbow_slime.md.
+- Проверено: `pixie_matches_the_original`, `chaos_elemental_teleports_toward_the_player`, `unicorn_matches_the_original`, `rainbow_slime_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1056 тестов), clippy зелёный.

@@ -4424,3 +4424,76 @@ fn ice_mimic_matches_the_mimic() {
     assert_eq!(ice.defense(), mimic.defense());
     assert_eq!(ice.contact_damage(), mimic.contact_damage());
 }
+
+#[test]
+fn pixie_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut pixie = NpcType::Pixie.spawn(5.0 * TILE, 5.0 * TILE - 20.0);
+    assert_eq!(pixie.life(), 150);
+    assert_eq!(pixie.defense(), 20);
+    assert_eq!(pixie.contact_damage(), 55);
+    let start = pixie.x();
+    for _ in 0..120 {
+        pixie.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(pixie.x() > start + TILE, "did not fly: {}", pixie.x() - start);
+}
+
+#[test]
+fn chaos_elemental_teleports_toward_the_player() {
+    let mut world = World::new(80, 20).unwrap();
+    floor(&mut world, 10);
+    // A wall it runs into, so its speed drops as it turns around.
+    for y in 0..10 {
+        world.set_tile(
+            8,
+            y,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let registry = TileRegistry::new(true);
+    let mut elemental = NpcType::ChaosElemental.spawn(100.0, 10.0 * TILE - 40.0);
+    let target = (1200.0, 10.0 * TILE);
+    let mut last = (elemental.x(), elemental.y());
+    let mut jumped = false;
+    for _ in 0..1800 {
+        elemental.update_toward(DT, &world, &registry, Some(target));
+        let now = (elemental.x(), elemental.y());
+        if (now.0 - last.0).abs() > 100.0 || (now.1 - last.1).abs() > 100.0 {
+            jumped = true;
+            break;
+        }
+        last = now;
+    }
+    assert!(jumped, "never teleported");
+}
+
+#[test]
+fn unicorn_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut unicorn = NpcType::Unicorn.spawn(5.0 * TILE, 5.0 * TILE - 42.0);
+    assert_eq!(unicorn.life(), 400);
+    assert_eq!(unicorn.defense(), 30);
+    assert_eq!(unicorn.contact_damage(), 65);
+    let start = unicorn.x();
+    for _ in 0..240 {
+        unicorn.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(unicorn.x() > start + TILE, "did not run: {}", unicorn.x() - start);
+}
+
+#[test]
+fn rainbow_slime_matches_the_original() {
+    let slime = NpcType::RainbowSlime.spawn(0.0, 0.0);
+    assert_eq!(slime.life(), 400);
+    assert_eq!(slime.defense(), 26);
+    assert_eq!(slime.contact_damage(), 85);
+}
