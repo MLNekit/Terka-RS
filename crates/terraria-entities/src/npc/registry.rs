@@ -811,6 +811,12 @@ npc_registry! {
     Drakomire = 421, "Drakomire", |id, x, y| Npc::drakomire(id, x, y), true;
     /// Drakanian riding a Drakomire.
     DrakomireRider = 422, "Drakomire Rider", |id, x, y| Npc::drakomire_rider(id, x, y), true;
+    /// Surface Jungle plant enemy.
+    Snatcher = 423, "Snatcher", |id, x, y| Npc::snatcher(id, x, y), false;
+    /// Daytime surface dragonfly (one of seven colors).
+    Dragonfly = 424, "Dragonfly", |id, x, y| Npc::dragonfly(id, x, y), false;
+    /// Jungle slime variant.
+    JungleSlime = 425, "Jungle Slime", |id, x, y| Npc::jungle_slime(id, x, y), false;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Underworld butterfly critter.

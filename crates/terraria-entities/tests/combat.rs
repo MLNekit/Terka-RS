@@ -4816,3 +4816,26 @@ fn solar_riders_match_the_original() {
     assert_eq!(rider.defense(), 28);
     assert_eq!(rider.contact_damage(), 80);
 }
+
+#[test]
+fn snatcher_matches_the_original() {
+    let snatcher = NpcType::Snatcher.spawn(100.0, 100.0);
+    assert_eq!(snatcher.life(), 60);
+    assert_eq!(snatcher.defense(), 10);
+    assert_eq!(snatcher.contact_damage(), 25);
+}
+
+#[test]
+fn jungle_plants_and_critters_match_the_original() {
+    let snatcher = NpcType::Snatcher.spawn(100.0, 100.0);
+    assert_eq!(snatcher.life(), 60);
+    assert_eq!(snatcher.defense(), 10);
+    assert_eq!(snatcher.contact_damage(), 25);
+    let slime = NpcType::JungleSlime.spawn(0.0, 0.0);
+    assert_eq!(slime.life(), 60);
+    assert_eq!(slime.defense(), 6);
+    assert_eq!(slime.contact_damage(), 18);
+    let fly = NpcType::Dragonfly.spawn(0.0, 0.0);
+    assert_eq!(fly.life(), 5);
+    assert_eq!(fly.contact_damage(), 0);
+}

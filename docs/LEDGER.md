@@ -8031,3 +8031,12 @@
 - Спека: docs/specs/npc_solar_riders.md.
 - Попутно завершено clean-room исследование `.plr`: формат AES-128-CBC с публично известным ключом `h3y_gUyZ` (UTF-16LE), официальной спецификации нет; это основа для следующего шага в `terraria-saves`.
 - Проверено: `solar_riders_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1082 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Джунгли (Snatcher, Jungle Slime, Dragonfly)
+
+- Snatcher (оригинальный NPC 56): `NpcType::Snatcher = 423`, 30×30 (провизорно), 60 HP, урон 25, defense 10, KB resist 1.0; общий `Ai::Plant` с якорем.
+- Jungle Slime (оригинальный вариант «-10»): `NpcType::JungleSlime = 425`, 24×18 (провизорно), 60 HP, урон 18, defense 6; `Ai::Slime`; общий лист `NPC_1` (тинт варианта не реализован).
+- Dragonfly (NPC 595–601): `NpcType::Dragonfly = 424`, 12×12 (провизорно), 5 HP, урон 0, defense 0; `Ai::Bird`; спрайт `NPC_597` (зелёный вариант, 20×12, 4 кадра).
+- Спрайты: `NPC_56` (52×36, 3), `NPC_1` (как у Slime), `NPC_597` (20×12, 4).
+- Спеки: docs/specs/npc_snatcher.md, npc_jungle_slime.md, npc_dragonfly.md.
+- Проверено: `snatcher_matches_the_original`, `jungle_plants_and_critters_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1084 теста), clippy зелёный.

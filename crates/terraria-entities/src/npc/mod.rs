@@ -4024,6 +4024,48 @@ impl Npc {
         plant
     }
 
+    /// Creates a Snatcher: the surface Jungle plant enemy.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn snatcher(id: u16, x: f32, y: f32) -> Self {
+        let mut plant = Self::new(id, x, y, 30.0, 30.0, 60, 25);
+        plant.defense = 10;
+        plant.knockback_resist = 1.0;
+        plant.no_collision = true;
+        plant.ai = Ai::Plant {
+            anchor_x: x + 15.0,
+            anchor_y: y + 30.0,
+            timer: 0.0,
+            attack_timer: 0.0,
+            aiming: false,
+        };
+        plant
+    }
+
+    /// Creates a Dragonfly: a daytime surface critter.
+    ///
+    /// The hitbox is provisional: the official size is not published. The
+    /// original has seven color variants sharing one behavior.
+    #[must_use]
+    pub fn dragonfly(id: u16, x: f32, y: f32) -> Self {
+        let mut fly = Self::new(id, x, y, 12.0, 12.0, 5, 0);
+        fly.ai = Ai::Bird { timer: 0.0 };
+        fly
+    }
+
+    /// Creates a Jungle Slime: the Jungle slime variant.
+    ///
+    /// The hitbox is provisional: the official size is not published. The
+    /// original tints the shared slime sprite at runtime.
+    #[must_use]
+    pub fn jungle_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 24.0, 18.0, 60, 18);
+        slime.defense = 6;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
+    }
+
     /// Creates an Angry Trapper: the Hardmode Jungle plant with a long reach.
     ///
     /// The hitbox is a family estimate; the original's is not published.

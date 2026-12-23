@@ -442,6 +442,11 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Sroller, SpriteInfo::new(417, 56, 72, 1, 15, false)),
     (NpcType::Drakomire, SpriteInfo::new(415, 102, 56, 1, 10, false)),
     (NpcType::DrakomireRider, SpriteInfo::new(416, 138, 80, 1, 10, false)),
+    (NpcType::Snatcher, SpriteInfo::new(56, 52, 36, 1, 3, false)),
+    // Green variant; all seven colors share the geometry.
+    (NpcType::Dragonfly, SpriteInfo::new(597, 20, 12, 1, 4, false)),
+    // The original tints the shared slime sheet at runtime.
+    (NpcType::JungleSlime, SpriteInfo::new(1, 32, 26, 1, 2, true)),
     (NpcType::CursedHammer, SpriteInfo::new(83, 82, 82, 1, 6, false)),
     (NpcType::HellButterfly, SpriteInfo::new(653, 24, 24, 1, 3, false)),
     (NpcType::TruffleWorm, SpriteInfo::new(374, 38, 36, 1, 4, false)),

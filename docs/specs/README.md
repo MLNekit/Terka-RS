@@ -371,3 +371,6 @@
 - `npc_jungle_turtle.md` — Jungle Turtle: черепаха джунглей.
 - `npc_biome_mimics.md` — Biome Mimics: Corrupt, Crimson, Hallowed, Jungle.
 - `npc_solar_riders.md` — Solar Riders: Sroller, Drakomire, Drakomire Rider.
+- `npc_snatcher.md` — Snatcher: растение поверхности джунглей.
+- `npc_jungle_slime.md` — Jungle Slime: джунглевый вариант слизня.
+- `npc_dragonfly.md` — Dragonfly: дневная стрекоза.
