@@ -248,3 +248,4 @@
 - `npc_yeti.md` — Yeti: Frost Moon ape-fighter.
 - `npc_nutcracker.md` — Nutcracker и Spinning Nutcracker: превращение
   при HP < 55%.
+- `npc_krampus.md` — Krampus: рослый fighter Frost Moon.

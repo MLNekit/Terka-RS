@@ -2554,6 +2554,20 @@ fn nutcracker_becomes_a_spinning_form_below_half_health() {
 }
 
 #[test]
+fn krampus_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut krampus = NpcType::Krampus.spawn(100.0, 200.0);
+    assert_eq!(krampus.life(), 2500);
+    assert_eq!(krampus.defense(), 40);
+    assert_eq!(krampus.contact_damage(), 100);
+    for _ in 0..60 {
+        krampus.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(krampus.x() > 100.0, "did not walk: {}", krampus.x());
+}
+
+#[test]
 fn truffle_is_a_friendly_town_npc() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

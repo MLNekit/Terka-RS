@@ -7465,3 +7465,12 @@
 - Спрайты: `NPC_348` (9 кадров 66×98), `NPC_349` (8 кадров 66×98).
 - Спека: docs/specs/npc_nutcracker.md.
 - Проверено: `nutcracker_becomes_a_spinning_form_below_half_health`, полный `cargo test --workspace` зелёный (952 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Krampus
+
+- Krampus (оригинальный NPC 351): `NpcType::Krampus = 291`, 18×90 (вторичные данные), 2500 HP, урон 100, defense 40, KB resist 0.90.
+- `Ai::Krampus { jump_timer }`: `update_fighter` со `KRAMPUS_FIGHTER` (120 px/s).
+- Спавн: добавлен в `FROST_MOON_ENEMIES` (5 записей), Hardmode-флаг в реестре.
+- Спрайт: `NPC_351` (82×134, 10 кадров; лист 82×1340).
+- Спека: docs/specs/npc_krampus.md.
+- Проверено: `krampus_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (953 теста), clippy зелёный.

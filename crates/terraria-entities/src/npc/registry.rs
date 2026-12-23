@@ -557,6 +557,8 @@ npc_registry! {
     Nutcracker = 289, "Nutcracker", |id, x, y| Npc::nutcracker(id, x, y), true;
     /// Frost Moon nutcracker spinning form.
     SpinningNutcracker = 290, "Spinning Nutcracker", |id, x, y| Npc::spinning_nutcracker(id, x, y), true;
+    /// Frost Moon horned demon.
+    Krampus = 291, "Krampus", |id, x, y| Npc::krampus(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

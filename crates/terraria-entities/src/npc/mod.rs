@@ -422,6 +422,14 @@ const SPINNING_NUTCRACKER_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Krampus ground movement; its speed is not documented.
+const KRAMPUS_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 120.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 /// Seconds between Angry Dandelion seed volleys (40 ticks).
 const DANDELION_INTERVAL: f32 = 0.67;
 /// Horizontal reach of the Angry Dandelion (half of 62.5 tiles).
@@ -992,6 +1000,10 @@ enum Ai {
     },
     /// Frost Moon toy soldier that spins when hurt.
     Nutcracker {
+        jump_timer: f32,
+    },
+    /// Frost Moon horned demon fighter.
+    Krampus {
         jump_timer: f32,
     },
     /// Glowing Mushroom crab fighter.
@@ -3766,6 +3778,16 @@ impl Npc {
         soldier
     }
 
+    /// Creates a Krampus: a tall Frost Moon fighter.
+    #[must_use]
+    pub fn krampus(id: u16, x: f32, y: f32) -> Self {
+        let mut krampus = Self::new(id, x, y, 18.0, 90.0, 2500, 100);
+        krampus.defense = 40;
+        krampus.knockback_resist = 0.90;
+        krampus.ai = Ai::Krampus { jump_timer: 0.0 };
+        krampus
+    }
+
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -5731,6 +5753,11 @@ impl Npc {
                 };
                 let timer = self.update_fighter(dt, world, registry, target, jump_timer, spec);
                 self.ai = Ai::Nutcracker { jump_timer: timer };
+            }
+            Ai::Krampus { jump_timer } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, KRAMPUS_FIGHTER);
+                self.ai = Ai::Krampus { jump_timer: timer };
             }
             Ai::AnomuraFungus { jump_timer } => {
                 let timer =
