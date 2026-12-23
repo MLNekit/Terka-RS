@@ -274,6 +274,7 @@
 316|Martian Probe|30x30|500|5|5|false|loot:
 317|Ray Gunner|18x40|350|50|25|false|loot:
 318|Brain Scrambler|18x40|350|50|25|false|loot:
+319|Angler|24x40|250|10|15|false|loot:
 [contact]
 43|2
 162|8

@@ -7699,3 +7699,11 @@
 - `QuestState { day, fish, delivered }`: `new` (первый квест), `advance` (переролл только при смене дня), `can_catch` (квест не сдан и рыба ещё не в инвентаре), `deliver` (сдача строго однократная).
 - 2 новых unit-теста (24 в модуле рыбалки).
 - Проверено: `quests_advance_once_per_day`, `a_quest_fish_is_delivered_once`, полный `cargo test --workspace` зелёный (1022 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Angler как городской NPC
+
+- Angler (оригинальный NPC 369): `NpcType::Angler = 319`, 24×40 (провизорно), 250 HP, урон 10, defense 15, KB resist 0.50, `Ai::TownNpc`, pre-Hardmode.
+- `update_town_npcs` теперь перебирает `[Truffle, Angler]`; попутно исправлен баг: занятый дом сразу добавляется в `occupied`, иначе два NPC могли получить один дом.
+- Спрайт: `NPC_369` (40×58, 23 кадра по арифметике листа 40×1334; сетка не публикуется).
+- Спека: docs/specs/npc_angler.md; Sleeping Angler, спасение из Ocean и метание Frost Daggerfish не реализованы.
+- Проверено: `an_angler_moves_into_a_house`, `a_truffle_moves_into_a_mushroom_house`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1023 теста), clippy зелёный.

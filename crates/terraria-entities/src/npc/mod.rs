@@ -4642,6 +4642,22 @@ impl Npc {
         truffle
     }
 
+    /// Creates an Angler: the town NPC who hands out fishing quests.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn angler(id: u16, x: f32, y: f32) -> Self {
+        let mut angler = Self::new(id, x, y, 24.0, 40.0, 250, 10);
+        angler.defense = 15;
+        angler.knockback_resist = 0.50;
+        angler.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        angler
+    }
+
     /// Creates a Flying Snake: a Temple flyer on the shared Bat AI.
     ///
     /// The hitbox is provisional: the official size is not published.

@@ -278,3 +278,4 @@
 - `npc_martian_probe.md` — Martian Probe: щуп, запускающий вторжение.
 - `npc_ray_gunner.md` — Ray Gunner: пехотинец с лазерной винтовкой.
 - `npc_brain_scrambler.md` — Brain Scrambler: болт с Confused.
+- `npc_angler.md` — Angler: городской NPC рыболовных квестов.

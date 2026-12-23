@@ -1495,7 +1495,7 @@ impl GameState {
         if targets.is_empty() {
             return;
         }
-        let kinds: Vec<NpcType> = [NpcType::Truffle]
+        let kinds: Vec<NpcType> = [NpcType::Truffle, NpcType::Angler]
             .into_iter()
             .filter(|kind| self.hardmode || !kind.hardmode())
             .filter(|kind| {
@@ -1508,7 +1508,7 @@ impl GameState {
         if kinds.is_empty() {
             return;
         }
-        let occupied: Vec<House> = self
+        let mut occupied: Vec<House> = self
             .npcs
             .iter()
             .filter(|npc| npc.active() && npc.is_town_npc())
@@ -1532,6 +1532,8 @@ impl GameState {
                 let mut npc = kind.spawn(rect.x, rect.y + rect.height - 40.0);
                 npc.set_town_home(rect);
                 self.add_npc(npc);
+                // The next kind must not take the same house.
+                occupied.push(house_from_rect(rect));
                 break;
             }
         }
