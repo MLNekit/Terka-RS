@@ -6961,3 +6961,14 @@
 - Проверено: `the_creature_from_the_deep_swims_and_walks`, полный `cargo test --workspace` зелёный (891 тест), clippy зелёный.
 - Ограничения: хитбокс не публикуется, KB resist расходится, иммунитет к knockback в воде не реализован, семантика кадров не подтверждена.
 - Ростер Solar Eclipse полностью покрыт: Mothron, Vampire, Frankenstein, Swamp Thing, Nailhead, Psycho, Reaper, Butcher, Deadly Sphere, Dr. Man Fly, The Possessed, Eyezor, Fritz, Creature from the Deep.
+
+## 2026-12-23 · M4: Blue Armored Bones
+
+- Blue Armored Bones (оригинальный NPC 273): `NpcType::BlueArmoredBones = 240`, 18×40 (провизорно, хитбокс не публикуется), 500 HP, урон 45, defense 50, KB resist 0.85.
+- `Ai::ArmoredBones { jump_timer }`: `update_fighter` с `CHARGER_FIGHTER`; открывает двери и Tall Gates общим fighter-кодом; снарядов нет, оружие в руках — только вариант спрайта.
+- Контактный дебафф: Broken Armor, шанс 1/2, 10 с.
+- Спавн: добавлен в `UNDERGROUND` (post-Plantera Dungeon в оригинале, гейт не смоделирован), `requires_hardmode(BlueArmoredBones)` = true.
+- Спрайт: `NPC_273` (40×56, 15 кадров; лист 40×840, 2×2-дублирование).
+- Спека: docs/specs/npc_blue_armored_bones.md.
+- Проверено: `blue_armored_bones_matches_the_original_and_walks`, полный `cargo test --workspace` зелёный (892 теста), clippy зелёный.
+- Семейство Arm Bones исследовано целиком (12 вариантов); реализован 1 из 12, остальные описаны в отчёте и ждут своих циклов.

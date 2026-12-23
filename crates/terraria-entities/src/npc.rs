@@ -778,6 +778,10 @@ enum Ai {
     DeepCreature {
         jump_timer: f32,
     },
+    /// Dungeon armored skeleton with a fighter AI.
+    ArmoredBones {
+        jump_timer: f32,
+    },
     /// Snow golem that hurls Frost Beams.
     IceGolem {
         jump_timer: f32,
@@ -1431,6 +1435,8 @@ pub enum NpcType {
     Fritz = 238,
     /// Solar Eclipse aquatic fighter.
     CreatureFromTheDeep = 239,
+    /// Post-Plantera Dungeon armored skeleton.
+    BlueArmoredBones = 240,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1646,6 +1652,7 @@ impl NpcType {
             Self::Eyezor => "Eyezor",
             Self::Fritz => "Fritz",
             Self::CreatureFromTheDeep => "Creature from the Deep",
+            Self::BlueArmoredBones => "Blue Armored Bones",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1850,6 +1857,7 @@ impl NpcType {
             237 => Self::Eyezor,
             238 => Self::Fritz,
             239 => Self::CreatureFromTheDeep,
+            240 => Self::BlueArmoredBones,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -2016,6 +2024,7 @@ impl NpcType {
             Self::Eyezor => Npc::eyezor(id, x, y),
             Self::Fritz => Npc::fritz(id, x, y),
             Self::CreatureFromTheDeep => Npc::creature_from_the_deep(id, x, y),
+            Self::BlueArmoredBones => Npc::blue_armored_bones(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4148,6 +4157,18 @@ impl Npc {
         creature
     }
 
+    /// Creates a Blue Armored Bones: a heavily armored Dungeon fighter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn blue_armored_bones(id: u16, x: f32, y: f32) -> Self {
+        let mut bones = Self::new(id, x, y, 18.0, 40.0, 500, 45);
+        bones.defense = 50;
+        bones.knockback_resist = 0.85;
+        bones.ai = Ai::ArmoredBones { jump_timer: 0.0 };
+        bones
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5442,6 +5463,12 @@ impl Npc {
                     buffs.apply(crate::buffs::BuffKind::BrokenArmor, 120.0);
                 }
             }
+            Some(NpcType::BlueArmoredBones) => {
+                // The original breaks armor on half of all hits.
+                if roll(&mut rng, 2) {
+                    buffs.apply(crate::buffs::BuffKind::BrokenArmor, 10.0);
+                }
+            }
             Some(NpcType::BlackRecluse) => {
                 // The original envenoms a tenth of all hits.
                 if roll(&mut rng, 10) {
@@ -5554,6 +5581,11 @@ impl Npc {
             }
             Ai::DeepCreature { jump_timer } => {
                 self.update_deep_creature(dt, world, registry, target, jump_timer);
+            }
+            Ai::ArmoredBones { jump_timer } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, CHARGER_FIGHTER);
+                self.ai = Ai::ArmoredBones { jump_timer: timer };
             }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {

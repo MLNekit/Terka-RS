@@ -186,3 +186,5 @@
   в игрока.
 - `npc_creature_from_the_deep.md` — Creature from the Deep: fighter, который
   быстро плавает в воде.
+- `npc_blue_armored_bones.md` — Blue Armored Bones: Dungeon-fighter с Broken
+  Armor (семейство Armored Bones).
