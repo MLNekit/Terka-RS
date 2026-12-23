@@ -7065,3 +7065,13 @@
 - Спека: docs/specs/npc_hell_armored_bones.md.
 - Проверено: `hell_armored_bones_matches_the_original`, полный `cargo test --workspace` зелёный (901 тест), clippy зелёный.
 - Семейство Armored Bones: реализованы 9 из 12 вариантов (4 Blue + 4 Rusty + 1 Hell).
+
+## 2026-12-23 · M4: Spike Shield Hell Armored Bones
+
+- Spike Shield Hell Armored Bones (оригинальный NPC 278): `NpcType::HellArmoredBonesSpikeShield = 250`, 18×40 (провизорно), 450 HP, урон 65, defense 48 (максимум среди Hell), KB resist 0.70.
+- AI общий: `Ai::ArmoredBones { jump_timer }`; контактный дебафф On Fire! общий с Hell Armored Bones (100%, 10 с).
+- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(HellArmoredBonesSpikeShield)` = true.
+- Спрайт: `NPC_278` (46×58, 15 кадров; лист 46×870, 2×2-дублирование).
+- Спека: docs/specs/npc_hell_armored_bones_spike_shield.md.
+- Проверено: `hell_armored_bones_spike_shield_matches_the_original`, 2 теста Hell проходят, полный `cargo test --workspace` зелёный (902 теста), clippy зелёный.
+- Семейство Armored Bones: реализованы 10 из 12 вариантов (4 Blue + 4 Rusty + 2 Hell).

@@ -204,3 +204,5 @@
 - `npc_rusty_armored_bones_no_armor.md` — Sword No Armor Rusty Armored Bones:
   самый хрупкий, но самый бьющий вариант Rusty.
 - `npc_hell_armored_bones.md` — Hell Armored Bones: вариант с On Fire!.
+- `npc_hell_armored_bones_spike_shield.md` — Spike Shield Hell Armored Bones:
+  самый бронированный Hell-вариант.
