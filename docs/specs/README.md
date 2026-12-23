@@ -231,3 +231,5 @@
 - `npc_dreadnautilus.md` — Dreadnautilus: Blood Moon fishing boss.
 - `npc_blood_eel.md` — Blood Eel: сегментный червь Blood Moon.
 - `npc_hemogoblin_shark.md` — Hemogoblin Shark: залпы Blood Shot.
+- `npc_zombie_merman.md` — Zombie Merman: зомби-рыбак Blood Moon с ростом
+  скорости.

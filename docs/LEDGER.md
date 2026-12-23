@@ -7287,3 +7287,12 @@
 - Спрайт: `NPC_620` (102×84, 21 кадр; лист 102×1764).
 - Спека: docs/specs/npc_hemogoblin_shark.md.
 - Проверено: `hemogoblin_shark_matches_the_original_and_fires`, golden-снимки регенерированы (диффом только строка Hemogoblin Shark), полный `cargo test --workspace` зелёный (925 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Zombie Merman
+
+- Zombie Merman (оригинальный NPC 586): `NpcType::ZombieMerman = 275`, 18×40 (провизорно), 400 HP, урон 40, defense 20, KB resist 1.0.
+- `Ai::ZombieMerman { jump_timer }`: `update_fighter` с динамической спекой `96 + 240·(1 − HP/max)` px/s (≈8→28 mph); плавание отдельно не реализовано.
+- Спавн: добавлен в `BLOOD_MOON` (рыбалка не смоделирована, таблица кровавой луны заменяет её); тест `blood_moon_spawns_its_own_enemies` расширен id 275.
+- Спрайт: `NPC_586` (60×60, 14 кадров — гипотеза по листу 60×840).
+- Спека: docs/specs/npc_zombie_merman.md.
+- Проверено: `zombie_merman_matches_the_original_and_speeds_up_when_hurt`, `blood_moon_spawns_its_own_enemies`, golden-снимки регенерированы (диффом только строка Zombie Merman), полный `cargo test --workspace` зелёный (926 тестов), clippy зелёный.

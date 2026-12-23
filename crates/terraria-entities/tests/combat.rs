@@ -2354,6 +2354,29 @@ fn hemogoblin_shark_matches_the_original_and_fires() {
 }
 
 #[test]
+fn zombie_merman_matches_the_original_and_speeds_up_when_hurt() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut merman = NpcType::ZombieMerman.spawn(100.0, 200.0);
+    assert_eq!(merman.life(), 400);
+    assert_eq!(merman.defense(), 20);
+    assert_eq!(merman.contact_damage(), 40);
+    for _ in 0..60 {
+        merman.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    let slow_x = merman.x();
+    merman.take_damage(350);
+    for _ in 0..60 {
+        merman.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(
+        merman.x() - slow_x > 60.0,
+        "did not speed up: {}",
+        merman.x() - slow_x
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

@@ -332,6 +332,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
         NpcType::HemogoblinShark,
         SpriteInfo::new(620, 102, 84, 1, 21, false),
     ),
+    // Frame split is inferred from the 60x840 sheet (14 frames of 60x60).
+    (NpcType::ZombieMerman, SpriteInfo::new(586, 60, 60, 1, 14, false)),
     (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
     (
         NpcType::ShadowflameApparition,

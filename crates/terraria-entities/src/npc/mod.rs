@@ -941,6 +941,10 @@ enum Ai {
         /// Whether a shot is due this tick.
         firing: bool,
     },
+    /// Blood Moon fishing zombie that speeds up when hurt.
+    ZombieMerman {
+        jump_timer: f32,
+    },
     /// Rain cloud that hovers over the player.
     AngryNimbus {
         /// Seconds until the next rain drop.
@@ -3745,6 +3749,18 @@ impl Npc {
         shark
     }
 
+    /// Creates a Zombie Merman: a Blood Moon fishing zombie.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn zombie_merman(id: u16, x: f32, y: f32) -> Self {
+        let mut merman = Self::new(id, x, y, 18.0, 40.0, 400, 40);
+        merman.defense = 20;
+        merman.knockback_resist = 1.0;
+        merman.ai = Ai::ZombieMerman { jump_timer: 0.0 };
+        merman
+    }
+
     /// Creates a Blood Eel head. Hitbox is secondary wiki data.
     #[must_use]
     pub fn blood_eel_head(id: u16, x: f32, y: f32) -> Self {
@@ -5361,6 +5377,9 @@ impl Npc {
                     (jump_timer, attack_timer, shots),
                 );
             }
+            Ai::ZombieMerman { jump_timer } => {
+                self.update_zombie_merman(dt, world, registry, target, jump_timer);
+            }
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);
             }
@@ -6331,6 +6350,25 @@ impl Npc {
             shots,
             firing,
         };
+    }
+
+    /// Zombie Merman AI: fighter whose walk speed grows as it loses health.
+    fn update_zombie_merman(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        jump_timer: f32,
+    ) {
+        let health = self.life() as f32 / self.max_life().max(1) as f32;
+        // About 8 mph at full health and 28 mph near death.
+        let spec = FighterSpec {
+            max_speed: 96.0 + 240.0 * (1.0 - health),
+            ..CHARGER_FIGHTER
+        };
+        let timer = self.update_fighter(dt, world, registry, target, jump_timer, spec);
+        self.ai = Ai::ZombieMerman { jump_timer: timer };
     }
 
     /// Demon AI: bat movement plus sickle volleys.
