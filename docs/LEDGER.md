@@ -6982,3 +6982,13 @@
 - Спека: docs/specs/npc_mace_blue_armored_bones.md.
 - Проверено: `mace_blue_armored_bones_matches_the_original`, полный `cargo test --workspace` зелёный (893 теста), clippy зелёный.
 - Семейство Armored Bones: реализованы 2 из 12 вариантов.
+
+## 2026-12-23 · M4: Sword Blue Armored Bones
+
+- Sword Blue Armored Bones (оригинальный NPC 276): `NpcType::SwordBlueArmoredBones = 242`, 18×40 (провизорно, хитбокс не публикуется), 500 HP, урон 85 (самый высокий среди Blue), defense 54, KB resist 0.80.
+- AI общий: `Ai::ArmoredBones { jump_timer }`; контактный дебафф Broken Armor общий с остальными Blue-вариантами (шанс 1/2, 10 с).
+- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(SwordBlueArmoredBones)` = true.
+- Спрайт: `NPC_276` (50×56, 15 кадров; лист 50×840, 2×2-дублирование).
+- Спека: docs/specs/npc_sword_blue_armored_bones.md.
+- Проверено: `sword_blue_armored_bones_matches_the_original`, 3 теста Armored Bones проходят, полный `cargo test --workspace` зелёный (894 теста).
+- Семейство Armored Bones: реализованы 3 из 12 вариантов.

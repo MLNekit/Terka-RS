@@ -190,3 +190,5 @@
   Armor (семейство Armored Bones).
 - `npc_mace_blue_armored_bones.md` — Mace Blue Armored Bones: вариант
   семейства с булавой.
+- `npc_sword_blue_armored_bones.md` — Sword Blue Armored Bones: самый
+  сильный по урону вариант Blue.
