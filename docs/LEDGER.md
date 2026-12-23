@@ -8076,3 +8076,12 @@
 - `PlrFile` теперь `PartialEq` без `Eq` (в Journey powers есть f32). Тестовый payload расширен соответствующими секциями и проверками.
 - Ограничение: запись (round-trip) ещё не реализована; чтение покрывает весь документированный файл.
 - Проверено: `cargo test -p terraria-saves plr` (4 теста), полный `cargo test --workspace` зелёный (1088 тестов), clippy зелёный.
+
+## 2026-12-23 · M2: .plr, запись round-trip
+
+- Новый `plr::write(&PlrFile) -> Vec<u8>` зеркалит `parse` по полям и версионным гейтам.
+- Чтобы запись была настоящей, в `PlrFile` сохранены все ранее пропускаемые поля: team, hide_visual/hide_misc, extra_accessory, биомные фонарики, artisan-bread, reserved, crystals, DD2, налоговые деньги, смерти PvE/PvP, hotbar-locked, hide_info, angler-квесты, dpad, builder-статусы, bartender, dead/respawn, last save, golf score, current loadout, voice variant и pitch.
+- Тест `character_core_roundtrips` дополнительно проверяет побайтовое равенство `write(parse(x)) == x` для payload v326.
+- `PlrFile` теперь `PartialEq` без `Eq` (f32 в Journey powers); для скопления bool добавлен `#[allow(clippy::struct_excessive_bools)]`.
+- Ограничение: запись полностью поддержана для v≥124 (старые layout'ы не разбираются); сверка с реальным файлом сохранения ещё не выполнена.
+- Проверено: `cargo test -p terraria-saves plr` (4 теста), полный `cargo test --workspace` зелёный (1088 тестов), clippy зелёный.

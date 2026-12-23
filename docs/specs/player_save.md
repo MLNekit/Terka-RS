@@ -51,9 +51,10 @@ loadouts (v269), баффы (44 слота на v269+), spawn points, Journey re
   Void Vault, баффы (44 сырых слота на v≥252), spawn points, Journey-полномочия
   (цикл `bool → u16 id → bool/f32`), super cart, три loadout-а, voice (пропуск),
   crafting refunds и one-time dialogues.
+- `plr::write` сериализует `PlrFile` обратно в расшифрованный payload (зеркально `parse`); тест `character_core_roundtrips` проверяет побайтовое равенство `write(parse(x)) == x`.
 - Ошибки: `SaveError::BadPlayerMagic`, `BadPlayerFileType`, `BadPadding`,
   `UnsupportedCreativePower`.
-- 4 unit-теста (полное чтение персонажа со всеми секциями, не-игрок, мусор,
+- 4 unit-теста (полное чтение и запись персонажа, не-игрок, мусор,
   старый формат).
 
 ## Ограничения и открытые вопросы
@@ -62,4 +63,6 @@ loadouts (v269), баффы (44 слота на v269+), spawn points, Journey re
   публично не описан.
 - Нет эталонного реального `.plr` в проекте: тесты синтетические
   (шифрование тем же публичным ключом).
-- Запись/round-trip всего файла не реализованы.
+- Запись поддержана полностью для v≥124; более старые layout'ы
+  экипировки не разбираются и потому не переписываются.
+- Совпадение с реальным файлом сохранения не проверено.

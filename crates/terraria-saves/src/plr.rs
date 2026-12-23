@@ -105,6 +105,7 @@ pub struct PlrLoadout {
 
 /// Parsed player header and core character data.
 #[derive(Debug, Clone, PartialEq)]
+#[allow(clippy::struct_excessive_bools)]
 pub struct PlrFile {
     /// Save format version, not the game version.
     pub version: i32,
@@ -171,6 +172,58 @@ pub struct PlrFile {
     pub crafting_refunds: Vec<PlrItem>,
     /// One-time dialogue keys seen.
     pub dialogues: Vec<String>,
+    /// Team id.
+    pub team: u8,
+    /// Hidden accessory bits.
+    pub hide_visual: [u8; 2],
+    /// Hidden miscellaneous bits.
+    pub hide_misc: u8,
+    /// Whether an extra accessory slot is unlocked.
+    pub extra_accessory: bool,
+    /// Whether biome torches are unlocked.
+    pub unlock_biome_torches: bool,
+    /// Whether biome torches are used.
+    pub using_biome_torches: bool,
+    /// Whether Artisan Bread was eaten.
+    pub ate_artisan_bread: bool,
+    /// Reserved flag written by the original.
+    pub reserved_flag: bool,
+    /// Permanent-boost flags.
+    pub used_crystals: [bool; 6],
+    /// Whether the Old One's Army was beaten.
+    pub downed_dd2: bool,
+    /// Money held by the Tax Collector.
+    pub tax_money: i32,
+    /// Deaths in `PvE`.
+    pub deaths_pve: i32,
+    /// Deaths in `PvP`.
+    pub deaths_pvp: i32,
+    /// Whether the hotbar is locked.
+    pub hotbar_locked: bool,
+    /// Hidden info icons.
+    pub hide_info: Vec<bool>,
+    /// Angler quests finished.
+    pub angler_quests: i32,
+    /// D-pad bindings.
+    pub dpad_bindings: Vec<i32>,
+    /// Builder accessory toggles.
+    pub builder_status: Vec<i32>,
+    /// Tavernkeep quest log.
+    pub bartender_quest_log: i32,
+    /// Whether the character is dead.
+    pub dead: bool,
+    /// Seconds until respawn when dead.
+    pub respawn_timer: i32,
+    /// Last save time in .NET ticks.
+    pub last_save: u64,
+    /// Accumulated golf score.
+    pub golfer_score: i32,
+    /// Index of the current loadout.
+    pub current_loadout: i32,
+    /// Voice variant.
+    pub voice_variant: u8,
+    /// Voice pitch offset.
+    pub voice_pitch: f32,
 }
 
 /// Decrypts a player save.
@@ -283,7 +336,7 @@ fn read_bank_slots(
 /// # Errors
 ///
 /// Fails on invalid encryption, a truncated payload or non-player metadata.
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::too_many_lines, clippy::similar_names)]
 pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
     let data = decrypt(bytes)?;
     let mut reader = ByteReader::new(&data);
@@ -324,17 +377,14 @@ pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
     };
     let hair = reader.i32()?;
     let hair_dye = if version >= 82 { reader.u8()? } else { 0 };
-    if version >= 283 {
-        let _team = reader.u8()?;
-    }
+    let team = if version >= 283 { reader.u8()? } else { 0 };
+    let mut hide_visual = [0u8; 2];
     if version >= ARMOR_VERSION {
-        let _hide_visual = (reader.u8()?, reader.u8()?);
+        hide_visual = [reader.u8()?, reader.u8()?];
     } else if version >= 83 {
-        let _hide_visual = reader.u8()?;
+        hide_visual[0] = reader.u8()?;
     }
-    if version >= 119 {
-        let _hide_misc = reader.u8()?;
-    }
+    let hide_misc = if version >= 119 { reader.u8()? } else { 0 };
     let skin_variant = if version <= 17 {
         // Derived from hair by the original; not modelled.
         0
@@ -347,33 +397,31 @@ pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
     let life_max = reader.i32()?;
     let mana = reader.i32()?;
     let mana_max = reader.i32()?;
-    if version >= 125 {
-        let _extra_accessory = reader.bool()?;
-    }
+    let extra_accessory = version >= 125 && reader.bool()?;
+    let (mut unlock_biome_torches, mut using_biome_torches) = (false, false);
+    let (mut ate_artisan_bread, mut reserved_flag) = (false, false);
+    let mut used_crystals = [false; 6];
     if version >= 229 {
-        let _unlocked_biome_torches = reader.bool()?;
-        let _using_biome_torches = reader.bool()?;
+        unlock_biome_torches = reader.bool()?;
+        using_biome_torches = reader.bool()?;
         if version >= 256 {
-            let _ate_artisan_bread = reader.bool()?;
+            ate_artisan_bread = reader.bool()?;
         }
         if version >= 324 {
-            let _reserved = reader.bool()?;
+            reserved_flag = reader.bool()?;
         }
         if version >= 260 {
-            for _ in 0..6 {
-                let _used_crystal = reader.bool()?;
+            for crystal in &mut used_crystals {
+                *crystal = reader.bool()?;
             }
         }
     }
-    if version >= 182 {
-        let _downed_dd2 = reader.bool()?;
-    }
-    if version >= 128 {
-        let _tax_money = reader.i32()?;
-    }
+    let downed_dd2 = version >= 182 && reader.bool()?;
+    let tax_money = if version >= 128 { reader.i32()? } else { 0 };
+    let (mut deaths_pve, mut deaths_pvp) = (0, 0);
     if version >= 254 {
-        let _deaths_pve = reader.i32()?;
-        let _deaths_pvp = reader.i32()?;
+        deaths_pve = reader.i32()?;
+        deaths_pvp = reader.i32()?;
     }
     let mut colors = [[0u8; 3]; 7];
     for color in &mut colors {
@@ -458,22 +506,21 @@ pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
         });
     }
 
-    if version >= 16 {
-        let _hotbar_locked = reader.bool()?;
-    }
+    let hotbar_locked = version >= 16 && reader.bool()?;
+    let mut hide_info = Vec::new();
     if version >= 115 {
         for _ in 0..13 {
-            let _hide_info = reader.bool()?;
+            hide_info.push(reader.bool()?);
         }
     }
-    if version >= 98 {
-        let _angler_quests = reader.i32()?;
-    }
+    let angler_quests = if version >= 98 { reader.i32()? } else { 0 };
+    let mut dpad_bindings = Vec::new();
     if version >= 162 {
         for _ in 0..4 {
-            let _dpad = reader.i32()?;
+            dpad_bindings.push(reader.i32()?);
         }
     }
+    let mut builder_status = Vec::new();
     if version >= 164 {
         let count = if version >= 230 {
             12
@@ -485,24 +532,20 @@ pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
             8
         };
         for _ in 0..count {
-            let _builder = reader.i32()?;
+            builder_status.push(reader.i32()?);
         }
     }
-    if version >= 181 {
-        let _bartender = reader.i32()?;
-    }
+    let bartender_quest_log = if version >= 181 { reader.i32()? } else { 0 };
+    let mut dead = false;
+    let mut respawn_timer = 0;
     if version >= 200 {
-        let dead = reader.bool()?;
+        dead = reader.bool()?;
         if dead {
-            let _respawn = reader.i32()?;
+            respawn_timer = reader.i32()?;
         }
     }
-    if version >= 202 {
-        let _last_save = reader.u64()?;
-    }
-    if version >= 206 {
-        let _golfer = reader.i32()?;
-    }
+    let last_save = if version >= 202 { reader.u64()? } else { 0 };
+    let golfer_score = if version >= 206 { reader.i32()? } else { 0 };
 
     let mut powers = Vec::new();
     if version >= 220 {
@@ -518,8 +561,9 @@ pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
     }
     let super_cart = if version >= 253 { reader.u8()? } else { 0 };
     let mut loadouts = Vec::new();
+    let mut current_loadout = 0;
     if version >= 262 {
-        let _current_loadout = reader.i32()?;
+        current_loadout = reader.i32()?;
         for _ in 0..3 {
             let mut armor = Vec::with_capacity(ARMOR_SLOTS);
             for _ in 0..ARMOR_SLOTS {
@@ -536,12 +580,8 @@ pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
             loadouts.push(PlrLoadout { armor, dye, hide });
         }
     }
-    if version >= 280 {
-        let _voice_variant = reader.u8()?;
-    }
-    if version >= 281 {
-        let _voice_pitch = reader.f32()?;
-    }
+    let voice_variant = if version >= 280 { reader.u8()? } else { 0 };
+    let voice_pitch = if version >= 281 { reader.f32()? } else { 0.0 };
     let mut crafting_refunds = Vec::new();
     if version >= 300 {
         let count = reader.i32()?;
@@ -604,7 +644,312 @@ pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
         loadouts,
         crafting_refunds,
         dialogues,
+        team,
+        hide_visual,
+        hide_misc,
+        extra_accessory,
+        unlock_biome_torches,
+        using_biome_torches,
+        ate_artisan_bread,
+        reserved_flag,
+        used_crystals,
+        downed_dd2,
+        tax_money,
+        deaths_pve,
+        deaths_pvp,
+        hotbar_locked,
+        hide_info,
+        angler_quests,
+        dpad_bindings,
+        builder_status,
+        bartender_quest_log,
+        dead,
+        respawn_timer,
+        last_save,
+        golfer_score,
+        current_loadout,
+        voice_variant,
+        voice_pitch,
     })
+}
+
+/// Writes a .NET 7-bit encoded length.
+fn push_seven_bit(out: &mut Vec<u8>, mut value: usize) {
+    loop {
+        let byte = u8::try_from(value & 0x7F).unwrap_or(0);
+        value >>= 7;
+        if value == 0 {
+            out.push(byte);
+            break;
+        }
+        out.push(byte | 0x80);
+    }
+}
+
+/// Writes a .NET length-prefixed UTF-8 string.
+fn push_string(out: &mut Vec<u8>, value: &str) {
+    push_seven_bit(out, value.len());
+    out.extend_from_slice(value.as_bytes());
+}
+
+/// Writes one armor or dye slot.
+fn push_equip(out: &mut Vec<u8>, version: i32, item: &PlrItem) {
+    out.extend_from_slice(&item.item.to_le_bytes());
+    out.push(item.prefix);
+    if version >= 322 {
+        out.push(u8::from(item.favorited));
+    }
+}
+
+/// Writes one main inventory slot.
+fn push_inventory(out: &mut Vec<u8>, version: i32, item: &PlrItem) {
+    out.extend_from_slice(&item.item.to_le_bytes());
+    out.extend_from_slice(&item.stack.to_le_bytes());
+    out.push(item.prefix);
+    if version >= 114 {
+        out.push(u8::from(item.favorited));
+    }
+}
+
+/// Writes one loadout slot.
+fn push_loadout(out: &mut Vec<u8>, version: i32, item: &PlrItem) {
+    out.extend_from_slice(&item.item.to_le_bytes());
+    out.extend_from_slice(&item.stack.to_le_bytes());
+    out.push(item.prefix);
+    if version >= 322 {
+        out.push(u8::from(item.favorited));
+    }
+}
+
+/// Writes bank slots; the favorite flag exists only from `favorite_gate`.
+fn push_bank(out: &mut Vec<u8>, version: i32, slots: &[PlrItem], favorite_gate: i32) {
+    for item in slots {
+        out.extend_from_slice(&item.item.to_le_bytes());
+        out.extend_from_slice(&item.stack.to_le_bytes());
+        out.push(item.prefix);
+        if version >= favorite_gate {
+            out.push(u8::from(item.favorited));
+        }
+    }
+}
+
+/// Serializes a parsed player back into its decrypted payload.
+///
+/// Mirrors [`parse`] field by field; the result can be encrypted with
+/// [`encrypt`]. Only versions 124 and later are written completely, because
+/// older equipment layouts are not parsed.
+#[must_use]
+#[allow(clippy::too_many_lines)]
+pub fn write(plr: &PlrFile) -> Vec<u8> {
+    let version = plr.version;
+    let mut out = Vec::new();
+    out.extend_from_slice(&version.to_le_bytes());
+    if version >= METADATA_VERSION {
+        let word = MAGIC | (u64::from(plr.file_type) << 56);
+        out.extend_from_slice(&word.to_le_bytes());
+        out.extend_from_slice(&plr.revision.to_le_bytes());
+        out.extend_from_slice(&u64::from(plr.favorite).to_le_bytes());
+    }
+    push_string(&mut out, &plr.name);
+    if version >= 10 {
+        if version >= 17 {
+            out.push(plr.difficulty);
+        } else {
+            out.push(u8::from(plr.difficulty == 2));
+        }
+    }
+    if version >= 138 {
+        out.extend_from_slice(&plr.play_time.to_le_bytes());
+    }
+    out.extend_from_slice(&plr.hair.to_le_bytes());
+    if version >= 82 {
+        out.push(plr.hair_dye);
+    }
+    if version >= 283 {
+        out.push(plr.team);
+    }
+    if version >= ARMOR_VERSION {
+        out.extend_from_slice(&plr.hide_visual);
+    } else if version >= 83 {
+        out.push(plr.hide_visual[0]);
+    }
+    if version >= 119 {
+        out.push(plr.hide_misc);
+    }
+    if version > 17 {
+        if version < 107 {
+            out.push(u8::from(plr.skin_variant < 4));
+        } else {
+            out.push(plr.skin_variant);
+        }
+    }
+    for value in [plr.life, plr.life_max, plr.mana, plr.mana_max] {
+        out.extend_from_slice(&value.to_le_bytes());
+    }
+    if version >= 125 {
+        out.push(u8::from(plr.extra_accessory));
+    }
+    if version >= 229 {
+        out.push(u8::from(plr.unlock_biome_torches));
+        out.push(u8::from(plr.using_biome_torches));
+        if version >= 256 {
+            out.push(u8::from(plr.ate_artisan_bread));
+        }
+        if version >= 324 {
+            out.push(u8::from(plr.reserved_flag));
+        }
+        if version >= 260 {
+            for crystal in plr.used_crystals {
+                out.push(u8::from(crystal));
+            }
+        }
+    }
+    if version >= 182 {
+        out.push(u8::from(plr.downed_dd2));
+    }
+    if version >= 128 {
+        out.extend_from_slice(&plr.tax_money.to_le_bytes());
+    }
+    if version >= 254 {
+        out.extend_from_slice(&plr.deaths_pve.to_le_bytes());
+        out.extend_from_slice(&plr.deaths_pvp.to_le_bytes());
+    }
+    for color in plr.colors {
+        out.extend_from_slice(&color);
+    }
+    if version >= ARMOR_VERSION {
+        for item in &plr.armor {
+            push_equip(&mut out, version, item);
+        }
+        for item in &plr.dye {
+            push_equip(&mut out, version, item);
+        }
+        for item in &plr.inventory {
+            push_inventory(&mut out, version, item);
+        }
+    }
+    if version >= 117 {
+        for (index, equip) in plr.misc_equips.iter().enumerate() {
+            if version < 136 && index == 1 {
+                continue;
+            }
+            push_equip(&mut out, version, equip);
+            if let Some(dye) = plr.misc_dyes.get(index) {
+                push_equip(&mut out, version, dye);
+            }
+        }
+    }
+    if version >= 58 {
+        push_bank(&mut out, version, &plr.bank1, i32::MAX);
+        push_bank(&mut out, version, &plr.bank2, i32::MAX);
+        if version >= 182 {
+            push_bank(&mut out, version, &plr.bank3, i32::MAX);
+        }
+        if version >= 198 {
+            push_bank(&mut out, version, &plr.bank4, 255);
+        }
+        if version >= 199 {
+            out.push(plr.void_vault);
+        }
+    }
+    for (kind, time) in &plr.buffs {
+        out.extend_from_slice(&kind.to_le_bytes());
+        out.extend_from_slice(&time.to_le_bytes());
+    }
+    for point in &plr.spawn_points {
+        out.extend_from_slice(&point.x.to_le_bytes());
+        out.extend_from_slice(&point.y.to_le_bytes());
+        out.extend_from_slice(&point.world_id.to_le_bytes());
+        push_string(&mut out, &point.world_name);
+    }
+    out.extend_from_slice(&(-1i32).to_le_bytes());
+    if version >= 16 {
+        out.push(u8::from(plr.hotbar_locked));
+    }
+    if version >= 115 {
+        for hidden in &plr.hide_info {
+            out.push(u8::from(*hidden));
+        }
+    }
+    if version >= 98 {
+        out.extend_from_slice(&plr.angler_quests.to_le_bytes());
+    }
+    if version >= 162 {
+        for binding in &plr.dpad_bindings {
+            out.extend_from_slice(&binding.to_le_bytes());
+        }
+    }
+    if version >= 164 {
+        for status in &plr.builder_status {
+            out.extend_from_slice(&status.to_le_bytes());
+        }
+    }
+    if version >= 181 {
+        out.extend_from_slice(&plr.bartender_quest_log.to_le_bytes());
+    }
+    if version >= 200 {
+        out.push(u8::from(plr.dead));
+        if plr.dead {
+            out.extend_from_slice(&plr.respawn_timer.to_le_bytes());
+        }
+    }
+    if version >= 202 {
+        out.extend_from_slice(&plr.last_save.to_le_bytes());
+    }
+    if version >= 206 {
+        out.extend_from_slice(&plr.golfer_score.to_le_bytes());
+    }
+    if version >= 220 {
+        for power in &plr.powers {
+            out.push(1);
+            out.extend_from_slice(&power.id.to_le_bytes());
+            match power.id {
+                8 | 12 | 14 => out.extend_from_slice(&power.value.to_le_bytes()),
+                _ => out.push(u8::from(power.value != 0.0)),
+            }
+        }
+        out.push(0);
+    }
+    if version >= 253 {
+        out.push(plr.super_cart);
+    }
+    if version >= 262 {
+        out.extend_from_slice(&plr.current_loadout.to_le_bytes());
+        for loadout in &plr.loadouts {
+            for item in &loadout.armor {
+                push_loadout(&mut out, version, item);
+            }
+            for item in &loadout.dye {
+                push_loadout(&mut out, version, item);
+            }
+            for hidden in &loadout.hide {
+                out.push(u8::from(*hidden));
+            }
+        }
+    }
+    if version >= 280 {
+        out.push(plr.voice_variant);
+    }
+    if version >= 281 {
+        out.extend_from_slice(&plr.voice_pitch.to_le_bytes());
+    }
+    if version >= 300 {
+        let count = i32::try_from(plr.crafting_refunds.len()).unwrap_or(0);
+        out.extend_from_slice(&count.to_le_bytes());
+        for item in &plr.crafting_refunds {
+            out.extend_from_slice(&item.item.to_le_bytes());
+            out.extend_from_slice(&item.stack.to_le_bytes());
+            out.push(item.prefix);
+        }
+    }
+    if version >= 310 {
+        let count = i32::try_from(plr.dialogues.len()).unwrap_or(0);
+        out.extend_from_slice(&count.to_le_bytes());
+        for dialogue in &plr.dialogues {
+            push_string(&mut out, dialogue);
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -802,6 +1147,8 @@ mod tests {
         assert_eq!(plr.loadouts[0].dye[0].item, 21);
         assert_eq!(plr.crafting_refunds[0].item, 5);
         assert_eq!(plr.dialogues, vec!["hello".to_string()]);
+        // Writing reproduces the payload byte for byte.
+        assert_eq!(write(&plr), data);
     }
 
     #[test]
