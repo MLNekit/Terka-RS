@@ -622,6 +622,174 @@ impl ItemRegistry {
                 icon: None,
                 weapon: None,
             },
+            ItemDefinition {
+                id: 140,
+                name: "Golden Fishing Rod",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 141,
+                name: "Hotline Fishing Hook",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 142,
+                name: "Fin Wings",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 143,
+                name: "Bottomless Water Bucket",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 144,
+                name: "Super Absorbant Sponge",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 145,
+                name: "Golden Bug Net",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 146,
+                name: "Fish Hook",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 147,
+                name: "Minecarp",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 148,
+                name: "Mermaid Head",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 149,
+                name: "Mermaid Top",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 150,
+                name: "Mermaid Tail",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 151,
+                name: "Fish Costume Mask",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 152,
+                name: "Fish Costume Shirt",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 153,
+                name: "Fish Costume Pants",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 154,
+                name: "High Test Fishing Line",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 155,
+                name: "Angler Earring",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 156,
+                name: "Tackle Box",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 157,
+                name: "Fisherman's Pocket Guide",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 158,
+                name: "Weather Radio",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 159,
+                name: "Sextant",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 160,
+                name: "Fishing Bobber",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 161,
+                name: "Fishing Potion",
+                max_stack: 30,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 162,
+                name: "Sonar Potion",
+                max_stack: 30,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 163,
+                name: "Crate Potion",
+                max_stack: 30,
+                icon: None,
+                weapon: None,
+            },
         ])
     }
 }
@@ -657,7 +825,7 @@ mod tests {
             assert!(registry.definition(id).is_some(), "missing item {id}");
         }
         // The fishing items are real, stackable entries.
-        for id in 130..=139 {
+        for id in 130..=163 {
             assert!(
                 registry.definition(id).is_some(),
                 "missing fishing item {id}"

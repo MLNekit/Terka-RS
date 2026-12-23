@@ -245,6 +245,46 @@ pub mod items {
     pub const WOODEN_CRATE: u16 = 138;
     /// Old Shoe.
     pub const OLD_SHOE: u16 = 139;
+    /// Golden Fishing Rod.
+    pub const GOLDEN_FISHING_ROD: u16 = 140;
+    /// Hotline Fishing Hook.
+    pub const HOTLINE_FISHING_HOOK: u16 = 141;
+    /// Fin Wings.
+    pub const FIN_WINGS: u16 = 142;
+    /// Bottomless Water Bucket.
+    pub const BOTTOMLESS_WATER_BUCKET: u16 = 143;
+    /// Super Absorbant Sponge.
+    pub const SUPER_ABSORBANT_SPONGE: u16 = 144;
+    /// Golden Bug Net.
+    pub const GOLDEN_BUG_NET: u16 = 145;
+    /// Fish Hook.
+    pub const FISH_HOOK: u16 = 146;
+    /// Minecarp.
+    pub const MINECARP: u16 = 147;
+    /// Mermaid set pieces.
+    pub const MERMAID_SET: [u16; 3] = [148, 149, 150];
+    /// Fish Costume set pieces.
+    pub const FISH_COSTUME_SET: [u16; 3] = [151, 152, 153];
+    /// High Test Fishing Line.
+    pub const HIGH_TEST_FISHING_LINE: u16 = 154;
+    /// Angler Earring.
+    pub const ANGLER_EARRING: u16 = 155;
+    /// Tackle Box.
+    pub const TACKLE_BOX: u16 = 156;
+    /// Fisherman's Pocket Guide.
+    pub const FISHERMANS_POCKET_GUIDE: u16 = 157;
+    /// Weather Radio.
+    pub const WEATHER_RADIO: u16 = 158;
+    /// Sextant.
+    pub const SEXTANT: u16 = 159;
+    /// Fishing Bobber.
+    pub const FISHING_BOBBER: u16 = 160;
+    /// Fishing Potion.
+    pub const FISHING_POTION: u16 = 161;
+    /// Sonar Potion.
+    pub const SONAR_POTION: u16 = 162;
+    /// Crate Potion.
+    pub const CRATE_POTION: u16 = 163;
 }
 
 /// Fishing power of a pole item.
@@ -252,6 +292,8 @@ pub mod items {
 pub fn pole_power(item: u16) -> Option<u32> {
     match item {
         items::WOOD_FISHING_POLE => Some(5),
+        items::HOTLINE_FISHING_HOOK => Some(45),
+        items::GOLDEN_FISHING_ROD => Some(50),
         _ => None,
     }
 }
@@ -933,6 +975,89 @@ pub fn bait_reward(rng: &mut SplitMix64) -> (QuestBait, u16) {
     (kind, count)
 }
 
+/// Fishing accessories from the Angler, in pool order.
+pub const ACCESSORY_POOL: [u16; 7] = [
+    items::HIGH_TEST_FISHING_LINE,
+    items::ANGLER_EARRING,
+    items::TACKLE_BOX,
+    items::FISHERMANS_POCKET_GUIDE,
+    items::WEATHER_RADIO,
+    items::SEXTANT,
+    items::FISHING_BOBBER,
+];
+
+/// Main reward of a delivered quest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MainReward {
+    /// One item.
+    Item(u16),
+    /// All three pieces of a set.
+    Set([u16; 3]),
+    /// Two to five potions of one kind.
+    Potions(u16, u16),
+}
+
+/// Picks the main reward of a delivered quest.
+///
+/// Conditional rewards are rolled in the original's table order with their
+/// published base chances. The per-accessory chances are not published; this
+/// gives the pool one shared 1/35 branch and a uniform pick among the
+/// accessories the player does not own.
+pub fn main_reward(
+    completed: u32,
+    hardmode: bool,
+    owned: &[u16],
+    rng: &mut SplitMix64,
+) -> MainReward {
+    if completed > 75 && rng.next_u64().is_multiple_of(250) {
+        return MainReward::Item(items::GOLDEN_FISHING_ROD);
+    }
+    if hardmode && completed > 25 && rng.next_u64().is_multiple_of(100) {
+        return MainReward::Item(items::HOTLINE_FISHING_HOOK);
+    }
+    if hardmode && completed > 10 && rng.next_u64().is_multiple_of(70) {
+        return MainReward::Item(items::FIN_WINGS);
+    }
+    if completed > 10 && rng.next_u64().is_multiple_of(70) {
+        return MainReward::Item(items::BOTTOMLESS_WATER_BUCKET);
+    }
+    if completed > 10 && rng.next_u64().is_multiple_of(70) {
+        return MainReward::Item(items::SUPER_ABSORBANT_SPONGE);
+    }
+    if rng.next_u64().is_multiple_of(80) {
+        return MainReward::Item(items::GOLDEN_BUG_NET);
+    }
+    if rng.next_u64().is_multiple_of(60) {
+        return MainReward::Item(items::FISH_HOOK);
+    }
+    if rng.next_u64().is_multiple_of(60) {
+        return MainReward::Item(items::MINECARP);
+    }
+    if rng.next_u64().is_multiple_of(80) {
+        return MainReward::Set(items::MERMAID_SET);
+    }
+    if rng.next_u64().is_multiple_of(80) {
+        return MainReward::Set(items::FISH_COSTUME_SET);
+    }
+    if rng.next_u64().is_multiple_of(35) {
+        let available: Vec<u16> = ACCESSORY_POOL
+            .into_iter()
+            .filter(|item| !owned.contains(item))
+            .collect();
+        if !available.is_empty() {
+            let index = (rng.next_u64() % available.len() as u64) as usize;
+            return MainReward::Item(available[index]);
+        }
+    }
+    let potion = match rng.next_u64() % 3 {
+        0 => items::FISHING_POTION,
+        1 => items::SONAR_POTION,
+        _ => items::CRATE_POTION,
+    };
+    let count = 2 + u16::try_from(rng.next_u64() % 4).unwrap_or(0);
+    MainReward::Potions(potion, count)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1256,6 +1381,8 @@ mod tests {
     #[test]
     fn fishing_items_are_known() {
         assert_eq!(pole_power(items::WOOD_FISHING_POLE), Some(5));
+        assert_eq!(pole_power(items::GOLDEN_FISHING_ROD), Some(50));
+        assert_eq!(pole_power(items::HOTLINE_FISHING_HOOK), Some(45));
         assert_eq!(pole_power(items::BASS), None);
         assert_eq!(bait_power(items::WORM), Some(25));
         assert_eq!(bait_power(items::BASS), None);
@@ -1351,5 +1478,50 @@ mod tests {
             kinds.insert(format!("{kind:?}"));
         }
         assert_eq!(kinds.len(), 3, "missing a bait kind: {kinds:?}");
+    }
+
+    #[test]
+    fn angler_main_rewards_respect_conditions() {
+        let mut rng = SplitMix64::new(51);
+        let mut golden = 0;
+        for _ in 0..5000 {
+            if main_reward(100, true, &[], &mut rng) == MainReward::Item(items::GOLDEN_FISHING_ROD)
+            {
+                golden += 1;
+            }
+        }
+        assert!(golden > 0, "no golden rod in 5000 draws");
+        // Before the 76th quest the golden rod never appears.
+        let mut rng = SplitMix64::new(52);
+        for _ in 0..5000 {
+            assert_ne!(
+                main_reward(10, true, &[], &mut rng),
+                MainReward::Item(items::GOLDEN_FISHING_ROD)
+            );
+        }
+    }
+
+    #[test]
+    fn owned_accessories_are_never_rewarded() {
+        let mut rng = SplitMix64::new(53);
+        for _ in 0..5000 {
+            if let MainReward::Item(item) = main_reward(50, true, &ACCESSORY_POOL, &mut rng) {
+                assert!(!ACCESSORY_POOL.contains(&item));
+            }
+        }
+    }
+
+    #[test]
+    fn potion_fallback_comes_in_twos_to_fives() {
+        let mut rng = SplitMix64::new(54);
+        let mut saw = false;
+        for _ in 0..2000 {
+            if let MainReward::Potions(_, count) = main_reward(0, false, &ACCESSORY_POOL, &mut rng)
+            {
+                assert!((2..=5).contains(&count));
+                saw = true;
+            }
+        }
+        assert!(saw, "no potion fallback");
     }
 }

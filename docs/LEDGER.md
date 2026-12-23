@@ -7715,3 +7715,11 @@
 - `QuestBait`/`bait_reward`: Master Bait 1/15, иначе Journeyman 1/5, иначе Apprentice; 1–7 штук.
 - 3 новых unit-теста (27 в модуле рыбалки).
 - Проверено: `fixed_rewards_land_on_milestones`, `coin_rewards_grow_and_scale`, `bait_rewards_cover_every_kind`, полный `cargo test --workspace` зелёный (1026 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Рыбалка, пулы наград Angler и панель квеста
+
+- Item-пространство: 24 новые записи 140–163 (Golden Fishing Rod, Hotline Fishing Hook, Fin Wings, Bottomless Water Bucket, Super Absorbant Sponge, Golden Bug Net, Fish Hook, Minecarp, наборы Mermaid и Fish Costume, 7 аксессуаров, Fishing/Sonar/Crate Potion); `pole_power`: Golden 50, Hotline 45.
+- `ACCESSORY_POOL` (7 предметов) и `MainReward { Item, Set, Potions }` с `main_reward`: условные награды по базовым шансам вики в её порядке; аксессуары одной веткой 1/35 с равномерным выбором среди не имеющихся; иначе зелья по 2–5. Точные шансы отдельных аксессуаров не публикуются.
+- Клиент: панель квеста Angler по клику на NPC (рыба дня и место ловли, детерминированно по дню мира), закрывается кликом или Escape, фон через `quest_hud`.
+- 3 новых unit-теста (30 в модуле рыбалки).
+- Проверено: `angler_main_rewards_respect_conditions`, `owned_accessories_are_never_rewarded`, `potion_fallback_comes_in_twos_to_fives`, полный `cargo test --workspace` зелёный (1029 тестов), clippy зелёный.

@@ -14,12 +14,13 @@ use terraria_audio::xgs::XgsSettings;
 use terraria_audio::xsb::CueMap;
 use terraria_audio::xwb::WaveBank;
 use terraria_audio::{AudioEngine, Sound};
-use terraria_core::{LiquidKind, Rect, Tile};
+use terraria_core::{LiquidKind, Rect, SplitMix64, Tile};
+use terraria_core::time::DAY_LENGTH;
 use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::crafting::{CraftingRegistry, Recipe};
 use terraria_entities::drop::ItemDrop;
-use terraria_entities::fishing::{BobberState, bait_power, pole_power, water_body_tiles};
+use terraria_entities::fishing::{BobberState, QuestFish, bait_power, daily_quest, pole_power, water_body_tiles};
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{ItemRegistry, ItemStack, consumable_effect};
 use terraria_entities::npc::town;
@@ -399,6 +400,7 @@ struct App {
     open_chest: Option<(usize, usize)>,
     open_shop: Option<u16>,
     remote_shop: Option<(u16, Vec<terraria_net::shop_sync::ShopRow>)>,
+    open_quest: Option<u16>,
     fishing: Option<FishingSession>,
     recipes: CraftingRegistry,
     open_crafting: bool,
@@ -574,6 +576,7 @@ impl App {
             open_chest: None,
             open_shop: None,
             remote_shop: None,
+            open_quest: None,
             fishing: None,
             recipes: default_recipes(),
             open_crafting: false,
@@ -842,6 +845,7 @@ impl App {
         {
             self.try_open_chest();
             self.try_open_shop();
+            self.try_open_quest();
             if !self.try_fishing() && self.player.can_use_items() {
                 self.try_place();
             }
@@ -1857,6 +1861,114 @@ impl App {
         });
     }
 
+    /// Opens the Angler quest panel when the cursor is on the Angler.
+    fn try_open_quest(&mut self) {
+        let Some((x, y)) = self.cursor_tile() else {
+            return;
+        };
+        let cursor = Rect::new(
+            x as f32 * TILE_SIZE,
+            y as f32 * TILE_SIZE,
+            TILE_SIZE,
+            TILE_SIZE,
+        );
+        let Some(npc) = self.npcs.iter().find(|npc| {
+            NpcType::from_id(npc.id()) == Some(NpcType::Angler)
+                && npc.active()
+                && npc.bounds().intersects(&cursor)
+        }) else {
+            return;
+        };
+        self.open_quest = Some(npc.net_id());
+        self.open_shop = None;
+        self.remote_shop = None;
+        self.open_chest = None;
+        self.open_crafting = false;
+        self.open_equipment = false;
+    }
+
+    /// Today's Angler quest.
+    ///
+    /// The world model has no evil biome, so the Corruption pool is assumed.
+    fn todays_quest(&self) -> QuestFish {
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let day = (self.world_time.max(0.0) / DAY_LENGTH) as u32;
+        let mut rng = SplitMix64::new(u64::from(day) ^ 0x5EED_1234);
+        daily_quest(&mut rng, true)
+    }
+
+    /// Panel and row rectangles of the Angler quest.
+    fn quest_layout(&self) -> Option<(Rect, Vec<Rect>)> {
+        self.open_quest?;
+        let (viewport_width, viewport_height) = self.camera.viewport();
+        let (bar, _) = self.hotbar_layout();
+        let bottom_margin = viewport_height - bar.y + 4.0;
+        Some(shop::shop_layout(
+            (viewport_width, viewport_height),
+            3,
+            bottom_margin,
+        ))
+    }
+
+    /// Angler quest as HUD text.
+    fn quest_text(&self) -> Vec<TextOverlay> {
+        let Some((_panel, rows)) = self.quest_layout() else {
+            return Vec::new();
+        };
+        let quest = self.todays_quest();
+        let lines = [
+            "Angler Quest".to_string(),
+            quest.name.to_string(),
+            format!("Catch it in: {:?}", quest.place),
+        ];
+        let mut text = Vec::with_capacity(lines.len());
+        for (index, line) in lines.into_iter().enumerate() {
+            let color = if index == 0 {
+                [1.0, 0.95, 0.7, 1.0]
+            } else {
+                [1.0, 1.0, 1.0, 1.0]
+            };
+            text.push(TextOverlay {
+                text: line,
+                x: rows[index].x + 6.0,
+                y: rows[index].y + 5.0,
+                scale: if index == 0 { 0.6 } else { 0.5 },
+                color,
+            });
+        }
+        text
+    }
+
+    /// Handles a left click on the Angler quest panel.
+    fn click_quest_panel(&mut self) -> bool {
+        let Some((panel, _)) = self.quest_layout() else {
+            return false;
+        };
+        let cursor = Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0);
+        if !panel.intersects(&cursor) {
+            return false;
+        }
+        self.open_quest = None;
+        true
+    }
+
+    /// Draws the quest panel background and rows.
+    fn quest_hud(&self, hud: &mut Vec<Overlay>) {
+        let Some((panel, rows)) = self.quest_layout() else {
+            return;
+        };
+        hud.push(Overlay {
+            bounds: panel,
+            color: [0.05, 0.05, 0.08, 0.9],
+        });
+        for row in &rows {
+            hud.push(Overlay {
+                bounds: *row,
+                color: [0.12, 0.12, 0.16, 1.0],
+            });
+        }
+    }
+
     /// Asks the server for a chest's contents, if connected.
     fn request_chest_contents(&mut self, position: (usize, usize)) {
         let Some(request) = chest::chest_request(position) else {
@@ -2850,6 +2962,7 @@ impl App {
             });
         }
         text.extend(self.shop_text());
+        text.extend(self.quest_text());
         if self.open_crafting {
             let (panel, rows) = self.crafting_layout();
             text.push(TextOverlay {
@@ -2977,6 +3090,7 @@ impl App {
                 });
             }
         }
+        self.quest_hud(&mut hud);
         if let Some((panel, slots)) = self.chest_layout() {
             hud.push(Overlay {
                 bounds: panel,
@@ -3560,6 +3674,9 @@ impl ApplicationHandler for App {
                         self.close_shop();
                         return;
                     }
+                    if self.open_quest.take().is_some() {
+                        return;
+                    }
                     if self.open_chest.take().is_none()
                         && !std::mem::take(&mut self.open_crafting)
                         && !std::mem::take(&mut self.open_equipment)
@@ -3629,6 +3746,7 @@ impl ApplicationHandler for App {
                         if pressed
                             && (self.click_chest_panel()
                                 || self.click_shop_panel()
+                                || self.click_quest_panel()
                                 || self.click_crafting_panel()
                                 || self.click_equipment_panel())
                         {
