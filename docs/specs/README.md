@@ -184,3 +184,5 @@
 - `npc_eyezor.md` — Eyezor: fighter Solar Eclipse со стрельбой Eye Laser.
 - `npc_fritz.md` — Fritz: очень быстрый fighter Solar Eclipse с прыжком
   в игрока.
+- `npc_creature_from_the_deep.md` — Creature from the Deep: fighter, который
+  быстро плавает в воде.

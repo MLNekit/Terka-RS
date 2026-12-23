@@ -360,6 +360,14 @@ const FRITZ_FIGHTER: FighterSpec = FighterSpec {
     jump_speed: SKELETON_JUMP_SPEED,
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
+
+/// Creature from the Deep ground movement (about 10 mph).
+const DEEP_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 120.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
 /// Terraria item id of the Hook (the grappling hook accessory).
 const ITEM_HOOK: u16 = 118;
 /// Skeleton Archer shooting range (the original's 43.75 tiles).
@@ -458,6 +466,8 @@ const DR_MAN_FLY_RANGE: f32 = 400.0;
 const DR_MAN_FLY_INTERVAL: f32 = 2.0;
 /// Eyezor laser range (the original's 43.75 tiles).
 const EYEZOR_RANGE: f32 = 700.0;
+/// Creature from the Deep swimming speed (about 26 mph).
+const DEEP_SWIM_SPEED: f32 = 312.0;
 /// Spike range of the Spiked Jungle Slime.
 const SPIKE_RANGE: f32 = 400.0;
 /// Seconds between spikes.
@@ -762,6 +772,10 @@ enum Ai {
     },
     /// Solar Eclipse hunchback that leaps at the player.
     Fritz {
+        jump_timer: f32,
+    },
+    /// Solar Eclipse aquatic fighter that swims in water.
+    DeepCreature {
         jump_timer: f32,
     },
     /// Snow golem that hurls Frost Beams.
@@ -1415,6 +1429,8 @@ pub enum NpcType {
     Eyezor = 237,
     /// Solar Eclipse fast hunchback fighter.
     Fritz = 238,
+    /// Solar Eclipse aquatic fighter.
+    CreatureFromTheDeep = 239,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1629,6 +1645,7 @@ impl NpcType {
             Self::Possessed => "The Possessed",
             Self::Eyezor => "Eyezor",
             Self::Fritz => "Fritz",
+            Self::CreatureFromTheDeep => "Creature from the Deep",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1832,6 +1849,7 @@ impl NpcType {
             236 => Self::Possessed,
             237 => Self::Eyezor,
             238 => Self::Fritz,
+            239 => Self::CreatureFromTheDeep,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1997,6 +2015,7 @@ impl NpcType {
             Self::Possessed => Npc::possessed(id, x, y),
             Self::Eyezor => Npc::eyezor(id, x, y),
             Self::Fritz => Npc::fritz(id, x, y),
+            Self::CreatureFromTheDeep => Npc::creature_from_the_deep(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4117,6 +4136,18 @@ impl Npc {
         fritz
     }
 
+    /// Creates Creature from the Deep: a fighter that swims fast in water.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn creature_from_the_deep(id: u16, x: f32, y: f32) -> Self {
+        let mut creature = Self::new(id, x, y, 18.0, 40.0, 400, 60);
+        creature.defense = 22;
+        creature.knockback_resist = 0.60;
+        creature.ai = Ai::DeepCreature { jump_timer: 0.0 };
+        creature
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5521,6 +5552,9 @@ impl Npc {
                 );
                 self.ai = Ai::Fritz { jump_timer: timer };
             }
+            Ai::DeepCreature { jump_timer } => {
+                self.update_deep_creature(dt, world, registry, target, jump_timer);
+            }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {
                 timer,
@@ -6200,6 +6234,36 @@ impl Npc {
             attack_timer,
             aiming,
         };
+    }
+
+    /// Creature from the Deep AI: fast swimming in water, fighter on land.
+    fn update_deep_creature(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        jump_timer: f32,
+    ) {
+        if self.in_water(world) {
+            let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+            let (tx, ty) = target.unwrap_or(center);
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            let length = (dx * dx + dy * dy).sqrt().max(1.0);
+            self.vx = dx / length * DEEP_SWIM_SPEED;
+            self.vy = dy / length * DEEP_SWIM_SPEED;
+            if self.vx != 0.0 {
+                self.direction = self.vx.signum();
+            }
+            self.move_x(self.vx * dt, world, registry);
+            self.move_y(self.vy * dt, world, registry);
+            self.on_ground = false;
+            self.ai = Ai::DeepCreature { jump_timer };
+        } else {
+            let timer =
+                self.update_ground_fighter(dt, world, registry, target, jump_timer, DEEP_FIGHTER);
+            self.ai = Ai::DeepCreature { jump_timer: timer };
+        }
     }
 
     /// Demon AI: bat movement plus sickle volleys.

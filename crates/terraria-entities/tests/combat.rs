@@ -1,6 +1,6 @@
 //! NPC, projectile and damage tests.
 
-use terraria_core::Tile;
+use terraria_core::{LiquidKind, Tile};
 use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::npc::{Npc, NpcType};
@@ -1782,6 +1782,36 @@ fn fritz_matches_the_original_and_runs_fast() {
         fritz.update_toward(DT, &world, &registry, Some((1000.0, 600.0)));
     }
     assert!(fritz.x() > 150.0, "did not run: {}", fritz.x());
+}
+
+#[test]
+fn the_creature_from_the_deep_swims_and_walks() {
+    let mut world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut creature = NpcType::CreatureFromTheDeep.spawn(100.0, 200.0);
+    assert_eq!(creature.life(), 400);
+    assert_eq!(creature.defense(), 22);
+    assert_eq!(creature.contact_damage(), 60);
+    // On land it walks like a fighter.
+    for _ in 0..60 {
+        creature.update_toward(DT, &world, &registry, Some((400.0, 200.0)));
+    }
+    assert!(creature.x() > 100.0, "did not walk: {}", creature.x());
+    // In water it swims toward a target above.
+    for x in 0..80 {
+        for y in 0..40 {
+            let mut tile = *world.tile(x, y).unwrap();
+            tile.liquid = 255;
+            tile.liquid_kind = LiquidKind::Water;
+            world.set_tile(x, y, tile);
+        }
+    }
+    let start_y = creature.y();
+    for _ in 0..60 {
+        let x = creature.x();
+        creature.update_toward(DT, &world, &registry, Some((x, 0.0)));
+    }
+    assert!(creature.y() < start_y, "did not swim up: {}", creature.y());
 }
 
 #[test]

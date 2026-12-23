@@ -6950,3 +6950,14 @@
 - Спека: docs/specs/npc_fritz.md.
 - Проверено: `fritz_matches_the_original_and_runs_fast`, полный `cargo test --workspace` зелёный (890 тестов), clippy зелёный.
 - Ограничения: хитбокс не публикуется, скорость вторична, семантика кадров не подтверждена.
+
+## 2026-12-23 · M4: Creature from the Deep
+
+- Creature from the Deep (оригинальный NPC 461): `NpcType::CreatureFromTheDeep = 239`, 18×40 (провизорно, хитбокс не публикуется), 400 HP, урон 60, defense 22, KB resist 0.60 (вторичные источники дают 0.70).
+- `Ai::DeepCreature { jump_timer }`: в воде плывёт к цели со скоростью 312 px/s (≈26 mph); на земле `update_ground_fighter` с `DEEP_FIGHTER` (120 px/s ≈ 10 mph).
+- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(CreatureFromTheDeep)` = true.
+- Спрайт: `NPC_461` (46×50, 21 кадр; лист 46×1050, 2×2-дублирование).
+- Спека: docs/specs/npc_creature_from_the_deep.md.
+- Проверено: `the_creature_from_the_deep_swims_and_walks`, полный `cargo test --workspace` зелёный (891 тест), clippy зелёный.
+- Ограничения: хитбокс не публикуется, KB resist расходится, иммунитет к knockback в воде не реализован, семантика кадров не подтверждена.
+- Ростер Solar Eclipse полностью покрыт: Mothron, Vampire, Frankenstein, Swamp Thing, Nailhead, Psycho, Reaper, Butcher, Deadly Sphere, Dr. Man Fly, The Possessed, Eyezor, Fritz, Creature from the Deep.
