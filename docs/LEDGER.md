@@ -7160,3 +7160,12 @@
 - Спрайт: `NPC_258` (46×38, 6 кадров; лист 46×228).
 - Спека: docs/specs/npc_mushi_ladybug.md.
 - Ограничения: хитбокс, скорость и тайминги полёта не публикуются, семантика кадров не подтверждена.
+
+## 2026-12-23 · M4: Golden-снимки реестра NPC (Phase 0)
+
+- Oracle спроектировал data-driven реестр NPC: `macro_rules` как единственный источник истины (id, имя, конструктор, hardmode, контактный дебафф) плюс разбиение `npc.rs` по семействам; build.rs и proc-macro отвергнуты (в записях нужны Rust-выражения, лишние build-шаги и больший риск миграции).
+- Ключевая находка: `from_id` и `requires_hardmode` заканчиваются `_ =>`, поэтому пропуск NPC там не ловит компилятор.
+- Phase 0 выполнена: golden-снимок реестра (216 типов: id, имя, размеры, статы, loot, no_collision) и контактных дебаффов (19 типов) — `crates/terraria-entities/tests/golden/npc_registry.txt`; golden-список 70 Hardmode-врагов — `crates/terraria-server/tests/golden/hardmode_npcs.txt`.
+- Регенерация: `UPDATE_GOLDEN=1 cargo test`.
+- Проверено: clippy зелёный, полный `cargo test --workspace` зелёный (913 тестов).
+- Дальше: Phase 1 — перенос `npc.rs` в `npc/mod.rs` и реестр всех записей с differential-тестами.
