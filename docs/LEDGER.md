@@ -7169,3 +7169,12 @@
 - Регенерация: `UPDATE_GOLDEN=1 cargo test`.
 - Проверено: clippy зелёный, полный `cargo test --workspace` зелёный (913 тестов).
 - Дальше: Phase 1 — перенос `npc.rs` в `npc/mod.rs` и реестр всех записей с differential-тестами.
+
+## 2026-12-23 · M4: Реестр NPC (Phase 1)
+
+- `npc.rs` перенесён в `npc/mod.rs` (`git mv`, поведение не менялось).
+- Новый `npc/registry.rs`: `macro_rules! npc_registry` генерирует `NpcType`, `id`, `name`, `from_id`, `spawn` из 216 записей; `mod.rs` реэкспортирует `NpcType`. Решение зафиксировано в ADR 0010.
+- Записи извлечены скриптом из старого enum/name/spawn: 216 вариантов, 216 имён, 216 конструкторов (блочная ветка Pigron обработана отдельно); doc-комментарии вариантов сохранены.
+- Differential-проверка: golden-снимок реестра из Phase 0 совпал без регенерации; все тесты entities и полный `cargo test --workspace` зелёные (913 тестов), clippy зелёный.
+- Попутно: `#[allow(clippy::redundant_closure)]` на `spawn` — замыкания написаны единообразно намеренно.
+- Дальше: Phase 2 — `requires_hardmode` в реестр (`NpcType::hardmode()`), затем разбиение поведения по семейным модулям.
