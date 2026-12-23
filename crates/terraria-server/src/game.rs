@@ -134,12 +134,13 @@ const PIRATE_ENEMIES: [NpcType; 4] = [
     NpcType::Parrot,
 ];
 /// Enemies spawned by Martian Madness.
-const MARTIAN_MADNESS_ENEMIES: [NpcType; 5] = [
+const MARTIAN_MADNESS_ENEMIES: [NpcType; 6] = [
     NpcType::MartianDrone,
     NpcType::MartianOfficer,
     NpcType::Gigazapper,
     NpcType::MartianWalker,
     NpcType::Scutlix,
+    NpcType::GrayGrunt,
 ];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 4] = [
@@ -2433,6 +2434,19 @@ impl GameState {
                     60,
                     ProjectileType::ScutlixLaser,
                     None,
+                );
+            } else if kind == NpcType::TeslaTurret.id() {
+                // Electric bolt: shocks two times out of three.
+                let debuff = (!self.spawn_rng.next_u64().is_multiple_of(3))
+                    .then_some((BuffKind::Electrified, 5.0));
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 360.0,
+                    dy / length * 360.0,
+                    70,
+                    ProjectileType::ElectricBolt,
+                    debuff,
                 );
             } else if kind == NpcType::Antlion.id() {
                 // Sand balls leave the mouth at 12 px/tick and arc down.

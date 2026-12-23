@@ -377,6 +377,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::ScutlixLaser,
         ProjectileSprite::new(SpriteKey::Projectile(438), 6, 46, 1, FRAC_PI_2, true),
     ),
+    (
+        // Tesla Turret electric bolt, measured at 34x64.
+        ProjectileType::ElectricBolt,
+        ProjectileSprite::new(SpriteKey::Projectile(435), 34, 64, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

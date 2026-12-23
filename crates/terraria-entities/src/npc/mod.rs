@@ -554,6 +554,12 @@ const WALKER_FIGHTER: FighterSpec = FighterSpec {
 };
 /// Seconds between Scutlix Gunner lasers (extrapolated from Ray Gunner).
 const SCUTLIX_INTERVAL: f32 = 0.67;
+/// Seconds between Tesla Turret bolts.
+const TESLA_INTERVAL: f32 = 3.0;
+/// Seconds a Tesla Turret deploys invulnerably.
+const TESLA_DEPLOY: f32 = 2.0;
+/// Seconds after a hit when the next Tesla bolt comes.
+const TESLA_HIT_DELAY: f32 = 1.5;
 /// Granite Golem ground movement (about 8 mph).
 const GRANITE_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 96.0,
@@ -1185,6 +1191,15 @@ enum Ai {
         /// Whether the gunner is riding a living mount.
         mounted: bool,
     },
+    /// Immobile Martian turret that fires electric bolts.
+    TeslaTurret {
+        /// Seconds until the next bolt.
+        attack_timer: f32,
+        /// Seconds left of the invulnerable deployment.
+        deploy_timer: f32,
+        /// Whether the player is in range with a clear line of sight.
+        aiming: bool,
+    },
     /// Hallow flying snail that fires a pink laser.
     Gastropod {
         /// Seconds until the next laser.
@@ -1754,6 +1769,34 @@ impl Npc {
             mounted: true,
         };
         gunner
+    }
+
+    /// Creates a Tesla Turret: an immobile Martian turret.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn tesla_turret(id: u16, x: f32, y: f32) -> Self {
+        let mut turret = Self::new(id, x, y, 20.0, 50.0, 200, 10);
+        turret.defense = 40;
+        turret.knockback_resist = 1.0;
+        turret.ai = Ai::TeslaTurret {
+            attack_timer: TESLA_INTERVAL,
+            deploy_timer: TESLA_DEPLOY,
+            aiming: false,
+        };
+        turret
+    }
+
+    /// Creates a Gray Grunt: a Martian melee soldier.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn gray_grunt(id: u16, x: f32, y: f32) -> Self {
+        let mut grunt = Self::new(id, x, y, 26.0, 44.0, 750, 80);
+        grunt.defense = 30;
+        grunt.knockback_resist = 1.0;
+        grunt.ai = Ai::Skeleton { jump_timer: 0.0 };
+        grunt
     }
 
     /// Creates a dark caster: a mage that fires water spheres and blinks away
@@ -4881,6 +4924,17 @@ impl Npc {
                 *attack_timer = SCUTLIX_INTERVAL;
                 true
             }
+            Ai::TeslaTurret {
+                attack_timer,
+                deploy_timer,
+                aiming,
+            } => {
+                if *deploy_timer > 0.0 || !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = TESLA_INTERVAL;
+                true
+            }
             Ai::DarkCaster {
                 attack_timer,
                 casts,
@@ -5786,6 +5840,10 @@ impl Npc {
         if matches!(self.ai, Ai::GraniteGolem { shielded: true, .. }) {
             return false;
         }
+        // A deploying Tesla Turret cannot be hurt.
+        if matches!(self.ai, Ai::TeslaTurret { deploy_timer, .. } if deploy_timer > 0.0) {
+            return false;
+        }
         // A Bubble Shield soaks damage until it breaks.
         if let Ai::MartianOfficer {
             shield_life,
@@ -5834,6 +5892,10 @@ impl Npc {
         } = &mut self.ai
         {
             *shield_timer = 0.25;
+        }
+        // A hit delays the Tesla Turret's next bolt.
+        if let Ai::TeslaTurret { attack_timer, .. } = &mut self.ai {
+            *attack_timer = TESLA_HIT_DELAY;
         }
         // A hit interrupts the Gastropod's charge-up.
         if let Ai::Gastropod { attack_timer, .. } = &mut self.ai {
@@ -6552,6 +6614,27 @@ impl Npc {
                     attack_timer: (attack_timer - dt).max(0.0),
                     aiming,
                     mounted,
+                };
+            }
+            Ai::TeslaTurret {
+                attack_timer,
+                deploy_timer,
+                ..
+            } => {
+                let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+                let aiming = target.is_some_and(|(tx, ty)| {
+                    let dx = tx - center.0;
+                    let dy = ty - center.1;
+                    dx * dx + dy * dy <= ARCHER_RANGE * ARCHER_RANGE
+                        && line_of_sight(world, registry, center, (tx, ty))
+                });
+                // A turret never moves.
+                self.vx = 0.0;
+                self.vy = 0.0;
+                self.ai = Ai::TeslaTurret {
+                    attack_timer: (attack_timer - dt).max(0.0),
+                    deploy_timer: (deploy_timer - dt).max(0.0),
+                    aiming,
                 };
             }
             Ai::FaceMonster { jump_timer } => {

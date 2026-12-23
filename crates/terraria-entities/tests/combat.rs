@@ -4201,3 +4201,41 @@ fn a_rider_sits_on_its_mount() {
     assert_eq!(rider.x(), mount.x() + (mount.width() - rider.width()) / 2.0);
     assert_eq!(rider.y(), mount.y() - rider.height());
 }
+
+#[test]
+fn the_tesla_turret_deploys_then_fires() {
+    let world = World::new(60, 20).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut turret = NpcType::TeslaTurret.spawn(100.0, 100.0);
+    assert_eq!(turret.life(), 200);
+    assert_eq!(turret.defense(), 40);
+    assert_eq!(turret.contact_damage(), 10);
+    // Deploying: invulnerable.
+    assert!(!turret.take_damage(100));
+    assert_eq!(turret.life(), 200);
+    for _ in 0..130 {
+        turret.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+    }
+    turret.take_damage(10);
+    assert!(turret.life() < 200);
+    for _ in 0..200 {
+        turret.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+    }
+    assert!(turret.take_ranged_attack());
+}
+
+#[test]
+fn gray_grunt_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut grunt = NpcType::GrayGrunt.spawn(5.0 * TILE, 5.0 * TILE - 44.0);
+    assert_eq!(grunt.life(), 750);
+    assert_eq!(grunt.defense(), 30);
+    assert_eq!(grunt.contact_damage(), 80);
+    let start = grunt.x();
+    for _ in 0..240 {
+        grunt.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(grunt.x() > start + TILE, "did not walk: {}", grunt.x() - start);
+}

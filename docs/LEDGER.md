@@ -7611,3 +7611,13 @@
 - Спрайты: `NPC_391` (90×81, 4 кадра), `NPC_390` (32×52, 5 кадров).
 - Спека: docs/specs/npc_scutlix.md.
 - Проверено: `scutlix_pair_matches_the_original`, `a_rider_sits_on_its_mount`, `a_scutlix_spawns_with_its_gunner_and_stays_mounted`, `killing_a_mount_frees_its_gunner`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (987 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Tesla Turret и Gray Grunt
+
+- Tesla Turret (оригинальный NPC 387): `NpcType::TeslaTurret = 313`, 20×50 (вторичные данные), 200 HP, урон 10, defense 40, KB resist 1.0; `Ai::TeslaTurret` — неподвижна, 2 с развёртывания с неуязвимостью, болт раз в 3 с; удар ставит следующий болт через 1.5 с.
+- Electric Bolt: `ProjectileType::ElectricBolt` (69) по `Projectile_435` (34×64), урон 70, 360 px/s, Electrified 5 с с шансом 2/3.
+- Gray Grunt (NPC 385): `NpcType::GrayGrunt = 314`, 26×44 (провизорно), 750 HP, урон 80, defense 30, KB resist 1.0; общий `Ai::Skeleton`.
+- Спавн: Gray Grunt добавлен в `MARTIAN_MADNESS_ENEMIES` (6 записей); Tesla Turret не спавнится событием (в оригинале строится инженером), Hardmode-флаг в реестре.
+- Спрайты: `NPC_387` (32×52, 2 кадра), `NPC_385` (28×44, 9 кадров), `Projectile_435` (34×64).
+- Спеки: docs/specs/npc_tesla_turret.md, docs/specs/npc_gray_grunt.md.
+- Проверено: полный `cargo test --workspace` зелёный (989 тестов), clippy зелёный.

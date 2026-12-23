@@ -272,3 +272,5 @@
 - `npc_gigazapper.md` — Gigazapper: электрическое копьё Martian Madness.
 - `npc_martian_walker.md` — Martian Walker: тяжёлая шагающая машина с лазером.
 - `npc_scutlix.md` — Scutlix и Scutlix Gunner: пара «скакун + наездник».
+- `npc_tesla_turret.md` — Tesla Turret: неподвижная марсианская туррель.
+- `npc_gray_grunt.md` — Gray Grunt: марсианский melee-fighter.

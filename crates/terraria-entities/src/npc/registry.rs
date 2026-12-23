@@ -601,6 +601,10 @@ npc_registry! {
     Scutlix = 311, "Scutlix", |id, x, y| Npc::scutlix(id, x, y), true;
     /// Rider of a Scutlix mount.
     ScutlixGunner = 312, "Scutlix Gunner", |id, x, y| Npc::scutlix_gunner(id, x, y), true;
+    /// Immobile Martian turret built by engineers.
+    TeslaTurret = 313, "Tesla Turret", |id, x, y| Npc::tesla_turret(id, x, y), true;
+    /// Martian Madness melee soldier.
+    GrayGrunt = 314, "Gray Grunt", |id, x, y| Npc::gray_grunt(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.
