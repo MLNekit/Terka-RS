@@ -643,6 +643,14 @@ npc_registry! {
     Unicorn = 332, "Unicorn", |id, x, y| Npc::unicorn(id, x, y), true;
     /// Hallow rain slime.
     RainbowSlime = 333, "Rainbow Slime", |id, x, y| Npc::rainbow_slime(id, x, y), true;
+    /// Graveyard hovering apparition.
+    Ghost = 334, "Ghost", |id, x, y| Npc::ghost(id, x, y), false;
+    /// Graveyard roosting flyer.
+    Raven = 335, "Raven", |id, x, y| Npc::raven(id, x, y), false;
+    /// Halloween pumpkin slime.
+    HoppinJack = 336, "Hoppin' Jack", |id, x, y| Npc::hoppin_jack(id, x, y), true;
+    /// Graveyard shambler that sheds maggots.
+    MaggotZombie = 337, "Maggot Zombie", |id, x, y| Npc::maggot_zombie(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

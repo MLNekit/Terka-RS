@@ -4497,3 +4497,43 @@ fn rainbow_slime_matches_the_original() {
     assert_eq!(slime.defense(), 26);
     assert_eq!(slime.contact_damage(), 85);
 }
+
+#[test]
+fn ghost_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut ghost = NpcType::Ghost.spawn(5.0 * TILE, 5.0 * TILE - 36.0);
+    assert_eq!(ghost.life(), 50);
+    assert_eq!(ghost.defense(), 4);
+    assert_eq!(ghost.contact_damage(), 15);
+    let start = ghost.x();
+    for _ in 0..120 {
+        ghost.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(ghost.x() > start + TILE, "did not float: {}", ghost.x() - start);
+}
+
+#[test]
+fn raven_matches_the_original() {
+    let raven = NpcType::Raven.spawn(100.0, 100.0);
+    assert_eq!(raven.life(), 35);
+    assert_eq!(raven.defense(), 2);
+    assert_eq!(raven.contact_damage(), 12);
+}
+
+#[test]
+fn hoppin_jack_matches_the_original() {
+    let slime = NpcType::HoppinJack.spawn(0.0, 0.0);
+    assert_eq!(slime.life(), 175);
+    assert_eq!(slime.defense(), 20);
+    assert_eq!(slime.contact_damage(), 80);
+}
+
+#[test]
+fn maggot_zombie_matches_the_original() {
+    let zombie = NpcType::MaggotZombie.spawn(100.0, 100.0);
+    assert_eq!(zombie.life(), 45);
+    assert_eq!(zombie.defense(), 6);
+    assert_eq!(zombie.contact_damage(), 14);
+}

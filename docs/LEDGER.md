@@ -7800,3 +7800,14 @@
 - Спрайты: `NPC_75` (54×34, 4), `NPC_120` (38×48, 15), `NPC_86` (126×82, 16), `NPC_244` (74×52, 4).
 - Спеки: docs/specs/npc_pixie.md, npc_chaos_elemental.md, npc_unicorn.md, npc_rainbow_slime.md.
 - Проверено: `pixie_matches_the_original`, `chaos_elemental_teleports_toward_the_player`, `unicorn_matches_the_original`, `rainbow_slime_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1056 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Graveyard-батч (Ghost, Raven, Hoppin' Jack, Maggot Zombie)
+
+- Ghost (оригинальный NPC 316): `NpcType::Ghost = 334`, 24×36 (провизорно), 50 HP, урон 15, defense 4, KB resist 0.50, без коллизии; `Ai::Wraith` (как в оригинале).
+- Raven (NPC 301): `NpcType::Raven = 335`, 30×24 (провизорно), 35 HP, урон 12, defense 2, KB resist 0.15; переиспользован `Ai::Vulture` (сидит → летит → пикирует).
+- Hoppin' Jack (NPC 304): `NpcType::HoppinJack = 336`, 37×30 (вторичные данные), 175 HP, урон 80, defense 20, KB resist 0.50; общий `Ai::Slime`.
+- Maggot Zombie (NPC 632): `NpcType::MaggotZombie = 337`, 18×40 (провизорно), 45 HP, урон 14, defense 6, KB resist 0.50.
+- Спавн: Graveyard-биом не моделируется, таблицы спавна не менялись; Hardmode-флаги в реестре (Hoppin' Jack true).
+- Спрайты: `NPC_316` (40×56, 4), `NPC_301` (44×54, 5), `NPC_304` (48×40, 2), `NPC_632` (36×50, 16).
+- Спеки: docs/specs/npc_ghost.md, npc_raven.md, npc_hoppin_jack.md, npc_maggot_zombie.md.
+- Проверено: `ghost_matches_the_original`, `raven_matches_the_original`, `hoppin_jack_matches_the_original`, `maggot_zombie_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1060 тестов), clippy зелёный.

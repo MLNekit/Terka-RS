@@ -293,3 +293,7 @@
 - `npc_chaos_elemental.md` — Chaos Elemental: телепортирующийся боец Hallow.
 - `npc_unicorn.md` — Unicorn: быстрый таран Hallow.
 - `npc_rainbow_slime.md` — Rainbow Slime: радужный слизень под дождём.
+- `npc_ghost.md` — Ghost: парящий призрак Graveyard.
+- `npc_raven.md` — Raven: ворон, садящийся и пикирующий.
+- `npc_hoppin_jack.md` — Hoppin' Jack: тыквенный «слизень» Halloween.
+- `npc_maggot_zombie.md` — Maggot Zombie: кладбищенский зомби.

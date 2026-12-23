@@ -4849,6 +4849,55 @@ impl Npc {
         slime
     }
 
+    /// Creates a Ghost: a hovering apparition that passes through blocks.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn ghost(id: u16, x: f32, y: f32) -> Self {
+        let mut ghost = Self::new(id, x, y, 24.0, 36.0, 50, 15);
+        ghost.defense = 4;
+        ghost.knockback_resist = 0.50;
+        ghost.no_collision = true;
+        ghost.ai = Ai::Wraith;
+        ghost
+    }
+
+    /// Creates a Raven: a Graveyard flyer on the Vulture AI.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn raven(id: u16, x: f32, y: f32) -> Self {
+        let mut raven = Self::new(id, x, y, 30.0, 24.0, 35, 12);
+        raven.defense = 2;
+        raven.knockback_resist = 0.15;
+        raven.ai = Ai::Vulture { timer: 1.2 };
+        raven
+    }
+
+    /// Creates a Hoppin' Jack: the Halloween pumpkin slime.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn hoppin_jack(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 37.0, 30.0, 175, 80);
+        slime.defense = 20;
+        slime.knockback_resist = 0.50;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
+    }
+
+    /// Creates a Maggot Zombie: a Graveyard shambler.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn maggot_zombie(id: u16, x: f32, y: f32) -> Self {
+        let mut zombie = Self::new(id, x, y, 18.0, 40.0, 45, 14);
+        zombie.defense = 6;
+        zombie.knockback_resist = 0.50;
+        zombie.ai = Ai::Skeleton { jump_timer: 0.0 };
+        zombie
+    }
+
     /// Creates a Flying Snake: a Temple flyer on the shared Bat AI.
     ///
     /// The hitbox is provisional: the official size is not published.
