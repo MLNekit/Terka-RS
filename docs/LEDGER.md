@@ -7012,3 +7012,14 @@
 - Спека: docs/specs/npc_dungeon_spirit.md.
 - Проверено: `dungeon_spirit_matches_the_original_and_phases_through_blocks`, полный `cargo test --workspace` зелёный (896 тестов), clippy зелёный.
 - Ограничения: AI-константы не публикуются, хитбокс вторичен, механика появления не смоделирована, дроп Ectoplasm не реализован.
+
+## 2026-12-23 · M4: Axe Rusty Armored Bones
+
+- Axe Rusty Armored Bones (оригинальный NPC 269): `NpcType::RustyArmoredBonesAxe = 245`, 18×40 (провизорно), 550 HP, урон 70, defense 34, KB resist 0.70.
+- AI общий: `Ai::ArmoredBones { jump_timer }`.
+- Контактный дебафф: Bleeding 1/3 (20 с), иначе Slow 2/9 (5 с) — одновременно только один.
+- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(RustyArmoredBonesAxe)` = true.
+- Спрайт: `NPC_269` (46×56, 15 кадров; лист 46×842, 2×2-дублирование).
+- Спека: docs/specs/npc_rusty_armored_bones_axe.md.
+- Проверено: `rusty_armored_bones_axe_matches_the_original`, полный `cargo test --workspace` зелёный (897 тестов), clippy зелёный.
+- Семейство Armored Bones: реализованы 5 из 12 вариантов (4 Blue + 1 Rusty).

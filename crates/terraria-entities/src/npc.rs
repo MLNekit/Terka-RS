@@ -1451,6 +1451,8 @@ pub enum NpcType {
     NoPantsBlueArmoredBones = 243,
     /// Dungeon spirit that flies through blocks.
     DungeonSpirit = 244,
+    /// Dungeon armored skeleton with an axe (Rusty).
+    RustyArmoredBonesAxe = 245,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1671,6 +1673,7 @@ impl NpcType {
             Self::SwordBlueArmoredBones => "Sword Blue Armored Bones",
             Self::NoPantsBlueArmoredBones => "No Pants Blue Armored Bones",
             Self::DungeonSpirit => "Dungeon Spirit",
+            Self::RustyArmoredBonesAxe => "Axe Rusty Armored Bones",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1880,6 +1883,7 @@ impl NpcType {
             242 => Self::SwordBlueArmoredBones,
             243 => Self::NoPantsBlueArmoredBones,
             244 => Self::DungeonSpirit,
+            245 => Self::RustyArmoredBonesAxe,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -2051,6 +2055,7 @@ impl NpcType {
             Self::SwordBlueArmoredBones => Npc::sword_blue_armored_bones(id, x, y),
             Self::NoPantsBlueArmoredBones => Npc::no_pants_blue_armored_bones(id, x, y),
             Self::DungeonSpirit => Npc::dungeon_spirit(id, x, y),
+            Self::RustyArmoredBonesAxe => Npc::rusty_armored_bones_axe(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4244,6 +4249,18 @@ impl Npc {
         spirit
     }
 
+    /// Creates an Axe Rusty Armored Bones: a Dungeon fighter with an axe.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn rusty_armored_bones_axe(id: u16, x: f32, y: f32) -> Self {
+        let mut bones = Self::new(id, x, y, 18.0, 40.0, 550, 70);
+        bones.defense = 34;
+        bones.knockback_resist = 0.70;
+        bones.ai = Ai::ArmoredBones { jump_timer: 0.0 };
+        bones
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5547,6 +5564,14 @@ impl Npc {
                 // The original breaks armor on half of all hits.
                 if roll(&mut rng, 2) {
                     buffs.apply(crate::buffs::BuffKind::BrokenArmor, 10.0);
+                }
+            }
+            Some(NpcType::RustyArmoredBonesAxe) => {
+                // Bleeding or Slow, never both.
+                if roll(&mut rng, 3) {
+                    buffs.apply(crate::buffs::BuffKind::Bleeding, 20.0);
+                } else if roll(&mut rng, 9) {
+                    buffs.apply(crate::buffs::BuffKind::Slow, 5.0);
                 }
             }
             Some(NpcType::BlackRecluse) => {
