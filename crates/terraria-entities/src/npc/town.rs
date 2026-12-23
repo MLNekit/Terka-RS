@@ -1,7 +1,4 @@
 //! Town NPC state: housing detection and passive behavior.
-//!
-//! The housing helpers are consumed by the server move-in (ADR 0011, Phase 2).
-#![allow(dead_code)]
 
 use terraria_core::Rect;
 use terraria_world::door::{DOOR_CLOSED, DOOR_OPEN};

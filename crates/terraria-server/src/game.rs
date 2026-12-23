@@ -8,6 +8,7 @@ use terraria_entities::collision::{CollisionKind, TileRegistry, collision_kind};
 use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{ItemRegistry, ItemStack};
+use terraria_entities::npc::town::{House, MUSHROOM_BIOME_TILES, find_house, mushroom_tiles};
 use terraria_entities::npc::{Npc, NpcType};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::{Projectile, ProjectileType};
@@ -28,6 +29,10 @@ const WORM_SPACING: f32 = 20.0;
 const MAX_WORM_SEGMENTS: u16 = 26;
 /// Seconds between natural enemy spawns.
 const SPAWN_INTERVAL: f32 = 2.0;
+/// Seconds between town NPC move-in checks.
+const TOWN_CHECK_INTERVAL: f32 = 5.0;
+/// Tiles around a house scanned for its biome.
+const MUSHROOM_MARGIN: usize = 12;
 /// Seconds between invasion spawns.
 const INVASION_SPAWN_INTERVAL: f32 = 1.0;
 /// Seconds a dead player waits before respawning.
@@ -648,6 +653,7 @@ pub struct GameState {
     boss_volley: u8,
     spawning: bool,
     spawn_timer: f32,
+    town_timer: f32,
     spawn_rng: SplitMix64,
     time: f32,
     weather: Weather,
@@ -689,6 +695,7 @@ impl GameState {
             boss_volley: 0,
             spawning: false,
             spawn_timer: SPAWN_INTERVAL,
+            town_timer: TOWN_CHECK_INTERVAL,
             spawn_rng: SplitMix64::new(0x5EED_5EED_5EED_5EED),
             time: 0.0,
             weather: Weather::new(0x5EED_1234_5678_9ABC),
@@ -1326,6 +1333,64 @@ impl GameState {
                 dx * dx + dy * dy <= DESPAWN_RANGE * DESPAWN_RANGE
             })
         });
+    }
+
+    /// Moves town NPCs into valid houses every few seconds.
+    fn update_town_npcs(&mut self, dt: f32) {
+        self.town_timer -= dt;
+        if self.town_timer > 0.0 {
+            return;
+        }
+        self.town_timer = TOWN_CHECK_INTERVAL;
+        let targets: Vec<(f32, f32)> = self
+            .players
+            .values()
+            .filter(|entry| !entry.player.is_dead())
+            .map(|entry| entry.player.center())
+            .collect();
+        if targets.is_empty() {
+            return;
+        }
+        let kinds: Vec<NpcType> = [NpcType::Truffle]
+            .into_iter()
+            .filter(|kind| self.hardmode || !kind.hardmode())
+            .filter(|kind| {
+                !self
+                    .npcs
+                    .iter()
+                    .any(|npc| npc.active() && npc.id() == kind.id())
+            })
+            .collect();
+        if kinds.is_empty() {
+            return;
+        }
+        let occupied: Vec<House> = self
+            .npcs
+            .iter()
+            .filter(|npc| npc.active() && npc.is_town_npc())
+            .filter_map(Npc::town_home)
+            .map(house_from_rect)
+            .collect();
+        for kind in kinds {
+            for (x, y) in &targets {
+                let scan = scan_around(*x, *y);
+                let Some(house) = find_house(&self.world, &self.tile_registry, scan, &occupied)
+                else {
+                    continue;
+                };
+                if kind == NpcType::Truffle
+                    && mushroom_tiles(&self.world, &house, MUSHROOM_MARGIN)
+                        < MUSHROOM_BIOME_TILES
+                {
+                    continue;
+                }
+                let rect = house.rect();
+                let mut npc = kind.spawn(rect.x, rect.y + rect.height - 40.0);
+                npc.set_town_home(rect);
+                self.add_npc(npc);
+                break;
+            }
+        }
     }
 
     /// Opens closed doors that NPCs walked into.
@@ -2040,6 +2105,7 @@ impl GameState {
         self.update_solar_eclipse();
         self.spawn_enemies(dt);
         self.update_invasion(dt);
+        self.update_town_npcs(dt);
         let targets: Vec<(f32, f32)> = self
             .players
             .values()
@@ -3517,6 +3583,23 @@ fn hazard_life(kind: ProjectileType) -> f32 {
         ProjectileType::DeadeyeBullet => 1.5,
         _ => 4.0,
     }
+}
+
+/// House bounds in tiles from a pixel rect.
+fn house_from_rect(rect: Rect) -> House {
+    House {
+        left: (rect.x / TILE) as usize,
+        top: (rect.y / TILE) as usize,
+        right: ((rect.x + rect.width) / TILE) as usize,
+        bottom: ((rect.y + rect.height) / TILE) as usize,
+    }
+}
+
+/// Tile scan around a point, in tiles.
+fn scan_around(x: f32, y: f32) -> (usize, usize, usize, usize) {
+    let left = ((x / TILE) - 50.0).max(0.0) as usize;
+    let top = ((y / TILE) - 35.0).max(0.0) as usize;
+    (left, top, 100, 70)
 }
 
 fn nearest(npc: &Npc, targets: &[(f32, f32)]) -> Option<(f32, f32)> {

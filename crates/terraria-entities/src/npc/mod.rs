@@ -9,7 +9,7 @@
 
 mod registry;
 pub use registry::NpcType;
-mod town;
+pub mod town;
 pub use town::TownState;
 
 use terraria_core::{LiquidKind, Rect, SplitMix64};
@@ -4868,6 +4868,22 @@ impl Npc {
     #[must_use]
     pub fn is_town_npc(&self) -> bool {
         matches!(self.ai, Ai::TownNpc(_))
+    }
+
+    /// Assigns the house bounds of a town NPC.
+    pub fn set_town_home(&mut self, home: Rect) {
+        if let Ai::TownNpc(state) = &mut self.ai {
+            state.home = Some(home);
+        }
+    }
+
+    /// House bounds of a town NPC, if assigned.
+    #[must_use]
+    pub fn town_home(&self) -> Option<Rect> {
+        match self.ai {
+            Ai::TownNpc(state) => state.home,
+            _ => None,
+        }
     }
 
     /// Sprite rotation in radians (clockwise on screen).

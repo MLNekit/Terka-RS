@@ -1918,6 +1918,67 @@ fn hardmode_enemies_match_the_golden_list() {
 }
 
 #[test]
+fn a_truffle_moves_into_a_mushroom_house() {
+    use terraria_world::door::DOOR_CLOSED;
+    let mut world = World::new(40, 30).unwrap();
+    // Mushroom grass around the future house.
+    for y in 20..25 {
+        for x in 0..20 {
+            world.set_tile(
+                x,
+                y,
+                Tile {
+                    active: true,
+                    block: 70,
+                    ..Tile::default()
+                },
+            );
+        }
+    }
+    // A walled room with a door and a wall behind every interior tile.
+    let (left, top, w, h) = (8usize, 6usize, 12usize, 8usize);
+    for y in top..=top + h + 1 {
+        for x in left..=left + w + 1 {
+            let edge = x == left || y == top || x == left + w + 1 || y == top + h + 1;
+            let tile = if edge {
+                Tile {
+                    active: true,
+                    block: 1,
+                    ..Tile::default()
+                }
+            } else {
+                Tile {
+                    wall: 1,
+                    ..Tile::default()
+                }
+            };
+            world.set_tile(x, y, tile);
+        }
+    }
+    world.set_tile(
+        left + w + 1,
+        top + h,
+        Tile {
+            active: true,
+            block: DOOR_CLOSED,
+            ..Tile::default()
+        },
+    );
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(200.0, 20.0 * TILE - 42.0));
+    game.set_hardmode(true);
+    for _ in 0..(6 * 60) {
+        game.tick(DT);
+    }
+    assert!(
+        game.npcs()
+            .iter()
+            .any(|npc| npc.id() == NpcType::Truffle.id() && npc.is_town_npc()),
+        "no truffle moved in"
+    );
+}
+
+#[test]
 fn a_blood_eel_spawns_as_a_chain_with_a_tail() {
     let mut game = state();
     game.add_blood_eel(300.0, 100.0);
