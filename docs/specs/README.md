@@ -374,4 +374,7 @@
 - `npc_snatcher.md` — Snatcher: растение поверхности джунглей.
 - `npc_jungle_slime.md` — Jungle Slime: джунглевый вариант слизня.
 - `npc_dragonfly.md` — Dragonfly: дневная стрекоза.
+- `npc_sand_slime.md` — Sand Slime: слизень подземной пустыни.
+- `npc_angry_tumbler.md` — Angry Tumbler: перекати-поле песчаной бури.
+- `npc_flesh_reaver.md` — Flesh Reaver: акула Crimson-пустыни.
 - `player_save.md` — .plr: формат сохранения игрока.

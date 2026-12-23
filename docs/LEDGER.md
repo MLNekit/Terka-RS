@@ -7959,6 +7959,15 @@
 - Спеки: docs/specs/npc_stargazer.md, npc_selenian.md, npc_drakanian.md, npc_corite.md.
 - Проверено: `stargazer_matches_the_original_and_fires`, `solar_warriors_match_the_original`, `corite_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1072 теста), clippy зелёный.
 
+## 2026-12-23 · M4: Пустыня (Sand Slime, Angry Tumbler, Flesh Reaver)
+
+- Sand Slime (оригинальный NPC 537): `NpcType::SandSlime = 426`, 24×18 (провизорно), 50 HP, урон 15, defense 5, KB resist 0.30; `Ai::Slime`.
+- Angry Tumbler (NPC 546): `NpcType::AngryTumbler = 427`, 30×30 (неофициальные данные), 50 HP, урон 30, defense 6, KB resist 0.20; `Ai::Skeleton` (разгон по ветру не смоделирован).
+- Flesh Reaver (NPC 544): `NpcType::FleshReaver = 428`, 100×24 (вторичные данные), 400 HP, урон 64, defense 22, KB resist 0.20; общий `Ai::SandShark`.
+- Спрайты: `NPC_537` (38×42, 2), `NPC_546` (42×42, 1), `NPC_544` (120×74, 4).
+- Спеки: docs/specs/npc_sand_slime.md, npc_angry_tumbler.md, npc_flesh_reaver.md.
+- Проверено: `sand_slime_matches_the_original`, `desert_dwellers_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1090 тестов), clippy зелёный.
+
 ## 2026-12-23 · M4: Lunar Events, батч 3 (Predictor, Vortexian, Storm Diver, Twinkle Popper, Twinkle)
 
 - Predictor (оригинальный NPC 424): `NpcType::Predictor = 393`, 18×40 (провизорно), 700 HP, урон 80, defense 30, KB resist 0.40; `Ai::SkeletonArcher`; снаряд `ProjectileType::NebulaPiercer` (74) по `Projectile_573` (14×26), урон 120, 480 px/s.

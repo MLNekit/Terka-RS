@@ -817,6 +817,12 @@ npc_registry! {
     Dragonfly = 424, "Dragonfly", |id, x, y| Npc::dragonfly(id, x, y), false;
     /// Jungle slime variant.
     JungleSlime = 425, "Jungle Slime", |id, x, y| Npc::jungle_slime(id, x, y), false;
+    /// Underground Desert slime.
+    SandSlime = 426, "Sand Slime", |id, x, y| Npc::sand_slime(id, x, y), false;
+    /// Desert sandstorm tumbleweed.
+    AngryTumbler = 427, "Angry Tumbler", |id, x, y| Npc::angry_tumbler(id, x, y), false;
+    /// Crimson sand shark variant.
+    FleshReaver = 428, "Flesh Reaver", |id, x, y| Npc::flesh_reaver(id, x, y), true;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Underworld butterfly critter.

@@ -447,6 +447,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Dragonfly, SpriteInfo::new(597, 20, 12, 1, 4, false)),
     // The original tints the shared slime sheet at runtime.
     (NpcType::JungleSlime, SpriteInfo::new(1, 32, 26, 1, 2, true)),
+    (NpcType::SandSlime, SpriteInfo::new(537, 38, 42, 1, 2, true)),
+    (NpcType::AngryTumbler, SpriteInfo::new(546, 42, 42, 1, 1, false)),
+    (NpcType::FleshReaver, SpriteInfo::new(544, 120, 74, 1, 4, false)),
     (NpcType::CursedHammer, SpriteInfo::new(83, 82, 82, 1, 6, false)),
     (NpcType::HellButterfly, SpriteInfo::new(653, 24, 24, 1, 3, false)),
     (NpcType::TruffleWorm, SpriteInfo::new(374, 38, 36, 1, 4, false)),

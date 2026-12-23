@@ -4066,6 +4066,30 @@ impl Npc {
         slime
     }
 
+    /// Creates a Sand Slime: the Underground Desert slime.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn sand_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 24.0, 18.0, 50, 15);
+        slime.defense = 5;
+        slime.knockback_resist = 0.30;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
+    }
+
+    /// Creates an Angry Tumbler: a rolling sandstorm tumbleweed.
+    ///
+    /// The hitbox is unofficial module data.
+    #[must_use]
+    pub fn angry_tumbler(id: u16, x: f32, y: f32) -> Self {
+        let mut weed = Self::new(id, x, y, 30.0, 30.0, 50, 30);
+        weed.defense = 6;
+        weed.knockback_resist = 0.20;
+        weed.ai = Ai::Skeleton { jump_timer: 0.0 };
+        weed
+    }
+
     /// Creates an Angry Trapper: the Hardmode Jungle plant with a long reach.
     ///
     /// The hitbox is a family estimate; the original's is not published.
@@ -5317,6 +5341,21 @@ impl Npc {
         let mut shark = Self::new(id, x, y, 100.0, 24.0, 360, 50);
         shark.defense = 20;
         shark.knockback_resist = 0.10;
+        shark.ai = Ai::SandShark {
+            dash_timer: 0.0,
+            dashing: false,
+        };
+        shark
+    }
+
+    /// Creates a Flesh Reaver: the Crimson variant of the Sand Shark.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn flesh_reaver(id: u16, x: f32, y: f32) -> Self {
+        let mut shark = Self::new(id, x, y, 100.0, 24.0, 400, 64);
+        shark.defense = 22;
+        shark.knockback_resist = 0.20;
         shark.ai = Ai::SandShark {
             dash_timer: 0.0,
             dashing: false,

@@ -381,6 +381,9 @@
 423|Snatcher|30x30|60|25|10|true|loot:
 424|Dragonfly|12x12|5|0|0|false|loot:
 425|Jungle Slime|24x18|60|18|6|false|loot:
+426|Sand Slime|24x18|50|15|5|false|loot:
+427|Angry Tumbler|30x30|50|30|6|false|loot:
+428|Flesh Reaver|100x24|400|64|22|false|loot:
 [contact]
 43|2
 162|8

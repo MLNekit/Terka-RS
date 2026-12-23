@@ -167,3 +167,4 @@
 420|Sroller
 421|Drakomire
 422|Drakomire Rider
+428|Flesh Reaver

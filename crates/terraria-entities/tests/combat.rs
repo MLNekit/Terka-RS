@@ -4839,3 +4839,23 @@ fn jungle_plants_and_critters_match_the_original() {
     assert_eq!(fly.life(), 5);
     assert_eq!(fly.contact_damage(), 0);
 }
+
+#[test]
+fn sand_slime_matches_the_original() {
+    let slime = NpcType::SandSlime.spawn(0.0, 0.0);
+    assert_eq!(slime.life(), 50);
+    assert_eq!(slime.defense(), 5);
+    assert_eq!(slime.contact_damage(), 15);
+}
+
+#[test]
+fn desert_dwellers_match_the_original() {
+    let tumbler = NpcType::AngryTumbler.spawn(0.0, 0.0);
+    assert_eq!(tumbler.life(), 50);
+    assert_eq!(tumbler.defense(), 6);
+    assert_eq!(tumbler.contact_damage(), 30);
+    let reaver = NpcType::FleshReaver.spawn(0.0, 0.0);
+    assert_eq!(reaver.life(), 400);
+    assert_eq!(reaver.defense(), 22);
+    assert_eq!(reaver.contact_damage(), 64);
+}
