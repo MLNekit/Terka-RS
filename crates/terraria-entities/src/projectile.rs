@@ -126,6 +126,8 @@ pub enum ProjectileType {
     Flask = 49,
     /// Toxic gas left by the flask.
     ToxicGas = 50,
+    /// Rain drop from an Angry Nimbus.
+    RainNimbus = 51,
 }
 
 impl ProjectileType {
@@ -190,6 +192,7 @@ impl ProjectileType {
             42 => Self::Shadowflame,
             49 => Self::Flask,
             50 => Self::ToxicGas,
+            51 => Self::RainNimbus,
             _ => return None,
         })
     }

@@ -944,7 +944,17 @@ impl GameState {
         } else {
             enemy_table(self.biome(), self.is_night())
         };
-        let pool = self.allowed_spawns(table);
+        let mut pool = self.allowed_spawns(table);
+        // Rain brings Angry Nimbus to the surface; a blizzard replaces it in
+        // the Snow biome.
+        if !self.blood_moon
+            && !self.solar_eclipse
+            && self.hardmode
+            && self.weather.is_raining()
+            && !matches!(self.biome(), Biome::Underground | Biome::Snow)
+        {
+            pool.push(NpcType::AngryNimbus);
+        }
         let len = u64::try_from(pool.len()).unwrap_or(1).max(1);
         let roll = self.spawn_rng.next_u64() % len;
         pool[usize::try_from(roll).unwrap_or(0)]
@@ -1155,6 +1165,7 @@ impl GameState {
             ProjectileType::DesertCurse => (20.0, 20.0),
             ProjectileType::FrostBeam => (8.0, 8.0),
             ProjectileType::ToxicGas => (48.0, 48.0),
+            ProjectileType::RainNimbus => (2.0, 12.0),
             _ => (12.0, 12.0),
         };
         self.hazards.push(Hazard {
@@ -2469,6 +2480,17 @@ impl GameState {
                     dy / length * 480.0,
                     60,
                     ProjectileType::EyeLaser,
+                    None,
+                );
+            } else if kind == NpcType::AngryNimbus.id() {
+                // Rain falls straight down from the cloud.
+                self.push_hazard_with(
+                    x + 20.0,
+                    y + 24.0,
+                    0.0,
+                    360.0,
+                    40,
+                    ProjectileType::RainNimbus,
                     None,
                 );
             } else if kind == NpcType::GoblinSorcerer.id() {

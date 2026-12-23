@@ -287,6 +287,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::ToxicGas,
         ProjectileSprite::new(SpriteKey::Projectile(510), 18, 18, 1, 0.0, false),
     ),
+    (
+        // A vertical rain streak, measured at 2x40.
+        ProjectileType::RainNimbus,
+        ProjectileSprite::new(SpriteKey::Projectile(264), 2, 40, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

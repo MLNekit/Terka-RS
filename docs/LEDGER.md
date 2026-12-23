@@ -7095,3 +7095,14 @@
 - Спека: docs/specs/npc_hell_armored_bones_sword.md.
 - Проверено: `hell_armored_bones_sword_matches_the_original`, 4 теста Hell проходят, полный `cargo test --workspace` зелёный (904 теста), clippy зелёный.
 - **Семейство Armored Bones закрыто: все 12 вариантов реализованы (4 Blue + 4 Rusty + 4 Hell).**
+
+## 2026-12-23 · M4: Angry Nimbus
+
+- Angry Nimbus (оригинальный NPC 250): `NpcType::AngryNimbus = 253`, 40×24 (провизорно, хитбокс не публикуется), 300 HP, урон 50, defense 24, KB resist 0.70.
+- `Ai::AngryNimbus { attack_timer, above }`: летит к точке на 160 px (≈10 тайлов) выше цели со скоростью 160 px/s; при `|dx| < 40` и таймере 0.5 с выпускает дождь.
+- Снаряд: новый `ProjectileType::RainNimbus` (Terraria Projectile 264), hazard 2×12, урон 40, 360 px/s вниз.
+- Спавн: добавляется в пул при дожде на поверхности (кроме Snow) в Hardmode — `enemy_type` учитывает погоду.
+- Спрайты: `NPC_250` (48×42, 4 кадра, без 2×2-дублирования), `Projectile_264` (2×40).
+- Спека: docs/specs/npc_angry_nimbus.md.
+- Проверено: `angry_nimbus_matches_the_original_and_rains_from_above`, полный `cargo test --workspace` зелёный (905 тестов), clippy зелёный.
+- Ограничения: хитбокс и AI-параметры не публикуются, лимит 2 особи не реализован, семантика кадров не подтверждена.

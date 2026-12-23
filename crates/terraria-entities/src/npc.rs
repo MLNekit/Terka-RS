@@ -472,6 +472,14 @@ const DEEP_SWIM_SPEED: f32 = 312.0;
 const SPIRIT_ACCEL: f32 = 360.0;
 /// Dungeon Spirit top speed.
 const SPIRIT_MAX_SPEED: f32 = 240.0;
+/// Height at which the Angry Nimbus hovers over the player (about 10 tiles).
+const NIMBUS_HOVER: f32 = 160.0;
+/// Angry Nimbus flight speed.
+const NIMBUS_SPEED: f32 = 160.0;
+/// Seconds between rain drops.
+const NIMBUS_INTERVAL: f32 = 0.5;
+/// Horizontal reach of the rain.
+const NIMBUS_REACH: f32 = 40.0;
 /// Spike range of the Spiked Jungle Slime.
 const SPIKE_RANGE: f32 = 400.0;
 /// Seconds between spikes.
@@ -788,6 +796,13 @@ enum Ai {
     },
     /// Dungeon spirit that chases through blocks.
     DungeonSpirit,
+    /// Rain cloud that hovers over the player.
+    AngryNimbus {
+        /// Seconds until the next rain drop.
+        attack_timer: f32,
+        /// Whether it hovers above the player.
+        above: bool,
+    },
     /// Snow golem that hurls Frost Beams.
     IceGolem {
         jump_timer: f32,
@@ -1467,6 +1482,8 @@ pub enum NpcType {
     HellArmoredBonesMace = 251,
     /// Dungeon armored skeleton with a sword (Hell).
     HellArmoredBonesSword = 252,
+    /// Rain cloud that hovers over the player.
+    AngryNimbus = 253,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1695,6 +1712,7 @@ impl NpcType {
             Self::HellArmoredBonesSpikeShield => "Spike Shield Hell Armored Bones",
             Self::HellArmoredBonesMace => "Mace Hell Armored Bones",
             Self::HellArmoredBonesSword => "Sword Hell Armored Bones",
+            Self::AngryNimbus => "Angry Nimbus",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1912,6 +1930,7 @@ impl NpcType {
             250 => Self::HellArmoredBonesSpikeShield,
             251 => Self::HellArmoredBonesMace,
             252 => Self::HellArmoredBonesSword,
+            253 => Self::AngryNimbus,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -2091,6 +2110,7 @@ impl NpcType {
             Self::HellArmoredBonesSpikeShield => Npc::hell_armored_bones_spike_shield(id, x, y),
             Self::HellArmoredBonesMace => Npc::hell_armored_bones_mace(id, x, y),
             Self::HellArmoredBonesSword => Npc::hell_armored_bones_sword(id, x, y),
+            Self::AngryNimbus => Npc::angry_nimbus(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4384,6 +4404,21 @@ impl Npc {
         bones
     }
 
+    /// Creates an Angry Nimbus: a rain cloud that hovers over the player.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn angry_nimbus(id: u16, x: f32, y: f32) -> Self {
+        let mut cloud = Self::new(id, x, y, 40.0, 24.0, 300, 50);
+        cloud.defense = 24;
+        cloud.knockback_resist = 0.70;
+        cloud.ai = Ai::AngryNimbus {
+            attack_timer: NIMBUS_INTERVAL,
+            above: false,
+        };
+        cloud
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -4983,6 +5018,16 @@ impl Npc {
                 // Mean of the original's random 1.25-30.23 s at full health,
                 // shrinking to 0.25 s near death.
                 *attack_timer = 0.25 + 15.5 * health;
+                true
+            }
+            Ai::AngryNimbus {
+                attack_timer,
+                above,
+            } => {
+                if !*above || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = NIMBUS_INTERVAL;
                 true
             }
             Ai::Clown { attack_timer, .. } => {
@@ -5831,6 +5876,9 @@ impl Npc {
                 self.ai = Ai::ArmoredBones { jump_timer: timer };
             }
             Ai::DungeonSpirit => self.update_dungeon_spirit(dt, world, target),
+            Ai::AngryNimbus { attack_timer, .. } => {
+                self.update_angry_nimbus(dt, world, registry, target, attack_timer);
+            }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {
                 timer,
@@ -6567,6 +6615,38 @@ impl Npc {
         self.x = self.x.clamp(0.0, max_x.max(0.0));
         self.y = self.y.clamp(0.0, max_y.max(0.0));
         self.on_ground = false;
+    }
+
+    /// Angry Nimbus AI: hovers about ten tiles above the player and rains.
+    fn update_angry_nimbus(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (tx, ty) = target.unwrap_or(center);
+        // It tries to stay directly above the player.
+        let hover = (tx, ty - NIMBUS_HOVER);
+        let (dx, dy) = (hover.0 - center.0, hover.1 - center.1);
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let smooth = (3.0 * dt).min(1.0);
+        self.vx += (dx / length * NIMBUS_SPEED - self.vx) * smooth;
+        self.vy += (dy / length * NIMBUS_SPEED - self.vy) * smooth;
+        if self.vx != 0.0 {
+            self.direction = self.vx.signum();
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.on_ground = false;
+        let above = (tx - center.0).abs() < NIMBUS_REACH;
+        self.ai = Ai::AngryNimbus {
+            attack_timer,
+            above,
+        };
     }
 
     /// Demon AI: bat movement plus sickle volleys.

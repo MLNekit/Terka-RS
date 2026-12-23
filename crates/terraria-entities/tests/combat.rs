@@ -2014,6 +2014,32 @@ fn hell_armored_bones_sword_matches_the_original() {
 }
 
 #[test]
+fn angry_nimbus_matches_the_original_and_rains_from_above() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut cloud = NpcType::AngryNimbus.spawn(100.0, 200.0);
+    assert_eq!(cloud.life(), 300);
+    assert_eq!(cloud.defense(), 24);
+    assert_eq!(cloud.contact_damage(), 50);
+    let target = (400.0, 600.0);
+    let mut rained = false;
+    for _ in 0..900 {
+        cloud.update_toward(DT, &world, &registry, Some(target));
+        if cloud.take_ranged_attack() {
+            rained = true;
+            break;
+        }
+    }
+    assert!(rained, "never rained");
+    // It hangs above the player.
+    assert!(
+        cloud.y() + cloud.height() / 2.0 < 600.0,
+        "not above: {}",
+        cloud.y()
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

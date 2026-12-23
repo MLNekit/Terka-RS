@@ -210,3 +210,5 @@
   в семействе при слабом ударе.
 - `npc_hell_armored_bones_sword.md` — Sword Hell Armored Bones: самый бьющий
   Hell-вариант; закрывает семейство Armored Bones.
+- `npc_angry_nimbus.md` — Angry Nimbus: туча, зависающая над игроком и
+  стреляющая дождём.
