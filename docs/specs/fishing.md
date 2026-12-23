@@ -205,7 +205,8 @@ quest fish / Angler / Duke Fishron / Surly Slime; шанс обрыва.
   (`QUEST_FISH`, `QuestFish`, `QuestPlace`, `daily_quest`, `QuestState`,
   `fixed_reward`, `coin_reward`, `bait_reward`, `MainReward`/`main_reward`,
   `ACCESSORY_POOL`), `CatchEntry`/`CatchLayer`/`catch_table`/`pick_catch`
-  с таблицей чистого биома (`PURE_CATCHES`) в `terraria-entities::fishing`;
+  с таблицами Pure, Snow, Jungle, Ocean, Corruption, Crimson, Hallow,
+  Honey и Dungeon в `terraria-entities::fishing`;
   `terraria-client::fishing::FishingSession` (заброс у курсора в воду,
   поклёвка, вытягивание улова в инвентарь, расход бейта) в одиночной игре
   и панель квеста Angler: клик по NPC, доставка квестовой рыбы из инвентаря

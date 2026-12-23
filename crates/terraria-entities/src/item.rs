@@ -858,6 +858,31 @@ impl ItemRegistry {
             simple(215, "Stinkfish", 99),
             simple(216, "Golden Carp", 99),
             simple(217, "Green Jellyfish", 99),
+            // Fish of the remaining biome tables.
+            simple(218, "Atlantic Cod", 99),
+            simple(219, "Frost Daggerfish", 99),
+            simple(220, "Frost Minnow", 99),
+            simple(221, "Double Cod", 99),
+            simple(222, "Variegated Lardfish", 99),
+            simple(223, "Tuna", 99),
+            simple(224, "Red Snapper", 99),
+            simple(225, "Shrimp", 99),
+            simple(226, "Swordfish", 99),
+            simple(227, "Reaver Shark", 99),
+            simple(228, "Sawtooth Shark", 99),
+            simple(229, "Pink Jellyfish (bait)", 99),
+            simple(230, "Purple Clubberfish", 99),
+            simple(231, "Toxikarp", 99),
+            simple(232, "Crimson Tigerfish", 99),
+            simple(233, "Hemopiranha", 99),
+            simple(234, "Bladetongue", 99),
+            simple(235, "Prismite", 99),
+            simple(236, "Chaos Fish", 99),
+            simple(237, "Crystal Serpent", 99),
+            simple(238, "Lady of the Lake", 99),
+            simple(239, "Honeyfin", 99),
+            simple(240, "Alchemy Table", 99),
+            simple(241, "Bewitching Table", 99),
         ])
     }
 }
@@ -893,7 +918,7 @@ mod tests {
             assert!(registry.definition(id).is_some(), "missing item {id}");
         }
         // The fishing items are real, stackable entries.
-        for id in 130..=217 {
+        for id in 130..=241 {
             assert!(
                 registry.definition(id).is_some(),
                 "missing fishing item {id}"

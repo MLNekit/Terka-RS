@@ -7740,3 +7740,11 @@
 - Item-пространство: 6 новых рыб 212–217 (Specular Fish, Armored Cavefish, Rockfish, Stinkfish, Golden Carp, Green Jellyfish).
 - 3 новых unit-теста (34 в модуле рыбалки).
 - Проверено: `pure_catches_always_land_something`, `underground_rows_need_the_underground_layer`, `catch_tables_have_a_plentiful_row`, полный `cargo test --workspace` зелёный (1034 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Рыбалка, таблицы остальных биомов
+
+- `SNOW_CATCHES`, `JUNGLE_CATCHES`, `OCEAN_CATCHES`, `CORRUPTION_CATCHES`, `CRIMSON_CATCHES`, `HALLOW_CATCHES`, `HONEY_CATCHES`, `DUNGEON_CATCHES`; `catch_table` теперь покрывает все группы, кроме Desert/Mushroom/Lava (пусто).
+- Item-пространство: 24 новых предмета 218–241 (рыбы, розовая медуза-приманка, мебель Dungeon).
+- Исправление из отчёта: `quality_denominator` применяет потолки оригинала (Common 1/2, Uncommon 1/3, Rare 1/4, Very Rare 1/5, Extremely Rare 1/6) вместо деления до нуля при высоком Fishing Power.
+- 1 новый unit-тест и расширенный тест знаменателей (35 в модуле рыбалки).
+- Проверено: `biome_tables_only_yield_their_rows`, полный `cargo test --workspace` зелёный (1035 тестов), clippy зелёный.

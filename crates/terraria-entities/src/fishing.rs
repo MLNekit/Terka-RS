@@ -311,6 +311,54 @@ pub mod items {
     pub const GOLDEN_CARP: u16 = 216;
     /// Green Jellyfish (bait).
     pub const GREEN_JELLYFISH: u16 = 217;
+    /// Atlantic Cod.
+    pub const ATLANTIC_COD: u16 = 218;
+    /// Frost Daggerfish.
+    pub const FROST_DAGGERFISH: u16 = 219;
+    /// Frost Minnow.
+    pub const FROST_MINNOW: u16 = 220;
+    /// Double Cod.
+    pub const DOUBLE_COD: u16 = 221;
+    /// Variegated Lardfish.
+    pub const VARIEGATED_LARDFISH: u16 = 222;
+    /// Tuna.
+    pub const TUNA: u16 = 223;
+    /// Red Snapper.
+    pub const RED_SNAPPER: u16 = 224;
+    /// Shrimp.
+    pub const SHRIMP: u16 = 225;
+    /// Swordfish.
+    pub const SWORDFISH: u16 = 226;
+    /// Reaver Shark.
+    pub const REAVER_SHARK: u16 = 227;
+    /// Sawtooth Shark.
+    pub const SAWTOOTH_SHARK: u16 = 228;
+    /// Pink Jellyfish (bait).
+    pub const PINK_JELLYFISH_BAIT: u16 = 229;
+    /// Purple Clubberfish.
+    pub const PURPLE_CLUBBERFISH: u16 = 230;
+    /// Toxikarp.
+    pub const TOXIKARP: u16 = 231;
+    /// Crimson Tigerfish.
+    pub const CRIMSON_TIGERFISH: u16 = 232;
+    /// Hemopiranha.
+    pub const HEMOPIRANHA: u16 = 233;
+    /// Bladetongue.
+    pub const BLADETONGUE: u16 = 234;
+    /// Prismite.
+    pub const PRISMITE: u16 = 235;
+    /// Chaos Fish.
+    pub const CHAOS_FISH: u16 = 236;
+    /// Crystal Serpent.
+    pub const CRYSTAL_SERPENT: u16 = 237;
+    /// Lady of the Lake.
+    pub const LADY_OF_THE_LAKE: u16 = 238;
+    /// Honeyfin.
+    pub const HONEYFIN: u16 = 239;
+    /// Alchemy Table.
+    pub const ALCHEMY_TABLE: u16 = 240;
+    /// Bewitching Table.
+    pub const BEWITCHING_TABLE: u16 = 241;
 }
 
 /// Fishing power of a pole item.
@@ -576,17 +624,19 @@ pub fn junk_chance(fishing_power: u32, size_penalty: bool) -> f32 {
 }
 
 /// Denominator of a quality's independent chance, zero when impossible.
+///
+/// Each slot is capped at 1/2, 1/3, 1/4, 1/5 and 1/6 as in the original.
 #[must_use]
 pub fn quality_denominator(quality: CatchQuality, fishing_power: u32) -> u32 {
-    let base = match quality {
+    let (base, cap) = match quality {
         CatchQuality::Plentiful => return 1,
-        CatchQuality::Common => 150,
-        CatchQuality::Uncommon => 300,
-        CatchQuality::Rare => 1050,
-        CatchQuality::VeryRare => 2250,
-        CatchQuality::ExtremelyRare => 4500,
+        CatchQuality::Common => (150, 2),
+        CatchQuality::Uncommon => (300, 3),
+        CatchQuality::Rare => (1050, 4),
+        CatchQuality::VeryRare => (2250, 5),
+        CatchQuality::ExtremelyRare => (4500, 6),
     };
-    base / fishing_power.max(1)
+    (base / fishing_power.max(1)).max(cap)
 }
 
 /// Crate chance denominator.
@@ -1205,12 +1255,197 @@ pub const PURE_CATCHES: &[CatchEntry] = &[
     catch(items::SALMON, CatchQuality::Common, 50, CatchLayer::Any),
 ];
 
+/// Snow biome rows.
+pub const SNOW_CATCHES: &[CatchEntry] = &[
+    catch(
+        items::FROST_DAGGERFISH,
+        CatchQuality::Uncommon,
+        17,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::FROST_MINNOW,
+        CatchQuality::Uncommon,
+        100,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::FROST_DAGGERFISH,
+        CatchQuality::Common,
+        8,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::ATLANTIC_COD,
+        CatchQuality::Common,
+        100,
+        CatchLayer::Any,
+    ),
+];
+
+/// Jungle biome rows.
+pub const JUNGLE_CATCHES: &[CatchEntry] = &[
+    catch(
+        items::DOUBLE_COD,
+        CatchQuality::Uncommon,
+        100,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::VARIEGATED_LARDFISH,
+        CatchQuality::Uncommon,
+        100,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::NEON_TETRA,
+        CatchQuality::Common,
+        100,
+        CatchLayer::Any,
+    ),
+];
+
+/// Ocean biome rows.
+pub const OCEAN_CATCHES: &[CatchEntry] = &[
+    catch(
+        items::REAVER_SHARK,
+        CatchQuality::VeryRare,
+        50,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::SAWTOOTH_SHARK,
+        CatchQuality::VeryRare,
+        50,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::PINK_JELLYFISH_BAIT,
+        CatchQuality::Rare,
+        20,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::SWORDFISH,
+        CatchQuality::Rare,
+        33,
+        CatchLayer::Any,
+    ),
+    catch(items::SHRIMP, CatchQuality::Uncommon, 100, CatchLayer::Any),
+    catch(items::TUNA, CatchQuality::Common, 100, CatchLayer::Any),
+    catch(
+        items::RED_SNAPPER,
+        CatchQuality::Common,
+        50,
+        CatchLayer::Any,
+    ),
+    catch(items::TROUT, CatchQuality::Plentiful, 100, CatchLayer::Any),
+];
+
+/// Corruption biome rows.
+pub const CORRUPTION_CATCHES: &[CatchEntry] = &[
+    catch(
+        items::TOXIKARP,
+        CatchQuality::ExtremelyRare,
+        50,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::PURPLE_CLUBBERFISH,
+        CatchQuality::Rare,
+        100,
+        CatchLayer::Any,
+    ),
+    catch(items::EBONKOI, CatchQuality::Uncommon, 100, CatchLayer::Any),
+];
+
+/// Crimson biome rows.
+pub const CRIMSON_CATCHES: &[CatchEntry] = &[
+    catch(
+        items::BLADETONGUE,
+        CatchQuality::ExtremelyRare,
+        50,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::HEMOPIRANHA,
+        CatchQuality::Uncommon,
+        100,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::CRIMSON_TIGERFISH,
+        CatchQuality::Common,
+        100,
+        CatchLayer::Any,
+    ),
+];
+
+/// Hallow biome rows.
+pub const HALLOW_CATCHES: &[CatchEntry] = &[
+    catch(
+        items::LADY_OF_THE_LAKE,
+        CatchQuality::ExtremelyRare,
+        67,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::CRYSTAL_SERPENT,
+        CatchQuality::ExtremelyRare,
+        50,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::CHAOS_FISH,
+        CatchQuality::VeryRare,
+        100,
+        CatchLayer::Any,
+    ),
+    catch(items::PRISMITE, CatchQuality::Rare, 100, CatchLayer::Any),
+    catch(
+        items::PRINCESS_FISH,
+        CatchQuality::Uncommon,
+        100,
+        CatchLayer::Any,
+    ),
+];
+
+/// Honey rows.
+pub const HONEY_CATCHES: &[CatchEntry] = &[
+    catch(items::HONEYFIN, CatchQuality::Rare, 100, CatchLayer::Any),
+    catch(items::HONEYFIN, CatchQuality::Uncommon, 50, CatchLayer::Any),
+];
+
+/// Dungeon rows.
+pub const DUNGEON_CATCHES: &[CatchEntry] = &[
+    catch(
+        items::ALCHEMY_TABLE,
+        CatchQuality::VeryRare,
+        8,
+        CatchLayer::Any,
+    ),
+    catch(
+        items::BEWITCHING_TABLE,
+        CatchQuality::VeryRare,
+        8,
+        CatchLayer::Any,
+    ),
+];
+
 /// Catch rows of a biome, empty when not described yet.
 #[must_use]
 pub fn catch_table(biome: CatchBiome) -> &'static [CatchEntry] {
     match biome {
         CatchBiome::Pure => PURE_CATCHES,
-        _ => &[],
+        CatchBiome::Snow => SNOW_CATCHES,
+        CatchBiome::Jungle => JUNGLE_CATCHES,
+        CatchBiome::Ocean => OCEAN_CATCHES,
+        CatchBiome::Corruption => CORRUPTION_CATCHES,
+        CatchBiome::Crimson => CRIMSON_CATCHES,
+        CatchBiome::Hallow => HALLOW_CATCHES,
+        CatchBiome::Honey => HONEY_CATCHES,
+        CatchBiome::Dungeon => DUNGEON_CATCHES,
+        CatchBiome::Desert | CatchBiome::Mushroom | CatchBiome::Lava => &[],
     }
 }
 
@@ -1493,6 +1728,9 @@ mod tests {
         assert_eq!(quality_denominator(CatchQuality::ExtremelyRare, 75), 60);
         assert_eq!(quality_denominator(CatchQuality::Common, 0), 150);
         assert_eq!(quality_denominator(CatchQuality::Plentiful, 0), 1);
+        // At high power every slot bottoms out at its cap.
+        assert_eq!(quality_denominator(CatchQuality::Common, 300), 2);
+        assert_eq!(quality_denominator(CatchQuality::ExtremelyRare, 100_000), 6);
         assert_eq!(crate_denominator(false), 10);
         assert_eq!(crate_denominator(true), 4);
     }
@@ -1628,6 +1866,33 @@ mod tests {
                 .iter()
                 .any(|entry| entry.quality == CatchQuality::Plentiful && entry.chance == 100)
         );
+    }
+
+    #[test]
+    fn biome_tables_only_yield_their_rows() {
+        for (biome, table) in [
+            (CatchBiome::Snow, SNOW_CATCHES),
+            (CatchBiome::Jungle, JUNGLE_CATCHES),
+            (CatchBiome::Ocean, OCEAN_CATCHES),
+            (CatchBiome::Corruption, CORRUPTION_CATCHES),
+            (CatchBiome::Crimson, CRIMSON_CATCHES),
+            (CatchBiome::Hallow, HALLOW_CATCHES),
+            (CatchBiome::Honey, HONEY_CATCHES),
+            (CatchBiome::Dungeon, DUNGEON_CATCHES),
+        ] {
+            let mut rng = SplitMix64::new(81);
+            let mut caught = 0;
+            for _ in 0..2000 {
+                if let Some(item) = pick_catch(&mut rng, 300, biome, false) {
+                    assert!(
+                        table.iter().any(|entry| entry.item == item),
+                        "{biome:?}: unexpected {item}"
+                    );
+                    caught += 1;
+                }
+            }
+            assert!(caught > 0, "{biome:?} never catches");
+        }
     }
 
     #[test]
