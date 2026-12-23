@@ -353,6 +353,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Krampus, SpriteInfo::new(351, 82, 134, 1, 10, false)),
     (NpcType::ElfArcher, SpriteInfo::new(350, 46, 48, 1, 20, false)),
     (NpcType::PresentMimic, SpriteInfo::new(341, 32, 32, 1, 9, false)),
+    // Frame split is a hypothesis: 1440 divides by 180 (8 frames) or 144 (10).
+    (NpcType::SantaNK1, SpriteInfo::new(346, 126, 180, 1, 8, false)),
     (NpcType::Truffle, SpriteInfo::new(160, 32, 60, 1, 23, false)),
     (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
     (

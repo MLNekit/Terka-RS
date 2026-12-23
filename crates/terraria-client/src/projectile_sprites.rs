@@ -322,6 +322,21 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::DandelionSeed,
         ProjectileSprite::new(SpriteKey::Projectile(836), 14, 20, 1, FRAC_PI_2, true),
     ),
+    (
+        // Santa-NK1 missile, measured at 16x32.
+        ProjectileType::Missile,
+        ProjectileSprite::new(SpriteKey::Projectile(350), 16, 32, 1, FRAC_PI_2, true),
+    ),
+    (
+        // Santa-NK1 present, two 46x58 frames under a parachute.
+        ProjectileType::Present,
+        ProjectileSprite::new(SpriteKey::Projectile(351), 46, 58, 2, 0.0, false),
+    ),
+    (
+        // Santa-NK1 spike ball, measured at 30x30.
+        ProjectileType::Spike,
+        ProjectileSprite::new(SpriteKey::Projectile(352), 30, 30, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

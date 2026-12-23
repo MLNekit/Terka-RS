@@ -2369,6 +2369,26 @@ fn present_mimic_matches_the_original() {
 }
 
 #[test]
+fn santa_nk1_matches_the_original_and_attacks() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut santa = NpcType::SantaNK1.spawn(100.0, 200.0);
+    assert_eq!(santa.life(), 18000);
+    assert_eq!(santa.defense(), 56);
+    assert_eq!(santa.contact_damage(), 120);
+    let target = (400.0, 400.0);
+    let mut fired = false;
+    for _ in 0..120 {
+        santa.update_toward(DT, &world, &registry, Some(target));
+        if santa.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never attacked");
+}
+
+#[test]
 fn zombie_merman_matches_the_original_and_speeds_up_when_hurt() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

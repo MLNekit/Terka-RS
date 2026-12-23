@@ -7493,3 +7493,13 @@
 - Спрайт: `NPC_341` (32×32, 9 кадров; лист 32×288).
 - Спека: docs/specs/npc_present_mimic.md.
 - Проверено: `present_mimic_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (955 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Santa-NK1
+
+- Santa-NK1 (оригинальный NPC 346): `NpcType::SantaNK1 = 294`, 112×140 (вторичные данные), 18000 HP, урон 120, defense 56, KB resist 1.0.
+- `Ai::SantaNK1 { attack_timer }`: парит к игроку (80 px/s), интервал атаки `0.13 + 0.14·HP/max` с.
+- Сервер: взвешенный выбор одного из четырёх оружий на атаку (пуля/ракета/подарок/шип) с уроном 72/84/100/160, 360 px/s. Новые `ProjectileType::Missile` (58), `Present` (59), `Spike` (60); `DeadeyeBullet` уже использует `Projectile_180`.
+- Спавн: `FROST_MOON_ENEMIES` (8 записей), Hardmode-флаг в реестре.
+- Спрайты: `NPC_346` (гипотеза 8 кадров по 126×180), `Projectile_350` (16×32), `351` (46×58, 2 кадра), `352` (30×30).
+- Спека: docs/specs/npc_santa_nk1.md.
+- Проверено: `santa_nk1_matches_the_original_and_attacks`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (956 тестов), clippy зелёный.

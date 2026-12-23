@@ -436,6 +436,10 @@ const DANDELION_INTERVAL: f32 = 0.67;
 const DANDELION_RANGE_X: f32 = 31.25 * TILE;
 /// Vertical reach of the Angry Dandelion (half of 12.5 tiles).
 const DANDELION_RANGE_Y: f32 = 6.25 * TILE;
+/// Santa-NK1 flight speed.
+const SANTA_SPEED: f32 = 80.0;
+/// Longest gap between Santa-NK1 attacks (at full health).
+const SANTA_INTERVAL: f32 = 0.27;
 
 /// Range at which anchored plants fire (the Giant's extended reach).
 const PLANT_SHOOT_RANGE: f32 = 28.0 * TILE;
@@ -1005,6 +1009,11 @@ enum Ai {
     /// Frost Moon horned demon fighter.
     Krampus {
         jump_timer: f32,
+    },
+    /// Frost Moon mechanical Santa with four weapons.
+    SantaNK1 {
+        /// Seconds until the next attack.
+        attack_timer: f32,
     },
     /// Glowing Mushroom crab fighter.
     AnomuraFungus {
@@ -3831,6 +3840,20 @@ impl Npc {
         mimic
     }
 
+    /// Creates a Santa-NK1: the Frost Moon mechanical Santa.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn santa_nk1(id: u16, x: f32, y: f32) -> Self {
+        let mut santa = Self::new(id, x, y, 112.0, 140.0, 18000, 120);
+        santa.defense = 56;
+        santa.knockback_resist = 1.0;
+        santa.ai = Ai::SantaNK1 {
+            attack_timer: SANTA_INTERVAL,
+        };
+        santa
+    }
+
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -4830,6 +4853,15 @@ impl Npc {
                 *firing = false;
                 true
             }
+            Ai::SantaNK1 { attack_timer } => {
+                if *attack_timer > 0.0 {
+                    return false;
+                }
+                // The four weapons run independently in the original; here
+                // one shared timer speeds up as it loses health.
+                *attack_timer = 0.13 + 0.14 * health;
+                true
+            }
             Ai::Gastropod {
                 attack_timer,
                 aiming,
@@ -5801,6 +5833,9 @@ impl Npc {
                 let timer =
                     self.update_fighter(dt, world, registry, target, jump_timer, KRAMPUS_FIGHTER);
                 self.ai = Ai::Krampus { jump_timer: timer };
+            }
+            Ai::SantaNK1 { attack_timer } => {
+                self.update_santa_nk1(dt, world, registry, target, attack_timer);
             }
             Ai::AnomuraFungus { jump_timer } => {
                 let timer =
@@ -6890,6 +6925,32 @@ impl Npc {
         };
         let timer = self.update_fighter(dt, world, registry, target, jump_timer, spec);
         self.ai = Ai::ZombieMerman { jump_timer: timer };
+    }
+
+    /// Santa-NK1 AI: slow mechanical flyer that fires while closing in.
+    fn update_santa_nk1(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (tx, ty) = target.unwrap_or(center);
+        let (dx, dy) = (tx - center.0, ty - center.1);
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let smooth = (2.0 * dt).min(1.0);
+        self.vx += (dx / length * SANTA_SPEED - self.vx) * smooth;
+        self.vy += (dy / length * SANTA_SPEED - self.vy) * smooth;
+        if self.vx != 0.0 {
+            self.direction = self.vx.signum();
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.on_ground = false;
+        self.ai = Ai::SantaNK1 { attack_timer };
     }
 
     /// Granite Golem AI: fighter with a periodic invulnerable shield.

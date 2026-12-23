@@ -105,7 +105,7 @@ const GOBLIN_ENEMIES: [NpcType; 3] =
 const PUMPKIN_MOON_ENEMIES: [NpcType; 3] =
     [NpcType::Scarecrow, NpcType::Hellhound, NpcType::Poltergeist];
 /// Enemies spawned by a Frost Moon.
-const FROST_MOON_ENEMIES: [NpcType; 7] = [
+const FROST_MOON_ENEMIES: [NpcType; 8] = [
     NpcType::ZombieElf,
     NpcType::GingerbreadMan,
     NpcType::Yeti,
@@ -113,6 +113,7 @@ const FROST_MOON_ENEMIES: [NpcType; 7] = [
     NpcType::Krampus,
     NpcType::ElfArcher,
     NpcType::PresentMimic,
+    NpcType::SantaNK1,
 ];
 /// Enemies spawned by a Pirate Invasion.
 const PIRATE_ENEMIES: [NpcType; 2] = [NpcType::PirateDeckhand, NpcType::PirateCorsair];
@@ -1161,6 +1162,9 @@ impl GameState {
             ProjectileType::ToxicGas => (48.0, 48.0),
             ProjectileType::RainNimbus => (2.0, 12.0),
             ProjectileType::GoldenShower => (32.0, 32.0),
+            ProjectileType::Missile => (16.0, 32.0),
+            ProjectileType::Present => (46.0, 58.0),
+            ProjectileType::Spike => (30.0, 30.0),
             _ => (12.0, 12.0),
         };
         self.hazards.push(Hazard {
@@ -2749,6 +2753,25 @@ impl GameState {
                     90,
                     ProjectileType::Arrow,
                     debuff,
+                );
+            } else if kind == NpcType::SantaNK1.id() {
+                // Four weapons in the original; one weighted roll per attack
+                // here.
+                let roll = self.spawn_rng.next_u64() % 20;
+                let (shot, damage) = match roll {
+                    0..=11 => (ProjectileType::DeadeyeBullet, 72),
+                    12..=15 => (ProjectileType::Missile, 84),
+                    16..=18 => (ProjectileType::Present, 100),
+                    _ => (ProjectileType::Spike, 160),
+                };
+                self.push_hazard_with(
+                    x + 56.0,
+                    y + 70.0,
+                    dx / length * 360.0,
+                    dy / length * 360.0,
+                    damage,
+                    shot,
+                    None,
                 );
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.

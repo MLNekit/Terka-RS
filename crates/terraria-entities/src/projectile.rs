@@ -140,6 +140,12 @@ pub enum ProjectileType {
     TruffleSpore = 56,
     /// Angry Dandelion seed.
     DandelionSeed = 57,
+    /// Santa-NK1 missile.
+    Missile = 58,
+    /// Santa-NK1 present.
+    Present = 59,
+    /// Santa-NK1 spike ball.
+    Spike = 60,
 }
 
 impl ProjectileType {
@@ -211,6 +217,9 @@ impl ProjectileType {
             55 => Self::PinkLaser,
             56 => Self::TruffleSpore,
             57 => Self::DandelionSeed,
+            58 => Self::Missile,
+            59 => Self::Present,
+            60 => Self::Spike,
             _ => return None,
         })
     }
