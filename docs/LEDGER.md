@@ -7305,3 +7305,13 @@
 - Спрайт: `NPC_482` (48×56, 20 кадров — гипотеза по листу 48×1120).
 - Спека: docs/specs/npc_granite_golem.md.
 - Проверено: `granite_golem_shields_and_ignores_damage`, golden-снимки регенерированы (диффом только строка Granite Golem), полный `cargo test --workspace` зелёный (927 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Gastropod
+
+- Gastropod (оригинальный NPC 122): `NpcType::Gastropod = 277`, 20×20 (вторичные данные), 220 HP, урон 60, defense 22, KB resist 0.20.
+- `Ai::Gastropod { attack_timer, aiming }`: Hovering AI (парение к игроку без гравитации, 90 px/s), стреляет раз в 2 с при цели ≤600 px и прямой видимости; попадание по NPC сбрасывает таймер.
+- Снаряд: `ProjectileType::PinkLaser` (Projectile 84), урон 50, 360 px/s.
+- Спавн: добавлен в `FOREST_NIGHT` (The Hallow не смоделирован), Hardmode-флаг в реестре; allow-list ночного теста расширен.
+- Спрайты: `NPC_122` (48×42, 11 кадров), `Projectile_84` (2×42).
+- Спека: docs/specs/npc_gastropod.md.
+- Проверено: `gastropod_matches_the_original_and_fires_a_laser`, golden-снимки регенерированы (диффом только строка Gastropod), полный `cargo test --workspace` зелёный (928 тестов), clippy зелёный.

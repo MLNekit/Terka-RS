@@ -255,7 +255,7 @@ fn night_spawns_night_enemies() {
     assert!(!game.npcs().is_empty());
     for npc in game.npcs() {
         assert!(
-            matches!(npc.id(), 3 | 41 | 97),
+            matches!(npc.id(), 3 | 41 | 97 | 277),
             "unexpected type {}",
             npc.id()
         );

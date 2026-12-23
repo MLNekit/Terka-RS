@@ -43,13 +43,15 @@ const FOREST_DAY: [NpcType; 2] = [NpcType::Slime, NpcType::Bunny];
 /// Enemies in a forest at night.
 // The Wraith and Werewolf are Hardmode-only in the original; Hardmode is not
 // modelled by the spawn tables yet.
-const FOREST_NIGHT: [NpcType; 6] = [
+const FOREST_NIGHT: [NpcType; 7] = [
     NpcType::Zombie,
     NpcType::DemonEye,
     NpcType::Wraith,
     NpcType::Werewolf,
     NpcType::PossessedArmor,
     NpcType::WanderingEye,
+    // The Hallow in the original; biome not modelled yet.
+    NpcType::Gastropod,
 ];
 /// Enemies in a desert during the day.
 // The Sand Elemental is Hardmode and Sandstorm-only in the original; neither
@@ -2555,6 +2557,17 @@ impl GameState {
                     dy / length * 300.0,
                     80,
                     ProjectileType::BloodShot,
+                    None,
+                );
+            } else if kind == NpcType::Gastropod.id() {
+                // Pink Laser: a fast beam toward the player.
+                self.push_hazard_with(
+                    x + 10.0,
+                    y + 10.0,
+                    dx / length * 360.0,
+                    dy / length * 360.0,
+                    50,
+                    ProjectileType::PinkLaser,
                     None,
                 );
             } else if kind == NpcType::GoblinSorcerer.id() {

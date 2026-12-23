@@ -2399,6 +2399,26 @@ fn granite_golem_shields_and_ignores_damage() {
 }
 
 #[test]
+fn gastropod_matches_the_original_and_fires_a_laser() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut snail = NpcType::Gastropod.spawn(100.0, 200.0);
+    assert_eq!(snail.life(), 220);
+    assert_eq!(snail.defense(), 22);
+    assert_eq!(snail.contact_damage(), 60);
+    let target = (400.0, 400.0);
+    let mut fired = false;
+    for _ in 0..600 {
+        snail.update_toward(DT, &world, &registry, Some(target));
+        if snail.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never fired");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

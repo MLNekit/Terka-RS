@@ -79,3 +79,4 @@
 272|Blood Eel Body
 273|Blood Eel Tail
 274|Hemogoblin Shark
+277|Gastropod

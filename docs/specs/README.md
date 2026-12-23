@@ -234,3 +234,4 @@
 - `npc_zombie_merman.md` — Zombie Merman: зомби-рыбак Blood Moon с ростом
   скорости.
 - `npc_granite_golem.md` — Granite Golem: fighter со щитом.
+- `npc_gastropod.md` — Gastropod: парящая улитка с Pink Laser.

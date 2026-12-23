@@ -529,6 +529,8 @@ npc_registry! {
     ZombieMerman = 275, "Zombie Merman", |id, x, y| Npc::zombie_merman(id, x, y), false;
     /// Granite Cave stone golem.
     GraniteGolem = 276, "Granite Golem", |id, x, y| Npc::granite_golem(id, x, y), false;
+    /// Hallow flying snail that fires a pink laser.
+    Gastropod = 277, "Gastropod", |id, x, y| Npc::gastropod(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

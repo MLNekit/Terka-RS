@@ -307,6 +307,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::BloodNautilusShot,
         ProjectileSprite::new(SpriteKey::Projectile(814), 72, 72, 1, 0.0, false),
     ),
+    (
+        // Pink Laser, measured at 2x42 and turned along its velocity.
+        ProjectileType::PinkLaser,
+        ProjectileSprite::new(SpriteKey::Projectile(84), 2, 42, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

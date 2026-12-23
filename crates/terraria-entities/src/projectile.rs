@@ -134,6 +134,8 @@ pub enum ProjectileType {
     FungiSpore = 53,
     /// Dreadnautilus blood spray.
     BloodNautilusShot = 54,
+    /// Gastropod pink laser.
+    PinkLaser = 55,
 }
 
 impl ProjectileType {
@@ -202,6 +204,7 @@ impl ProjectileType {
             52 => Self::GoldenShower,
             53 => Self::FungiSpore,
             54 => Self::BloodNautilusShot,
+            55 => Self::PinkLaser,
             _ => return None,
         })
     }

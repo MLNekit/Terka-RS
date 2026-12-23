@@ -461,6 +461,13 @@ const GRANITE_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Gastropod hover speed.
+const GASTROPOD_SPEED: f32 = 90.0;
+/// Seconds between Gastropod lasers.
+const GASTROPOD_INTERVAL: f32 = 2.0;
+/// Gastropod firing range.
+const GASTROPOD_RANGE: f32 = 600.0;
+
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 120.0,
@@ -964,6 +971,13 @@ enum Ai {
         shield_timer: f32,
         /// Whether the shield currently blocks damage.
         shielded: bool,
+    },
+    /// Hallow flying snail that fires a pink laser.
+    Gastropod {
+        /// Seconds until the next laser.
+        attack_timer: f32,
+        /// Whether the player is in range with a clear line of sight.
+        aiming: bool,
     },
     /// Rain cloud that hovers over the player.
     AngryNimbus {
@@ -3797,6 +3811,21 @@ impl Npc {
         golem
     }
 
+    /// Creates a Gastropod: a hovering snail that fires lasers.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn gastropod(id: u16, x: f32, y: f32) -> Self {
+        let mut snail = Self::new(id, x, y, 20.0, 20.0, 220, 60);
+        snail.defense = 22;
+        snail.knockback_resist = 0.20;
+        snail.ai = Ai::Gastropod {
+            attack_timer: GASTROPOD_INTERVAL,
+            aiming: false,
+        };
+        snail
+    }
+
     /// Creates a Blood Eel head. Hitbox is secondary wiki data.
     #[must_use]
     pub fn blood_eel_head(id: u16, x: f32, y: f32) -> Self {
@@ -4488,6 +4517,16 @@ impl Npc {
                 *firing = false;
                 true
             }
+            Ai::Gastropod {
+                attack_timer,
+                aiming,
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = GASTROPOD_INTERVAL;
+                true
+            }
             Ai::Clown { attack_timer, .. } => {
                 if *attack_timer > 0.0 {
                     return false;
@@ -4964,6 +5003,10 @@ impl Npc {
         } = &mut self.ai
         {
             *shield_timer = 0.25;
+        }
+        // A hit interrupts the Gastropod's charge-up.
+        if let Ai::Gastropod { attack_timer, .. } = &mut self.ai {
+            *attack_timer = GASTROPOD_INTERVAL;
         }
         // The original interrupts a Necromancer on half of all hits.
         if let Ai::Necromancer {
@@ -5447,6 +5490,12 @@ impl Npc {
                     target,
                     (jump_timer, shield_timer, shielded),
                 );
+            }
+            Ai::Gastropod {
+                attack_timer,
+                ..
+            } => {
+                self.update_gastropod(dt, world, registry, target, attack_timer);
             }
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);
@@ -6467,6 +6516,40 @@ impl Npc {
             jump_timer: timer,
             shield_timer,
             shielded,
+        };
+    }
+
+    /// Gastropod AI: hovers toward the player and fires a pink laser.
+    fn update_gastropod(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (tx, ty) = target.unwrap_or(center);
+        let (dx, dy) = (tx - center.0, ty - center.1);
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let smooth = (2.0 * dt).min(1.0);
+        self.vx += (dx / length * GASTROPOD_SPEED - self.vx) * smooth;
+        self.vy += (dy / length * GASTROPOD_SPEED - self.vy) * smooth;
+        if self.vx != 0.0 {
+            self.direction = self.vx.signum();
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.on_ground = false;
+        let aiming = target.is_some_and(|(px, py)| {
+            let (ax, ay) = (px - center.0, py - center.1);
+            ax * ax + ay * ay <= GASTROPOD_RANGE * GASTROPOD_RANGE
+                && line_of_sight(world, registry, center, (px, py))
+        });
+        self.ai = Ai::Gastropod {
+            attack_timer,
+            aiming,
         };
     }
 
