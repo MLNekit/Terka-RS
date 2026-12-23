@@ -480,6 +480,12 @@ const NIMBUS_SPEED: f32 = 160.0;
 const NIMBUS_INTERVAL: f32 = 0.5;
 /// Horizontal reach of the rain.
 const NIMBUS_REACH: f32 = 40.0;
+/// Ichor Sticker hover speed.
+const HOVER_SPEED: f32 = 120.0;
+/// Ichor Sticker throw range.
+const ICHOR_RANGE: f32 = 500.0;
+/// Seconds between ichor streams.
+const ICHOR_INTERVAL: f32 = 2.0;
 /// Spike range of the Spiked Jungle Slime.
 const SPIKE_RANGE: f32 = 400.0;
 /// Seconds between spikes.
@@ -802,6 +808,13 @@ enum Ai {
         attack_timer: f32,
         /// Whether it hovers above the player.
         above: bool,
+    },
+    /// Crimson floating caster that spews ichor.
+    IchorSticker {
+        /// Seconds until the next ichor stream.
+        attack_timer: f32,
+        /// Whether the player is in range with a clear line of sight.
+        aiming: bool,
     },
     /// Snow golem that hurls Frost Beams.
     IceGolem {
@@ -1484,6 +1497,8 @@ pub enum NpcType {
     HellArmoredBonesSword = 252,
     /// Rain cloud that hovers over the player.
     AngryNimbus = 253,
+    /// Crimson floating caster that spews ichor.
+    IchorSticker = 254,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1713,6 +1728,7 @@ impl NpcType {
             Self::HellArmoredBonesMace => "Mace Hell Armored Bones",
             Self::HellArmoredBonesSword => "Sword Hell Armored Bones",
             Self::AngryNimbus => "Angry Nimbus",
+            Self::IchorSticker => "Ichor Sticker",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1931,6 +1947,7 @@ impl NpcType {
             251 => Self::HellArmoredBonesMace,
             252 => Self::HellArmoredBonesSword,
             253 => Self::AngryNimbus,
+            254 => Self::IchorSticker,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -2111,6 +2128,7 @@ impl NpcType {
             Self::HellArmoredBonesMace => Npc::hell_armored_bones_mace(id, x, y),
             Self::HellArmoredBonesSword => Npc::hell_armored_bones_sword(id, x, y),
             Self::AngryNimbus => Npc::angry_nimbus(id, x, y),
+            Self::IchorSticker => Npc::ichor_sticker(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4419,6 +4437,21 @@ impl Npc {
         cloud
     }
 
+    /// Creates an Ichor Sticker: a hovering Crimson caster.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn ichor_sticker(id: u16, x: f32, y: f32) -> Self {
+        let mut sticker = Self::new(id, x, y, 30.0, 30.0, 340, 55);
+        sticker.defense = 20;
+        sticker.knockback_resist = 0.40;
+        sticker.ai = Ai::IchorSticker {
+            attack_timer: ICHOR_INTERVAL,
+            aiming: false,
+        };
+        sticker
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5028,6 +5061,16 @@ impl Npc {
                     return false;
                 }
                 *attack_timer = NIMBUS_INTERVAL;
+                true
+            }
+            Ai::IchorSticker {
+                attack_timer,
+                aiming,
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = ICHOR_INTERVAL;
                 true
             }
             Ai::Clown { attack_timer, .. } => {
@@ -5879,6 +5922,12 @@ impl Npc {
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);
             }
+            Ai::IchorSticker {
+                attack_timer,
+                ..
+            } => {
+                self.update_ichor_sticker(dt, world, registry, target, attack_timer);
+            }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {
                 timer,
@@ -6646,6 +6695,42 @@ impl Npc {
         self.ai = Ai::AngryNimbus {
             attack_timer,
             above,
+        };
+    }
+
+    /// Ichor Sticker AI: hovers toward the player and spews ichor.
+    fn update_ichor_sticker(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (tx, ty) = target.unwrap_or(center);
+        let (dx, dy) = (tx - center.0, ty - center.1);
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        // Hovering AI: it glides toward the player instead of jumping.
+        let smooth = (2.0 * dt).min(1.0);
+        self.vx += (dx / length * HOVER_SPEED - self.vx) * smooth;
+        self.vy += (dy / length * HOVER_SPEED * 0.5 - self.vy) * smooth;
+        if self.vx != 0.0 {
+            self.direction = self.vx.signum();
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.on_ground = false;
+        let aiming = target.is_some_and(|(px, py)| {
+            let (cx, cy) = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+            let (ax, ay) = (px - cx, py - cy);
+            ax * ax + ay * ay <= ICHOR_RANGE * ICHOR_RANGE
+                && line_of_sight(world, registry, (cx, cy), (px, py))
+        });
+        self.ai = Ai::IchorSticker {
+            attack_timer,
+            aiming,
         };
     }
 

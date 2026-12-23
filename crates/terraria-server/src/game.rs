@@ -125,7 +125,7 @@ const JUNGLE_NIGHT: [NpcType; 3] = [NpcType::Hornet, NpcType::DemonEye, NpcType:
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 121] = [
+const UNDERGROUND: [NpcType; 122] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -261,6 +261,8 @@ const UNDERGROUND: [NpcType; 121] = [
     NpcType::PossessedArmor,
     NpcType::ArmoredSkeleton,
     NpcType::BloodFeeder,
+    // Underground Crimson in the original; biome not modelled yet.
+    NpcType::IchorSticker,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -326,6 +328,7 @@ pub fn requires_hardmode(kind: NpcType) -> bool {
             | NpcType::HellArmoredBonesSpikeShield
             | NpcType::HellArmoredBonesMace
             | NpcType::HellArmoredBonesSword
+            | NpcType::IchorSticker
             | NpcType::DiabolistRed
             | NpcType::DiabolistWhite
             | NpcType::RaggedCaster
@@ -1166,6 +1169,7 @@ impl GameState {
             ProjectileType::FrostBeam => (8.0, 8.0),
             ProjectileType::ToxicGas => (48.0, 48.0),
             ProjectileType::RainNimbus => (2.0, 12.0),
+            ProjectileType::GoldenShower => (32.0, 32.0),
             _ => (12.0, 12.0),
         };
         self.hazards.push(Hazard {
@@ -2492,6 +2496,17 @@ impl GameState {
                     40,
                     ProjectileType::RainNimbus,
                     None,
+                );
+            } else if kind == NpcType::IchorSticker.id() {
+                // Golden Shower: a wide ichor stream that inflicts Ichor.
+                self.push_hazard_with(
+                    x + 15.0,
+                    y + 15.0,
+                    dx / length * 360.0,
+                    dy / length * 360.0,
+                    80,
+                    ProjectileType::GoldenShower,
+                    Some((BuffKind::Ichor, 15.0)),
                 );
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.

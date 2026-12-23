@@ -292,6 +292,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::RainNimbus,
         ProjectileSprite::new(SpriteKey::Projectile(264), 2, 40, 1, 0.0, false),
     ),
+    (
+        // Golden Shower stream, measured at 10x16.
+        ProjectileType::GoldenShower,
+        ProjectileSprite::new(SpriteKey::Projectile(288), 10, 16, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

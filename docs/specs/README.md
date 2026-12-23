@@ -212,3 +212,5 @@
   Hell-вариант; закрывает семейство Armored Bones.
 - `npc_angry_nimbus.md` — Angry Nimbus: туча, зависающая над игроком и
   стреляющая дождём.
+- `npc_ichor_sticker.md` — Ichor Sticker: парящий кастер Crimson с Golden
+  Shower (Ichor).

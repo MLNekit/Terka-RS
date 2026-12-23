@@ -7106,3 +7106,14 @@
 - Спека: docs/specs/npc_angry_nimbus.md.
 - Проверено: `angry_nimbus_matches_the_original_and_rains_from_above`, полный `cargo test --workspace` зелёный (905 тестов), clippy зелёный.
 - Ограничения: хитбокс и AI-параметры не публикуются, лимит 2 особи не реализован, семантика кадров не подтверждена.
+
+## 2026-12-23 · M4: Ichor Sticker
+
+- Ichor Sticker (оригинальный NPC 268): `NpcType::IchorSticker = 254`, 30×30 (провизорно, хитбокс не публикуется), 340 HP, урон 55, defense 20, KB resist 0.40.
+- `Ai::IchorSticker { attack_timer, aiming }`: Hovering AI (парит к игроку без гравитации, 120 px/s), кастует при цели ≤500 px и прямой видимости, интервал 2 с.
+- Снаряд: `ProjectileType::GoldenShower` (Terraria Projectile 288), hazard 32×32, урон 80, дебафф Ichor 15 с, 360 px/s.
+- Спавн: добавлен в `UNDERGROUND` (Underground Crimson в оригинале, биом не смоделирован), `requires_hardmode(IchorSticker)` = true.
+- Спрайты: `NPC_268` (72×86, 4 кадра; 2×2-дублирование), `Projectile_288` (10×16).
+- Спека: docs/specs/npc_ichor_sticker.md.
+- Проверено: `ichor_sticker_matches_the_original_and_spews_ichor`, полный `cargo test --workspace` зелёный (906 тестов), clippy зелёный.
+- Ограничения: хитбокс и скорость снаряда не публикуются, семантика кадров не подтверждена, дропы не реализованы.

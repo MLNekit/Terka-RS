@@ -2040,6 +2040,26 @@ fn angry_nimbus_matches_the_original_and_rains_from_above() {
 }
 
 #[test]
+fn ichor_sticker_matches_the_original_and_spews_ichor() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut sticker = NpcType::IchorSticker.spawn(100.0, 200.0);
+    assert_eq!(sticker.life(), 340);
+    assert_eq!(sticker.defense(), 20);
+    assert_eq!(sticker.contact_damage(), 55);
+    let target = (300.0, 300.0);
+    let mut fired = false;
+    for _ in 0..1200 {
+        sticker.update_toward(DT, &world, &registry, Some(target));
+        if sticker.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never spewed ichor");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

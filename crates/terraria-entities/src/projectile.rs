@@ -128,6 +128,8 @@ pub enum ProjectileType {
     ToxicGas = 50,
     /// Rain drop from an Angry Nimbus.
     RainNimbus = 51,
+    /// Ichor Sticker's Golden Shower stream.
+    GoldenShower = 52,
 }
 
 impl ProjectileType {
