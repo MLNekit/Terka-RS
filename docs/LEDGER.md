@@ -8050,3 +8050,11 @@
 - 4 unit-теста: roundtrip современного заголовка, старый формат, не-игрок, мусор.
 - Спека: docs/specs/player_save.md; ROADMAP: `.plr` переведён в частичный статус (заголовок готов, секции персонажа и запись ещё нет).
 - Проверено: `cargo test -p terraria-saves plr` (4 теста), полный `cargo test --workspace` зелёный (1088 тестов), clippy зелёный.
+
+## 2026-12-23 · M2: .plr, ядро персонажа
+
+- `plr::parse` теперь возвращает `PlrFile`: имя, сложность (byte для v≥17, bool раньше), время игры (v≥138), hair/hairDye/team/skin, четыре стата, флаги (extra accessory, biome torches, aegis-фрукты и др.), семь цветов и для v≥124: 20 слотов экипировки (favorite с v≥322), 10 красителей и 58 слотов инвентаря (stack, favorite с v≥114).
+- Layout сверен с публичным community-парсером TEdit (`PlayerFile.cs`, `PlayerConstants.cs`): padding нулевой (`NoPadding`), а `favorite` — бит 0 u64-флагов; прежняя PKCS7-реализация заменена.
+- Тесты: `character_core_roundtrips` (синтетический payload v326 с проверкой всех полей), не-игрок, мусор и старый формат v40.
+- Спека docs/specs/player_save.md и ROADMAP обновлены.
+- Проверено: `cargo test -p terraria-saves plr` (4 теста), полный `cargo test --workspace` зелёный (1088 тестов), clippy зелёный.
