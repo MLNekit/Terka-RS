@@ -66,6 +66,8 @@ pub struct LoadedWorld {
     pub world_surface: f64,
     /// Saved wind speed, positive to the right.
     pub wind: f32,
+    /// Whether the world was saved in Hardmode.
+    pub hard_mode: bool,
 }
 
 /// Reads a `.wld` file and copies its tiles into a [`World`].
@@ -123,6 +125,7 @@ pub fn load_with_time(
         },
         world_surface: info.world_surface(),
         wind: info.wind_speed(),
+        hard_mode: info.hard_mode(),
     })
 }
 
@@ -146,6 +149,7 @@ pub fn generate_world(config: WorldGenConfig) -> Result<LoadedWorld, LoadError> 
         rain: 0.0,
         world_surface: 0.0,
         wind: 0.0,
+        hard_mode: false,
     })
 }
 

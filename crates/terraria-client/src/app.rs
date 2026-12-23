@@ -645,6 +645,7 @@ impl App {
             &loaded.tile_registry,
             &loaded.frame_important,
             &info,
+            loaded.hard_mode,
         )?;
         let address = embedded.address().to_string();
         Ok((Some(address), Some(embedded)))

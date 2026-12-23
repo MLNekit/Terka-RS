@@ -53,8 +53,11 @@ impl EmbeddedServer {
         tile_registry: &TileRegistry,
         frame_important: &[u8],
         info: &WorldInfo,
+        hard_mode: bool,
     ) -> Result<Self, HostError> {
         let mut game = GameState::new(world.clone(), tile_registry.clone());
+        // A world saved in Hardmode keeps it when hosted.
+        game.set_hardmode(hard_mode);
         // The server validates and picks up drops with the same item table
         // the client displays.
         game.set_item_registry(ItemRegistry::prototype());
@@ -132,7 +135,8 @@ mod tests {
         );
         let registry = TileRegistry::new(true);
         let info = WorldInfo::new(0, 0, 0, 40, 20, (20, 5), 8, 12, 0, "Hosted", 0);
-        let host = EmbeddedServer::start(&world, &registry, &[0, 0, 0b0010_0000], &info).unwrap();
+        let host =
+            EmbeddedServer::start(&world, &registry, &[0, 0, 0b0010_0000], &info, false).unwrap();
         let client = NetClient::connect(host.address(), RELEASE).unwrap();
         let (mut sender, receiver) = client.into_split().unwrap();
 

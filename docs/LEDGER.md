@@ -7380,3 +7380,10 @@
 - `Npc::set_town_home` / `Npc::town_home`; `npc::town` стал публичным модулем.
 - `set_hardmode` уже существовал; проброс Hardmode из загруженного мира (`LoadedWorld` → host) ещё не сделан.
 - Проверено: `a_truffle_moves_into_a_mushroom_house` (комната с дверью и грибным биомом → Truffle вселяется), 5 unit-тестов жилья, полный `cargo test --workspace` зелёный (938 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Городские NPC, Phase 2c (проброс Hardmode)
+
+- `LoadedWorld` получил `hard_mode` из `.wld` (`info.hard_mode()`), для сгенерированных миров — `false`.
+- `EmbeddedServer::start` принимает `hard_mode`, host вызывает `GameState::set_hardmode`, а `app.rs` передаёт значение загруженного мира.
+- Проверено: clippy зелёный, полный `cargo test --workspace` зелёный (938 тестов). Позитивный путь (реальное hardmode-сохранение) тестом не покрыт: в репозитории нет hardmode-образца `.wld`; парсинг флага покрыт тестами `terraria-saves`.
+- Дальше: Phase 3 (магазин Truffle), Phase 4 (сеть), Phase 5 (Truffle Spore).
