@@ -7693,3 +7693,9 @@
 - `docs/specs/fishing.md`: раздел об Angler (спасение и заселение, ежедневный квест в 4:30, ограничение на удержание рыбы, фиксированные и случайные награды, аксессуары, монетная формула, bait).
 - 2 новых unit-теста (22 в модуле рыбалки).
 - Проверено: `every_quest_fish_is_listed`, `daily_quests_skip_the_absent_evil_biome`, полный `cargo test --workspace` зелёный (1020 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Рыбалка, состояние квеста Angler
+
+- `QuestState { day, fish, delivered }`: `new` (первый квест), `advance` (переролл только при смене дня), `can_catch` (квест не сдан и рыба ещё не в инвентаре), `deliver` (сдача строго однократная).
+- 2 новых unit-теста (24 в модуле рыбалки).
+- Проверено: `quests_advance_once_per_day`, `a_quest_fish_is_delivered_once`, полный `cargo test --workspace` зелёный (1022 теста), clippy зелёный.

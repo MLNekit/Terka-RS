@@ -794,6 +794,55 @@ pub fn daily_quest(rng: &mut SplitMix64, corruption: bool) -> QuestFish {
     pool[index]
 }
 
+/// Daily Angler quest state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QuestState {
+    /// Day index the quest was rolled for.
+    pub day: u32,
+    /// Today's quest.
+    pub fish: QuestFish,
+    /// Whether the quest was delivered today.
+    pub delivered: bool,
+}
+
+impl QuestState {
+    /// Rolls the first quest for `day`.
+    #[must_use]
+    pub fn new(day: u32, rng: &mut SplitMix64, corruption: bool) -> Self {
+        Self {
+            day,
+            fish: daily_quest(rng, corruption),
+            delivered: false,
+        }
+    }
+
+    /// Rolls a new quest when the day changes; returns whether it changed.
+    pub fn advance(&mut self, day: u32, rng: &mut SplitMix64, corruption: bool) -> bool {
+        if day == self.day {
+            return false;
+        }
+        self.day = day;
+        self.fish = daily_quest(rng, corruption);
+        self.delivered = false;
+        true
+    }
+
+    /// Whether today's fish can be caught: not delivered, not already held.
+    #[must_use]
+    pub fn can_catch(&self, held: &[&str]) -> bool {
+        !self.delivered && !held.contains(&self.fish.name)
+    }
+
+    /// Hands the fish in; returns whether the quest was completed.
+    pub fn deliver(&mut self, held: &[&str]) -> bool {
+        if self.delivered || !held.contains(&self.fish.name) {
+            return false;
+        }
+        self.delivered = true;
+        true
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1153,5 +1202,30 @@ mod tests {
         let mut a = SplitMix64::new(5);
         let mut b = SplitMix64::new(5);
         assert_eq!(daily_quest(&mut a, true), daily_quest(&mut b, true));
+    }
+
+    #[test]
+    fn quests_advance_once_per_day() {
+        let mut rng = SplitMix64::new(31);
+        let mut quest = QuestState::new(4, &mut rng, true);
+        assert_eq!(quest.day, 4);
+        assert!(!quest.delivered);
+        assert!(!quest.advance(4, &mut rng, true), "same day must not reroll");
+        assert!(quest.advance(5, &mut rng, true));
+        assert_eq!(quest.day, 5);
+    }
+
+    #[test]
+    fn a_quest_fish_is_delivered_once() {
+        let mut rng = SplitMix64::new(32);
+        let mut quest = QuestState::new(1, &mut rng, true);
+        let name = quest.fish.name;
+        assert!(quest.can_catch(&[]));
+        assert!(!quest.can_catch(&[name]));
+        assert!(!quest.deliver(&[]));
+        assert!(quest.deliver(&[name]));
+        assert!(quest.delivered);
+        assert!(!quest.can_catch(&[]));
+        assert!(!quest.deliver(&[name]), "delivered twice");
     }
 }
