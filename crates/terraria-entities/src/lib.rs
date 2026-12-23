@@ -9,6 +9,7 @@ pub mod buffs;
 pub mod collision;
 pub mod crafting;
 pub mod drop;
+pub mod fishing;
 pub mod inventory;
 pub mod item;
 pub mod loot;

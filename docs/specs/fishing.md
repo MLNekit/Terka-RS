@@ -1,6 +1,8 @@
 # Рыбалка
 
-Статус: research (публичная вики). Реализация: **не начата**.
+Статус: research (публичная вики). Реализация: **частично** —
+`terraria-entities::fishing` (Fishing Power, счётчик улова, поклёвка, бейт,
+обрыв, размер водоёма); поплавка, улова и ящиков ещё нет.
 Источники: terraria.wiki.gg (Fishing, Fishing catches, Bait, Crates).
 
 ## Цикл заброса
@@ -81,7 +83,10 @@ quest fish / Angler / Duke Fishron / Surly Slime; шанс обрыва.
   (Dreadnautilus, Blood Eel, Hemogoblin Shark, Zombie Merman,
   Wandering Eye Fish) и стоят заглушкой в `BLOOD_MOON`.
 - Предметы/оружие: `use_time`, `cooldown`.
-- Рыбалки нет: нет поплавка, водоёмов, FP, бейта, ящиков.
+- Рыбалка частично: `FishingGear`, `FishingContext`, `fishing_power`,
+  `catch_counter_gain`, `bite_chance`, `reel_time`, `bait_loss_chance`,
+  `line_break_chance`, `water_body_tiles` (flood fill) в
+  `terraria-entities::fishing`. Нет поплавка, улова, ящиков и предметов-удочек.
 
 ## Не опубликовано
 

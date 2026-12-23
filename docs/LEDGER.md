@@ -7651,3 +7651,13 @@
 - Спрайт: `NPC_381` (40×48, 9 кадров).
 - Спека: docs/specs/npc_brain_scrambler.md.
 - Проверено: `brain_scrambler_matches_the_original_and_fires`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (995 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Рыбалка, фундамент (Fishing Power и математика поклёвки)
+
+- Новый `terraria-entities::fishing`: `FishingGear { rod, bait, item_bonus, chum }`, `FishingContext { time, raining, cloudy, moon, blood_moon, water_tiles, liquid }`, `MoonPhase` (8-ночный цикл, множители ×1.1/×1.05/×1.0/×0.95/×0.9).
+- `clock_hour` раскладывает сжатый цикл проекта на часы оригинала (день 4:30–19:30, ночь 19:30–4:30); `time_multiplier` повторяет окна вики (×1.3 утром/вечером, ×0.8 днём и глубокой ночью).
+- `weather_multiplier` (Cloudy ×1.1, Rain ×1.2 складываются), `size_factor` (линейный штраф: 75 тайлов → 0.25, 300+ → 1.0 для воды; 50/200 для мёда), `can_fish` (минимум 75/50; Shimmer и лава отменяют).
+- `fishing_power` = снаряжение × время × погода × луна (Blood Moon заменяет фазу) × размер + Chum Bucket × размер.
+- `catch_counter_gain`, `bite_chance` (clamp 100), `reel_time`, `bait_loss_chance` (Tackle Box), `line_break_chance` (High Test Fishing Line), `water_body_tiles` (flood fill связной жидкости, кап 4096).
+- 10 unit-тестов; `docs/specs/fishing.md` переведена в статус «частично».
+- Проверено: `cargo test -p terraria-entities fishing` (10 тестов), полный `cargo test --workspace` зелёный (1005 тестов), clippy зелёный.
