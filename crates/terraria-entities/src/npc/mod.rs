@@ -398,6 +398,14 @@ const BEETLE_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Yeti ground movement; it is immune to knockback.
+const YETI_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 120.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 /// Seconds between Angry Dandelion seed volleys (40 ticks).
 const DANDELION_INTERVAL: f32 = 0.67;
 /// Horizontal reach of the Angry Dandelion (half of 62.5 tiles).
@@ -960,6 +968,10 @@ enum Ai {
     },
     /// Small husk beetle fighter.
     Beetle {
+        jump_timer: f32,
+    },
+    /// Frost Moon ape fighter.
+    Yeti {
         jump_timer: f32,
     },
     /// Glowing Mushroom crab fighter.
@@ -3698,6 +3710,18 @@ impl Npc {
         Self::beetle(id, x, y)
     }
 
+    /// Creates a Yeti: a Frost Moon ape fighter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn yeti(id: u16, x: f32, y: f32) -> Self {
+        let mut yeti = Self::new(id, x, y, 38.0, 48.0, 3500, 140);
+        yeti.defense = 50;
+        yeti.knockback_resist = 1.0;
+        yeti.ai = Ai::Yeti { jump_timer: 0.0 };
+        yeti
+    }
+
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -5643,6 +5667,11 @@ impl Npc {
                 let timer =
                     self.update_fighter(dt, world, registry, target, jump_timer, BEETLE_FIGHTER);
                 self.ai = Ai::Beetle { jump_timer: timer };
+            }
+            Ai::Yeti { jump_timer } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, YETI_FIGHTER);
+                self.ai = Ai::Yeti { jump_timer: timer };
             }
             Ai::AnomuraFungus { jump_timer } => {
                 let timer =

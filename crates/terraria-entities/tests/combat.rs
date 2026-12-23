@@ -2525,6 +2525,20 @@ fn beetles_match_the_original() {
 }
 
 #[test]
+fn yeti_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut yeti = NpcType::Yeti.spawn(100.0, 200.0);
+    assert_eq!(yeti.life(), 3500);
+    assert_eq!(yeti.defense(), 50);
+    assert_eq!(yeti.contact_damage(), 140);
+    for _ in 0..60 {
+        yeti.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(yeti.x() > 100.0, "did not walk: {}", yeti.x());
+}
+
+#[test]
 fn truffle_is_a_friendly_town_npc() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

@@ -105,7 +105,8 @@ const GOBLIN_ENEMIES: [NpcType; 3] =
 const PUMPKIN_MOON_ENEMIES: [NpcType; 3] =
     [NpcType::Scarecrow, NpcType::Hellhound, NpcType::Poltergeist];
 /// Enemies spawned by a Frost Moon.
-const FROST_MOON_ENEMIES: [NpcType; 2] = [NpcType::ZombieElf, NpcType::GingerbreadMan];
+const FROST_MOON_ENEMIES: [NpcType; 3] =
+    [NpcType::ZombieElf, NpcType::GingerbreadMan, NpcType::Yeti];
 /// Enemies spawned by a Pirate Invasion.
 const PIRATE_ENEMIES: [NpcType; 2] = [NpcType::PirateDeckhand, NpcType::PirateCorsair];
 /// Enemies spawned by Martian Madness.

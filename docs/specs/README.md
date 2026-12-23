@@ -245,3 +245,4 @@
 - `npc_antlion_larva.md` — Antlion Larva: мелкий быстрый пустынный fighter.
 - `npc_angry_dandelion.md` — Angry Dandelion: стационарный цветок с семенами.
 - `npc_beetles.md` — Cochineal/Cyan/Lac Beetle: три жука с общим Fighter AI.
+- `npc_yeti.md` — Yeti: Frost Moon ape-fighter.

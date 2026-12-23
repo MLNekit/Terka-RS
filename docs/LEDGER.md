@@ -7447,3 +7447,12 @@
 - Спрайты: `NPC_217` (34×24, 2 кадра), `NPC_218` (34×22, 2), `NPC_219` (32×28, 2).
 - Спека: docs/specs/npc_beetles.md.
 - Проверено: `beetles_match_the_original`, golden-снимки регенерированы (диффом только три строки жуков), полный `cargo test --workspace` зелёный (950 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Yeti
+
+- Yeti (оригинальный NPC 343): `NpcType::Yeti = 288`, 38×48 (провизорно), 3500 HP, урон 140, defense 50, KB resist 100%.
+- `Ai::Yeti { jump_timer }`: `update_fighter` со `YETI_FIGHTER` (120 px/s).
+- Спавн: добавлен в `FROST_MOON_ENEMIES`, Hardmode-флаг в реестре.
+- Спрайт: `NPC_343` (82×90, 10 кадров; лист 82×900).
+- Спека: docs/specs/npc_yeti.md.
+- Проверено: `yeti_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (951 тест), clippy зелёный.
