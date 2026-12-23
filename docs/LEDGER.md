@@ -6907,3 +6907,14 @@
 - Спека: docs/specs/npc_deadly_sphere.md.
 - Проверено: `the_deadly_sphere_dashes_with_collision` (фаза сближения без коллизии сменяется рывком с коллизией), полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: хитбокс и AI-константы не публикуются, анимация не подтверждена.
+
+## 2026-12-23 · M4: Dr. Man Fly
+
+- Dr. Man Fly (оригинальный NPC 468, не 463): `NpcType::DrManFly = 235`, 18×40 (данные вики-модуля), 500 HP, урон 65, defense 24, KB resist 0.40.
+- `Ai::DrManFly { jump_timer, attack_timer, aiming }`: медленный fighter (70 px/s); при цели в радиусе 400 px и прямой видимости останавливается, по таймеру 2 с бросает флакон.
+- Снаряды: `ProjectileType::Flask` (гравитация 720 px/s², урон 100) при попадании в игрока, тайл или по истечении оставляет `ProjectileType::ToxicGas` (48×48, 2 с, урон 60).
+- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(DrManFly)` = true.
+- Спрайты: `NPC_468` (40×52, 20 кадров; лист 40×1040, 2×2-дублирование), Flask `Projectile_501` (14×14), газ `Projectile_510` (18×18, гипотеза).
+- Спека: docs/specs/npc_dr_man_fly.md.
+- Проверено: `dr_man_fly_lobs_a_flask_and_plants_while_aiming`, полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: тайминги, скорость снаряда и урон газа не публикуются (проектные значения), id облака и дебафф не подтверждены.

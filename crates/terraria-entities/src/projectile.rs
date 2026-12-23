@@ -122,6 +122,10 @@ pub enum ProjectileType {
     PoisonSpit = 41,
     /// Giant Cursed Skull flame.
     Shadowflame = 42,
+    /// Dr. Man Fly toxic flask.
+    Flask = 49,
+    /// Toxic gas left by the flask.
+    ToxicGas = 50,
 }
 
 impl ProjectileType {
@@ -184,6 +188,8 @@ impl ProjectileType {
             48 => Self::Nail,
             41 => Self::PoisonSpit,
             42 => Self::Shadowflame,
+            49 => Self::Flask,
+            50 => Self::ToxicGas,
             _ => return None,
         })
     }

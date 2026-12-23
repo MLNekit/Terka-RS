@@ -337,6 +337,13 @@ const CLIMBER_FIGHTER: FighterSpec = FighterSpec {
     jump_speed: SKELETON_JUMP_SPEED,
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
+/// Dr. Man Fly ground movement: slower than most Solar Eclipse enemies.
+const DR_MAN_FLY_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 70.0,
+    accel: 180.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
 /// Terraria item id of the Hook (the grappling hook accessory).
 const ITEM_HOOK: u16 = 118;
 /// Skeleton Archer shooting range (the original's 43.75 tiles).
@@ -429,6 +436,10 @@ const DEADLY_RANGE: f32 = 150.0;
 const DEADLY_DASH_TIME: f32 = 0.5;
 /// Seconds between dashes.
 const DEADLY_APPROACH: f32 = 1.5;
+/// Dr. Man Fly flask throw range.
+const DR_MAN_FLY_RANGE: f32 = 400.0;
+/// Seconds between Dr. Man Fly flask throws.
+const DR_MAN_FLY_INTERVAL: f32 = 2.0;
 /// Spike range of the Spiked Jungle Slime.
 const SPIKE_RANGE: f32 = 400.0;
 /// Seconds between spikes.
@@ -712,6 +723,15 @@ enum Ai {
         timer: f32,
         /// Whether it is dashing (with collision) rather than approaching.
         dashing: bool,
+    },
+    /// Solar Eclipse doctor that lobs toxic flasks.
+    DrManFly {
+        /// Jump cooldown shared with the fighter AI.
+        jump_timer: f32,
+        /// Seconds until the next flask.
+        attack_timer: f32,
+        /// Whether the player is in range with a clear line of sight.
+        aiming: bool,
     },
     /// Snow golem that hurls Frost Beams.
     IceGolem {
@@ -1356,6 +1376,8 @@ pub enum NpcType {
     Butcher = 233,
     /// Solar Eclipse spiked sphere.
     DeadlySphere = 234,
+    /// Solar Eclipse mad doctor that lobs flasks.
+    DrManFly = 235,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1566,6 +1588,7 @@ impl NpcType {
             Self::Reaper => "Reaper",
             Self::Butcher => "Butcher",
             Self::DeadlySphere => "Deadly Sphere",
+            Self::DrManFly => "Dr. Man Fly",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1765,6 +1788,7 @@ impl NpcType {
             232 => Self::Reaper,
             233 => Self::Butcher,
             234 => Self::DeadlySphere,
+            235 => Self::DrManFly,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1926,6 +1950,7 @@ impl NpcType {
             Self::Reaper => Npc::reaper(id, x, y),
             Self::Butcher => Npc::butcher(id, x, y),
             Self::DeadlySphere => Npc::deadly_sphere(id, x, y),
+            Self::DrManFly => Npc::dr_man_fly(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3992,6 +4017,19 @@ impl Npc {
         };
         sphere
     }
+    /// Creates Dr. Man Fly: a slow Solar Eclipse fighter that lobs flasks.
+    #[must_use]
+    pub fn dr_man_fly(id: u16, x: f32, y: f32) -> Self {
+        let mut doctor = Self::new(id, x, y, 18.0, 40.0, 500, 65);
+        doctor.defense = 24;
+        doctor.knockback_resist = 0.40;
+        doctor.ai = Ai::DrManFly {
+            jump_timer: 0.0,
+            attack_timer: DR_MAN_FLY_INTERVAL,
+            aiming: false,
+        };
+        doctor
+    }
 
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
@@ -4568,6 +4606,17 @@ impl Npc {
                     return false;
                 }
                 *attack_timer = CORRUPTOR_INTERVAL;
+                true
+            }
+            Ai::DrManFly {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = DR_MAN_FLY_INTERVAL;
                 true
             }
             Ai::Clown { attack_timer, .. } => {
@@ -5348,6 +5397,13 @@ impl Npc {
             Ai::DeadlySphere { timer, dashing } => {
                 self.update_deadly_sphere(dt, world, registry, target, (timer, dashing));
             }
+            Ai::DrManFly {
+                jump_timer,
+                attack_timer,
+                ..
+            } => {
+                self.update_dr_man_fly(dt, world, registry, target, jump_timer, attack_timer);
+            }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {
                 timer,
@@ -5956,6 +6012,38 @@ impl Npc {
         }
         self.on_ground = false;
         self.ai = Ai::DeadlySphere { timer, dashing };
+    }
+
+    /// Dr. Man Fly AI: slow fighter that plants and lobs a flask.
+    fn update_dr_man_fly(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        jump_timer: f32,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy <= DR_MAN_FLY_RANGE * DR_MAN_FLY_RANGE
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        let jump = if aiming {
+            // It plants itself while lining up the throw.
+            self.vx = 0.0;
+            self.apply_gravity(dt, world, registry);
+            jump_timer
+        } else {
+            self.update_fighter(dt, world, registry, target, jump_timer, DR_MAN_FLY_FIGHTER)
+        };
+        self.ai = Ai::DrManFly {
+            jump_timer: jump,
+            attack_timer,
+            aiming,
+        };
     }
 
     /// Demon AI: bat movement plus sickle volleys.

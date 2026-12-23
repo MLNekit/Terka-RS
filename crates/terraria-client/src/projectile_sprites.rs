@@ -276,6 +276,17 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::Shadowflame,
         ProjectileSprite::new(SpriteKey::Projectile(299), 1, 1, 1, 0.0, false),
     ),
+    (
+        // Dr. Man Fly's flask, measured at 14x14 with 2x2 pixel doubling.
+        ProjectileType::Flask,
+        ProjectileSprite::new(SpriteKey::Projectile(501), 14, 14, 1, 0.0, false),
+    ),
+    (
+        // Toxic Cloud texture; the exact cloud id of the enemy flask is a
+        // hypothesis (Toxic Cloud set is 510-513).
+        ProjectileType::ToxicGas,
+        ProjectileSprite::new(SpriteKey::Projectile(510), 18, 18, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

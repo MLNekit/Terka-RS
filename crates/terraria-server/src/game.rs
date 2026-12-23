@@ -68,7 +68,7 @@ const BLOOD_MOON: [NpcType; 4] = [
     NpcType::Clown,
 ];
 /// Enemies during a solar eclipse, regardless of biome.
-const SOLAR_ECLIPSE: [NpcType; 10] = [
+const SOLAR_ECLIPSE: [NpcType; 11] = [
     NpcType::Mothron,
     NpcType::Vampire,
     NpcType::Vampire,
@@ -79,6 +79,7 @@ const SOLAR_ECLIPSE: [NpcType; 10] = [
     NpcType::Reaper,
     NpcType::Butcher,
     NpcType::DeadlySphere,
+    NpcType::DrManFly,
 ];
 /// Enemies spawned by a goblin invasion.
 const GOBLIN_ENEMIES: [NpcType; 2] = [NpcType::Goblin, NpcType::GoblinSorcerer];
@@ -255,6 +256,8 @@ const ROCKET_DAMAGE: i32 = 120;
 const BLOCK_SAND: u16 = 53;
 /// Damage of a Clown's Happy Bomb explosion.
 const HAPPY_BOMB_DAMAGE: i32 = 120;
+/// Damage of the gas cloud left by a Dr. Man Fly flask (project value).
+const TOXIC_GAS_DAMAGE: i32 = 60;
 /// Block id of grass.
 const BLOCK_GRASS: u16 = 2;
 /// Block id of snow.
@@ -335,6 +338,7 @@ pub fn requires_hardmode(kind: NpcType) -> bool {
             | NpcType::Reaper
             | NpcType::Butcher
             | NpcType::DeadlySphere
+            | NpcType::DrManFly
     )
 }
 
@@ -1103,7 +1107,9 @@ impl GameState {
         // The Sand Ball's hitbox is 10x10; its sprite is 14x14.
         let (width, height) = match kind {
             ProjectileType::SandBall | ProjectileType::AncientStorm => (10.0, 10.0),
-            ProjectileType::Rocket | ProjectileType::RuneBlast => (14.0, 14.0),
+            ProjectileType::Rocket | ProjectileType::RuneBlast | ProjectileType::Flask => {
+                (14.0, 14.0)
+            }
             ProjectileType::DemonSickle => (24.0, 24.0),
             ProjectileType::UnholyTrident => (16.0, 16.0),
             ProjectileType::JungleSpike | ProjectileType::Shadowflame => (6.0, 6.0),
@@ -1114,6 +1120,7 @@ impl GameState {
             ProjectileType::PaladinsHammer => (38.0, 38.0),
             ProjectileType::DesertCurse => (20.0, 20.0),
             ProjectileType::FrostBeam => (8.0, 8.0),
+            ProjectileType::ToxicGas => (48.0, 48.0),
             _ => (12.0, 12.0),
         };
         self.hazards.push(Hazard {
@@ -2408,6 +2415,17 @@ impl GameState {
                     ProjectileType::HappyBomb,
                     None,
                 );
+            } else if kind == NpcType::DrManFly.id() {
+                // Toxic Flask: lobbed in an arc toward the player.
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 12.0,
+                    dx / length * 420.0,
+                    -320.0,
+                    100,
+                    ProjectileType::Flask,
+                    None,
+                );
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.
                 self.push_hazard_with(
@@ -2976,6 +2994,7 @@ impl GameState {
             .collect();
         let mut curses = Vec::new();
         let mut rockets = Vec::new();
+        let mut flasks = Vec::new();
         for hazard in &mut self.hazards {
             if hazard.gravity > 0.0 {
                 hazard.vy = (hazard.vy + hazard.gravity * dt).min(600.0);
@@ -3009,6 +3028,9 @@ impl GameState {
                 }
                 if hazard.kind == ProjectileType::DesertCurse {
                     curses.push((hazard.x + hazard.width / 2.0, hazard.y + hazard.height / 2.0));
+                }
+                if hazard.kind == ProjectileType::Flask {
+                    flasks.push((hazard.x + hazard.width / 2.0, hazard.y + hazard.height / 2.0));
                 }
                 continue;
             }
@@ -3048,6 +3070,12 @@ impl GameState {
                     }
                     if hazard.kind == ProjectileType::Rocket {
                         rockets.push((
+                            hazard.x + hazard.width / 2.0,
+                            hazard.y + hazard.height / 2.0,
+                        ));
+                    }
+                    if hazard.kind == ProjectileType::Flask {
+                        flasks.push((
                             hazard.x + hazard.width / 2.0,
                             hazard.y + hazard.height / 2.0,
                         ));
@@ -3128,6 +3156,12 @@ impl GameState {
                     break;
                 }
                 if player.player.take_damage(hazard.damage) {
+                    if hazard.kind == ProjectileType::Flask {
+                        flasks.push((
+                            hazard.x + hazard.width / 2.0,
+                            hazard.y + hazard.height / 2.0,
+                        ));
+                    }
                     if let Some((kind, seconds)) = hazard.debuff {
                         player.player.buffs_mut().apply(kind, seconds);
                     }
@@ -3173,6 +3207,18 @@ impl GameState {
                     player.player.take_damage(ROCKET_DAMAGE);
                 }
             }
+        }
+        // A shattered flask leaves a toxic gas cloud behind.
+        for (x, y) in flasks {
+            self.push_hazard_with(
+                x - 24.0,
+                y - 24.0,
+                0.0,
+                0.0,
+                TOXIC_GAS_DAMAGE,
+                ProjectileType::ToxicGas,
+                None,
+            );
         }
         for (x, y) in sand {
             let Some(tile) = self.world.tile(x, y).copied() else {
@@ -3294,7 +3340,7 @@ fn scan_wire_timers(world: &World) -> Vec<WireTimer> {
 fn hazard_gravity(kind: ProjectileType) -> f32 {
     match kind {
         // Antlion sand balls arc and fall (the original's 0.2 px/tick²).
-        ProjectileType::SandBall | ProjectileType::HappyBomb => 720.0,
+        ProjectileType::SandBall | ProjectileType::HappyBomb | ProjectileType::Flask => 720.0,
         _ => 0.0,
     }
 }
@@ -3309,7 +3355,7 @@ fn hazard_life(kind: ProjectileType) -> f32 {
         // Shadow Beam: 112.5 tiles at 600 px/s; the curse bursts at 3 s.
         ProjectileType::ShadowBeam | ProjectileType::DesertCurse | ProjectileType::Nail => 3.0,
         ProjectileType::InfernoBolt | ProjectileType::LostSoul => 2.5,
-        ProjectileType::FrostBeam => 2.0,
+        ProjectileType::FrostBeam | ProjectileType::ToxicGas => 2.0,
         ProjectileType::SniperBullet => 0.63,
         ProjectileType::DeadeyeBullet => 1.5,
         _ => 4.0,

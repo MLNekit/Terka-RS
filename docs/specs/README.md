@@ -178,3 +178,5 @@
 - `npc_butcher.md` — Butcher: fighter с растущей скоростью, бензопила.
 - `npc_deadly_sphere.md` — Deadly Sphere: фаза сближения сквозь блоки и рывок
   с коллизией.
+- `npc_dr_man_fly.md` — Dr. Man Fly: медленный fighter Solar Eclipse, бросок
+  флакона с облаком газа.

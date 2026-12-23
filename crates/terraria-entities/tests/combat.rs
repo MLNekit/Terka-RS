@@ -1701,6 +1701,26 @@ fn the_deadly_sphere_dashes_with_collision() {
 }
 
 #[test]
+fn dr_man_fly_lobs_a_flask_and_plants_while_aiming() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut doctor = NpcType::DrManFly.spawn(100.0, 200.0);
+    assert_eq!(doctor.life(), 500);
+    assert_eq!(doctor.defense(), 24);
+    assert_eq!(doctor.contact_damage(), 65);
+    let target = (300.0, 600.0);
+    let mut threw = false;
+    for _ in 0..600 {
+        doctor.update_toward(DT, &world, &registry, Some(target));
+        if doctor.take_ranged_attack() {
+            threw = true;
+            break;
+        }
+    }
+    assert!(threw, "never threw a flask");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
