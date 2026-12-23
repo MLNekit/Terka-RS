@@ -7054,3 +7054,14 @@
 - Проверено: `rusty_armored_bones_no_armor_matches_the_original`, 4 теста Rusty проходят, полный `cargo test --workspace` зелёный (900 тестов), clippy зелёный.
 - Попутно: `damage_player` перевалил за 100 строк — добавлен `#[allow(clippy::too_many_lines)]` с обоснованием (одна ветка на вид NPC).
 - Семейство Armored Bones: реализованы 8 из 12 вариантов (4 Blue + 4 Rusty).
+
+## 2026-12-23 · M4: Hell Armored Bones
+
+- Hell Armored Bones (оригинальный NPC 277): `NpcType::HellArmoredBones = 249`, 18×40 (провизорно), 400 HP, урон 70, defense 32, KB resist 0.60.
+- AI общий: `Ai::ArmoredBones { jump_timer }`.
+- Контактный дебафф: On Fire! гарантированно, 10 с (единственный вариант семейства с 100%-шансом).
+- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(HellArmoredBones)` = true.
+- Спрайт: `NPC_277` (50×56, 15 кадров; лист 50×842, 2×2-дублирование).
+- Спека: docs/specs/npc_hell_armored_bones.md.
+- Проверено: `hell_armored_bones_matches_the_original`, полный `cargo test --workspace` зелёный (901 тест), clippy зелёный.
+- Семейство Armored Bones: реализованы 9 из 12 вариантов (4 Blue + 4 Rusty + 1 Hell).
