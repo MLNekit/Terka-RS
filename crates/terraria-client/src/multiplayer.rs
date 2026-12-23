@@ -23,6 +23,7 @@ use terraria_net::npc_sync::NpcSync;
 use terraria_net::player_hp::PlayerHp;
 use terraria_net::player_sync::{PlayerSync, with_sequence};
 use terraria_net::projectile_sync::ProjectileSpawn;
+use terraria_net::fishing_sync::FishingSync;
 use terraria_net::shop_sync::ShopSync;
 use terraria_net::tile_edit::TileEdit;
 use terraria_net::tile_section::TileSection;
@@ -203,6 +204,11 @@ impl Multiplayer {
     /// Sends a shop request, purchase or close.
     pub fn send_shop(&mut self, shop: &ShopSync) -> Result<(), ClientError> {
         self.sender.send_shop(shop)
+    }
+
+    /// Sends a fishing cast, reel or event.
+    pub fn send_fishing(&mut self, fishing: &FishingSync) -> Result<(), ClientError> {
+        self.sender.send_fishing(fishing)
     }
 
     /// Sends one tile edit to the server.

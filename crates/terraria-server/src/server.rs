@@ -5,8 +5,12 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
-use terraria_core::Tile;
+use terraria_core::{SplitMix64, Tile};
 use terraria_entities::drop::ItemDrop;
+use terraria_entities::fishing::{
+    Bobber, BobberEvent, BobberState, FishingContext, FishingGear, MoonPhase, bait_loss_chance,
+    bait_power, catch_item, catch_kind, fishing_power, pole_power, water_body_tiles,
+};
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{Consumable, ItemRegistry, ItemStack, consumable_effect};
 use terraria_entities::npc::town::{self, ShopProgress};
@@ -16,6 +20,9 @@ use terraria_entities::projectile::{Projectile, ProjectileType};
 use terraria_net::buff_sync::{BuffEntry, BuffSync};
 use terraria_net::chest_sync::{CHEST_CONTENTS, CHEST_REMOVE, CHEST_REQUEST, ChestSlot, ChestSync};
 use terraria_net::event_status::EventStatus;
+use terraria_net::fishing_sync::{
+    FISHING_BITE, FISHING_CAST, FISHING_CAUGHT, FISHING_LOST, FISHING_REEL, FishingSync,
+};
 use terraria_net::inventory_sync::{InventoryItem, InventorySync};
 use terraria_net::item_sync::ItemSync;
 use terraria_net::npc_sync::NpcSync;
@@ -59,6 +66,18 @@ pub struct GameServer {
     published_projectiles: BTreeSet<i16>,
     published_hazards: BTreeSet<i16>,
     last_published_time: f32,
+    /// Server-owned fishing sessions by player slot.
+    fishing: BTreeMap<u8, ServerFishing>,
+    /// Random source for server catches.
+    fishing_rng: SplitMix64,
+}
+
+/// One server-owned bobber.
+struct ServerFishing {
+    bobber: Bobber,
+    position: (f32, f32),
+    power: u32,
+    bait: Option<u16>,
 }
 
 impl GameServer {
@@ -86,6 +105,8 @@ impl GameServer {
             published_projectiles: BTreeSet::new(),
             published_hazards: BTreeSet::new(),
             last_published_time: 0.0,
+            fishing: BTreeMap::new(),
+            fishing_rng: SplitMix64::new(0x5EED_F15A_5EED),
         })
     }
 
@@ -190,6 +211,7 @@ impl GameServer {
         for (slot, sync) in self.net.take_pending_shops() {
             self.apply_shop_sync(slot, &sync)?;
         }
+        self.apply_fishing(dt)?;
         for (slot, edit) in self.net.take_pending_tile_edits() {
             self.apply_tile_edit(slot, edit)?;
         }
@@ -427,6 +449,159 @@ impl GameServer {
             }
             // SHOP_CLOSE needs no server state.
             _ => {}
+        }
+        Ok(())
+    }
+
+    /// Serves fishing casts, reels and bobber events.
+    fn apply_fishing(&mut self, dt: f32) -> Result<(), ServerError> {
+        for (slot, sync) in self.net.take_pending_fishing() {
+            match sync.kind {
+                FISHING_CAST => self.cast_fishing(slot, &sync),
+                FISHING_REEL => self.reel_fishing(slot)?,
+                _ => {}
+            }
+        }
+        self.tick_fishing(dt)
+    }
+
+    /// Starts a server-owned bobber after checking the inventory and water.
+    fn cast_fishing(&mut self, slot: u8, sync: &FishingSync) {
+        let Some(rod_power) = pole_power(sync.item) else {
+            return;
+        };
+        let bait = (sync.bait != 0 && bait_power(sync.bait).is_some()).then_some(sync.bait);
+        let Some(inventory) = self.game.inventory(slot) else {
+            return;
+        };
+        if inventory.count(sync.item) == 0 {
+            return;
+        }
+        if let Some(bait) = bait
+            && inventory.count(bait) == 0
+        {
+            return;
+        }
+        if sync.x < 0.0 || sync.y < 0.0 {
+            return;
+        }
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let (tx, ty) = ((sync.x / TILE) as usize, (sync.y / TILE) as usize);
+        let Some(tile) = self.game.world().tile(tx, ty) else {
+            return;
+        };
+        let liquid = tile.liquid_kind;
+        let context = FishingContext {
+            time: self.game.time(),
+            raining: self.game.weather().is_raining(),
+            cloudy: false,
+            moon: MoonPhase::Full,
+            blood_moon: false,
+            water_tiles: water_body_tiles(self.game.world(), tx, ty),
+            liquid,
+        };
+        let gear = FishingGear {
+            rod: rod_power,
+            bait: bait.and_then(bait_power).unwrap_or(0),
+            ..FishingGear::default()
+        };
+        let power = fishing_power(gear, context);
+        if power == 0 {
+            return;
+        }
+        let high_test_line =
+            inventory.count(terraria_entities::fishing::items::HIGH_TEST_FISHING_LINE) > 0;
+        let mut bobber = Bobber::new(power, high_test_line, self.fishing_rng.next_u64());
+        bobber.cast();
+        self.fishing.insert(
+            slot,
+            ServerFishing {
+                bobber,
+                position: (sync.x, sync.y),
+                power,
+                bait,
+            },
+        );
+    }
+
+    /// Pulls in a biting fish and grants it, or reports a lost bite.
+    fn reel_fishing(&mut self, slot: u8) -> Result<(), ServerError> {
+        let Some(mut session) = self.fishing.remove(&slot) else {
+            return Ok(());
+        };
+        if session.bobber.state() != BobberState::Biting
+            || session.bobber.reel() != BobberEvent::Caught
+        {
+            return self.send_fishing_event(slot, FISHING_LOST, 0, session.position);
+        }
+        let kind = catch_kind(&mut self.fishing_rng, session.power, false, false);
+        let item = catch_item(kind);
+        if let Some(inventory) = self.game.inventory_mut(slot) {
+            let registry = ItemRegistry::prototype();
+            let _ = inventory.add(item, 1, &registry);
+            if let Some(bait) = session.bait {
+                let chance = bait_loss_chance(bait_power(bait).unwrap_or(0), false);
+                let roll = u16::try_from(self.fishing_rng.next_u64() % 1000).unwrap_or(0);
+                if f32::from(roll) / 1000.0 < chance {
+                    let _ = inventory.remove(bait, 1);
+                }
+            }
+        }
+        self.send_fishing_event(slot, FISHING_CAUGHT, item, session.position)?;
+        // Publish the changed inventory.
+        let sequence = self
+            .inventory_sequence
+            .get(&slot)
+            .copied()
+            .unwrap_or(0)
+            .wrapping_add(1);
+        self.inventory_sequence.insert(slot, sequence);
+        if let Some(inventory) = self.game.inventory(slot) {
+            let message = inventory_message(slot, sequence, inventory);
+            if let Ok(frame) = message.to_frame() {
+                let _ = self.net.send_to(slot, frame)?;
+                self.synced_inventory.insert(slot);
+            }
+        }
+        Ok(())
+    }
+
+    /// Advances server bobbers and reports bites and losses.
+    fn tick_fishing(&mut self, _dt: f32) -> Result<(), ServerError> {
+        let mut events = Vec::new();
+        let mut done = Vec::new();
+        for (slot, session) in &mut self.fishing {
+            match session.bobber.update() {
+                BobberEvent::Bite => events.push((*slot, FISHING_BITE, session.position)),
+                BobberEvent::Lost => {
+                    events.push((*slot, FISHING_LOST, session.position));
+                    done.push(*slot);
+                }
+                _ => {}
+            }
+        }
+        for slot in done {
+            self.fishing.remove(&slot);
+        }
+        for (slot, kind, position) in events {
+            self.send_fishing_event(slot, kind, 0, position)?;
+        }
+        Ok(())
+    }
+
+    /// Sends a fishing event to one client.
+    fn send_fishing_event(
+        &mut self,
+        slot: u8,
+        kind: u8,
+        item: u16,
+        position: (f32, f32),
+    ) -> Result<(), ServerError> {
+        let mut event = FishingSync::event(kind, item);
+        event.x = position.0;
+        event.y = position.1;
+        if let Ok(frame) = event.to_frame() {
+            let _ = self.net.send_to(slot, frame)?;
         }
         Ok(())
     }

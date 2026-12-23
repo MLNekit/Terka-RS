@@ -37,6 +37,7 @@ use terraria_net::inventory_sync::InventorySync;
 use terraria_net::item_sync::ItemPickup;
 use terraria_net::player_sync::{PlayerSync, sequence};
 use terraria_net::projectile_sync::ProjectileSpawn;
+use terraria_net::fishing_sync::{FISHING_BITE, FISHING_CAUGHT, FISHING_LOST, FishingSync};
 use terraria_net::shop_sync::{SHOP_BUY, SHOP_CLOSE, SHOP_CONTENTS, SHOP_OPEN, ShopSync};
 use terraria_net::tile_edit::TileEdit;
 use terraria_net::world_info::WorldInfo;
@@ -406,6 +407,8 @@ struct App {
     open_quest: Option<u16>,
     quests_completed: u32,
     quest_state: Option<QuestState>,
+    /// Server-owned bobber position and state while connected.
+    remote_fishing: Option<(f32, f32)>,
     fishing: Option<FishingSession>,
     recipes: CraftingRegistry,
     open_crafting: bool,
@@ -584,6 +587,7 @@ impl App {
             open_quest: None,
             quests_completed: 0,
             quest_state: None,
+            remote_fishing: None,
             fishing: None,
             recipes: default_recipes(),
             open_crafting: false,
@@ -1014,6 +1018,11 @@ impl App {
                         self.remote_shop = Some((id, sync.rows));
                     }
                 }
+                ServerMessage::Fishing(sync) => match sync.kind {
+                    FISHING_BITE => self.remote_fishing = Some((sync.x, sync.y)),
+                    FISHING_CAUGHT | FISHING_LOST => self.remote_fishing = None,
+                    _ => {}
+                },
                 ServerMessage::TileEdit(edit) => {
                     apply_tile_edit(&mut self.world, &edit);
                     self.world_sync_dirty = true;
@@ -1762,9 +1771,8 @@ impl App {
 
     /// Casts or reels a fishing pole. Returns whether it handled the click.
     fn try_fishing(&mut self) -> bool {
-        // Fishing is not networked yet: the server would not see the catch.
         if self.multiplayer.is_some() {
-            return false;
+            return self.try_remote_fishing();
         }
         if let Some(session) = &mut self.fishing {
             if session.state() == BobberState::Biting
@@ -1817,6 +1825,40 @@ impl App {
             self.world_time,
             0x5EED_1234,
         ));
+        true
+    }
+
+    /// Casts or reels through the server while connected.
+    fn try_remote_fishing(&mut self) -> bool {
+        if self.remote_fishing.take().is_some() {
+            if let Some(multiplayer) = self.multiplayer.as_mut() {
+                let _ = multiplayer.send_fishing(&FishingSync::reel());
+            }
+            return true;
+        }
+        let Some(stack) = self.inventory.selected() else {
+            return false;
+        };
+        if pole_power(stack.item).is_none() {
+            return false;
+        }
+        let Some((x, y)) = self.cursor_tile() else {
+            return false;
+        };
+        if !FishingSession::can_cast_at(water_body_tiles(&self.world, x, y)) {
+            return false;
+        }
+        let bait = self
+            .inventory
+            .slots()
+            .iter()
+            .flatten()
+            .find(|slot| bait_power(slot.item).is_some())
+            .map_or(0, |slot| slot.item);
+        let position = ((x as f32 + 0.5) * TILE_SIZE, (y as f32 + 0.5) * TILE_SIZE);
+        if let Some(multiplayer) = self.multiplayer.as_mut() {
+            let _ = multiplayer.send_fishing(&FishingSync::cast(stack.item, bait, position));
+        }
         true
     }
 
@@ -2482,6 +2524,12 @@ impl App {
                 } else {
                     [0.85, 0.9, 1.0, 1.0]
                 },
+            });
+        }
+        if let Some((x, y)) = self.remote_fishing {
+            overlays.push(Overlay {
+                bounds: Rect::new(x - 4.0, y - 4.0, 8.0, 8.0),
+                color: [1.0, 0.2, 0.2, 1.0],
             });
         }
         overlays

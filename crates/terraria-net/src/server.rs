@@ -15,6 +15,7 @@ use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::consumable_use::{CONSUMABLE_USE, ConsumableUse, ConsumableUseError};
 use crate::equip_sync::{EQUIP_SYNC, EquipSync, EquipSyncError};
 use crate::event_status::{EVENT_NONE, EventStatus};
+use crate::fishing_sync::{FISHING_SYNC, FishingSync, FishingSyncError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::{HandshakeError, ServerHandshake};
 use crate::inventory_sync::{INVENTORY_SYNC, InventorySync, InventorySyncError};
@@ -40,6 +41,8 @@ const MAX_PENDING_PICKUPS: usize = 1024;
 const MAX_PENDING_CHESTS: usize = 1024;
 /// Upper bound on queued shop messages from clients.
 const MAX_PENDING_SHOPS: usize = 1024;
+/// Upper bound on queued fishing messages from clients.
+const MAX_PENDING_FISHING: usize = 1024;
 /// Upper bound on queued tile edits from clients.
 const MAX_PENDING_TILE_EDITS: usize = 4096;
 /// Upper bound on queued inventory messages from clients.
@@ -143,6 +146,9 @@ pub enum ServerError {
     /// Shop sync was invalid.
     #[error(transparent)]
     ShopSync(#[from] ShopSyncError),
+    /// Fishing sync was invalid.
+    #[error(transparent)]
+    FishingSync(#[from] FishingSyncError),
     /// Tile edit was invalid.
     #[error(transparent)]
     TileEdit(#[from] TileEditError),
@@ -349,6 +355,7 @@ pub struct SessionServer {
     pending_pickups: Arc<Mutex<Vec<i16>>>,
     pending_chests: Arc<Mutex<Vec<(u8, ChestSync)>>>,
     pending_shops: Arc<Mutex<Vec<(u8, ShopSync)>>>,
+    pending_fishing: Arc<Mutex<Vec<(u8, FishingSync)>>>,
     pending_tile_edits: Arc<Mutex<Vec<(u8, TileEdit)>>>,
     pending_inventories: Arc<Mutex<Vec<(u8, InventorySync)>>>,
     pending_summons: Arc<Mutex<Vec<(u8, BossSummon)>>>,
@@ -377,6 +384,7 @@ impl SessionServer {
             pending_pickups: Arc::new(Mutex::new(Vec::new())),
             pending_chests: Arc::new(Mutex::new(Vec::new())),
             pending_shops: Arc::new(Mutex::new(Vec::new())),
+            pending_fishing: Arc::new(Mutex::new(Vec::new())),
             pending_tile_edits: Arc::new(Mutex::new(Vec::new())),
             pending_inventories: Arc::new(Mutex::new(Vec::new())),
             pending_summons: Arc::new(Mutex::new(Vec::new())),
@@ -436,6 +444,14 @@ impl SessionServer {
     /// Drains shop messages queued by connected clients, tagged with slot.
     pub fn take_pending_shops(&mut self) -> Vec<(u8, ShopSync)> {
         self.pending_shops
+            .lock()
+            .map(|mut queue| std::mem::take(&mut *queue))
+            .unwrap_or_default()
+    }
+
+    /// Drains fishing messages queued by connected clients, tagged with slot.
+    pub fn take_pending_fishing(&mut self) -> Vec<(u8, FishingSync)> {
+        self.pending_fishing
             .lock()
             .map(|mut queue| std::mem::take(&mut *queue))
             .unwrap_or_default()
@@ -540,6 +556,7 @@ impl SessionServer {
         let pending_pickups = Arc::clone(&self.pending_pickups);
         let pending_chests = Arc::clone(&self.pending_chests);
         let pending_shops = Arc::clone(&self.pending_shops);
+        let pending_fishing = Arc::clone(&self.pending_fishing);
         let pending_tile_edits = Arc::clone(&self.pending_tile_edits);
         let pending_inventories = Arc::clone(&self.pending_inventories);
         let pending_summons = Arc::clone(&self.pending_summons);
@@ -561,6 +578,7 @@ impl SessionServer {
                     pending_pickups: &pending_pickups,
                     pending_chests: &pending_chests,
                     pending_shops: &pending_shops,
+                    pending_fishing: &pending_fishing,
                     pending_tile_edits: &pending_tile_edits,
                     pending_inventories: &pending_inventories,
                     pending_summons: &pending_summons,
@@ -668,6 +686,7 @@ struct SessionContext<'a> {
     pending_pickups: &'a Arc<Mutex<Vec<i16>>>,
     pending_chests: &'a Arc<Mutex<Vec<(u8, ChestSync)>>>,
     pending_shops: &'a Arc<Mutex<Vec<(u8, ShopSync)>>>,
+    pending_fishing: &'a Arc<Mutex<Vec<(u8, FishingSync)>>>,
     pending_tile_edits: &'a Arc<Mutex<Vec<(u8, TileEdit)>>>,
     pending_inventories: &'a Arc<Mutex<Vec<(u8, InventorySync)>>>,
     pending_summons: &'a Arc<Mutex<Vec<(u8, BossSummon)>>>,
@@ -692,6 +711,7 @@ fn serve_session(
         pending_pickups,
         pending_chests,
         pending_shops,
+        pending_fishing,
         pending_tile_edits,
         pending_inventories,
         pending_summons,
@@ -754,6 +774,7 @@ fn serve_session(
             pickups: pending_pickups,
             chests: pending_chests,
             shops: pending_shops,
+            fishing: pending_fishing,
             tile_edits: pending_tile_edits,
             inventories: pending_inventories,
             summons: pending_summons,
@@ -811,6 +832,7 @@ struct ClientQueues<'a> {
     pickups: &'a Arc<Mutex<Vec<i16>>>,
     chests: &'a Arc<Mutex<Vec<(u8, ChestSync)>>>,
     shops: &'a Arc<Mutex<Vec<(u8, ShopSync)>>>,
+    fishing: &'a Arc<Mutex<Vec<(u8, FishingSync)>>>,
     tile_edits: &'a Arc<Mutex<Vec<(u8, TileEdit)>>>,
     inventories: &'a Arc<Mutex<Vec<(u8, InventorySync)>>>,
     summons: &'a Arc<Mutex<Vec<(u8, BossSummon)>>>,
@@ -888,6 +910,10 @@ fn session_loop(
             SHOP_SYNC => {
                 let sync = ShopSync::parse(&frame)?;
                 enqueue(queues.shops, MAX_PENDING_SHOPS, slot, sync)?;
+            }
+            FISHING_SYNC => {
+                let sync = FishingSync::parse(&frame)?;
+                enqueue(queues.fishing, MAX_PENDING_FISHING, slot, sync)?;
             }
             TILE_EDIT => {
                 let edit = TileEdit::parse(&frame)?;

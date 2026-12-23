@@ -16,6 +16,7 @@ use crate::chest_sync::{CHEST_SYNC, ChestSync, ChestSyncError};
 use crate::consumable_use::ConsumableUse;
 use crate::equip_sync::EquipSync;
 use crate::event_status::{EVENT_STATUS, EventStatus, EventStatusError};
+use crate::fishing_sync::{FISHING_SYNC, FishingSync, FishingSyncError};
 use crate::frame::{Frame, FrameError, read_frame, write_frame};
 use crate::handshake::HandshakeError;
 use crate::inventory_sync::{INVENTORY_SYNC, InventorySync, InventorySyncError};
@@ -94,6 +95,9 @@ pub enum ClientError {
     /// Shop sync was invalid.
     #[error(transparent)]
     ShopSync(#[from] ShopSyncError),
+    /// Fishing sync was invalid.
+    #[error(transparent)]
+    FishingSync(#[from] FishingSyncError),
     /// Tile edit was invalid.
     #[error(transparent)]
     TileEdit(#[from] TileEditError),
@@ -119,6 +123,8 @@ pub enum ServerMessage {
     Chest(ChestSync),
     /// Shop rows or a shop reply.
     Shop(ShopSync),
+    /// Fishing cast, reel or bobber event.
+    Fishing(FishingSync),
     /// A tile edited by another client.
     TileEdit(TileEdit),
     /// A projectile spawned by another client.
@@ -167,6 +173,7 @@ impl ServerMessage {
             TILE_SECTION => Self::TileSection(TileSection::parse(&frame, frame_important)?),
             CHEST_SYNC => Self::Chest(ChestSync::parse(&frame)?),
             SHOP_SYNC => Self::Shop(ShopSync::parse(&frame)?),
+            FISHING_SYNC => Self::Fishing(FishingSync::parse(&frame)?),
             TILE_EDIT => Self::TileEdit(TileEdit::parse(&frame)?),
             PROJECTILE_SPAWN => Self::Projectile(ProjectileSpawn::parse(&frame)?),
             PROJECTILE_REMOVE => Self::ProjectileRemove(ProjectileRemove::parse(&frame)?),
@@ -288,6 +295,12 @@ impl NetClient {
     /// Sends a shop request, purchase or close.
     pub fn send_shop(&mut self, shop: &ShopSync) -> Result<(), ClientError> {
         write_frame(&mut self.stream, &shop.to_frame()?)?;
+        Ok(())
+    }
+
+    /// Sends a fishing cast, reel or event.
+    pub fn send_fishing(&mut self, fishing: &FishingSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &fishing.to_frame()?)?;
         Ok(())
     }
 
@@ -431,6 +444,12 @@ impl NetSender {
     /// Sends a shop request, purchase or close.
     pub fn send_shop(&mut self, shop: &ShopSync) -> Result<(), ClientError> {
         write_frame(&mut self.stream, &shop.to_frame()?)?;
+        Ok(())
+    }
+
+    /// Sends a fishing cast, reel or event.
+    pub fn send_fishing(&mut self, fishing: &FishingSync) -> Result<(), ClientError> {
+        write_frame(&mut self.stream, &fishing.to_frame()?)?;
         Ok(())
     }
 

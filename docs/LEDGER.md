@@ -7748,3 +7748,12 @@
 - Исправление из отчёта: `quality_denominator` применяет потолки оригинала (Common 1/2, Uncommon 1/3, Rare 1/4, Very Rare 1/5, Extremely Rare 1/6) вместо деления до нуля при высоком Fishing Power.
 - 1 новый unit-тест и расширенный тест знаменателей (35 в модуле рыбалки).
 - Проверено: `biome_tables_only_yield_their_rows`, полный `cargo test --workspace` зелёный (1035 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Рыбалка, сетевая синхронизация
+
+- Новый `terraria-net::fishing_sync`: extension-сообщение `FISHING_SYNC` (id 237) с видами CAST/REEL/BITE/CAUGHT/LOST и валидацией вида, конечной позиции и удочки у заброса; 5 unit-тестов.
+- Плюмбинг: очередь клиентских сообщений в `terraria-net::server` (`take_pending_fishing`), `ServerMessage::Fishing`, `send_fishing` у клиента и сплит-отправителя, обёртка в `Multiplayer`.
+- Сервер авторитетен: `ServerFishing` на слот (Bobber, позиция, power, bait); `cast_fishing` проверяет удочку и бейт в инвентаре, воду в точке заброса и считает Fishing Power из времени/погоды/луны/размера водоёма; `reel_fishing` сам выбирает улов, выдаёт предмет, с шансом списывает бейт и отправляет обновлённый инвентарь; `tick_fishing` рассылает BITE/LOST. High Test Fishing Line в инвентаре отключает обрыв.
+- Клиент в connected-режиме шлёт CAST/REEL и отображает удалённый поплавок по событиям сервера.
+- TCP-тест `a_cast_bites_and_reels_a_catch` (заброс в водоём 300 тайлов, поклёвка, вытягивание предмета).
+- Проверено: полный `cargo test --workspace` зелёный (1041 тест), clippy зелёный.

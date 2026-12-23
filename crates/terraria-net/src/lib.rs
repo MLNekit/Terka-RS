@@ -10,6 +10,7 @@ pub mod client;
 pub mod consumable_use;
 pub mod equip_sync;
 pub mod event_status;
+pub mod fishing_sync;
 pub mod frame;
 pub mod handshake;
 pub mod inventory_sync;
