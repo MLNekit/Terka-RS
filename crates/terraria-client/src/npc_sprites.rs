@@ -342,6 +342,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Squid, SpriteInfo::new(221, 40, 44, 1, 8, false)),
     (NpcType::SeaSnail, SpriteInfo::new(220, 46, 28, 1, 2, false)),
     (NpcType::FlyingSnake, SpriteInfo::new(226, 64, 62, 1, 4, false)),
+    (NpcType::AntlionLarva, SpriteInfo::new(582, 34, 36, 1, 4, false)),
     (NpcType::Truffle, SpriteInfo::new(160, 32, 60, 1, 23, false)),
     (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
     (

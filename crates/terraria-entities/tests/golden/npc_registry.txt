@@ -238,6 +238,7 @@
 280|Sea Snail|20x16|40|20|10|false|loot:
 281|Truffle|24x40|250|10|15|false|loot:
 282|Flying Snake|32x20|260|85|28|false|loot:
+283|Antlion Larva|18x14|30|10|2|false|loot:
 [contact]
 43|2
 162|8

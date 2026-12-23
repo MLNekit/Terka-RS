@@ -382,6 +382,14 @@ const ANOMURA_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Antlion Larva ground movement: quick, with a high hop.
+const LARVA_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 180.0,
+    accel: 300.0,
+    jump_speed: SKELETON_JUMP_SPEED * 1.2,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 /// Range at which anchored plants fire (the Giant's extended reach).
 const PLANT_SHOOT_RANGE: f32 = 28.0 * TILE;
 /// Seconds between plant shots.
@@ -937,6 +945,10 @@ enum Ai {
     },
     /// Glowing Mushroom crab fighter.
     AnomuraFungus {
+        jump_timer: f32,
+    },
+    /// Small Desert larva that hops quickly.
+    AntlionLarva {
         jump_timer: f32,
     },
     /// Dungeon spirit that chases through blocks.
@@ -3647,6 +3659,18 @@ impl Npc {
         crab
     }
 
+    /// Creates an Antlion Larva: a small, quick Desert fighter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn antlion_larva(id: u16, x: f32, y: f32) -> Self {
+        let mut larva = Self::new(id, x, y, 18.0, 14.0, 30, 10);
+        larva.defense = 2;
+        larva.knockback_resist = 0.25;
+        larva.ai = Ai::AntlionLarva { jump_timer: 0.0 };
+        larva
+    }
+
     /// Creates a Giant Fungi Bulb: the Hardmode plant that fires spores.
     ///
     /// The hitbox is secondary wiki data.
@@ -5544,6 +5568,11 @@ impl Npc {
                 let timer =
                     self.update_fighter(dt, world, registry, target, jump_timer, ANOMURA_FIGHTER);
                 self.ai = Ai::AnomuraFungus { jump_timer: timer };
+            }
+            Ai::AntlionLarva { jump_timer } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, LARVA_FIGHTER);
+                self.ai = Ai::AntlionLarva { jump_timer: timer };
             }
             Ai::DungeonSpirit => self.update_dungeon_spirit(dt, world, target),
             Ai::GoblinWarlock { attack_timer } => {

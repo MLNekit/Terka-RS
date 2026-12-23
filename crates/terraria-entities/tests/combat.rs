@@ -2472,6 +2472,20 @@ fn flying_snake_matches_the_original() {
 }
 
 #[test]
+fn antlion_larva_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut larva = NpcType::AntlionLarva.spawn(100.0, 200.0);
+    assert_eq!(larva.life(), 30);
+    assert_eq!(larva.defense(), 2);
+    assert_eq!(larva.contact_damage(), 10);
+    for _ in 0..60 {
+        larva.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(larva.x() > 100.0, "did not walk: {}", larva.x());
+}
+
+#[test]
 fn truffle_is_a_friendly_town_npc() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

@@ -7419,3 +7419,12 @@
 - Спрайт: `NPC_226` (64×62, 4 кадра; лист 64×248).
 - Спека: docs/specs/npc_flying_snake.md.
 - Проверено: `flying_snake_matches_the_original`, golden-снимки регенерированы (диффом только строка Flying Snake), полный `cargo test --workspace` зелёный (947 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Antlion Larva
+
+- Antlion Larva (оригинальный NPC 582): `NpcType::AntlionLarva = 283`, 18×14 (провизорно, хитбокс не публикуется), 30 HP, урон 10, defense 2, KB resist 0.25.
+- `Ai::AntlionLarva { jump_timer }`: `update_fighter` со `LARVA_FIGHTER` (180 px/s, высокий прыжок).
+- Спавн: в таблицы не добавлена (в оригинале только из Antlion Eggs), доступна через `--spawn-npc`; hardmode-флаг в реестре `false`.
+- Спрайт: `NPC_582` (34×36, 4 кадра; лист 34×144).
+- Спека: docs/specs/npc_antlion_larva.md.
+- Проверено: `antlion_larva_matches_the_original`, golden-снимки регенерированы (диффом только строка Antlion Larva), полный `cargo test --workspace` зелёный (948 тестов), clippy зелёный.
