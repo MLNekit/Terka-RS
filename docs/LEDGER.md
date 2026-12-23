@@ -7043,3 +7043,14 @@
 - Спека: docs/specs/npc_rusty_armored_bones_sword.md.
 - Проверено: `rusty_armored_bones_sword_matches_the_original`, 3 теста Rusty проходят, полный `cargo test --workspace` зелёный (899 тестов), clippy зелёный.
 - Семейство Armored Bones: реализованы 7 из 12 вариантов (4 Blue + 3 Rusty).
+
+## 2026-12-23 · M4: Sword No Armor Rusty Armored Bones
+
+- Sword No Armor Rusty Armored Bones (оригинальный NPC 272): `NpcType::RustyArmoredBonesNoArmor = 248`, 18×40 (провизорно), 400 HP, урон 75 (самый высокий среди Rusty), defense 28 (самый низкий), KB resist 0.65.
+- AI общий: `Ai::ArmoredBones { jump_timer }`; контактный дебафф общий с остальными Rusty-вариантами.
+- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(RustyArmoredBonesNoArmor)` = true.
+- Спрайт: `NPC_272` (46×58, 15 кадров; лист 46×870, 2×2-дублирование).
+- Спека: docs/specs/npc_rusty_armored_bones_no_armor.md.
+- Проверено: `rusty_armored_bones_no_armor_matches_the_original`, 4 теста Rusty проходят, полный `cargo test --workspace` зелёный (900 тестов), clippy зелёный.
+- Попутно: `damage_player` перевалил за 100 строк — добавлен `#[allow(clippy::too_many_lines)]` с обоснованием (одна ветка на вид NPC).
+- Семейство Armored Bones: реализованы 8 из 12 вариантов (4 Blue + 4 Rusty).

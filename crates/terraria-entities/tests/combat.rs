@@ -1944,6 +1944,20 @@ fn rusty_armored_bones_sword_matches_the_original() {
 }
 
 #[test]
+fn rusty_armored_bones_no_armor_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut bones = NpcType::RustyArmoredBonesNoArmor.spawn(100.0, 200.0);
+    assert_eq!(bones.life(), 400);
+    assert_eq!(bones.defense(), 28);
+    assert_eq!(bones.contact_damage(), 75);
+    for _ in 0..60 {
+        bones.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(bones.x() > 100.0, "did not walk: {}", bones.x());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

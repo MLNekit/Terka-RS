@@ -201,3 +201,5 @@
   с цепом, высокие defense/KB resist.
 - `npc_rusty_armored_bones_sword.md` — Sword Rusty Armored Bones: вариант
   с мечом.
+- `npc_rusty_armored_bones_no_armor.md` — Sword No Armor Rusty Armored Bones:
+  самый хрупкий, но самый бьющий вариант Rusty.
