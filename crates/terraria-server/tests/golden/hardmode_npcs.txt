@@ -124,3 +124,5 @@
 346|Steampunker
 354|Princess
 356|Cyborg
+358|Santa Claus
+359|Tax Collector

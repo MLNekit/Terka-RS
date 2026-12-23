@@ -317,3 +317,7 @@
 - `npc_golfer.md` — Golfer: торговец гольф-товарами.
 - `npc_cyborg.md` — Cyborg: торговец ракетами.
 - `npc_zoologist.md` — Zoologist: торговка животными и werefox.
+- `npc_santa_claus.md` — Santa Claus: рождественский торговец.
+- `npc_tax_collector.md` — Tax Collector: сборщик налогов.
+- `npc_traveling_merchant.md` — Traveling Merchant: гость без дома.
+- `npc_skeleton_merchant.md` — Skeleton Merchant: торговец пещер.

@@ -691,6 +691,14 @@ npc_registry! {
     Cyborg = 356, "Cyborg", |id, x, y| Npc::cyborg(id, x, y), true;
     /// Town animal vendor who turns into a werefox.
     Zoologist = 357, "Zoologist", |id, x, y| Npc::zoologist(id, x, y), false;
+    /// Town Christmas vendor.
+    SantaClaus = 358, "Santa Claus", |id, x, y| Npc::santa_claus(id, x, y), true;
+    /// Town tax collector.
+    TaxCollector = 359, "Tax Collector", |id, x, y| Npc::tax_collector(id, x, y), true;
+    /// Wandering merchant who leaves after a day.
+    TravelingMerchant = 360, "Traveling Merchant", |id, x, y| Npc::traveling_merchant(id, x, y), false;
+    /// Cavern merchant who despawns off screen.
+    SkeletonMerchant = 361, "Skeleton Merchant", |id, x, y| Npc::skeleton_merchant(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

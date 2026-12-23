@@ -7871,3 +7871,14 @@
 - Спрайты: `NPC_663` (23), `NPC_588` (25), `NPC_209` (26), `NPC_633` (23).
 - Спеки: docs/specs/npc_princess.md, npc_golfer.md, npc_cyborg.md, npc_zoologist.md.
 - Проверено: town-тесты (9), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Городские NPC, батч 6 (Santa Claus, Tax Collector, Traveling Merchant, Skeleton Merchant)
+
+- Santa Claus (оригинальный NPC 142): `NpcType::SantaClaus = 358`, Hardmode, 250 HP, урон 10, defense 15, KB resist 0.50; Christmas-сезон и Frost Legion не моделируются.
+- Tax Collector (NPC 441): `NpcType::TaxCollector = 359`, Hardmode, 250 HP, урон 10, defense 15, KB resist 0.50, хитбокс 18×40; сбор налогов не реализован.
+- Traveling Merchant (NPC 368): `NpcType::TravelingMerchant = 360`, 250 HP, урон 10, defense 15, KB resist 0.50, хитбокс 18×40; в move-in не входит (гость без дома).
+- Skeleton Merchant (NPC 453): `NpcType::SkeletonMerchant = 361`, 250 HP, урон 10, defense 30, KB resist 0.50; он не town NPC и в move-in не входит.
+- Сетка Santa проверена по альфа-каналу System.Drawing: `NPC_142` 42×56 × 25.
+- Спрайты: `NPC_142` (25), `NPC_441` (25), `NPC_368` (26), `NPC_453` (26).
+- Спеки: docs/specs/npc_santa_claus.md, npc_tax_collector.md, npc_traveling_merchant.md, npc_skeleton_merchant.md.
+- Проверено: town-тесты (9), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.

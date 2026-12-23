@@ -4948,6 +4948,62 @@ impl Npc {
         zoologist
     }
 
+    /// Creates a Santa Claus: the Christmas vendor.
+    #[must_use]
+    pub fn santa_claus(id: u16, x: f32, y: f32) -> Self {
+        let mut santa = Self::new(id, x, y, 24.0, 40.0, 250, 10);
+        santa.defense = 15;
+        santa.knockback_resist = 0.50;
+        santa.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        santa
+    }
+
+    /// Creates a Tax Collector: the town taxman.
+    #[must_use]
+    pub fn tax_collector(id: u16, x: f32, y: f32) -> Self {
+        let mut collector = Self::new(id, x, y, 18.0, 40.0, 250, 10);
+        collector.defense = 15;
+        collector.knockback_resist = 0.50;
+        collector.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        collector
+    }
+
+    /// Creates a Traveling Merchant: a visiting vendor without a home.
+    #[must_use]
+    pub fn traveling_merchant(id: u16, x: f32, y: f32) -> Self {
+        let mut merchant = Self::new(id, x, y, 18.0, 40.0, 250, 10);
+        merchant.defense = 15;
+        merchant.knockback_resist = 0.50;
+        merchant.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        merchant
+    }
+
+    /// Creates a Skeleton Merchant: a Cavern wanderer.
+    #[must_use]
+    pub fn skeleton_merchant(id: u16, x: f32, y: f32) -> Self {
+        let mut merchant = Self::new(id, x, y, 24.0, 40.0, 250, 10);
+        merchant.defense = 30;
+        merchant.knockback_resist = 0.50;
+        merchant.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        merchant
+    }
+
     /// Creates a Goblin Thief: a fast goblin fighter with a dagger.
     ///
     /// The hitbox is unofficial data.
