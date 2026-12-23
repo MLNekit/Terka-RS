@@ -305,6 +305,10 @@
 347|Party Girl|24x40|250|30|15|false|loot:
 348|Tavernkeep|24x40|250|24|15|false|loot:
 349|Witch Doctor|24x40|250|20|15|false|loot:
+350|Clothier|24x40|250|16|15|false|loot:
+351|Painter|24x40|250|8|15|false|loot:
+352|Stylist|24x40|250|10|15|false|loot:
+353|Dye Trader|24x40|250|11|15|false|loot:
 [contact]
 43|2
 162|8

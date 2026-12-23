@@ -7847,3 +7847,15 @@
 - Спрайты: `NPC_178` (23), `NPC_208` (23), `NPC_550` (25), `NPC_228` (26).
 - Спеки: docs/specs/npc_steampunker.md, npc_party_girl.md, npc_tavernkeep.md, npc_witch_doctor.md.
 - Проверено: town-тесты (9), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Городские NPC, батч 4 (Clothier, Painter, Stylist, Dye Trader)
+
+- Clothier (оригинальный NPC 54): `NpcType::Clothier = 350`, 250 HP, урон 16, defense 15, KB resist 0.50.
+- Painter (NPC 227): `NpcType::Painter = 351`, 250 HP, урон 8, defense 15, KB resist 0.50.
+- Stylist (NPC 353): `NpcType::Stylist = 352`, 250 HP, урон 10, defense 15, KB resist 0.50.
+- Dye Trader (NPC 207): `NpcType::DyeTrader = 353`, 250 HP, урон 11, defense 15, KB resist 0.50.
+- Магазины пусты: товаров этих NPC (одежда, краски, красители, hair dye) нет в item-пространстве; условия вселения (Skeletron, 8/N горожан, краситель + 4 горожан) не моделируются.
+- Все через `Ai::TownNpc`; список move-in расширен.
+- Спрайты: `NPC_54` (23), `NPC_227` (25), `NPC_353` (23), `NPC_207` (25).
+- Спеки: docs/specs/npc_clothier.md, npc_painter.md, npc_stylist.md, npc_dye_trader.md.
+- Проверено: town-тесты (9), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.

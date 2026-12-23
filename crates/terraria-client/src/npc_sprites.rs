@@ -369,6 +369,11 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Tavernkeep, SpriteInfo::new(550, 46, 54, 1, 25, false)),
     // Sheet 50×1456: alpha rows confirm 26 frames of 50×56.
     (NpcType::WitchDoctor, SpriteInfo::new(228, 50, 56, 1, 26, false)),
+    (NpcType::Clothier, SpriteInfo::new(54, 48, 58, 1, 23, false)),
+    (NpcType::Painter, SpriteInfo::new(227, 46, 56, 1, 25, false)),
+    (NpcType::Stylist, SpriteInfo::new(353, 40, 56, 1, 23, false)),
+    // Sheet 40×1600: 25 frames of 40×64 (frame boundaries verified by the research).
+    (NpcType::DyeTrader, SpriteInfo::new(207, 40, 64, 1, 25, false)),
     (NpcType::MushiLadybug, SpriteInfo::new(258, 46, 38, 1, 6, false)),
     (NpcType::AnomuraFungus, SpriteInfo::new(257, 54, 42, 1, 5, false)),
     (NpcType::GiantFungiBulb, SpriteInfo::new(260, 46, 46, 1, 2, false)),

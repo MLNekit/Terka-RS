@@ -309,3 +309,7 @@
 - `npc_party_girl.md` — Party Girl: праздничный торговец.
 - `npc_tavernkeep.md` — Tavernkeep: бармен DD2.
 - `npc_witch_doctor.md` — Witch Doctor: шаман джунглей.
+- `npc_clothier.md` — Clothier: торговец одеждой.
+- `npc_painter.md` — Painter: торговец красками.
+- `npc_stylist.md` — Stylist: парикмахер.
+- `npc_dye_trader.md` — Dye Trader: торговец красителями.

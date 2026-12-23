@@ -675,6 +675,14 @@ npc_registry! {
     Tavernkeep = 348, "Tavernkeep", |id, x, y| Npc::tavernkeep(id, x, y), false;
     /// Town jungle shaman.
     WitchDoctor = 349, "Witch Doctor", |id, x, y| Npc::witch_doctor(id, x, y), false;
+    /// Town vanity vendor.
+    Clothier = 350, "Clothier", |id, x, y| Npc::clothier(id, x, y), false;
+    /// Town paint vendor.
+    Painter = 351, "Painter", |id, x, y| Npc::painter(id, x, y), false;
+    /// Town hairdresser.
+    Stylist = 352, "Stylist", |id, x, y| Npc::stylist(id, x, y), false;
+    /// Town dye vendor.
+    DyeTrader = 353, "Dye Trader", |id, x, y| Npc::dye_trader(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

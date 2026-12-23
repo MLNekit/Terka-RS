@@ -4836,6 +4836,62 @@ impl Npc {
         doctor
     }
 
+    /// Creates a Clothier: the town vanity vendor.
+    #[must_use]
+    pub fn clothier(id: u16, x: f32, y: f32) -> Self {
+        let mut clothier = Self::new(id, x, y, 24.0, 40.0, 250, 16);
+        clothier.defense = 15;
+        clothier.knockback_resist = 0.50;
+        clothier.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        clothier
+    }
+
+    /// Creates a Painter: the town paint vendor.
+    #[must_use]
+    pub fn painter(id: u16, x: f32, y: f32) -> Self {
+        let mut painter = Self::new(id, x, y, 24.0, 40.0, 250, 8);
+        painter.defense = 15;
+        painter.knockback_resist = 0.50;
+        painter.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        painter
+    }
+
+    /// Creates a Stylist: the town hairdresser.
+    #[must_use]
+    pub fn stylist(id: u16, x: f32, y: f32) -> Self {
+        let mut stylist = Self::new(id, x, y, 24.0, 40.0, 250, 10);
+        stylist.defense = 15;
+        stylist.knockback_resist = 0.50;
+        stylist.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        stylist
+    }
+
+    /// Creates a Dye Trader: the town dye vendor.
+    #[must_use]
+    pub fn dye_trader(id: u16, x: f32, y: f32) -> Self {
+        let mut trader = Self::new(id, x, y, 24.0, 40.0, 250, 11);
+        trader.defense = 15;
+        trader.knockback_resist = 0.50;
+        trader.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        trader
+    }
+
     /// Creates a Goblin Thief: a fast goblin fighter with a dagger.
     ///
     /// The hitbox is unofficial data.
