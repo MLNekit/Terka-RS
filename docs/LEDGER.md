@@ -7707,3 +7707,11 @@
 - Спрайт: `NPC_369` (40×58, 23 кадра по арифметике листа 40×1334; сетка не публикуется).
 - Спека: docs/specs/npc_angler.md; Sleeping Angler, спасение из Ocean и метание Frost Daggerfish не реализованы.
 - Проверено: `an_angler_moves_into_a_house`, `a_truffle_moves_into_a_mushroom_house`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1023 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Рыбалка, награды Angler
+
+- `FixedReward`/`fixed_reward`: вехи 5 (Fuzzy Carrot), 10 (Angler Hat), 15 (Angler Vest), 20 (Angler Pants), 25 (Bottomless Water Bucket), 30 (Golden Fishing Rod).
+- `coin_units`/`coin_reward`: точная формула вики `floor(floor(floor((Quests+50)/2) · R · 0.0015) · 1.5)` с R = 50–200, ×2 в Hardmode, ×2 в Expert. Конверсия «единиц» в медь не публикуется: в проекте 1 единица = 1 серебро, кап 99 серебра ниже 100 единиц и 10 золота выше.
+- `QuestBait`/`bait_reward`: Master Bait 1/15, иначе Journeyman 1/5, иначе Apprentice; 1–7 штук.
+- 3 новых unit-теста (27 в модуле рыбалки).
+- Проверено: `fixed_rewards_land_on_milestones`, `coin_rewards_grow_and_scale`, `bait_rewards_cover_every_kind`, полный `cargo test --workspace` зелёный (1026 тестов), clippy зелёный.

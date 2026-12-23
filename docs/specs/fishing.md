@@ -202,7 +202,8 @@ quest fish / Angler / Duke Fishron / Surly Slime; шанс обрыва.
   `catch_kind`/`CatchQuality`/`CatchKind`, `crate_type`/`CrateType`/
   `CatchBiome`, `blood_moon_catch` и таблицы предметов (`pole_power`,
   `bait_power`, `catch_item`), таблица 41 квестовой рыбы Angler
-  (`QUEST_FISH`, `QuestFish`, `QuestPlace`, `daily_quest`, `QuestState`) в
+  (`QUEST_FISH`, `QuestFish`, `QuestPlace`, `daily_quest`, `QuestState`,
+  `fixed_reward`, `coin_reward`, `bait_reward`) в
   `terraria-entities::fishing`;
   `terraria-client::fishing::FishingSession` (заброс у курсора в воду,
   поклёвка, вытягивание улова в инвентарь, расход бейта) в одиночной игре.

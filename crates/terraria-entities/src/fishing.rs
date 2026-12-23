@@ -843,6 +843,96 @@ impl QuestState {
     }
 }
 
+/// Fixed main reward handed out at a quest milestone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FixedReward {
+    /// Fifth quest.
+    FuzzyCarrot,
+    /// Tenth quest.
+    AnglerHat,
+    /// Fifteenth quest.
+    AnglerVest,
+    /// Twentieth quest.
+    AnglerPants,
+    /// Twenty-fifth quest.
+    BottomlessWaterBucket,
+    /// Thirtieth quest.
+    GoldenFishingRod,
+}
+
+/// Bait kind handed out with a quest reward.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QuestBait {
+    /// Apprentice Bait.
+    Apprentice,
+    /// Journeyman Bait.
+    Journeyman,
+    /// Master Bait.
+    Master,
+}
+
+/// Fixed main reward for the number of completed quests.
+#[must_use]
+pub fn fixed_reward(completed: u32) -> Option<FixedReward> {
+    match completed {
+        5 => Some(FixedReward::FuzzyCarrot),
+        10 => Some(FixedReward::AnglerHat),
+        15 => Some(FixedReward::AnglerVest),
+        20 => Some(FixedReward::AnglerPants),
+        25 => Some(FixedReward::BottomlessWaterBucket),
+        30 => Some(FixedReward::GoldenFishingRod),
+        _ => None,
+    }
+}
+
+/// Raw coin units of a quest reward, before mode scaling.
+///
+/// `floor(floor(floor((Quests + 50) / 2) * R * 0.0015) * 1.5)` with
+/// `R = 50..200`.
+#[must_use]
+pub fn coin_units(completed: u32, roll: u32) -> u32 {
+    let r = 50 + roll % 151;
+    let half = completed.midpoint(50);
+    let first = (half as f32 * r as f32 * 0.0015).floor();
+    (first * 1.5).floor() as u32
+}
+
+/// Coin reward in copper, doubled in Hardmode and again in Expert.
+///
+/// The unit-to-copper conversion is not published; this treats one unit as
+/// one silver, capping at 99 silver below 100 units and 10 gold above.
+#[must_use]
+pub fn coin_reward(completed: u32, roll: u32, hardmode: bool, expert: bool) -> u32 {
+    let mut units = coin_units(completed, roll);
+    if hardmode {
+        units *= 2;
+    }
+    if expert {
+        units *= 2;
+    }
+    let copper = units.saturating_mul(100);
+    let cap = if units <= 100 {
+        99 * 100
+    } else {
+        10 * 100 * 100
+    };
+    copper.min(cap)
+}
+
+/// Bait handed out with a quest reward: kind and 1–7 count.
+#[must_use]
+pub fn bait_reward(rng: &mut SplitMix64) -> (QuestBait, u16) {
+    let kind = if rng.next_u64().is_multiple_of(15) {
+        QuestBait::Master
+    } else if rng.next_u64().is_multiple_of(5) {
+        QuestBait::Journeyman
+    } else {
+        QuestBait::Apprentice
+    };
+    let count = 1 + u16::try_from(rng.next_u64() % 7).unwrap_or(0);
+    (kind, count)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1227,5 +1317,39 @@ mod tests {
         assert!(quest.delivered);
         assert!(!quest.can_catch(&[]));
         assert!(!quest.deliver(&[name]), "delivered twice");
+    }
+
+    #[test]
+    fn fixed_rewards_land_on_milestones() {
+        assert_eq!(fixed_reward(4), None);
+        assert_eq!(fixed_reward(5), Some(FixedReward::FuzzyCarrot));
+        assert_eq!(fixed_reward(10), Some(FixedReward::AnglerHat));
+        assert_eq!(fixed_reward(15), Some(FixedReward::AnglerVest));
+        assert_eq!(fixed_reward(20), Some(FixedReward::AnglerPants));
+        assert_eq!(fixed_reward(25), Some(FixedReward::BottomlessWaterBucket));
+        assert_eq!(fixed_reward(30), Some(FixedReward::GoldenFishingRod));
+        assert_eq!(fixed_reward(31), None);
+    }
+
+    #[test]
+    fn coin_rewards_grow_and_scale() {
+        assert_eq!(coin_units(0, 0), 1);
+        assert_eq!(coin_units(100, 150), 33);
+        assert_eq!(coin_reward(0, 0, false, false), 100);
+        assert_eq!(coin_reward(0, 0, true, false), 200);
+        assert_eq!(coin_reward(0, 0, true, true), 400);
+        assert!(coin_units(100, 150) > coin_units(0, 0));
+    }
+
+    #[test]
+    fn bait_rewards_cover_every_kind() {
+        let mut rng = SplitMix64::new(41);
+        let mut kinds = std::collections::BTreeSet::new();
+        for _ in 0..500 {
+            let (kind, count) = bait_reward(&mut rng);
+            assert!((1..=7).contains(&count));
+            kinds.insert(format!("{kind:?}"));
+        }
+        assert_eq!(kinds.len(), 3, "missing a bait kind: {kinds:?}");
     }
 }
