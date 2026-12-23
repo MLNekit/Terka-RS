@@ -382,4 +382,8 @@
 - `npc_penguin.md` — Penguin: пингвин снегов.
 - `npc_duck.md` — Duck: утка водоёмов.
 - `npc_turtle.md` — Turtle: лесная черепаха.
+- `npc_golden_slime.md` — Golden Slime: редкий золотой слизень.
+- `npc_torch_god.md` — Torch God: событие и dummy-NPC.
+- `npc_slimer.md` — Slimer: крылатый слизень Corruption.
+- `npc_pinky.md` — Pinky: маленький быстрый слизень.
 - `player_save.md` — .plr: формат сохранения игрока.

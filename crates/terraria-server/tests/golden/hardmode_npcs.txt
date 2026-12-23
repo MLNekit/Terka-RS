@@ -173,3 +173,5 @@
 432|Dark Mage (T3)
 433|Ogre (T2)
 434|Ogre (T3)
+440|The Torch God
+441|Slimer

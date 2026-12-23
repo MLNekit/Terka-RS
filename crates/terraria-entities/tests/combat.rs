@@ -4910,3 +4910,22 @@ fn ogres_match_the_original() {
     assert_eq!(t3.defense(), 40);
     assert_eq!(t3.contact_damage(), 90);
 }
+
+#[test]
+fn special_slimes_match_the_original() {
+    let golden = NpcType::GoldenSlime.spawn(0.0, 0.0);
+    assert_eq!(golden.life(), 300);
+    assert_eq!(golden.defense(), 5);
+    assert_eq!(golden.contact_damage(), 5);
+    let slimer = NpcType::Slimer.spawn(0.0, 0.0);
+    assert_eq!(slimer.life(), 60);
+    assert_eq!(slimer.defense(), 20);
+    assert_eq!(slimer.contact_damage(), 45);
+    let pinky = NpcType::Pinky.spawn(0.0, 0.0);
+    assert_eq!(pinky.life(), 150);
+    assert_eq!(pinky.defense(), 5);
+    assert_eq!(pinky.contact_damage(), 5);
+    let dummy = NpcType::TorchGod.spawn(0.0, 0.0);
+    assert_eq!(dummy.life(), 20);
+    assert_eq!(dummy.contact_damage(), 0);
+}

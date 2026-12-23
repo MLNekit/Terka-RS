@@ -443,6 +443,12 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Duck, SpriteInfo::new(362, 52, 40, 1, 15, false)),
     (NpcType::Owl, SpriteInfo::new(611, 40, 40, 1, 13, false)),
     (NpcType::Turtle, SpriteInfo::new(616, 50, 26, 1, 14, false)),
+    (NpcType::GoldenSlime, SpriteInfo::new(667, 32, 26, 1, 2, true)),
+    // Bestiary dummy: a torch with 10 inferred frames.
+    (NpcType::TorchGod, SpriteInfo::new(664, 14, 18, 1, 10, false)),
+    (NpcType::Slimer, SpriteInfo::new(121, 90, 42, 1, 4, false)),
+    // The original tints the shared slime sheet at runtime.
+    (NpcType::Pinky, SpriteInfo::new(1, 32, 26, 1, 2, true)),
     (NpcType::LightningBug, SpriteInfo::new(358, 14, 16, 1, 4, false)),
     (NpcType::GlowingSnail, SpriteInfo::new(360, 42, 24, 1, 6, false)),
     (NpcType::JungleTurtle, SpriteInfo::new(617, 50, 52, 1, 7, false)),

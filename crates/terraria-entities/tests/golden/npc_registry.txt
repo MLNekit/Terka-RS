@@ -394,6 +394,10 @@
 436|Duck|22x26|5|0|0|false|loot:
 437|Owl|18x34|5|0|0|false|loot:
 438|Turtle|22x20|5|0|0|false|loot:
+439|Golden Slime|24x18|300|5|5|false|loot:
+440|The Torch God|14x18|20|0|0|false|loot:
+441|Slimer|40x24|60|45|20|false|loot:
+442|Pinky|14x10|150|5|5|false|loot:
 [contact]
 43|2
 162|8

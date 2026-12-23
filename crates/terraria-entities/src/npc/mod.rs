@@ -3516,6 +3516,53 @@ impl Npc {
         turtle
     }
 
+    /// Creates a Golden Slime: the rare golden slime.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn golden_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 24.0, 18.0, 300, 5);
+        slime.defense = 5;
+        slime.knockback_resist = -0.40;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
+    }
+
+    /// Creates the Torch God dummy NPC.
+    ///
+    /// It never spawns in play and has no AI; the event is player logic.
+    #[must_use]
+    pub fn torch_god(id: u16, x: f32, y: f32) -> Self {
+        let mut dummy = Self::new(id, x, y, 14.0, 18.0, 20, 0);
+        dummy.ai = Ai::Pillar;
+        dummy
+    }
+
+    /// Creates a Slimer: the winged Corruption slime.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn slimer(id: u16, x: f32, y: f32) -> Self {
+        let mut slimer = Self::new(id, x, y, 40.0, 24.0, 60, 45);
+        slimer.defense = 20;
+        slimer.knockback_resist = 0.20;
+        slimer.ai = Ai::Bat { timer: 0.0 };
+        slimer
+    }
+
+    /// Creates a Pinky: the small fast pink slime.
+    ///
+    /// The hitbox is secondary module data; the original tints the shared
+    /// slime sheet at runtime.
+    #[must_use]
+    pub fn pinky(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 14.0, 10.0, 150, 5);
+        slime.defense = 5;
+        slime.knockback_resist = -0.40;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
+    }
+
     /// Creates a Lightning Bug: a glowing night critter.
     ///
     /// The hitbox is secondary module data.

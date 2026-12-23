@@ -7987,6 +7987,15 @@
 - Спеки: docs/specs/npc_penguin.md, npc_duck.md, npc_owl.md, npc_turtle.md.
 - Проверено: `critters_are_harmless` (расширен), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1094 теста), clippy зелёный.
 
+## 2026-12-23 · M4: Особые слизни и Torch God (Golden Slime, Torch God, Slimer, Pinky)
+
+- Golden Slime (оригинальный NPC 667): `NpcType::GoldenSlime = 439`, 24×18 (провизорно), 300 HP, урон 5, defense 5, KB resist −0.40; `Ai::Slime`; спрайт `NPC_667` (32×26, 2 кадра).
+- Torch God (NPC 664): `NpcType::TorchGod = 440`, 14×18 (провизорно), 20 HP, урон 0, defense 0; dummy `Ai::Pillar`; спрайт `NPC_664` (14×18, 10 кадров — сетка не публикуется).
+- Slimer (NPC 121): `NpcType::Slimer = 441`, 40×24 (провизорно), 60 HP, урон 45, defense 20, KB resist 0.20; `Ai::Bat`; спрайт `NPC_121` (90×42, 4 кадра).
+- Pinky (NPC «−4»): `NpcType::Pinky = 442`, 14×10 (вторичные данные), 150 HP, урон 5, defense 5, KB resist −0.40; `Ai::Slime`; общий лист `NPC_1`.
+- Спеки: docs/specs/npc_golden_slime.md, npc_torch_god.md, npc_slimer.md, npc_pinky.md.
+- Проверено: `special_slimes_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1095 тестов), clippy зелёный.
+
 ## 2026-12-23 · M4: Lunar Events, батч 3 (Predictor, Vortexian, Storm Diver, Twinkle Popper, Twinkle)
 
 - Predictor (оригинальный NPC 424): `NpcType::Predictor = 393`, 18×40 (провизорно), 700 HP, урон 80, defense 30, KB resist 0.40; `Ai::SkeletonArcher`; снаряд `ProjectileType::NebulaPiercer` (74) по `Projectile_573` (14×26), урон 120, 480 px/s.

@@ -809,6 +809,14 @@ npc_registry! {
     Owl = 437, "Owl", |id, x, y| Npc::owl(id, x, y), false;
     /// Forest turtle critter.
     Turtle = 438, "Turtle", |id, x, y| Npc::turtle(id, x, y), false;
+    /// Rare golden slime.
+    GoldenSlime = 439, "Golden Slime", |id, x, y| Npc::golden_slime(id, x, y), false;
+    /// Bestiary dummy of the Torch God event.
+    TorchGod = 440, "The Torch God", |id, x, y| Npc::torch_god(id, x, y), true;
+    /// Winged Corruption slime.
+    Slimer = 441, "Slimer", |id, x, y| Npc::slimer(id, x, y), true;
+    /// Small fast pink slime.
+    Pinky = 442, "Pinky", |id, x, y| Npc::pinky(id, x, y), false;
     /// Hallow night firefly.
     LightningBug = 412, "Lightning Bug", |id, x, y| Npc::lightning_bug(id, x, y), false;
     /// Glowing Mushroom snail.
