@@ -194,3 +194,4 @@
   сильный по урону вариант Blue.
 - `npc_no_pants_blue_armored_bones.md` — No Pants Blue Armored Bones: самый
   живучий вариант Blue.
+- `npc_dungeon_spirit.md` — Dungeon Spirit: летун сквозь блоки с инерцией.

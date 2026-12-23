@@ -1871,6 +1871,37 @@ fn no_pants_blue_armored_bones_matches_the_original() {
 }
 
 #[test]
+fn dungeon_spirit_matches_the_original_and_phases_through_blocks() {
+    let mut world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    // A solid wall between the spirit and its target.
+    for y in 0..40 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut spirit = NpcType::DungeonSpirit.spawn(100.0, 200.0);
+    assert_eq!(spirit.life(), 200);
+    assert_eq!(spirit.defense(), 30);
+    assert_eq!(spirit.contact_damage(), 70);
+    let target = (600.0, 200.0);
+    for _ in 0..240 {
+        spirit.update_toward(DT, &world, &registry, Some(target));
+    }
+    assert!(
+        spirit.x() > 20.0 * TILE,
+        "did not phase through: {}",
+        spirit.x()
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

@@ -468,6 +468,10 @@ const DR_MAN_FLY_INTERVAL: f32 = 2.0;
 const EYEZOR_RANGE: f32 = 700.0;
 /// Creature from the Deep swimming speed (about 26 mph).
 const DEEP_SWIM_SPEED: f32 = 312.0;
+/// Dungeon Spirit steering acceleration.
+const SPIRIT_ACCEL: f32 = 360.0;
+/// Dungeon Spirit top speed.
+const SPIRIT_MAX_SPEED: f32 = 240.0;
 /// Spike range of the Spiked Jungle Slime.
 const SPIKE_RANGE: f32 = 400.0;
 /// Seconds between spikes.
@@ -782,6 +786,8 @@ enum Ai {
     ArmoredBones {
         jump_timer: f32,
     },
+    /// Dungeon spirit that chases through blocks.
+    DungeonSpirit,
     /// Snow golem that hurls Frost Beams.
     IceGolem {
         jump_timer: f32,
@@ -1443,6 +1449,8 @@ pub enum NpcType {
     SwordBlueArmoredBones = 242,
     /// Post-Plantera Dungeon armored skeleton without leg armor.
     NoPantsBlueArmoredBones = 243,
+    /// Dungeon spirit that flies through blocks.
+    DungeonSpirit = 244,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1662,6 +1670,7 @@ impl NpcType {
             Self::MaceBlueArmoredBones => "Mace Blue Armored Bones",
             Self::SwordBlueArmoredBones => "Sword Blue Armored Bones",
             Self::NoPantsBlueArmoredBones => "No Pants Blue Armored Bones",
+            Self::DungeonSpirit => "Dungeon Spirit",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1870,6 +1879,7 @@ impl NpcType {
             241 => Self::MaceBlueArmoredBones,
             242 => Self::SwordBlueArmoredBones,
             243 => Self::NoPantsBlueArmoredBones,
+            244 => Self::DungeonSpirit,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -2040,6 +2050,7 @@ impl NpcType {
             Self::MaceBlueArmoredBones => Npc::mace_blue_armored_bones(id, x, y),
             Self::SwordBlueArmoredBones => Npc::sword_blue_armored_bones(id, x, y),
             Self::NoPantsBlueArmoredBones => Npc::no_pants_blue_armored_bones(id, x, y),
+            Self::DungeonSpirit => Npc::dungeon_spirit(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4220,6 +4231,19 @@ impl Npc {
         bones
     }
 
+    /// Creates a Dungeon Spirit: a ghost that chases through blocks.
+    ///
+    /// The hitbox is 20x20 from a secondary source.
+    #[must_use]
+    pub fn dungeon_spirit(id: u16, x: f32, y: f32) -> Self {
+        let mut spirit = Self::new(id, x, y, 20.0, 20.0, 200, 70);
+        spirit.defense = 30;
+        spirit.knockback_resist = 0.80;
+        spirit.no_collision = true;
+        spirit.ai = Ai::DungeonSpirit;
+        spirit
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5643,6 +5667,7 @@ impl Npc {
                     self.update_fighter(dt, world, registry, target, jump_timer, CHARGER_FIGHTER);
                 self.ai = Ai::ArmoredBones { jump_timer: timer };
             }
+            Ai::DungeonSpirit => self.update_dungeon_spirit(dt, world, target),
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {
                 timer,
@@ -6352,6 +6377,33 @@ impl Npc {
                 self.update_ground_fighter(dt, world, registry, target, jump_timer, DEEP_FIGHTER);
             self.ai = Ai::DeepCreature { jump_timer: timer };
         }
+    }
+
+    /// Dungeon Spirit AI: chases the target with momentum, through blocks.
+    fn update_dungeon_spirit(
+        &mut self,
+        dt: f32,
+        world: &World,
+        target: Option<(f32, f32)>,
+    ) {
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (tx, ty) = target.unwrap_or(center);
+        let (dx, dy) = (tx - center.0, ty - center.1);
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let max_delta = SPIRIT_ACCEL * dt;
+        self.vx += (dx / length * SPIRIT_MAX_SPEED - self.vx).clamp(-max_delta, max_delta);
+        self.vy += (dy / length * SPIRIT_MAX_SPEED - self.vy).clamp(-max_delta, max_delta);
+        if self.vx != 0.0 {
+            self.direction = self.vx.signum();
+        }
+        // It ignores tiles, so only the world bounds constrain it.
+        self.x += self.vx * dt;
+        self.y += self.vy * dt;
+        let max_x = world.width() as f32 * TILE - self.width;
+        let max_y = world.height() as f32 * TILE - self.height;
+        self.x = self.x.clamp(0.0, max_x.max(0.0));
+        self.y = self.y.clamp(0.0, max_y.max(0.0));
+        self.on_ground = false;
     }
 
     /// Demon AI: bat movement plus sickle volleys.

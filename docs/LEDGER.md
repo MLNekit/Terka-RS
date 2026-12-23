@@ -7002,3 +7002,13 @@
 - Спека: docs/specs/npc_no_pants_blue_armored_bones.md.
 - Проверено: `no_pants_blue_armored_bones_matches_the_original`, 4 теста Armored Bones проходят, полный `cargo test --workspace` зелёный (895 тестов), clippy зелёный.
 - Семейство Armored Bones: реализованы 4 из 12 вариантов (все Blue).
+
+## 2026-12-23 · M4: Dungeon Spirit
+
+- Dungeon Spirit (оригинальный NPC 288): `NpcType::DungeonSpirit = 244`, 20×20 (вторичный источник), 200 HP, урон 70, defense 30, KB resist 0.80, `no_collision`.
+- `Ai::DungeonSpirit`: преследование с инерцией (ускорение 360 px/s², максимум 240 px/s), сквозь блоки, ограничение только границами мира; параметры не публикуются (проектные значения).
+- Естественного спавна нет (как у оригинала): появляется из останков убитых врагов Подземелья (1/13, Expert 1/9). Механика не смоделирована — в проекте нет определения биома Dungeon; NPC доступен через `--spawn-npc`.
+- Спрайт: `NPC_288` (28×34, 3 кадра; лист 28×102, 2×2-дублирование).
+- Спека: docs/specs/npc_dungeon_spirit.md.
+- Проверено: `dungeon_spirit_matches_the_original_and_phases_through_blocks`, полный `cargo test --workspace` зелёный (896 тестов), clippy зелёный.
+- Ограничения: AI-константы не публикуются, хитбокс вторичен, механика появления не смоделирована, дроп Ectoplasm не реализован.
