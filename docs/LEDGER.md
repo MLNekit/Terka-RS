@@ -7978,6 +7978,15 @@
 - Спека: docs/specs/npc_old_ones_army.md (семейная).
 - Проверено: `eternia_crystal_is_stationary`, `bets_army_boss_matches_the_original`, `dark_mages_match_the_original`, `ogres_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1094 теста), clippy зелёный.
 
+## 2026-12-23 · M4: Криттеры, батч 3 (Penguin, Duck, Owl, Turtle)
+
+- Penguin (оригинальные NPC 148/149): `NpcType::Penguin = 435`, 16×20 (провизорно), 5 HP, 0, 0, KB resist 0; `Ai::Critter`; спрайт Blue-варианта `NPC_148` (28×28, 18 кадров).
+- Duck (NPC 362–365): `NpcType::Duck = 436`, 22×26 (вторичные данные), 5 HP, 0, 0; `Ai::Critter`; спрайт `NPC_362` (52×40, 15 кадров).
+- Owl (NPC 611): `NpcType::Owl = 437`, 18×34 (вторичные данные), 5 HP, 0, 0, KB resist 0.20; `Ai::Critter`; спрайт `NPC_611` (40×40, 13 кадров).
+- Turtle (NPC 616): `NpcType::Turtle = 438`, 22×20 (вторичные данные), 5 HP, 0, 0, KB resist 0.50; `Ai::Critter`; спрайт `NPC_616` (50×26, 14 кадров).
+- Спеки: docs/specs/npc_penguin.md, npc_duck.md, npc_owl.md, npc_turtle.md.
+- Проверено: `critters_are_harmless` (расширен), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1094 теста), clippy зелёный.
+
 ## 2026-12-23 · M4: Lunar Events, батч 3 (Predictor, Vortexian, Storm Diver, Twinkle Popper, Twinkle)
 
 - Predictor (оригинальный NPC 424): `NpcType::Predictor = 393`, 18×40 (провизорно), 700 HP, урон 80, defense 30, KB resist 0.40; `Ai::SkeletonArcher`; снаряд `ProjectileType::NebulaPiercer` (74) по `Projectile_573` (14×26), урон 120, 480 px/s.

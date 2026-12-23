@@ -439,6 +439,10 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     // 1162×1740 sheets, 5 columns × 10 rows.
     (NpcType::OgreT2, SpriteInfo::new(576, 232, 174, 5, 50, false)),
     (NpcType::OgreT3, SpriteInfo::new(577, 232, 174, 5, 50, false)),
+    (NpcType::Penguin, SpriteInfo::new(148, 28, 28, 1, 18, false)),
+    (NpcType::Duck, SpriteInfo::new(362, 52, 40, 1, 15, false)),
+    (NpcType::Owl, SpriteInfo::new(611, 40, 40, 1, 13, false)),
+    (NpcType::Turtle, SpriteInfo::new(616, 50, 26, 1, 14, false)),
     (NpcType::LightningBug, SpriteInfo::new(358, 14, 16, 1, 4, false)),
     (NpcType::GlowingSnail, SpriteInfo::new(360, 42, 24, 1, 6, false)),
     (NpcType::JungleTurtle, SpriteInfo::new(617, 50, 52, 1, 7, false)),

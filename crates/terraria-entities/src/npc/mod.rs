@@ -3474,6 +3474,48 @@ impl Npc {
         ogre
     }
 
+    /// Creates a Penguin: a Snow critter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn penguin(id: u16, x: f32, y: f32) -> Self {
+        let mut penguin = Self::new(id, x, y, 16.0, 20.0, 5, 0);
+        penguin.ai = Ai::Critter { timer: 0.0 };
+        penguin
+    }
+
+    /// Creates a Duck: a water critter.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn duck(id: u16, x: f32, y: f32) -> Self {
+        let mut duck = Self::new(id, x, y, 22.0, 26.0, 5, 0);
+        duck.ai = Ai::Critter { timer: 0.0 };
+        duck
+    }
+
+    /// Creates an Owl: a night critter.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn owl(id: u16, x: f32, y: f32) -> Self {
+        let mut owl = Self::new(id, x, y, 18.0, 34.0, 5, 0);
+        owl.knockback_resist = 0.20;
+        owl.ai = Ai::Critter { timer: 0.0 };
+        owl
+    }
+
+    /// Creates a Turtle: a Forest critter.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn turtle(id: u16, x: f32, y: f32) -> Self {
+        let mut turtle = Self::new(id, x, y, 22.0, 20.0, 5, 0);
+        turtle.knockback_resist = 0.50;
+        turtle.ai = Ai::Critter { timer: 0.0 };
+        turtle
+    }
+
     /// Creates a Lightning Bug: a glowing night critter.
     ///
     /// The hitbox is secondary module data.

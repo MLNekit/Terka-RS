@@ -801,6 +801,14 @@ npc_registry! {
     OgreT2 = 433, "Ogre (T2)", |id, x, y| Npc::ogre_t2(id, x, y), true;
     /// Old One's Army Tier 3 bruiser.
     OgreT3 = 434, "Ogre (T3)", |id, x, y| Npc::ogre_t3(id, x, y), true;
+    /// Snow biome penguin critter.
+    Penguin = 435, "Penguin", |id, x, y| Npc::penguin(id, x, y), false;
+    /// Water duck critter.
+    Duck = 436, "Duck", |id, x, y| Npc::duck(id, x, y), false;
+    /// Forest/Hallow night owl critter.
+    Owl = 437, "Owl", |id, x, y| Npc::owl(id, x, y), false;
+    /// Forest turtle critter.
+    Turtle = 438, "Turtle", |id, x, y| Npc::turtle(id, x, y), false;
     /// Hallow night firefly.
     LightningBug = 412, "Lightning Bug", |id, x, y| Npc::lightning_bug(id, x, y), false;
     /// Glowing Mushroom snail.

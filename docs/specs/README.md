@@ -378,4 +378,8 @@
 - `npc_angry_tumbler.md` — Angry Tumbler: перекати-поле песчаной бури.
 - `npc_flesh_reaver.md` — Flesh Reaver: акула Crimson-пустыни.
 - `npc_old_ones_army.md` — Old One's Army: Eternia Crystal, Dark Mage, Ogre, Betsy.
+- `npc_owl.md` — Owl: ночная сова.
+- `npc_penguin.md` — Penguin: пингвин снегов.
+- `npc_duck.md` — Duck: утка водоёмов.
+- `npc_turtle.md` — Turtle: лесная черепаха.
 - `player_save.md` — .plr: формат сохранения игрока.
