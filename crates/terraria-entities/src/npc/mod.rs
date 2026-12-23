@@ -552,6 +552,8 @@ const WALKER_FIGHTER: FighterSpec = FighterSpec {
     jump_speed: SKELETON_JUMP_SPEED,
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
+/// Seconds between Scutlix Gunner lasers (extrapolated from Ray Gunner).
+const SCUTLIX_INTERVAL: f32 = 0.67;
 /// Granite Golem ground movement (about 8 mph).
 const GRANITE_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 96.0,
@@ -1169,6 +1171,20 @@ enum Ai {
         /// Whether the player is in range with a clear line of sight.
         aiming: bool,
     },
+    /// Scutlix mount: a four-legged Martian fighter.
+    ScutlixMount {
+        jump_timer: f32,
+    },
+    /// Scutlix Gunner riding its mount until one of them dies.
+    ScutlixGunner {
+        jump_timer: f32,
+        /// Seconds until the next laser.
+        attack_timer: f32,
+        /// Whether the player is in range with a clear line of sight.
+        aiming: bool,
+        /// Whether the gunner is riding a living mount.
+        mounted: bool,
+    },
     /// Hallow flying snail that fires a pink laser.
     Gastropod {
         /// Seconds until the next laser.
@@ -1710,6 +1726,34 @@ impl Npc {
             aiming: false,
         };
         walker
+    }
+
+    /// Creates a Scutlix mount: a heavy Martian cavalry beast.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn scutlix(id: u16, x: f32, y: f32) -> Self {
+        let mut mount = Self::new(id, x, y, 60.0, 40.0, 600, 85);
+        mount.defense = 30;
+        mount.knockback_resist = 0.90;
+        mount.ai = Ai::ScutlixMount { jump_timer: 0.0 };
+        mount
+    }
+
+    /// Creates a Scutlix Gunner: the rider that fires a laser.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn scutlix_gunner(id: u16, x: f32, y: f32) -> Self {
+        let mut gunner = Self::new(id, x, y, 18.0, 40.0, 350, 65);
+        gunner.defense = 30;
+        gunner.ai = Ai::ScutlixGunner {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+            mounted: true,
+        };
+        gunner
     }
 
     /// Creates a dark caster: a mage that fires water spheres and blinks away
@@ -4826,6 +4870,17 @@ impl Npc {
                 *attack_timer = WALKER_INTERVAL;
                 true
             }
+            Ai::ScutlixGunner {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = SCUTLIX_INTERVAL;
+                true
+            }
             Ai::DarkCaster {
                 attack_timer,
                 casts,
@@ -5474,6 +5529,21 @@ impl Npc {
     #[must_use]
     pub fn direction(&self) -> f32 {
         self.direction
+    }
+
+    /// Places this NPC on top of a mount and matches its motion.
+    pub fn ride_on(&mut self, mount: &Self) {
+        self.x = mount.x + (mount.width - self.width) / 2.0;
+        self.y = mount.y - self.height;
+        self.vx = mount.vx;
+        self.vy = mount.vy;
+    }
+
+    /// Leaves a mount, letting the AI move on its own again.
+    pub fn dismount(&mut self) {
+        if let Ai::ScutlixGunner { mounted, .. } = &mut self.ai {
+            *mounted = false;
+        }
     }
 
     /// Makes the NPC ignore tile collision (ghosts, burrowers).
@@ -6446,6 +6516,42 @@ impl Npc {
                     jump_timer: timer,
                     attack_timer: (attack_timer - dt).max(0.0),
                     aiming,
+                };
+            }
+            Ai::ScutlixMount { jump_timer } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, SKELETON_FIGHTER);
+                self.ai = Ai::ScutlixMount { jump_timer: timer };
+            }
+            Ai::ScutlixGunner {
+                jump_timer,
+                attack_timer,
+                mounted,
+                ..
+            } => {
+                let mut jump_timer = jump_timer;
+                if !mounted {
+                    jump_timer = self.update_fighter(
+                        dt,
+                        world,
+                        registry,
+                        target,
+                        jump_timer,
+                        SKELETON_FIGHTER,
+                    );
+                }
+                let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+                let aiming = target.is_some_and(|(tx, ty)| {
+                    let dx = tx - center.0;
+                    let dy = ty - center.1;
+                    dx * dx + dy * dy <= ARCHER_RANGE * ARCHER_RANGE
+                        && line_of_sight(world, registry, center, (tx, ty))
+                });
+                self.ai = Ai::ScutlixGunner {
+                    jump_timer,
+                    attack_timer: (attack_timer - dt).max(0.0),
+                    aiming,
+                    mounted,
                 };
             }
             Ai::FaceMonster { jump_timer } => {

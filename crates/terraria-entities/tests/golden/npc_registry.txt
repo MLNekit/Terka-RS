@@ -266,6 +266,8 @@
 308|Martian Officer|28x42|300|75|50|false|loot:
 309|Gigazapper|30x44|600|75|38|false|loot:
 310|Martian Walker|60x90|2000|60|40|false|loot:
+311|Scutlix|60x40|600|85|30|false|loot:
+312|Scutlix Gunner|18x40|350|65|30|false|loot:
 [contact]
 43|2
 162|8

@@ -7601,3 +7601,13 @@
 - Спрайты: `NPC_383` (32×46, 9 кадров), `NPC_389` (42×46, 9), `NPC_520` (100×114, 8), `Projectile_437` (14×16), `Projectile_592` (6×46).
 - Спеки: docs/specs/npc_martian_officer.md, npc_gigazapper.md, npc_martian_walker.md.
 - Проверено: полный `cargo test --workspace` зелёный (983 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Scutlix и Scutlix Gunner (пара «скакун + наездник»)
+
+- Scutlix (оригинальный NPC 391): `NpcType::Scutlix = 311`, 60×40 (вторичные данные), 600 HP, урон 85, defense 30, KB resist 0.90; `Ai::ScutlixMount` (fighter).
+- Scutlix Gunner (NPC 390): `NpcType::ScutlixGunner = 312`, 18×40 (вторичные данные), 350 HP, урон 65, defense 30, KB resist 0; `Ai::ScutlixGunner` с лазером (`ProjectileType::ScutlixLaser` (68) по `Projectile_438`, 6×46), урон 60, 600 px/s, интервал 0.67 с (экстраполяция с Ray Gunner).
+- Связь по ADR-решению oracle: `MountPair { mount, rider }` в `GameState` по образцу `prime_arms`; `add_npc` при спавне Scutlix создаёт наездника, `update_mounts` пиннит его к скакуну и снимает пару при смерти любой стороны (`dismount()` оставляет выжившего самостоятельным). Сеть не менялась: каждая половина синхронизируется своим `NpcSync`.
+- Спавн: `Scutlix` в `MARTIAN_MADNESS_ENEMIES` (5 записей); наездник создаётся связью и не даёт отдельного очка события.
+- Спрайты: `NPC_391` (90×81, 4 кадра), `NPC_390` (32×52, 5 кадров).
+- Спека: docs/specs/npc_scutlix.md.
+- Проверено: `scutlix_pair_matches_the_original`, `a_rider_sits_on_its_mount`, `a_scutlix_spawns_with_its_gunner_and_stays_mounted`, `killing_a_mount_frees_its_gunner`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (987 тестов), clippy зелёный.

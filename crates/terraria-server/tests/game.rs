@@ -616,6 +616,82 @@ fn a_snowman_gangsta_shoots_horizontally() {
 }
 
 #[test]
+fn a_scutlix_spawns_with_its_gunner_and_stays_mounted() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    let index = game.add_npc(NpcType::Scutlix.spawn(100.0, 5.0 * TILE - 40.0));
+    assert_eq!(game.npcs().len(), 2);
+    let mount_net = game.npcs()[index].net_id();
+    let rider_net = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.id() == NpcType::ScutlixGunner.id())
+        .unwrap()
+        .net_id();
+    for _ in 0..30 {
+        game.tick(DT);
+    }
+    let mount = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.net_id() == mount_net)
+        .unwrap();
+    let rider = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.net_id() == rider_net)
+        .unwrap();
+    let expected = mount.x() + (mount.width() - rider.width()) / 2.0;
+    assert!((rider.x() - expected).abs() < 0.01);
+    assert!((rider.y() - (mount.y() - rider.height())).abs() < 0.01);
+}
+
+#[test]
+fn killing_a_mount_frees_its_gunner() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    let index = game.add_npc(NpcType::Scutlix.spawn(100.0, 5.0 * TILE - 40.0));
+    let mount_net = game.npcs()[index].net_id();
+    for _ in 0..10 {
+        game.tick(DT);
+    }
+    let mount = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.net_id() == mount_net)
+        .unwrap();
+    let (hit_x, hit_y) = (mount.x() + mount.width() / 2.0, mount.y() + mount.height() / 2.0);
+    game.add_projectile(Projectile::new(hit_x, hit_y, 0.0, 0.0, 100_000));
+    game.tick(DT);
+    assert!(
+        !game.npcs().iter().any(|npc| npc.net_id() == mount_net),
+        "mount survived"
+    );
+    let rider = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.id() == NpcType::ScutlixGunner.id())
+        .expect("gunner died with its mount")
+        .net_id();
+    let start = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.net_id() == rider)
+        .unwrap()
+        .x();
+    for _ in 0..30 {
+        game.tick(DT);
+    }
+    let moved = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.net_id() == rider)
+        .map(Npc::x)
+        .expect("gunner vanished");
+    assert!((moved - start).abs() > 1.0, "gunner did not move on its own");
+}
+
+#[test]
 fn a_dark_caster_casts_a_water_sphere() {
     let mut game = state();
     game.add_player(0, Player::new(400.0, 60.0));

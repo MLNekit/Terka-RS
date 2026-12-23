@@ -597,6 +597,10 @@ npc_registry! {
     Gigazapper = 309, "Gigazapper", |id, x, y| Npc::gigazapper(id, x, y), true;
     /// Martian Madness walking laser machine.
     MartianWalker = 310, "Martian Walker", |id, x, y| Npc::martian_walker(id, x, y), true;
+    /// Martian cavalry mount.
+    Scutlix = 311, "Scutlix", |id, x, y| Npc::scutlix(id, x, y), true;
+    /// Rider of a Scutlix mount.
+    ScutlixGunner = 312, "Scutlix Gunner", |id, x, y| Npc::scutlix_gunner(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

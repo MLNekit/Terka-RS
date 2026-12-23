@@ -4180,3 +4180,24 @@ fn martian_walker_matches_the_original_and_fires_fast() {
     // A quarter-second interval allows several shots in three seconds.
     assert!(shots >= 4, "walker fired only {shots} times");
 }
+
+#[test]
+fn scutlix_pair_matches_the_original() {
+    let mount = NpcType::Scutlix.spawn(100.0, 100.0);
+    assert_eq!(mount.life(), 600);
+    assert_eq!(mount.defense(), 30);
+    assert_eq!(mount.contact_damage(), 85);
+    let gunner = NpcType::ScutlixGunner.spawn(100.0, 100.0);
+    assert_eq!(gunner.life(), 350);
+    assert_eq!(gunner.defense(), 30);
+    assert_eq!(gunner.contact_damage(), 65);
+}
+
+#[test]
+fn a_rider_sits_on_its_mount() {
+    let mount = NpcType::Scutlix.spawn(100.0, 200.0);
+    let mut rider = NpcType::ScutlixGunner.spawn(0.0, 0.0);
+    rider.ride_on(&mount);
+    assert_eq!(rider.x(), mount.x() + (mount.width() - rider.width()) / 2.0);
+    assert_eq!(rider.y(), mount.y() - rider.height());
+}

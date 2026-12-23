@@ -372,6 +372,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::MartianWalkerLaser,
         ProjectileSprite::new(SpriteKey::Projectile(592), 6, 46, 1, FRAC_PI_2, true),
     ),
+    (
+        // Scutlix Gunner laser ray, measured at 6x46.
+        ProjectileType::ScutlixLaser,
+        ProjectileSprite::new(SpriteKey::Projectile(438), 6, 46, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

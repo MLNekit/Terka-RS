@@ -134,11 +134,12 @@ const PIRATE_ENEMIES: [NpcType; 4] = [
     NpcType::Parrot,
 ];
 /// Enemies spawned by Martian Madness.
-const MARTIAN_MADNESS_ENEMIES: [NpcType; 4] = [
+const MARTIAN_MADNESS_ENEMIES: [NpcType; 5] = [
     NpcType::MartianDrone,
     NpcType::MartianOfficer,
     NpcType::Gigazapper,
     NpcType::MartianWalker,
+    NpcType::Scutlix,
 ];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 4] = [
@@ -517,6 +518,13 @@ struct PrimeArms {
     angle: f32,
 }
 
+/// A mount and its rider, linked by net id.
+#[derive(Debug, Clone, Copy)]
+struct MountPair {
+    mount: u16,
+    rider: u16,
+}
+
 /// A running wire timer found at world load.
 struct WireTimer {
     position: (usize, usize),
@@ -683,6 +691,7 @@ pub struct GameState {
     next_hazard_id: i16,
     worms: Vec<WormState>,
     prime_arms: Vec<PrimeArms>,
+    mounts: Vec<MountPair>,
     invasion: Option<Invasion>,
     invasion_spawn_timer: f32,
     wire_timers: Vec<WireTimer>,
@@ -725,6 +734,7 @@ impl GameState {
             next_hazard_id: 1,
             worms: Vec::new(),
             prime_arms: Vec::new(),
+            mounts: Vec::new(),
             invasion: None,
             invasion_spawn_timer: 0.0,
             wire_timers,
@@ -1302,6 +1312,42 @@ impl GameState {
         }
     }
 
+    /// Keeps riders on their mounts and drops pairs when either side dies.
+    fn update_mounts(&mut self) {
+        let mut index = 0;
+        while index < self.mounts.len() {
+            let pair = self.mounts[index];
+            let mount = self
+                .npcs
+                .iter()
+                .position(|npc| npc.net_id() == pair.mount && npc.active());
+            let rider = self
+                .npcs
+                .iter()
+                .position(|npc| npc.net_id() == pair.rider && npc.active());
+            if let (Some(mount_index), Some(rider_index)) = (mount, rider) {
+                self.pin_mount(mount_index, rider_index);
+                index += 1;
+            } else {
+                if let Some(rider_index) = rider {
+                    self.npcs[rider_index].dismount();
+                }
+                self.mounts.remove(index);
+            }
+        }
+    }
+
+    /// Places the rider on its mount.
+    fn pin_mount(&mut self, mount_index: usize, rider_index: usize) {
+        if mount_index < rider_index {
+            let (left, right) = self.npcs.split_at_mut(rider_index);
+            right[0].ride_on(&left[mount_index]);
+        } else if rider_index < mount_index {
+            let (left, right) = self.npcs.split_at_mut(mount_index);
+            left[rider_index].ride_on(&right[0]);
+        }
+    }
+
     /// Fires wired dart traps when a player stands on a pressure plate.
     ///
     /// A dart flies from each trap in the plate's wire component toward the
@@ -1795,12 +1841,26 @@ impl GameState {
         npc.set_net_id(self.next_npc_id);
         self.next_npc_id = self.next_npc_id.wrapping_add(1).max(1);
         let spawns_arms = npc.id() == NpcType::SkeletronPrime.id();
+        let spawns_rider = npc.id() == NpcType::Scutlix.id();
         self.npcs.push(npc);
         let index = self.npcs.len() - 1;
         if spawns_arms {
             self.spawn_prime_arms(index);
         }
+        if spawns_rider {
+            self.spawn_scutlix_gunner(index);
+        }
         index
+    }
+
+    /// Spawns the gunner riding a Scutlix and links the pair.
+    fn spawn_scutlix_gunner(&mut self, mount_index: usize) {
+        let mount = self.npcs[mount_index].net_id();
+        let (x, y) = (self.npcs[mount_index].x(), self.npcs[mount_index].y());
+        let rider_index = self.add_npc(NpcType::ScutlixGunner.spawn(x, y));
+        self.pin_mount(mount_index, rider_index);
+        let rider = self.npcs[rider_index].net_id();
+        self.mounts.push(MountPair { mount, rider });
     }
 
     /// Spawns the four arms orbiting a Skeletron Prime head.
@@ -2361,6 +2421,17 @@ impl GameState {
                     dy / length * 600.0,
                     70,
                     ProjectileType::MartianWalkerLaser,
+                    None,
+                );
+            } else if kind == NpcType::ScutlixGunner.id() {
+                // Rider laser: fast and straight.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 600.0,
+                    dy / length * 600.0,
+                    60,
+                    ProjectileType::ScutlixLaser,
                     None,
                 );
             } else if kind == NpcType::Antlion.id() {
@@ -3754,6 +3825,7 @@ impl GameState {
         self.hazards.retain(|hazard| hazard.life > 0.0);
         self.update_worms();
         self.update_prime_arms(dt);
+        self.update_mounts();
         self.update_brains();
 
         let mut loot = Vec::new();

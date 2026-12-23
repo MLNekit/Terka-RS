@@ -271,3 +271,4 @@
 - `npc_martian_officer.md` — Martian Officer: щит Bubble Shield.
 - `npc_gigazapper.md` — Gigazapper: электрическое копьё Martian Madness.
 - `npc_martian_walker.md` — Martian Walker: тяжёлая шагающая машина с лазером.
+- `npc_scutlix.md` — Scutlix и Scutlix Gunner: пара «скакун + наездник».

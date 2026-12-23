@@ -102,3 +102,5 @@
 308|Martian Officer
 309|Gigazapper
 310|Martian Walker
+311|Scutlix
+312|Scutlix Gunner

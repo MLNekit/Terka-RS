@@ -160,6 +160,8 @@ pub enum ProjectileType {
     GigazapperSpear = 66,
     /// Martian Walker laser ray.
     MartianWalkerLaser = 67,
+    /// Scutlix Gunner laser ray.
+    ScutlixLaser = 68,
 }
 
 impl ProjectileType {
@@ -241,6 +243,7 @@ impl ProjectileType {
             65 => Self::SnowmanBullet,
             66 => Self::GigazapperSpear,
             67 => Self::MartianWalkerLaser,
+            68 => Self::ScutlixLaser,
             _ => return None,
         })
     }
