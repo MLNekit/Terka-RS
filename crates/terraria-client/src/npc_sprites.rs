@@ -312,6 +312,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::IchorSticker, SpriteInfo::new(268, 72, 86, 1, 4, false)),
     (NpcType::FloatyGross, SpriteInfo::new(182, 34, 88, 1, 5, false)),
     (NpcType::FungiBulb, SpriteInfo::new(259, 28, 32, 1, 4, false)),
+    (NpcType::CorruptSlime, SpriteInfo::new(81, 44, 34, 1, 2, false)),
+    // The original draws the Slimeling with the parent sheet at scale 0.6.
+    (NpcType::Slimeling, SpriteInfo::new(81, 44, 34, 1, 2, false)),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 

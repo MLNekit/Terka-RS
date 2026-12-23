@@ -228,7 +228,7 @@ fn underground_spawns_use_the_underground_table() {
                     | 178 | 179 | 180 | 181 | 182 | 183 | 184 | 185 | 186 | 187 | 188 | 189
                     | 190 | 191 | 192 | 193 | 194 | 195 | 196 | 197 | 198 | 199 | 200 | 201
                     | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 209 | 210 | 211 | 212 | 213
-                    | 214 | 215 | 216 | 217 | 218 | 219 | 220 | 222 | 223 | 225 | 226 | 229 | 240 | 241 | 242 | 243 | 245 | 246 | 247 | 248 | 249 | 250 | 251 | 252 | 254 | 255 | 256
+                    | 214 | 215 | 216 | 217 | 218 | 219 | 220 | 222 | 223 | 225 | 226 | 229 | 240 | 241 | 242 | 243 | 245 | 246 | 247 | 248 | 249 | 250 | 251 | 252 | 254 | 255 | 256 | 257
             ),
             "unexpected type {}",
             npc.id()
@@ -1863,6 +1863,26 @@ fn a_mother_slime_sheds_baby_slimes_on_death() {
             .npcs()
             .iter()
             .any(|npc| npc.id() == NpcType::MotherSlime.id())
+    );
+}
+
+#[test]
+fn a_corrupt_slime_sheds_slimelings_on_death() {
+    let mut game = state();
+    game.add_npc(NpcType::CorruptSlime.spawn(100.0, 100.0));
+    game.add_projectile(Projectile::new(100.0, 100.0, 0.0, 0.0, 5000));
+    game.tick(DT);
+    let children = game
+        .npcs()
+        .iter()
+        .filter(|npc| npc.id() == NpcType::Slimeling.id())
+        .count();
+    assert!((2..=3).contains(&children), "{children} slimelings");
+    assert!(
+        !game
+            .npcs()
+            .iter()
+            .any(|npc| npc.id() == NpcType::CorruptSlime.id())
     );
 }
 

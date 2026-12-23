@@ -1503,6 +1503,10 @@ pub enum NpcType {
     FloatyGross = 255,
     /// Anchored mushroom plant.
     FungiBulb = 256,
+    /// Corruption slime that splits on death.
+    CorruptSlime = 257,
+    /// Child shed by a Corrupt Slime.
+    Slimeling = 258,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1735,6 +1739,8 @@ impl NpcType {
             Self::IchorSticker => "Ichor Sticker",
             Self::FloatyGross => "Floaty Gross",
             Self::FungiBulb => "Fungi Bulb",
+            Self::CorruptSlime => "Corrupt Slime",
+            Self::Slimeling => "Slimeling",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1956,6 +1962,8 @@ impl NpcType {
             254 => Self::IchorSticker,
             255 => Self::FloatyGross,
             256 => Self::FungiBulb,
+            257 => Self::CorruptSlime,
+            258 => Self::Slimeling,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -2139,6 +2147,8 @@ impl NpcType {
             Self::IchorSticker => Npc::ichor_sticker(id, x, y),
             Self::FloatyGross => Npc::floaty_gross(id, x, y),
             Self::FungiBulb => Npc::fungi_bulb(id, x, y),
+            Self::CorruptSlime => Npc::corrupt_slime(id, x, y),
+            Self::Slimeling => Npc::slimeling(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4492,6 +4502,28 @@ impl Npc {
         bulb
     }
 
+    /// Creates a Corrupt Slime: a Corruption slime that splits on death.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn corrupt_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 44.0, 33.0, 170, 55);
+        slime.defense = 20;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
+    }
+
+    /// Creates a Slimeling: the child shed by a Corrupt Slime.
+    ///
+    /// The hitbox is secondary wiki data; the original draws it at scale 0.6.
+    #[must_use]
+    pub fn slimeling(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 24.0, 18.0, 90, 45);
+        slime.defense = 10;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5790,6 +5822,12 @@ impl Npc {
                 // The original weakens a twenty-fifth of all hits.
                 if roll(&mut rng, 25) {
                     buffs.apply(crate::buffs::BuffKind::Weak, 120.0);
+                }
+            }
+            Some(NpcType::CorruptSlime | NpcType::Slimeling) => {
+                // A quarter of all hits darken the player.
+                if roll(&mut rng, 4) {
+                    buffs.apply(crate::buffs::BuffKind::Darkness, 15.0);
                 }
             }
             Some(NpcType::AnglerFish | NpcType::Werewolf) => {

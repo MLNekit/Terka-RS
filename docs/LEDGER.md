@@ -7139,3 +7139,15 @@
 - Спека: docs/specs/npc_fungi_bulb.md.
 - Проверено: `fungi_bulb_matches_the_original_and_reaches`, полный `cargo test --workspace` зелёный (908 тестов), clippy зелёный.
 - Ограничения: хитбокс не публикуется, точные диапазоны и тайминги не воспроизведены, семантика кадров не подтверждена.
+
+## 2026-12-23 · M4: Corrupt Slime и Slimeling
+
+- Corrupt Slime (оригинальный NPC 81): `NpcType::CorruptSlime = 257`, 44×33 (вторичные данные), 170 HP, урон 55, defense 20.
+- Slimeling (дочерний NPC): `NpcType::Slimeling = 258`, 24×18, 90 HP, урон 45, defense 10; оба на общем `Ai::Slime`.
+- Контактный дебафф Darkness (шанс 1/4, 15 с) для обоих.
+- Разделение при смерти: 2–3 Slimeling; механизм «babies» в `game.rs` обобщён с жёсткой привязки к Baby Slime на `(NpcType, x, y)`.
+- Спавн: Corrupt Slime добавлен в `UNDERGROUND` + `requires_hardmode`; Slimeling — только из родителя.
+- Спрайты: оба используют `NPC_81` (44×34, 2 кадра; лист 44×68).
+- Спека: docs/specs/npc_corrupt_slime.md.
+- Проверено: `corrupt_slime_and_slimeling_match_the_original`, `a_corrupt_slime_sheds_slimelings_on_death`, полный `cargo test --workspace` зелёный (910 тестов), clippy зелёный.
+- Ограничения: хитбоксы вторичны, распределение 2 vs 3 не публикуется, масштаб 0.6 Slimeling не применяется.

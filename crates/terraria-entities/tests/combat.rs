@@ -2116,6 +2116,22 @@ fn fungi_bulb_matches_the_original_and_reaches() {
 }
 
 #[test]
+fn corrupt_slime_and_slimeling_match_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut slime = NpcType::CorruptSlime.spawn(100.0, 200.0);
+    assert_eq!(slime.life(), 170);
+    assert_eq!(slime.defense(), 20);
+    assert_eq!(slime.contact_damage(), 55);
+    slime.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    let mut child = NpcType::Slimeling.spawn(100.0, 200.0);
+    assert_eq!(child.life(), 90);
+    assert_eq!(child.defense(), 10);
+    assert_eq!(child.contact_damage(), 45);
+    child.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

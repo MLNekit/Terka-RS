@@ -216,3 +216,5 @@
   Shower (Ichor).
 - `npc_floaty_gross.md` — Floaty Gross: парящий сквозь блоки комок с Weak.
 - `npc_fungi_bulb.md` — Fungi Bulb: грибное растение на Plant AI (без спор).
+- `npc_corrupt_slime.md` — Corrupt Slime и Slimeling: Slime AI с разделением
+  при смерти.

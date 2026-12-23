@@ -125,7 +125,7 @@ const JUNGLE_NIGHT: [NpcType; 3] = [NpcType::Hornet, NpcType::DemonEye, NpcType:
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 124] = [
+const UNDERGROUND: [NpcType; 125] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -266,6 +266,8 @@ const UNDERGROUND: [NpcType; 124] = [
     NpcType::FloatyGross,
     // Glowing Mushroom biome in the original; biome not modelled yet.
     NpcType::FungiBulb,
+    // Corruption in the original; biome not modelled yet.
+    NpcType::CorruptSlime,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -333,6 +335,7 @@ pub fn requires_hardmode(kind: NpcType) -> bool {
             | NpcType::HellArmoredBonesSword
             | NpcType::IchorSticker
             | NpcType::FloatyGross
+            | NpcType::CorruptSlime
             | NpcType::DiabolistRed
             | NpcType::DiabolistWhite
             | NpcType::RaggedCaster
@@ -3338,7 +3341,15 @@ impl GameState {
                 let count = 1 + usize::try_from(self.spawn_rng.next_u64() % 3).unwrap_or(0);
                 for index in 0..count {
                     let shift = f32::from(u8::try_from(index).unwrap_or(0)) - 1.0;
-                    babies.push((x + shift * 20.0, y));
+                    babies.push((NpcType::BabySlime, x + shift * 20.0, y));
+                }
+            }
+            // A Corrupt Slime sheds two or three Slimelings.
+            if npc.id() == NpcType::CorruptSlime.id() {
+                let count = 2 + usize::try_from(self.spawn_rng.next_u64() % 2).unwrap_or(0);
+                for index in 0..count {
+                    let shift = f32::from(u8::try_from(index).unwrap_or(0)) - 1.5;
+                    babies.push((NpcType::Slimeling, x + shift * 16.0, y));
                 }
             }
             // Defeating the Wall of Flesh enters Hardmode.
@@ -3356,8 +3367,8 @@ impl GameState {
         }
         self.track_invasion_kills();
         self.npcs.retain(Npc::active);
-        for (x, y) in babies {
-            self.add_npc(NpcType::BabySlime.spawn(x.max(0.0), y));
+        for (kind, x, y) in babies {
+            self.add_npc(kind.spawn(x.max(0.0), y));
         }
         self.projectiles.retain(Projectile::active);
         for drop in &mut self.drops {
