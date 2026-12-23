@@ -352,6 +352,14 @@ const POSSESSED_FIGHTER: FighterSpec = FighterSpec {
     jump_speed: SKELETON_JUMP_SPEED,
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
+
+/// Fritz ground movement (about 20 mph, derived from the wiki).
+const FRITZ_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 240.0,
+    accel: 400.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
 /// Terraria item id of the Hook (the grappling hook accessory).
 const ITEM_HOOK: u16 = 118;
 /// Skeleton Archer shooting range (the original's 43.75 tiles).
@@ -751,6 +759,10 @@ enum Ai {
         attack_timer: f32,
         /// Whether the player is in range with a clear line of sight.
         aiming: bool,
+    },
+    /// Solar Eclipse hunchback that leaps at the player.
+    Fritz {
+        jump_timer: f32,
     },
     /// Snow golem that hurls Frost Beams.
     IceGolem {
@@ -1401,6 +1413,8 @@ pub enum NpcType {
     Possessed = 236,
     /// Solar Eclipse fighter that fires eye lasers.
     Eyezor = 237,
+    /// Solar Eclipse fast hunchback fighter.
+    Fritz = 238,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1614,6 +1628,7 @@ impl NpcType {
             Self::DrManFly => "Dr. Man Fly",
             Self::Possessed => "The Possessed",
             Self::Eyezor => "Eyezor",
+            Self::Fritz => "Fritz",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1816,6 +1831,7 @@ impl NpcType {
             235 => Self::DrManFly,
             236 => Self::Possessed,
             237 => Self::Eyezor,
+            238 => Self::Fritz,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1980,6 +1996,7 @@ impl NpcType {
             Self::DrManFly => Npc::dr_man_fly(id, x, y),
             Self::Possessed => Npc::possessed(id, x, y),
             Self::Eyezor => Npc::eyezor(id, x, y),
+            Self::Fritz => Npc::fritz(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4088,6 +4105,18 @@ impl Npc {
         eyezor
     }
 
+    /// Creates Fritz: a fast Solar Eclipse fighter that leaps at players.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn fritz(id: u16, x: f32, y: f32) -> Self {
+        let mut fritz = Self::new(id, x, y, 18.0, 30.0, 270, 70);
+        fritz.defense = 14;
+        fritz.knockback_resist = 0.30;
+        fritz.ai = Ai::Fritz { jump_timer: 0.0 };
+        fritz
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5480,6 +5509,17 @@ impl Npc {
                 ..
             } => {
                 self.update_eyezor(dt, world, registry, target, jump_timer, attack_timer);
+            }
+            Ai::Fritz { jump_timer } => {
+                let timer = self.update_ground_fighter(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    jump_timer,
+                    FRITZ_FIGHTER,
+                );
+                self.ai = Ai::Fritz { jump_timer: timer };
             }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {

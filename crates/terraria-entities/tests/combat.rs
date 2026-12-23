@@ -1771,6 +1771,20 @@ fn eyezor_matches_the_original_and_fires_a_laser() {
 }
 
 #[test]
+fn fritz_matches_the_original_and_runs_fast() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut fritz = NpcType::Fritz.spawn(100.0, 200.0);
+    assert_eq!(fritz.life(), 270);
+    assert_eq!(fritz.defense(), 14);
+    assert_eq!(fritz.contact_damage(), 70);
+    for _ in 0..60 {
+        fritz.update_toward(DT, &world, &registry, Some((1000.0, 600.0)));
+    }
+    assert!(fritz.x() > 150.0, "did not run: {}", fritz.x());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

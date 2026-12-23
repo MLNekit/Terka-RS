@@ -6940,3 +6940,13 @@
 - Спека: docs/specs/npc_eyezor.md.
 - Проверено: `eyezor_matches_the_original_and_fires_a_laser`, полный `cargo test --workspace` зелёный (889 тестов), clippy зелёный.
 - Ограничения: скорость лазера не публикуется, кулдаун детерминированный, семантика кадров не подтверждена.
+
+## 2026-12-23 · M4: Fritz
+
+- Fritz (оригинальный NPC 462): `NpcType::Fritz = 238`, 18×30 (провизорно, хитбокс не публикуется), 270 HP, урон 70, defense 14, KB resist 0.30.
+- `Ai::Fritz { jump_timer }`: `update_ground_fighter` со спекой `FRITZ_FIGHTER` (240 px/s = 20 mph, ускорение 400); прыгает в игрока, снарядов нет.
+- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(Fritz)` = true.
+- Спрайт: `NPC_462` (34×38, 9 кадров; лист 34×342, 2×2-дублирование).
+- Спека: docs/specs/npc_fritz.md.
+- Проверено: `fritz_matches_the_original_and_runs_fast`, полный `cargo test --workspace` зелёный (890 тестов), clippy зелёный.
+- Ограничения: хитбокс не публикуется, скорость вторична, семантика кадров не подтверждена.

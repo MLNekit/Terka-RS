@@ -182,3 +182,5 @@
   флакона с облаком газа.
 - `npc_the_possessed.md` — The Possessed: fighter с лазанием по фоновым стенам.
 - `npc_eyezor.md` — Eyezor: fighter Solar Eclipse со стрельбой Eye Laser.
+- `npc_fritz.md` — Fritz: очень быстрый fighter Solar Eclipse с прыжком
+  в игрока.
