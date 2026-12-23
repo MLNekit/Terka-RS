@@ -260,6 +260,10 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
         NpcType::BlueArmoredBones,
         SpriteInfo::new(273, 40, 56, 1, 15, false),
     ),
+    (
+        NpcType::MaceBlueArmoredBones,
+        SpriteInfo::new(274, 40, 58, 1, 15, false),
+    ),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 

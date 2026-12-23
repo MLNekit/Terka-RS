@@ -188,3 +188,5 @@
   быстро плавает в воде.
 - `npc_blue_armored_bones.md` — Blue Armored Bones: Dungeon-fighter с Broken
   Armor (семейство Armored Bones).
+- `npc_mace_blue_armored_bones.md` — Mace Blue Armored Bones: вариант
+  семейства с булавой.

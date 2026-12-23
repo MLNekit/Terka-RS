@@ -6972,3 +6972,13 @@
 - Спека: docs/specs/npc_blue_armored_bones.md.
 - Проверено: `blue_armored_bones_matches_the_original_and_walks`, полный `cargo test --workspace` зелёный (892 теста), clippy зелёный.
 - Семейство Arm Bones исследовано целиком (12 вариантов); реализован 1 из 12, остальные описаны в отчёте и ждут своих циклов.
+
+## 2026-12-23 · M4: Mace Blue Armored Bones
+
+- Mace Blue Armored Bones (оригинальный NPC 274): `NpcType::MaceBlueArmoredBones = 241`, 18×40 (провизорно, хитбокс не публикуется), 350 HP, урон 65, defense 34, KB resist 0.60.
+- AI общий: `Ai::ArmoredBones { jump_timer }` (`update_fighter` с `CHARGER_FIGHTER`); контактный дебафф Broken Armor общий с Blue Armored Bones (шанс 1/2, 10 с).
+- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(MaceBlueArmoredBones)` = true.
+- Спрайт: `NPC_274` (40×58, 15 кадров; лист 40×872, 2×2-дублирование).
+- Спека: docs/specs/npc_mace_blue_armored_bones.md.
+- Проверено: `mace_blue_armored_bones_matches_the_original`, полный `cargo test --workspace` зелёный (893 теста), clippy зелёный.
+- Семейство Armored Bones: реализованы 2 из 12 вариантов.

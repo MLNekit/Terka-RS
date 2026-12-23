@@ -125,7 +125,7 @@ const JUNGLE_NIGHT: [NpcType; 3] = [NpcType::Hornet, NpcType::DemonEye, NpcType:
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 110] = [
+const UNDERGROUND: [NpcType; 111] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -173,6 +173,7 @@ const UNDERGROUND: [NpcType; 110] = [
     NpcType::Paladin,
     NpcType::BoneLee,
     NpcType::BlueArmoredBones,
+    NpcType::MaceBlueArmoredBones,
     // Cavern in the original; the Crawdad/Shelly/Salamander exclusivity is
     // not modelled.
     NpcType::GiantShelly,
@@ -304,6 +305,7 @@ pub fn requires_hardmode(kind: NpcType) -> bool {
             | NpcType::Paladin
             | NpcType::BoneLee
             | NpcType::BlueArmoredBones
+            | NpcType::MaceBlueArmoredBones
             | NpcType::DiabolistRed
             | NpcType::DiabolistWhite
             | NpcType::RaggedCaster
