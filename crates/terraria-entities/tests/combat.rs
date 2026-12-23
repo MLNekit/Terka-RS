@@ -2377,6 +2377,28 @@ fn zombie_merman_matches_the_original_and_speeds_up_when_hurt() {
 }
 
 #[test]
+fn granite_golem_shields_and_ignores_damage() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut golem = NpcType::GraniteGolem.spawn(100.0, 200.0);
+    assert_eq!(golem.life(), 110);
+    assert_eq!(golem.defense(), 18);
+    assert_eq!(golem.contact_damage(), 30);
+    let mut blocked = false;
+    for _ in 0..400 {
+        golem.update_toward(DT, &world, &registry, None);
+        if golem.shielded() {
+            let before = golem.life();
+            golem.take_damage(10);
+            assert_eq!(golem.life(), before);
+            blocked = true;
+            break;
+        }
+    }
+    assert!(blocked, "never shielded");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

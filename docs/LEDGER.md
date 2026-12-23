@@ -7296,3 +7296,12 @@
 - Спрайт: `NPC_586` (60×60, 14 кадров — гипотеза по листу 60×840).
 - Спека: docs/specs/npc_zombie_merman.md.
 - Проверено: `zombie_merman_matches_the_original_and_speeds_up_when_hurt`, `blood_moon_spawns_its_own_enemies`, golden-снимки регенерированы (диффом только строка Zombie Merman), полный `cargo test --workspace` зелёный (926 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Granite Golem
+
+- Granite Golem (оригинальный NPC 482): `NpcType::GraniteGolem = 276`, 28×48 (вторичные данные), 110 HP, урон 30, defense 18, KB resist 0.65.
+- `Ai::GraniteGolem { jump_timer, shield_timer, shielded }`: fighter (96 px/s ≈ 8 mph) с щитом 2 с каждые 5 с (только на земле). `take_damage` игнорирует урон при щите и выставляет кулдаун 0.25 с при попадании; добавлен `Npc::shielded()`.
+- Спавн: добавлен в `UNDERGROUND` (Granite Cave не смоделирован).
+- Спрайт: `NPC_482` (48×56, 20 кадров — гипотеза по листу 48×1120).
+- Спека: docs/specs/npc_granite_golem.md.
+- Проверено: `granite_golem_shields_and_ignores_damage`, golden-снимки регенерированы (диффом только строка Granite Golem), полный `cargo test --workspace` зелёный (927 тестов), clippy зелёный.

@@ -527,6 +527,8 @@ npc_registry! {
     HemogoblinShark = 274, "Hemogoblin Shark", |id, x, y| Npc::hemogoblin_shark(id, x, y), true;
     /// Blood Moon fishing zombie.
     ZombieMerman = 275, "Zombie Merman", |id, x, y| Npc::zombie_merman(id, x, y), false;
+    /// Granite Cave stone golem.
+    GraniteGolem = 276, "Granite Golem", |id, x, y| Npc::granite_golem(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

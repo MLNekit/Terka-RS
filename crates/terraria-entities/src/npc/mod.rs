@@ -449,6 +449,18 @@ const HEMO_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Seconds between Granite Golem shields.
+const GRANITE_SHIELD_COOLDOWN: f32 = 3.0;
+/// Seconds a Granite Golem shield stays up.
+const GRANITE_SHIELD_TIME: f32 = 2.0;
+/// Granite Golem ground movement (about 8 mph).
+const GRANITE_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 96.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 120.0,
@@ -944,6 +956,14 @@ enum Ai {
     /// Blood Moon fishing zombie that speeds up when hurt.
     ZombieMerman {
         jump_timer: f32,
+    },
+    /// Granite Cave golem with a periodic invulnerable shield.
+    GraniteGolem {
+        jump_timer: f32,
+        /// Seconds left in the current shield state.
+        shield_timer: f32,
+        /// Whether the shield currently blocks damage.
+        shielded: bool,
     },
     /// Rain cloud that hovers over the player.
     AngryNimbus {
@@ -3761,6 +3781,22 @@ impl Npc {
         merman
     }
 
+    /// Creates a Granite Golem: a stone golem with a shield cycle.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn granite_golem(id: u16, x: f32, y: f32) -> Self {
+        let mut golem = Self::new(id, x, y, 28.0, 48.0, 110, 30);
+        golem.defense = 18;
+        golem.knockback_resist = 0.65;
+        golem.ai = Ai::GraniteGolem {
+            jump_timer: 0.0,
+            shield_timer: GRANITE_SHIELD_COOLDOWN,
+            shielded: false,
+        };
+        golem
+    }
+
     /// Creates a Blood Eel head. Hitbox is secondary wiki data.
     #[must_use]
     pub fn blood_eel_head(id: u16, x: f32, y: f32) -> Self {
@@ -4706,6 +4742,12 @@ impl Npc {
         self.no_collision
     }
 
+    /// Whether the NPC is in a shield state that blocks damage.
+    #[must_use]
+    pub fn shielded(&self) -> bool {
+        matches!(self.ai, Ai::GraniteGolem { shielded: true, .. })
+    }
+
     /// Sprite rotation in radians (clockwise on screen).
     #[must_use]
     pub fn rotation(&self) -> f32 {
@@ -4887,6 +4929,10 @@ impl Npc {
         if !self.active || amount <= 0 {
             return false;
         }
+        // A shielded Granite Golem ignores damage outright.
+        if matches!(self.ai, Ai::GraniteGolem { shielded: true, .. }) {
+            return false;
+        }
         let reduced = (amount - self.defense / 2).max(1);
         self.life = (self.life - reduced).max(0);
         // A hit resets the archer's draw, opening a stunlock window.
@@ -4909,6 +4955,15 @@ impl Npc {
         // A hit resets the Clown's throw, opening a stunlock window.
         if let Ai::Clown { attack_timer, .. } = &mut self.ai {
             *attack_timer = CLOWN_INTERVAL;
+        }
+        // A hit also brings the Granite Golem's shield forward.
+        if let Ai::GraniteGolem {
+            shield_timer,
+            shielded: false,
+            ..
+        } = &mut self.ai
+        {
+            *shield_timer = 0.25;
         }
         // The original interrupts a Necromancer on half of all hits.
         if let Ai::Necromancer {
@@ -5379,6 +5434,19 @@ impl Npc {
             }
             Ai::ZombieMerman { jump_timer } => {
                 self.update_zombie_merman(dt, world, registry, target, jump_timer);
+            }
+            Ai::GraniteGolem {
+                jump_timer,
+                shield_timer,
+                shielded,
+            } => {
+                self.update_granite_golem(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (jump_timer, shield_timer, shielded),
+                );
             }
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);
@@ -6369,6 +6437,37 @@ impl Npc {
         };
         let timer = self.update_fighter(dt, world, registry, target, jump_timer, spec);
         self.ai = Ai::ZombieMerman { jump_timer: timer };
+    }
+
+    /// Granite Golem AI: fighter with a periodic invulnerable shield.
+    fn update_granite_golem(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (jump_timer, mut shield_timer, mut shielded): (f32, f32, bool),
+    ) {
+        shield_timer = (shield_timer - dt).max(0.0);
+        if shield_timer <= 0.0 {
+            shielded = !shielded;
+            shield_timer = if shielded {
+                GRANITE_SHIELD_TIME
+            } else {
+                GRANITE_SHIELD_COOLDOWN
+            };
+        }
+        let timer =
+            self.update_fighter(dt, world, registry, target, jump_timer, GRANITE_FIGHTER);
+        // The shield only works while it stands on something.
+        if !self.on_ground {
+            shielded = false;
+        }
+        self.ai = Ai::GraniteGolem {
+            jump_timer: timer,
+            shield_timer,
+            shielded,
+        };
     }
 
     /// Demon AI: bat movement plus sickle volleys.

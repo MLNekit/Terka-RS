@@ -233,3 +233,4 @@
 - `npc_hemogoblin_shark.md` — Hemogoblin Shark: залпы Blood Shot.
 - `npc_zombie_merman.md` — Zombie Merman: зомби-рыбак Blood Moon с ростом
   скорости.
+- `npc_granite_golem.md` — Granite Golem: fighter со щитом.
