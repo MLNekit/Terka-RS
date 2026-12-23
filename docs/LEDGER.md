@@ -7661,3 +7661,11 @@
 - `catch_counter_gain`, `bite_chance` (clamp 100), `reel_time`, `bait_loss_chance` (Tackle Box), `line_break_chance` (High Test Fishing Line), `water_body_tiles` (flood fill связной жидкости, кап 4096).
 - 10 unit-тестов; `docs/specs/fishing.md` переведена в статус «частично».
 - Проверено: `cargo test -p terraria-entities fishing` (10 тестов), полный `cargo test --workspace` зелёный (1005 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Рыбалка, автомат поплавка и категории улова
+
+- `Bobber` (power, high_test_line, seed) в `terraria-entities::fishing`: состояния Idle/Waiting/Biting/Caught/Lost; счётчик растёт на `2.5 + 23·FP/600`, при >660 выполняется проверка `(75+FP)/2 %` со сбросом счётчика.
+- Поклёвка: 2–3 «дёргания», окно `reel_timer = FP + 91..240`, уменьшается на 1–3 за тик; пропуск окна → Lost. `reel()` во время поклёвки → Caught, но без High Test Fishing Line 1/7 шанс обрыва.
+- `CatchQuality` (Ord) и `CatchKind { Junk, Crate, Fish(quality) }`; `junk_chance` = ((49−FP)/50)² только при штрафе размера и FP < 49; `quality_denominator` (150/300/1050/2250/4500, делённые на FP), `crate_denominator` (10 или 4 с Crate Potion); `catch_kind` проверяет мусор → ящик → качества от редчайшего к обычному.
+- 7 новых unit-тестов (17 в модуле).
+- Проверено: полный `cargo test --workspace` зелёный (1012 тестов), clippy зелёный.

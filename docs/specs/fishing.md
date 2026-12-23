@@ -2,7 +2,8 @@
 
 Статус: research (публичная вики). Реализация: **частично** —
 `terraria-entities::fishing` (Fishing Power, счётчик улова, поклёвка, бейт,
-обрыв, размер водоёма); поплавка, улова и ящиков ещё нет.
+обрыв, размер водоёма, автомат поплавка, категории улова); предметов-удочек,
+конкретных рыб и ящиков ещё нет.
 Источники: terraria.wiki.gg (Fishing, Fishing catches, Bait, Crates).
 
 ## Цикл заброса
@@ -85,8 +86,10 @@ quest fish / Angler / Duke Fishron / Surly Slime; шанс обрыва.
 - Предметы/оружие: `use_time`, `cooldown`.
 - Рыбалка частично: `FishingGear`, `FishingContext`, `fishing_power`,
   `catch_counter_gain`, `bite_chance`, `reel_time`, `bait_loss_chance`,
-  `line_break_chance`, `water_body_tiles` (flood fill) в
-  `terraria-entities::fishing`. Нет поплавка, улова, ящиков и предметов-удочек.
+  `line_break_chance`, `water_body_tiles` (flood fill), `Bobber`
+  (Idle/Waiting/Biting/Caught/Lost, 2–3 shakes, окно вытаскивания) и
+  `catch_kind`/`CatchQuality`/`CatchKind` в `terraria-entities::fishing`.
+  Нет предметов-удочек, конкретных рыб, ящиков и интеграции в клиент.
 
 ## Не опубликовано
 

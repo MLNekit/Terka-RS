@@ -10,6 +10,7 @@
 
 use std::collections::VecDeque;
 
+use terraria_core::SplitMix64;
 use terraria_core::LiquidKind;
 use terraria_core::time::day_fraction;
 use terraria_world::world::World;
@@ -271,6 +272,231 @@ pub fn water_body_tiles(world: &World, x: usize, y: usize) -> usize {
     count
 }
 
+/// State of a cast bobber.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BobberState {
+    /// Not cast.
+    Idle,
+    /// In the water, waiting for a bite.
+    Waiting,
+    /// A fish is biting: reel now.
+    Biting,
+    /// The fish was reeled in.
+    Caught,
+    /// The bite was missed or the line snapped.
+    Lost,
+}
+
+/// What happened to a bobber this tick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BobberEvent {
+    /// Nothing happened.
+    None,
+    /// A fish started biting.
+    Bite,
+    /// The fish was reeled in.
+    Caught,
+    /// The bite was missed or the line snapped.
+    Lost,
+}
+
+/// One cast bobber with its catch counter and bite window.
+#[derive(Debug, Clone)]
+pub struct Bobber {
+    power: u32,
+    high_test_line: bool,
+    state: BobberState,
+    counter: f32,
+    shakes: u8,
+    reel_timer: f32,
+    rng: SplitMix64,
+}
+
+impl Bobber {
+    /// Creates a bobber at `power`, seeded for reproducible bites.
+    #[must_use]
+    pub fn new(power: u32, high_test_line: bool, seed: u64) -> Self {
+        Self {
+            power,
+            high_test_line,
+            state: BobberState::Idle,
+            counter: 0.0,
+            shakes: 0,
+            reel_timer: 0.0,
+            rng: SplitMix64::new(seed),
+        }
+    }
+
+    /// Casts the bobber into already-checked water.
+    pub fn cast(&mut self) {
+        self.state = BobberState::Waiting;
+        self.counter = 0.0;
+        self.shakes = 0;
+        self.reel_timer = 0.0;
+    }
+
+    /// State of the bobber.
+    #[must_use]
+    pub fn state(&self) -> BobberState {
+        self.state
+    }
+
+    /// Catch counter of the current cast.
+    #[must_use]
+    pub fn counter(&self) -> f32 {
+        self.counter
+    }
+
+    /// Shakes left in the bite animation (2 or 3 once biting).
+    #[must_use]
+    pub fn shakes(&self) -> u8 {
+        self.shakes
+    }
+
+    /// Ticks left in the reel window.
+    #[must_use]
+    pub fn reel_timer(&self) -> f32 {
+        self.reel_timer
+    }
+
+    /// Advances one tick.
+    pub fn update(&mut self) -> BobberEvent {
+        match self.state {
+            BobberState::Waiting => {
+                self.counter += catch_counter_gain(self.power);
+                if self.counter > BITE_THRESHOLD {
+                    self.counter = 0.0;
+                    let roll = (self.rng.next_u64() % 100) as f32;
+                    if roll < bite_chance(self.power) {
+                        self.state = BobberState::Biting;
+                        self.shakes = 2 + u8::try_from(self.rng.next_u64() % 2).unwrap_or(0);
+                        self.reel_timer = reel_time(
+                            self.power,
+                            u32::try_from(self.rng.next_u64() % 150).unwrap_or(0),
+                        );
+                        return BobberEvent::Bite;
+                    }
+                }
+                BobberEvent::None
+            }
+            BobberState::Biting => {
+                // The window shrinks by one to three ticks each tick.
+                self.reel_timer -= 1.0 + (self.rng.next_u64() % 3) as f32;
+                if self.reel_timer <= 0.0 {
+                    self.state = BobberState::Lost;
+                    return BobberEvent::Lost;
+                }
+                BobberEvent::None
+            }
+            BobberState::Idle | BobberState::Caught | BobberState::Lost => BobberEvent::None,
+        }
+    }
+
+    /// Presses Use/Attack: reels in a biting fish, one in seven snapping.
+    pub fn reel(&mut self) -> BobberEvent {
+        if self.state != BobberState::Biting {
+            return BobberEvent::None;
+        }
+        if !self.high_test_line && self.rng.next_u64().is_multiple_of(7) {
+            self.state = BobberState::Lost;
+            return BobberEvent::Lost;
+        }
+        self.state = BobberState::Caught;
+        BobberEvent::Caught
+    }
+}
+
+/// One catch quality, from most to least common.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CatchQuality {
+    /// Always possible.
+    Plentiful,
+    /// Common.
+    Common,
+    /// Uncommon.
+    Uncommon,
+    /// Rare.
+    Rare,
+    /// Very rare.
+    VeryRare,
+    /// Extremely rare.
+    ExtremelyRare,
+}
+
+/// What a successful catch turns out to be.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CatchKind {
+    /// Junk, only in small water with low power.
+    Junk,
+    /// A crate instead of a fish.
+    Crate,
+    /// A fish of one quality.
+    Fish(CatchQuality),
+}
+
+/// Chance of junk: only with a size penalty and power below 49.
+#[must_use]
+pub fn junk_chance(fishing_power: u32, size_penalty: bool) -> f32 {
+    if !size_penalty || fishing_power >= 49 {
+        return 0.0;
+    }
+    let gap = (49 - fishing_power) as f32 / 50.0;
+    gap * gap
+}
+
+/// Denominator of a quality's independent chance, zero when impossible.
+#[must_use]
+pub fn quality_denominator(quality: CatchQuality, fishing_power: u32) -> u32 {
+    let base = match quality {
+        CatchQuality::Plentiful => return 1,
+        CatchQuality::Common => 150,
+        CatchQuality::Uncommon => 300,
+        CatchQuality::Rare => 1050,
+        CatchQuality::VeryRare => 2250,
+        CatchQuality::ExtremelyRare => 4500,
+    };
+    base / fishing_power.max(1)
+}
+
+/// Crate chance denominator.
+#[must_use]
+pub fn crate_denominator(crate_potion: bool) -> u32 {
+    if crate_potion { 4 } else { 10 }
+}
+
+/// Picks what a landed catch is.
+///
+/// Junk is checked first, then the crate, then the quality slots from rarest
+/// to most common; a fish is at least Plentiful.
+pub fn catch_kind(
+    rng: &mut SplitMix64,
+    fishing_power: u32,
+    size_penalty: bool,
+    crate_potion: bool,
+) -> CatchKind {
+    let junk = junk_chance(fishing_power, size_penalty);
+    if junk > 0.0 && (rng.next_u64() % 10_000) as f32 / 100.0 < junk * 100.0 {
+        return CatchKind::Junk;
+    }
+    let crates = crate_denominator(crate_potion);
+    if rng.next_u64().is_multiple_of(u64::from(crates)) {
+        return CatchKind::Crate;
+    }
+    for quality in [
+        CatchQuality::ExtremelyRare,
+        CatchQuality::VeryRare,
+        CatchQuality::Rare,
+        CatchQuality::Uncommon,
+        CatchQuality::Common,
+    ] {
+        let denominator = quality_denominator(quality, fishing_power);
+        if denominator > 0 && rng.next_u64().is_multiple_of(u64::from(denominator)) {
+            return CatchKind::Fish(quality);
+        }
+    }
+    CatchKind::Fish(CatchQuality::Plentiful)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -434,5 +660,109 @@ mod tests {
             },
         );
         assert_eq!(water_body_tiles(&world, 15, 5), 1);
+    }
+
+    #[test]
+    fn a_high_power_bobber_bites_quickly() {
+        let mut bobber = Bobber::new(600, false, 7);
+        bobber.cast();
+        let mut bit = false;
+        for _ in 0..40 {
+            if bobber.update() == BobberEvent::Bite {
+                bit = true;
+                break;
+            }
+        }
+        assert!(bit, "no bite at 100% chance");
+        assert_eq!(bobber.state(), BobberState::Biting);
+        assert!((2..=3).contains(&bobber.shakes()));
+        assert!(bobber.reel_timer() > 0.0);
+    }
+
+    #[test]
+    fn reeling_in_time_catches_the_fish() {
+        for seed in 0..50 {
+            let mut bobber = Bobber::new(600, true, seed);
+            bobber.cast();
+            while bobber.update() != BobberEvent::Bite {}
+            assert_eq!(bobber.reel(), BobberEvent::Caught);
+            assert_eq!(bobber.state(), BobberState::Caught);
+        }
+    }
+
+    #[test]
+    fn a_missed_bite_is_lost() {
+        let mut bobber = Bobber::new(600, true, 3);
+        bobber.cast();
+        while bobber.update() != BobberEvent::Bite {}
+        let mut lost = false;
+        for _ in 0..2000 {
+            if bobber.update() == BobberEvent::Lost {
+                lost = true;
+                break;
+            }
+        }
+        assert!(lost, "the bite window never expired");
+        assert_eq!(bobber.state(), BobberState::Lost);
+    }
+
+    #[test]
+    fn the_line_snaps_without_a_high_test_line() {
+        let mut snapped = false;
+        for seed in 0..50 {
+            let mut bobber = Bobber::new(600, false, seed);
+            bobber.cast();
+            while bobber.update() != BobberEvent::Bite {}
+            if bobber.reel() == BobberEvent::Lost {
+                snapped = true;
+                break;
+            }
+        }
+        assert!(snapped, "no seed snapped the line in 50 tries");
+    }
+
+    #[test]
+    fn junk_needs_small_water_and_low_power() {
+        assert!((junk_chance(0, true) - 0.9604).abs() < 0.001);
+        assert!((junk_chance(24, true) - 0.25).abs() < 0.001);
+        assert!((junk_chance(49, true)).abs() < 0.001);
+        assert!((junk_chance(10, false)).abs() < 0.001);
+    }
+
+    #[test]
+    fn quality_denominators_follow_power() {
+        assert_eq!(quality_denominator(CatchQuality::Common, 75), 2);
+        assert_eq!(quality_denominator(CatchQuality::Uncommon, 75), 4);
+        assert_eq!(quality_denominator(CatchQuality::Rare, 75), 14);
+        assert_eq!(quality_denominator(CatchQuality::VeryRare, 75), 30);
+        assert_eq!(quality_denominator(CatchQuality::ExtremelyRare, 75), 60);
+        assert_eq!(quality_denominator(CatchQuality::Common, 0), 150);
+        assert_eq!(quality_denominator(CatchQuality::Plentiful, 0), 1);
+        assert_eq!(crate_denominator(false), 10);
+        assert_eq!(crate_denominator(true), 4);
+    }
+
+    #[test]
+    fn catches_cover_every_category() {
+        let mut rng = SplitMix64::new(11);
+        let (mut junk, mut crates) = (0, 0);
+        for _ in 0..2000 {
+            match catch_kind(&mut rng, 0, true, false) {
+                CatchKind::Junk => junk += 1,
+                CatchKind::Crate => crates += 1,
+                CatchKind::Fish(_) => {}
+            }
+        }
+        assert!(junk > 0, "no junk");
+        assert!(crates > 0, "no crates");
+
+        let mut rng = SplitMix64::new(12);
+        let mut best = CatchQuality::Plentiful;
+        for _ in 0..2000 {
+            if let CatchKind::Fish(quality) = catch_kind(&mut rng, 300, false, true) {
+                best = best.max(quality);
+            }
+        }
+        assert!(best >= CatchQuality::Rare, "best was {best:?}");
     }
 }
