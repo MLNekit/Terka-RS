@@ -7178,3 +7178,10 @@
 - Differential-проверка: golden-снимок реестра из Phase 0 совпал без регенерации; все тесты entities и полный `cargo test --workspace` зелёные (913 тестов), clippy зелёный.
 - Попутно: `#[allow(clippy::redundant_closure)]` на `spawn` — замыкания написаны единообразно намеренно.
 - Дальше: Phase 2 — `requires_hardmode` в реестр (`NpcType::hardmode()`), затем разбиение поведения по семейным модулям.
+
+## 2026-12-23 · M4: Реестр NPC (Phase 2)
+
+- Каждая из 216 записей реестра получила явный флаг `hardmode: true/false` (из golden-списка `hardmode_npcs.txt`), макрос генерирует `NpcType::hardmode()`.
+- `GameState::requires_hardmode` стал тонкой обёрткой `kind.hardmode()`; ручной список на 70 типов из `game.rs` удалён.
+- Differential-проверка: golden-тест `hardmode_enemies_match_the_golden_list` совпал без регенерации; полный `cargo test --workspace` зелёный (913 тестов), clippy зелёный.
+- Дальше: разбиение поведения по семейным модулям и реализация очереди отчётов (Anomura Fungus, Giant Fungi Bulb, Clinger, Goblin Warlock).
