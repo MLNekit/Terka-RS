@@ -8058,3 +8058,12 @@
 - Тесты: `character_core_roundtrips` (синтетический payload v326 с проверкой всех полей), не-игрок, мусор и старый формат v40.
 - Спека docs/specs/player_save.md и ROADMAP обновлены.
 - Проверено: `cargo test -p terraria-saves plr` (4 теста), полный `cargo test --workspace` зелёный (1088 тестов), clippy зелёный.
+
+## 2026-12-23 · M2: .plr, банки, баффы, spawn points
+
+- `PlrFile` расширен: misc-экипировка и красители (5 слотов, favorite с v≥322; слот 1 пропускается до v136), банки 1–4 по 40 слотов (favorite только в банке 4 с v≥255), Void Vault (v≥199), баффы (44/22/10 слотов по версии) и spawn points (до 200, терминатор -1).
+- Misc-состояние пропускается с точными гейтами: hbLocked, hide info (13), angler quests, dpad (4), builder-аксессуары (8/10/11/12), bartender, dead + respawn, last save time, golfer score.
+- Layout сверен с публичным парсером TEdit (`PlayerFile.cs`, `PlayerConstants.cs`); добавлен `PlrSpawnPoint`.
+- Тесты: payload v326 расширен банками/баффами/spawn points/misc, старый формат v40 дополнен баффами и терминаторами.
+- Ограничение: Journey powers, super cart, loadouts, voice, crafting refunds и one-time dialogues не разобраны (кодировка Journey публично не подтверждена).
+- Проверено: `cargo test -p terraria-saves plr` (4 теста), полный `cargo test --workspace` зелёный (1088 тестов), clippy зелёный.

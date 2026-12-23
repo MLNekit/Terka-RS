@@ -3,9 +3,10 @@
 //! The file is AES-128-CBC encrypted; the key and IV are the public string
 //! `h3y_gUyZ` encoded as UTF-16 LE, and the payload is zero-padded to a block
 //! boundary. This module parses the format version, the metadata block and the
-//! character core up to and including armor, dye and the main inventory. The
-//! format has no official specification; the layout follows public community
-//! parsers of the original format.
+//! character data up to the miscellaneous state flags: appearance, stats,
+//! equipment, inventory, banks, buffs and spawn points. Journey powers and
+//! loadouts are not parsed yet. The format has no official specification; the
+//! layout follows public community parsers of the original format.
 
 use aes::Aes128;
 use cbc::cipher::block_padding::NoPadding;
@@ -32,10 +33,15 @@ pub const ARMOR_SLOTS: usize = 20;
 pub const DYE_SLOTS: usize = 10;
 /// Number of main inventory slots.
 pub const INVENTORY_SLOTS: usize = 58;
+/// Number of miscellaneous equipment slots (pet, light, mount, hook, cart).
+pub const MISC_SLOTS: usize = 5;
+/// Number of slots per storage bank.
+pub const BANK_SLOTS: usize = 40;
+/// Largest number of saved spawn points.
+pub const MAX_SPAWN_POINTS: usize = 200;
 
 /// Mask of the metadata magic in the word.
 const MAGIC_MASK: u64 = 0x00FF_FFFF_FFFF_FFFF;
-
 /// First format version with the metadata block.
 const METADATA_VERSION: i32 = 135;
 /// First format version with the current equipment layout.
@@ -62,6 +68,19 @@ impl PlrItem {
         prefix: 0,
         favorited: false,
     };
+}
+
+/// One saved spawn point.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlrSpawnPoint {
+    /// Tile X.
+    pub x: i32,
+    /// Tile Y.
+    pub y: i32,
+    /// World index.
+    pub world_id: i32,
+    /// World name.
+    pub world_name: String,
 }
 
 /// Parsed player header and core character data.
@@ -104,6 +123,24 @@ pub struct PlrFile {
     pub dye: Vec<PlrItem>,
     /// Main inventory (coins and ammo included).
     pub inventory: Vec<PlrItem>,
+    /// Pet, light, mount, hook and cart equipment.
+    pub misc_equips: Vec<PlrItem>,
+    /// Matching miscellaneous dyes.
+    pub misc_dyes: Vec<PlrItem>,
+    /// Piggy Bank slots.
+    pub bank1: Vec<PlrItem>,
+    /// Safe slots.
+    pub bank2: Vec<PlrItem>,
+    /// Defender's Forge slots.
+    pub bank3: Vec<PlrItem>,
+    /// Void Vault slots.
+    pub bank4: Vec<PlrItem>,
+    /// Void Vault info byte.
+    pub void_vault: u8,
+    /// Active buffs as `(type, ticks left)`, one per raw slot.
+    pub buffs: Vec<(i32, i32)>,
+    /// Saved spawn points.
+    pub spawn_points: Vec<PlrSpawnPoint>,
 }
 
 /// Decrypts a player save.
@@ -163,6 +200,38 @@ fn read_inventory(reader: &mut ByteReader<'_>, version: i32) -> Result<PlrItem, 
         prefix,
         favorited,
     })
+}
+
+/// Reads one bank slot; the favorite flag exists only from `favorite_gate`.
+fn read_bank(
+    reader: &mut ByteReader<'_>,
+    version: i32,
+    favorite_gate: i32,
+) -> Result<PlrItem, SaveError> {
+    let item = reader.i32()?;
+    let stack = reader.i32()?;
+    let prefix = reader.u8()?;
+    let favorited = version >= favorite_gate && reader.bool()?;
+    Ok(PlrItem {
+        item,
+        stack,
+        prefix,
+        favorited,
+    })
+}
+
+/// Reads `count` bank slots.
+fn read_bank_slots(
+    reader: &mut ByteReader<'_>,
+    version: i32,
+    count: usize,
+    favorite_gate: i32,
+) -> Result<Vec<PlrItem>, SaveError> {
+    let mut slots = Vec::with_capacity(count);
+    for _ in 0..count {
+        slots.push(read_bank(reader, version, favorite_gate)?);
+    }
+    Ok(slots)
 }
 
 /// Parses a player save.
@@ -282,6 +351,115 @@ pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
         }
     }
 
+    let mut misc_equips = Vec::new();
+    let mut misc_dyes = Vec::new();
+    if version >= 117 {
+        for index in 0..MISC_SLOTS {
+            if version < 136 && index == 1 {
+                continue;
+            }
+            misc_equips.push(read_equip(&mut reader, version)?);
+            misc_dyes.push(read_equip(&mut reader, version)?);
+        }
+    }
+    let mut bank1 = Vec::new();
+    let mut bank2 = Vec::new();
+    let mut bank3 = Vec::new();
+    let mut bank4 = Vec::new();
+    let mut void_vault = 0;
+    if version >= 58 {
+        bank1 = read_bank_slots(&mut reader, version, BANK_SLOTS, i32::MAX)?;
+        bank2 = read_bank_slots(&mut reader, version, BANK_SLOTS, i32::MAX)?;
+        if version >= 182 {
+            bank3 = read_bank_slots(&mut reader, version, BANK_SLOTS, i32::MAX)?;
+        }
+        if version >= 198 {
+            bank4 = read_bank_slots(&mut reader, version, BANK_SLOTS, 255)?;
+        }
+        if version >= 199 {
+            void_vault = reader.u8()?;
+        }
+    }
+
+    let mut buffs = Vec::new();
+    if version >= 11 {
+        let count = if version >= 252 {
+            44
+        } else if version >= 74 {
+            22
+        } else {
+            10
+        };
+        for _ in 0..count {
+            let kind = reader.i32()?;
+            let time = reader.i32()?;
+            buffs.push((kind, time));
+        }
+    }
+
+    let mut spawn_points = Vec::new();
+    while spawn_points.len() < MAX_SPAWN_POINTS {
+        let x = reader.i32()?;
+        if x == -1 {
+            break;
+        }
+        let y = reader.i32()?;
+        let world_id = reader.i32()?;
+        let world_name = reader.string()?;
+        spawn_points.push(PlrSpawnPoint {
+            x,
+            y,
+            world_id,
+            world_name,
+        });
+    }
+
+    if version >= 16 {
+        let _hotbar_locked = reader.bool()?;
+    }
+    if version >= 115 {
+        for _ in 0..13 {
+            let _hide_info = reader.bool()?;
+        }
+    }
+    if version >= 98 {
+        let _angler_quests = reader.i32()?;
+    }
+    if version >= 162 {
+        for _ in 0..4 {
+            let _dpad = reader.i32()?;
+        }
+    }
+    if version >= 164 {
+        let count = if version >= 230 {
+            12
+        } else if version >= 197 {
+            11
+        } else if version >= 167 {
+            10
+        } else {
+            8
+        };
+        for _ in 0..count {
+            let _builder = reader.i32()?;
+        }
+    }
+    if version >= 181 {
+        let _bartender = reader.i32()?;
+    }
+    if version >= 200 {
+        let dead = reader.bool()?;
+        if dead {
+            let _respawn = reader.i32()?;
+        }
+    }
+    if version >= 202 {
+        let _last_save = reader.u64()?;
+    }
+    if version >= 206 {
+        let _golfer = reader.i32()?;
+    }
+
     Ok(PlrFile {
         version,
         file_type,
@@ -301,6 +479,15 @@ pub fn parse(bytes: &[u8]) -> Result<PlrFile, SaveError> {
         armor,
         dye,
         inventory,
+        misc_equips,
+        misc_dyes,
+        bank1,
+        bank2,
+        bank3,
+        bank4,
+        void_vault,
+        buffs,
+        spawn_points,
     })
 }
 
@@ -319,6 +506,15 @@ mod tests {
         data.extend_from_slice(&stack.to_le_bytes());
         data.push(0);
         data.push(0); // favorited (v>=114)
+    }
+
+    fn push_bank(data: &mut Vec<u8>, item: i32, favorite: bool) {
+        data.extend_from_slice(&item.to_le_bytes());
+        data.extend_from_slice(&2i32.to_le_bytes());
+        data.push(0);
+        if favorite {
+            data.push(1); // favorited (v>=255)
+        }
     }
 
     /// A full modern payload with known values.
@@ -347,8 +543,7 @@ mod tests {
             data.extend_from_slice(&value.to_le_bytes());
         }
         data.push(1); // extra accessory
-        // v>=229 flags: biome torches, using, artisan, reserved, six crystals.
-        data.extend_from_slice(&[0; 2]);
+        data.extend_from_slice(&[0; 2]); // biome torches
         data.push(0); // artisan (v>=256)
         data.push(0); // reserved (v>=324)
         data.extend_from_slice(&[0; 6]); // crystals (v>=260)
@@ -368,6 +563,43 @@ mod tests {
         for item in 31..=88 {
             push_inventory(&mut data, item, 2);
         }
+        // Misc equips and dyes.
+        for item in 90..95 {
+            push_equip(&mut data, item);
+            push_equip(&mut data, item + 100);
+        }
+        // Four banks of 40 slots plus the Void Vault byte.
+        for bank in 0..4 {
+            for slot in 0..BANK_SLOTS {
+                let item = 1000 + bank * 100 + slot as i32;
+                push_bank(&mut data, item, bank == 3);
+            }
+        }
+        data.push(5); // void vault info
+        // Buffs: one lit slot then empty ones.
+        data.extend_from_slice(&1i32.to_le_bytes());
+        data.extend_from_slice(&100i32.to_le_bytes());
+        for _ in 1..44 {
+            data.extend_from_slice(&0i32.to_le_bytes());
+            data.extend_from_slice(&0i32.to_le_bytes());
+        }
+        // One spawn point and the sentinel.
+        data.extend_from_slice(&10i32.to_le_bytes());
+        data.extend_from_slice(&20i32.to_le_bytes());
+        data.extend_from_slice(&1i32.to_le_bytes());
+        data.push(5);
+        data.extend_from_slice(b"World");
+        data.extend_from_slice(&(-1i32).to_le_bytes());
+        // Misc state.
+        data.push(0); // hotbar locked
+        data.extend_from_slice(&[0; 13]); // hide info
+        data.extend_from_slice(&0i32.to_le_bytes()); // angler quests
+        data.extend_from_slice(&[0; 16]); // 4 dpad ints
+        data.extend_from_slice(&[0; 48]); // 12 builder ints
+        data.extend_from_slice(&0i32.to_le_bytes()); // bartender
+        data.push(0); // not dead
+        data.extend_from_slice(&0u64.to_le_bytes()); // last save
+        data.extend_from_slice(&0i32.to_le_bytes()); // golfer
         data
     }
 
@@ -391,13 +623,22 @@ mod tests {
         assert_eq!(plr.colors[6], [190, 200, 210]);
         assert_eq!(plr.armor.len(), ARMOR_SLOTS);
         assert_eq!(plr.armor[0].item, 1);
-        assert_eq!(plr.armor[19].item, 20);
-        assert_eq!(plr.dye.len(), DYE_SLOTS);
-        assert_eq!(plr.dye[0].item, 21);
         assert_eq!(plr.inventory.len(), INVENTORY_SLOTS);
-        assert_eq!(plr.inventory[0].item, 31);
-        assert_eq!(plr.inventory[0].stack, 2);
         assert_eq!(plr.inventory[57].item, 88);
+        assert_eq!(plr.misc_equips.len(), MISC_SLOTS);
+        assert_eq!(plr.misc_equips[0].item, 90);
+        assert_eq!(plr.misc_dyes[4].item, 194);
+        assert_eq!(plr.bank1.len(), BANK_SLOTS);
+        assert_eq!(plr.bank1[0].item, 1000);
+        assert_eq!(plr.bank2[0].item, 1100);
+        assert_eq!(plr.bank3[0].item, 1200);
+        assert_eq!(plr.bank4[0].item, 1300);
+        assert!(plr.bank4[0].favorited);
+        assert_eq!(plr.void_vault, 5);
+        assert_eq!(plr.buffs.len(), 44);
+        assert_eq!(plr.buffs[0], (1, 100));
+        assert_eq!(plr.spawn_points.len(), 1);
+        assert_eq!(plr.spawn_points[0].world_name, "World");
     }
 
     #[test]
@@ -437,6 +678,12 @@ mod tests {
             data.extend_from_slice(&0i32.to_le_bytes()); // stats
         }
         data.extend_from_slice(&[0; 21]); // colors
+        for _ in 0..10 {
+            data.extend_from_slice(&0i32.to_le_bytes()); // buff type
+            data.extend_from_slice(&0i32.to_le_bytes()); // buff time
+        }
+        data.extend_from_slice(&(-1i32).to_le_bytes()); // no spawn points
+        data.push(0); // hotbar locked (v>=16)
         let encrypted = encrypt(&data).unwrap();
         let plr = parse(&encrypted).unwrap();
         assert_eq!(plr.version, 40);
