@@ -611,6 +611,8 @@ npc_registry! {
     MartianProbe = 316, "Martian Probe", |id, x, y| Npc::martian_probe(id, x, y), true;
     /// Martian Madness soldier with a laser rifle.
     RayGunner = 317, "Ray Gunner", |id, x, y| Npc::ray_gunner(id, x, y), true;
+    /// Martian Madness soldier that confuses on hit.
+    BrainScrambler = 318, "Brain Scrambler", |id, x, y| Npc::brain_scrambler(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

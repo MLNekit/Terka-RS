@@ -7642,3 +7642,12 @@
 - Спрайты: `NPC_399` (42×80, 8 кадров), `NPC_382` (40×46, 9 кадров).
 - Спеки: docs/specs/npc_martian_probe.md, docs/specs/npc_ray_gunner.md.
 - Проверено: `martian_probe_matches_the_original`, `a_martian_probe_escape_starts_martian_madness`, `ray_gunner_matches_the_original_and_fires`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (994 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Brain Scrambler
+
+- Brain Scrambler (оригинальный NPC 381): `NpcType::BrainScrambler = 318`, 18×40 (вторичные данные), 350 HP, урон 50, defense 25, KB resist 0.65; переиспользован пеший `Ai::ScutlixGunner` (болт раз в 0.67 с).
+- Brain Scrambling Bolt: `ProjectileType::BrainScramblingBolt` (70) по `Projectile_436` (26×56), урон 48, 360 px/s (скорость не публикуется), Confused 5 с с шансом 3/5.
+- Спавн: `MARTIAN_MADNESS_ENEMIES` (9 записей), Hardmode-флаг в реестре.
+- Спрайт: `NPC_381` (40×48, 9 кадров).
+- Спека: docs/specs/npc_brain_scrambler.md.
+- Проверено: `brain_scrambler_matches_the_original_and_fires`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (995 тестов), clippy зелёный.

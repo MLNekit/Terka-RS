@@ -4269,3 +4269,17 @@ fn ray_gunner_matches_the_original_and_fires() {
     }
     assert!(gunner.take_ranged_attack());
 }
+
+#[test]
+fn brain_scrambler_matches_the_original_and_fires() {
+    let registry = TileRegistry::new(true);
+    let world = World::new(60, 20).unwrap();
+    let mut soldier = NpcType::BrainScrambler.spawn(100.0, 100.0);
+    assert_eq!(soldier.life(), 350);
+    assert_eq!(soldier.defense(), 25);
+    assert_eq!(soldier.contact_damage(), 50);
+    for _ in 0..60 {
+        soldier.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+    }
+    assert!(soldier.take_ranged_attack());
+}

@@ -382,6 +382,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::ElectricBolt,
         ProjectileSprite::new(SpriteKey::Projectile(435), 34, 64, 1, FRAC_PI_2, true),
     ),
+    (
+        // Brain Scrambler bolt, measured at 26x56.
+        ProjectileType::BrainScramblingBolt,
+        ProjectileSprite::new(SpriteKey::Projectile(436), 26, 56, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

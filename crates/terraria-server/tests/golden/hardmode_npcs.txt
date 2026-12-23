@@ -109,3 +109,4 @@
 315|Martian Engineer
 316|Martian Probe
 317|Ray Gunner
+318|Brain Scrambler

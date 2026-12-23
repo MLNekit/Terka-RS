@@ -1876,6 +1876,23 @@ impl Npc {
         gunner
     }
 
+    /// Creates a Brain Scrambler: a Martian soldier whose bolt confuses.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn brain_scrambler(id: u16, x: f32, y: f32) -> Self {
+        let mut soldier = Self::new(id, x, y, 18.0, 40.0, 350, 50);
+        soldier.defense = 25;
+        soldier.knockback_resist = 0.65;
+        soldier.ai = Ai::ScutlixGunner {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+            mounted: false,
+        };
+        soldier
+    }
+
     /// Creates a dark caster: a mage that fires water spheres and blinks away
     /// after three casts.
     #[must_use]

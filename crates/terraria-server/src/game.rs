@@ -134,7 +134,7 @@ const PIRATE_ENEMIES: [NpcType; 4] = [
     NpcType::Parrot,
 ];
 /// Enemies spawned by Martian Madness.
-const MARTIAN_MADNESS_ENEMIES: [NpcType; 8] = [
+const MARTIAN_MADNESS_ENEMIES: [NpcType; 9] = [
     NpcType::MartianDrone,
     NpcType::MartianOfficer,
     NpcType::Gigazapper,
@@ -143,6 +143,7 @@ const MARTIAN_MADNESS_ENEMIES: [NpcType; 8] = [
     NpcType::GrayGrunt,
     NpcType::MartianEngineer,
     NpcType::RayGunner,
+    NpcType::BrainScrambler,
 ];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 4] = [
@@ -2485,6 +2486,19 @@ impl GameState {
                     dy / length * 360.0,
                     70,
                     ProjectileType::ElectricBolt,
+                    debuff,
+                );
+            } else if kind == NpcType::BrainScrambler.id() {
+                // Brain bolt: confuses three times out of five.
+                let debuff = (self.spawn_rng.next_u64() % 5 < 3)
+                    .then_some((BuffKind::Confused, 5.0));
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 360.0,
+                    dy / length * 360.0,
+                    48,
+                    ProjectileType::BrainScramblingBolt,
                     debuff,
                 );
             } else if kind == NpcType::Antlion.id() {
