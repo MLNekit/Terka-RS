@@ -344,6 +344,9 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::FlyingSnake, SpriteInfo::new(226, 64, 62, 1, 4, false)),
     (NpcType::AntlionLarva, SpriteInfo::new(582, 34, 36, 1, 4, false)),
     (NpcType::AngryDandelion, SpriteInfo::new(628, 70, 46, 1, 17, false)),
+    (NpcType::CochinealBeetle, SpriteInfo::new(217, 34, 24, 1, 2, false)),
+    (NpcType::CyanBeetle, SpriteInfo::new(218, 34, 22, 1, 2, false)),
+    (NpcType::LacBeetle, SpriteInfo::new(219, 32, 28, 1, 2, false)),
     (NpcType::Truffle, SpriteInfo::new(160, 32, 60, 1, 23, false)),
     (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
     (

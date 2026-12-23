@@ -390,6 +390,14 @@ const LARVA_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Beetle ground movement; its speed is not documented.
+const BEETLE_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 100.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 /// Seconds between Angry Dandelion seed volleys (40 ticks).
 const DANDELION_INTERVAL: f32 = 0.67;
 /// Horizontal reach of the Angry Dandelion (half of 62.5 tiles).
@@ -948,6 +956,10 @@ enum Ai {
     },
     /// Glowing Mushroom ladybug fighter.
     MushiLadybug {
+        jump_timer: f32,
+    },
+    /// Small husk beetle fighter.
+    Beetle {
         jump_timer: f32,
     },
     /// Glowing Mushroom crab fighter.
@@ -3661,6 +3673,31 @@ impl Npc {
         bug
     }
 
+    fn beetle(id: u16, x: f32, y: f32) -> Self {
+        let mut bug = Self::new(id, x, y, 28.0, 20.0, 40, 20);
+        bug.defense = 10;
+        bug.ai = Ai::Beetle { jump_timer: 0.0 };
+        bug
+    }
+
+    /// Creates a Cochineal Beetle: a Cavern husk beetle.
+    #[must_use]
+    pub fn cochineal_beetle(id: u16, x: f32, y: f32) -> Self {
+        Self::beetle(id, x, y)
+    }
+
+    /// Creates a Cyan Beetle: the Ice cavern husk beetle.
+    #[must_use]
+    pub fn cyan_beetle(id: u16, x: f32, y: f32) -> Self {
+        Self::beetle(id, x, y)
+    }
+
+    /// Creates a Lac Beetle: the Underground Jungle husk beetle.
+    #[must_use]
+    pub fn lac_beetle(id: u16, x: f32, y: f32) -> Self {
+        Self::beetle(id, x, y)
+    }
+
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -5601,6 +5638,11 @@ impl Npc {
                 let timer =
                     self.update_fighter(dt, world, registry, target, jump_timer, MUSHI_FIGHTER);
                 self.ai = Ai::MushiLadybug { jump_timer: timer };
+            }
+            Ai::Beetle { jump_timer } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, BEETLE_FIGHTER);
+                self.ai = Ai::Beetle { jump_timer: timer };
             }
             Ai::AnomuraFungus { jump_timer } => {
                 let timer =

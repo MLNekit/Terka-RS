@@ -7438,3 +7438,12 @@
 - Спрайты: `NPC_628` (70×46, 17 кадров), `Projectile_836` (14×20).
 - Спека: docs/specs/npc_angry_dandelion.md.
 - Проверено: `angry_dandelion_matches_the_original_and_fires_seeds`, golden-снимки регенерированы (диффом только строка Angry Dandelion), полный `cargo test --workspace` зелёный (949 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Жуки (Cochineal/Cyan/Lac Beetle)
+
+- Семейство жуков (оригинальные NPC 217/218/219): `NpcType::CochinealBeetle = 285`, `CyanBeetle = 286`, `LacBeetle = 287`; все 28×20 (вторичные данные), 40 HP, урон 20, defense 10.
+- Общий `Ai::Beetle { jump_timer }`: `update_fighter` со `BEETLE_FIGHTER` (100 px/s).
+- Спавн: все три в `UNDERGROUND` (Cavern/Ice/Jungle не смоделированы), Hardmode-флаг `false`.
+- Спрайты: `NPC_217` (34×24, 2 кадра), `NPC_218` (34×22, 2), `NPC_219` (32×28, 2).
+- Спека: docs/specs/npc_beetles.md.
+- Проверено: `beetles_match_the_original`, golden-снимки регенерированы (диффом только три строки жуков), полный `cargo test --workspace` зелёный (950 тестов), clippy зелёный.

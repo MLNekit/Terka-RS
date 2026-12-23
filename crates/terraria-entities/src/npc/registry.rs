@@ -545,6 +545,12 @@ npc_registry! {
     AntlionLarva = 283, "Antlion Larva", |id, x, y| Npc::antlion_larva(id, x, y), false;
     /// Stationary Windy Day flower that spits seeds.
     AngryDandelion = 284, "Angry Dandelion", |id, x, y| Npc::angry_dandelion(id, x, y), false;
+    /// Cavern beetle.
+    CochinealBeetle = 285, "Cochineal Beetle", |id, x, y| Npc::cochineal_beetle(id, x, y), false;
+    /// Ice cavern beetle.
+    CyanBeetle = 286, "Cyan Beetle", |id, x, y| Npc::cyan_beetle(id, x, y), false;
+    /// Underground Jungle beetle.
+    LacBeetle = 287, "Lac Beetle", |id, x, y| Npc::lac_beetle(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.
