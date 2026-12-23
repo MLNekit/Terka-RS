@@ -192,3 +192,5 @@
   семейства с булавой.
 - `npc_sword_blue_armored_bones.md` — Sword Blue Armored Bones: самый
   сильный по урону вариант Blue.
+- `npc_no_pants_blue_armored_bones.md` — No Pants Blue Armored Bones: самый
+  живучий вариант Blue.

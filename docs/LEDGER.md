@@ -6992,3 +6992,13 @@
 - Спека: docs/specs/npc_sword_blue_armored_bones.md.
 - Проверено: `sword_blue_armored_bones_matches_the_original`, 3 теста Armored Bones проходят, полный `cargo test --workspace` зелёный (894 теста).
 - Семейство Armored Bones: реализованы 3 из 12 вариантов.
+
+## 2026-12-23 · M4: No Pants Blue Armored Bones
+
+- No Pants Blue Armored Bones (оригинальный NPC 275): `NpcType::NoPantsBlueArmoredBones = 243`, 18×40 (провизорно), 550 HP (самый живучий Blue), урон 45, defense 50, KB resist 0.85.
+- AI общий: `Ai::ArmoredBones { jump_timer }`; контактный дебафф Broken Armor общий с остальными Blue-вариантами.
+- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(NoPantsBlueArmoredBones)` = true.
+- Спрайт: `NPC_275` (46×62, 16 кадров; лист 46×992, 2×2-дублирование) — единственный Blue с 16 кадрами.
+- Спека: docs/specs/npc_no_pants_blue_armored_bones.md.
+- Проверено: `no_pants_blue_armored_bones_matches_the_original`, 4 теста Armored Bones проходят, полный `cargo test --workspace` зелёный (895 тестов), clippy зелёный.
+- Семейство Armored Bones: реализованы 4 из 12 вариантов (все Blue).
