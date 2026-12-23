@@ -1,0 +1,70 @@
+97|Wraith
+110|World Feeder
+113|Corruptor
+123|Giant Tortoise
+124|Ice Tortoise
+125|Mimic
+130|Giant Bat
+131|Giant Flying Fox
+133|Medusa
+134|Wyvern
+139|Clown
+140|Necromancer
+144|Ice Elemental
+145|Pigron (Corruption)
+146|Pigron (Hallow)
+147|Pigron (Crimson)
+148|Paladin
+149|Bone Lee
+152|Diabolist (red)
+153|Diabolist (white)
+158|Desert Spirit
+159|Lamia (light)
+160|Lamia (dark)
+161|Ghoul
+162|Vile Ghoul
+163|Tainted Ghoul
+164|Dreamer Ghoul
+170|Ice Golem
+173|Sand Poacher
+175|Ragged Caster
+176|Open Coat Ragged Caster
+177|Skeleton Commando
+178|Skeleton Sniper
+179|Tactical Skeleton
+183|Giant Cursed Skull
+184|Basilisk
+185|Dune Splicer
+193|Derpling
+219|Lava Bat
+224|Werewolf
+225|Possessed Armor
+226|Armored Skeleton
+227|Wandering Eye
+229|Blood Feeder
+230|Nailhead
+231|Psycho
+232|Reaper
+233|Butcher
+234|Deadly Sphere
+235|Dr. Man Fly
+236|The Possessed
+237|Eyezor
+238|Fritz
+239|Creature from the Deep
+240|Blue Armored Bones
+241|Mace Blue Armored Bones
+242|Sword Blue Armored Bones
+243|No Pants Blue Armored Bones
+245|Axe Rusty Armored Bones
+246|Flail Rusty Armored Bones
+247|Sword Rusty Armored Bones
+248|Sword No Armor Rusty Armored Bones
+249|Hell Armored Bones
+250|Spike Shield Hell Armored Bones
+251|Mace Hell Armored Bones
+252|Sword Hell Armored Bones
+254|Ichor Sticker
+255|Floaty Gross
+257|Corrupt Slime
+259|Mushi Ladybug

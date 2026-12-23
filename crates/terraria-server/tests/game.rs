@@ -1887,6 +1887,35 @@ fn a_corrupt_slime_sheds_slimelings_on_death() {
 }
 
 #[test]
+fn hardmode_enemies_match_the_golden_list() {
+    let current: Vec<String> = (0..=1000u16)
+        .filter_map(NpcType::from_id)
+        .filter(|kind| terraria_server::game::requires_hardmode(*kind))
+        .map(|kind| format!("{}|{}", kind.id(), kind.name()))
+        .collect();
+    let current = current.join("\n");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/golden/hardmode_npcs.txt"
+    );
+    if std::env::var("UPDATE_GOLDEN").is_ok() {
+        std::fs::create_dir_all(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/golden"
+        ))
+        .unwrap();
+        std::fs::write(path, &current).unwrap();
+        return;
+    }
+    let golden = std::fs::read_to_string(path)
+        .expect("missing golden list; run with UPDATE_GOLDEN=1 once");
+    assert_eq!(
+        current, golden,
+        "hardmode roster changed; review the diff and rerun with UPDATE_GOLDEN=1"
+    );
+}
+
+#[test]
 fn a_bone_serpent_spawns_as_a_chain_with_a_tail() {
     let mut game = state();
     game.add_bone_serpent(300.0, 100.0);

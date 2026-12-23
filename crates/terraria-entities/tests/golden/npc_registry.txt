@@ -1,0 +1,236 @@
+[registry]
+2|Slime|24x18|30|8|0|false|loot:3x1
+3|Demon Eye|20x20|25|9|0|false|loot:3x1
+4|Eye of Cthulhu|60x60|280|20|0|false|loot:3x5,4x1
+5|King Slime|120x98|2000|20|0|false|loot:3x10,4x3
+6|Queen Bee|80x70|1200|18|0|false|loot:3x8,12x2
+7|Cave Bat|16x12|15|6|0|false|loot:3x1
+8|Skeletron|100x110|4400|32|0|false|loot:4x5,12x3
+9|Eater of Worlds|40x40|1500|20|0|false|loot:4x6,12x2
+10|Eater Segment|24x24|200|12|0|false|loot:
+30|Brain of Cthulhu|70x70|1000|20|0|false|loot:3x6,4x2
+31|Creeper|20x20|40|12|0|false|loot:3x1
+40|Harpy|24x30|60|10|0|false|loot:3x1
+41|Zombie|18x40|45|14|0|false|loot:
+42|Vulture|26x20|35|10|0|false|loot:
+43|Hornet|22x18|30|9|0|false|loot:3x1
+50|Wall of Flesh|60x400|8000|50|0|false|loot:4x10,12x5
+60|Duke Fishron|80x60|3000|30|0|false|loot:3x10,12x4
+61|Queen Slime|100x80|1500|22|0|false|loot:3x12,12x3
+62|The Destroyer|56x56|3000|30|0|false|loot:4x8,12x4
+63|Plantera|90x90|3000|30|0|false|loot:3x15,12x6
+64|Golem|80x110|4000|30|0|false|loot:4x12,12x6
+65|Moon Lord|160x140|20000|60|0|false|loot:4x20,12x20
+66|Empress of Light|100x100|5000|30|0|false|loot:3x20,12x8
+67|Skeletron Prime|110x120|5500|35|0|false|loot:4x8,12x4
+68|Retinazer|80x80|8000|30|0|false|loot:4x6,12x3
+69|Spazmatism|90x90|9000|32|0|false|loot:4x6,12x3
+70|Lunatic Cultist|80x100|3200|28|0|false|loot:4x5,12x2
+71|Deerclops|100x90|5000|30|0|false|loot:4x7,12x3
+72|Martian Saucer|120x60|6000|30|0|false|loot:4x9,12x4
+73|Prime Arm|24x24|700|20|0|false|loot:
+74|Goblin|20x42|80|12|0|false|loot:3x1
+75|Blood Zombie|20x44|120|16|0|false|loot:12x1
+76|Drippler|18x18|60|12|0|false|loot:3x1
+77|Mothron|70x50|300|20|0|false|loot:12x2
+78|Vampire|20x32|90|14|0|false|loot:3x1
+79|Pumpking|90x90|2200|30|0|false|loot:12x4,3x6
+80|Scarecrow|22x44|140|14|0|false|loot:3x1
+81|Hellhound|26x26|160|16|0|false|loot:12x1
+82|Poltergeist|24x28|120|14|0|false|loot:3x1
+83|Zombie Elf|20x42|150|15|0|false|loot:3x1
+84|Ice Queen|100x90|2600|28|0|false|loot:12x5,3x5
+85|Gingerbread Man|22x38|130|14|0|false|loot:12x1
+86|Pirate Deckhand|20x42|180|16|0|false|loot:12x1
+87|Pirate Corsair|22x44|200|18|0|false|loot:12x2
+88|Flying Dutchman|140x60|3000|30|0|false|loot:12x6,3x6
+89|Martian Drone|22x18|70|14|0|false|loot:3x1
+90|Everscream|90x100|2600|28|0|false|loot:12x4,3x5
+91|Ice Slime|26x20|40|9|0|false|loot:3x1
+92|Frankenstein|24x46|220|18|0|false|loot:12x1
+93|Swamp Thing|26x44|200|16|0|false|loot:3x1
+94|Skeleton|18x40|60|20|8|false|loot:
+95|Skeleton Archer|18x40|210|45|14|false|loot:
+96|Dark Caster|18x40|50|20|2|false|loot:
+97|Wraith|24x40|160|65|16|true|loot:
+98|Giant Worm|18x30|30|8|0|true|loot:
+99|Giant Worm Body|18x30|30|4|4|true|loot:
+100|Giant Worm Tail|18x30|30|4|6|true|loot:
+101|Face Monster|18x44|70|25|10|false|loot:
+102|Antlion|24x24|45|10|6|false|loot:
+103|Wall Creeper|50x20|80|30|10|false|loot:
+104|Blood Crawler|50x24|60|30|8|false|loot:
+105|Man Eater|30x30|110|34|10|true|loot:
+106|Devourer|30x36|100|31|2|true|loot:
+107|Devourer Body|22x26|100|16|6|true|loot:
+108|Devourer Tail|22x32|100|13|10|true|loot:
+109|Eater of Souls|30x30|40|22|8|false|loot:
+110|World Feeder|34x38|500|70|36|true|loot:
+111|World Feeder Body|26x26|500|55|40|true|loot:
+112|World Feeder Tail|22x32|500|40|44|true|loot:
+113|Corruptor|44x44|230|60|32|false|loot:
+114|Mother Slime|44x34|90|20|7|false|loot:
+115|Baby Slime|32x24|30|13|4|false|loot:
+116|Piranha|28x22|30|25|2|false|loot:
+117|Bone Serpent|42x76|300|36|12|true|loot:
+118|Bone Serpent Body|42x24|300|20|18|true|loot:
+119|Bone Serpent Tail|22x24|300|16|18|true|loot:
+120|Crimera|30x30|40|22|8|false|loot:
+121|Lost Girl|20x42|250|10|30|false|loot:
+122|Nymph|20x42|300|35|16|false|loot:
+123|Giant Tortoise|46x32|470|80|30|false|loot:
+124|Ice Tortoise|46x32|400|55|28|false|loot:
+125|Mimic|24x24|500|80|30|false|loot:
+126|Blue Jellyfish|26x26|34|25|4|false|loot:
+127|Green Jellyfish|26x26|120|80|30|false|loot:
+128|Fire Imp|18x40|70|30|16|false|loot:
+129|Shark|100x36|300|40|2|false|loot:
+130|Giant Bat|40x22|100|45|16|false|loot:
+131|Giant Flying Fox|76x40|220|80|24|false|loot:
+132|Lava Slime|24x18|50|15|10|false|loot:
+133|Medusa|18x40|400|30|20|false|loot:
+134|Wyvern|36x100|4000|80|10|true|loot:
+135|Wyvern Body|32x44|4000|40|20|true|loot:
+136|Wyvern Tail|18x96|4000|40|20|true|loot:
+137|Bunny|18x20|5|0|0|false|loot:
+138|Goblin Sorcerer|18x38|40|20|2|false|loot:
+139|Clown|58x98|800|60|25|false|loot:
+140|Necromancer|18x40|300|50|18|false|loot:
+141|Hoplite|18x40|70|22|10|false|loot:
+142|Granite Elemental|20x30|40|24|8|false|loot:
+143|Cursed Skull|26x28|40|35|6|true|loot:
+144|Ice Elemental|22x54|200|55|20|false|loot:
+145|Pigron (Corruption)|90x66|210|70|16|false|loot:
+146|Pigron (Hallow)|90x66|210|70|16|false|loot:
+147|Pigron (Crimson)|90x66|210|70|16|false|loot:
+148|Paladin|34x62|5000|100|50|false|loot:
+149|Bone Lee|40x48|1000|90|42|false|loot:
+150|Giant Shelly|40x30|50|16|12|false|loot:
+151|Giant Shelly (orange)|40x30|50|16|12|false|loot:
+152|Diabolist (red)|18x40|200|50|12|false|loot:
+153|Diabolist (white)|18x40|250|60|10|false|loot:
+154|Angry Bones|18x40|80|26|8|false|loot:
+155|Big Angry Bones|18x40|70|34|6|false|loot:
+156|Big Muscle Angry Bones|18x40|70|28|12|false|loot:
+157|Big Helmet Angry Bones|18x40|120|24|14|false|loot:
+158|Desert Spirit|18x40|220|40|20|false|loot:
+159|Lamia (light)|24x44|350|52|28|false|loot:
+160|Lamia (dark)|24x44|350|52|28|false|loot:
+161|Ghoul|30x48|180|50|26|false|loot:
+162|Vile Ghoul|30x48|250|60|30|false|loot:
+163|Tainted Ghoul|30x48|220|64|32|false|loot:
+164|Dreamer Ghoul|30x48|300|54|32|false|loot:
+165|Meteor Head|22x22|26|40|6|true|loot:
+166|Mummy|18x40|130|50|16|false|loot:
+167|Dark Mummy|18x40|180|60|18|false|loot:
+168|Light Mummy|18x40|200|55|18|false|loot:
+169|Blood Mummy|18x40|180|60|18|false|loot:
+170|Ice Golem|60x126|4000|60|32|false|loot:
+171|Crawdad|28x22|50|28|6|false|loot:
+172|Crawdad (blue)|28x22|50|28|6|false|loot:
+173|Sand Poacher|60x40|320|66|24|false|loot:
+174|Sand Elemental|30x76|5000|40|30|false|loot:
+175|Ragged Caster|18x40|400|40|20|false|loot:
+176|Open Coat Ragged Caster|18x40|450|35|28|false|loot:
+177|Skeleton Commando|18x40|400|60|28|false|loot:
+178|Skeleton Sniper|18x40|400|60|28|false|loot:
+179|Tactical Skeleton|18x40|400|60|28|false|loot:
+180|Antlion Charger|62x28|80|25|10|false|loot:
+181|Giant Antlion Charger|80x36|110|38|16|false|loot:
+182|Salamander|24x44|65|18|10|false|loot:
+183|Giant Cursed Skull|44x44|400|60|20|true|loot:
+184|Basilisk|32x31|270|65|34|false|loot:
+185|Dune Splicer|46x24|500|58|18|true|loot:
+186|Dune Splicer Body|50x18|500|54|28|true|loot:
+187|Dune Splicer Tail|46x18|500|50|34|true|loot:
+188|Antlion Swarmer|70x36|60|29|8|false|loot:
+189|Giant Antlion Swarmer|100x52|90|34|12|false|loot:
+190|Tomb Crawler|26x28|60|18|0|true|loot:
+191|Tomb Crawler Body|26x20|60|7|12|true|loot:
+192|Tomb Crawler Tail|26x20|60|7|14|true|loot:
+193|Derpling|66x62|300|80|26|false|loot:
+194|Herpling|52x26|220|65|26|false|loot:
+195|Moth|78x64|1000|70|28|false|loot:
+196|Bee|16x16|20|20|5|false|loot:
+197|Small Bee|10x10|10|15|2|false|loot:
+198|Black Recluse|50x20|350|90|40|false|loot:
+199|Jungle Creeper|50x20|400|100|28|false|loot:
+200|Moss Hornet|34x32|220|70|22|false|loot:
+201|Angry Trapper|40x40|300|100|30|true|loot:
+202|Arapaima|60x24|200|75|30|false|loot:
+203|Goldfish|26x22|5|0|0|false|loot:
+204|Corrupt Goldfish|26x22|100|30|6|false|loot:
+205|Vicious Goldfish|26x22|110|31|7|false|loot:
+206|Rune Wizard|34x56|600|200|30|false|loot:
+207|Tim|34x56|200|20|4|false|loot:
+208|Pufferfish|32x16|5|0|0|false|loot:
+209|Angler Fish|38x24|90|80|22|false|loot:
+210|Pink Jellyfish|26x26|70|30|6|false|loot:
+211|Fungo Fish|26x26|140|90|20|false|loot:
+212|Blood Jelly|26x26|150|75|20|false|loot:
+213|Orca|120x44|400|50|20|false|loot:
+214|Demon|60x48|120|32|8|false|loot:
+215|Voodoo Demon|60x48|140|32|8|false|loot:
+216|Red Devil|28x48|600|50|40|false|loot:
+217|Hellbat|22x18|46|35|8|false|loot:
+218|Spiked Jungle Slime|24x18|65|28|8|false|loot:
+219|Lava Bat|22x18|160|50|16|false|loot:
+220|Ice Bat|22x18|30|18|6|false|loot:
+221|Jungle Bat|22x18|34|20|4|false|loot:
+222|Spore Bat|22x18|16|13|2|false|loot:
+223|Undead Miner|18x40|70|22|9|false|loot:
+224|Werewolf|38x52|350|70|38|false|loot:
+225|Possessed Armor|32x48|260|55|28|false|loot:
+226|Armored Skeleton|18x40|260|40|28|false|loot:
+227|Wandering Eye|46x32|300|40|20|false|loot:
+228|Blood Squid|40x60|750|60|16|false|loot:
+229|Blood Feeder|32x24|150|50|20|false|loot:
+230|Nailhead|18x40|4000|100|34|false|loot:
+231|Psycho|18x40|550|70|40|false|loot:
+232|Reaper|24x44|700|80|22|true|loot:
+233|Butcher|18x40|700|70|30|false|loot:
+234|Deadly Sphere|34x34|350|100|80|true|loot:
+235|Dr. Man Fly|18x40|500|65|24|false|loot:
+236|The Possessed|18x40|600|68|28|false|loot:
+237|Eyezor|18x40|1000|50|30|false|loot:
+238|Fritz|18x30|270|70|14|false|loot:
+239|Creature from the Deep|18x40|400|60|22|false|loot:
+240|Blue Armored Bones|18x40|500|45|50|false|loot:
+241|Mace Blue Armored Bones|18x40|350|65|34|false|loot:
+242|Sword Blue Armored Bones|18x40|500|85|54|false|loot:
+243|No Pants Blue Armored Bones|18x40|550|45|50|false|loot:
+244|Dungeon Spirit|20x20|200|70|30|true|loot:
+245|Axe Rusty Armored Bones|18x40|550|70|34|false|loot:
+246|Flail Rusty Armored Bones|18x40|400|55|50|false|loot:
+247|Sword Rusty Armored Bones|18x40|450|70|40|false|loot:
+248|Sword No Armor Rusty Armored Bones|18x40|400|75|28|false|loot:
+249|Hell Armored Bones|18x40|400|70|32|false|loot:
+250|Spike Shield Hell Armored Bones|18x40|450|65|48|false|loot:
+251|Mace Hell Armored Bones|18x40|500|40|54|false|loot:
+252|Sword Hell Armored Bones|18x40|500|75|34|false|loot:
+253|Angry Nimbus|40x24|300|50|24|false|loot:
+254|Ichor Sticker|30x30|340|55|20|false|loot:
+255|Floaty Gross|30x50|240|65|18|true|loot:
+256|Fungi Bulb|26x30|90|24|4|true|loot:
+257|Corrupt Slime|44x33|170|55|20|false|loot:
+258|Slimeling|24x18|90|45|10|false|loot:
+259|Mushi Ladybug|30x24|220|60|16|false|loot:
+[contact]
+43|2
+162|8
+163|9
+164|10
+173|15
+209|17
+220|13
+226|18
+240|18
+241|18
+243|18
+246|17
+247|17
+249|1
+250|1
+251|1
+252|1
+258|12
