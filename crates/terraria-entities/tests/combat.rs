@@ -1679,6 +1679,28 @@ fn the_butcher_matches_the_original() {
 }
 
 #[test]
+fn the_deadly_sphere_dashes_with_collision() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut sphere = NpcType::DeadlySphere.spawn(100.0, 200.0);
+    assert_eq!(sphere.life(), 350);
+    assert_eq!(sphere.defense(), 80);
+    assert_eq!(sphere.contact_damage(), 100);
+    // Approaching phases through blocks.
+    assert!(sphere.no_collision());
+    let target = (300.0, 200.0);
+    let mut dashed = false;
+    for _ in 0..300 {
+        sphere.update_toward(DT, &world, &registry, Some(target));
+        if !sphere.no_collision() {
+            dashed = true;
+            break;
+        }
+    }
+    assert!(dashed, "never dashed");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

@@ -419,6 +419,16 @@ const DEVIL_SHOTS: u8 = 5;
 const DEVIL_CYCLE: f32 = 6.0;
 /// Red Devil volley range.
 const DEVIL_RANGE: f32 = 700.0;
+/// Deadly Sphere approach speed.
+const DEADLY_APPROACH_SPEED: f32 = 100.0;
+/// Deadly Sphere dash speed.
+const DEADLY_DASH_SPEED: f32 = 400.0;
+/// Distance at which the sphere switches to a dash.
+const DEADLY_RANGE: f32 = 150.0;
+/// Seconds of one dash.
+const DEADLY_DASH_TIME: f32 = 0.5;
+/// Seconds between dashes.
+const DEADLY_APPROACH: f32 = 1.5;
 /// Spike range of the Spiked Jungle Slime.
 const SPIKE_RANGE: f32 = 400.0;
 /// Seconds between spikes.
@@ -695,6 +705,13 @@ enum Ai {
     /// Solar Eclipse chainsaw fighter that speeds up as it loses health.
     Butcher {
         jump_timer: f32,
+    },
+    /// Solar Eclipse sphere that approaches through blocks then dashes.
+    DeadlySphere {
+        /// Seconds left in the current phase.
+        timer: f32,
+        /// Whether it is dashing (with collision) rather than approaching.
+        dashing: bool,
     },
     /// Snow golem that hurls Frost Beams.
     IceGolem {
@@ -1337,6 +1354,8 @@ pub enum NpcType {
     Reaper = 232,
     /// Solar Eclipse chainsaw maniac.
     Butcher = 233,
+    /// Solar Eclipse spiked sphere.
+    DeadlySphere = 234,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1546,6 +1565,7 @@ impl NpcType {
             Self::Psycho => "Psycho",
             Self::Reaper => "Reaper",
             Self::Butcher => "Butcher",
+            Self::DeadlySphere => "Deadly Sphere",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1744,6 +1764,7 @@ impl NpcType {
             231 => Self::Psycho,
             232 => Self::Reaper,
             233 => Self::Butcher,
+            234 => Self::DeadlySphere,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1904,6 +1925,7 @@ impl NpcType {
             Self::Psycho => Npc::psycho(id, x, y),
             Self::Reaper => Npc::reaper(id, x, y),
             Self::Butcher => Npc::butcher(id, x, y),
+            Self::DeadlySphere => Npc::deadly_sphere(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -3957,6 +3979,20 @@ impl Npc {
         butcher
     }
 
+    /// Creates a Deadly Sphere: a Solar Eclipse flyer that dashes.
+    #[must_use]
+    pub fn deadly_sphere(id: u16, x: f32, y: f32) -> Self {
+        let mut sphere = Self::new(id, x, y, 34.0, 34.0, 350, 100);
+        sphere.defense = 80;
+        sphere.knockback_resist = 0.30;
+        sphere.no_collision = true;
+        sphere.ai = Ai::DeadlySphere {
+            timer: 0.0,
+            dashing: false,
+        };
+        sphere
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5309,6 +5345,9 @@ impl Npc {
             Ai::Butcher { jump_timer } => {
                 self.update_butcher(dt, world, registry, target, jump_timer);
             }
+            Ai::DeadlySphere { timer, dashing } => {
+                self.update_deadly_sphere(dt, world, registry, target, (timer, dashing));
+            }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {
                 timer,
@@ -5866,6 +5905,57 @@ impl Npc {
         };
         let timer = self.update_fighter(dt, world, registry, target, jump_timer, spec);
         self.ai = Ai::Butcher { jump_timer: timer };
+    }
+
+    /// Deadly Sphere AI: phase through blocks while approaching, then dash
+    /// with collision.
+    fn update_deadly_sphere(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut timer, mut dashing): (f32, bool),
+    ) {
+        timer = (timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (tx, ty) = target.unwrap_or(center);
+        let (dx, dy) = (tx - center.0, ty - center.1);
+        let distance = (dx * dx + dy * dy).sqrt().max(1.0);
+        if dashing {
+            self.vx = dx / distance * DEADLY_DASH_SPEED;
+            self.vy = dy / distance * DEADLY_DASH_SPEED;
+            if timer <= 0.0 {
+                dashing = false;
+                timer = DEADLY_APPROACH;
+            }
+        } else if distance < DEADLY_RANGE && timer <= 0.0 {
+            dashing = true;
+            timer = DEADLY_DASH_TIME;
+        } else {
+            let desired = (
+                dx / distance * DEADLY_APPROACH_SPEED,
+                dy / distance * DEADLY_APPROACH_SPEED,
+            );
+            let smooth = (2.0 * dt).min(1.0);
+            self.vx += (desired.0 - self.vx) * smooth;
+            self.vy += (desired.1 - self.vy) * smooth;
+        }
+        // It phases through blocks while approaching, but not while dashing.
+        self.no_collision = !dashing;
+        if self.no_collision {
+            self.x += self.vx * dt;
+            self.y += self.vy * dt;
+            let max_x = world.width() as f32 * TILE - self.width;
+            let max_y = world.height() as f32 * TILE - self.height;
+            self.x = self.x.clamp(0.0, max_x.max(0.0));
+            self.y = self.y.clamp(0.0, max_y.max(0.0));
+        } else {
+            self.move_x(self.vx * dt, world, registry);
+            self.move_y(self.vy * dt, world, registry);
+        }
+        self.on_ground = false;
+        self.ai = Ai::DeadlySphere { timer, dashing };
     }
 
     /// Demon AI: bat movement plus sickle volleys.

@@ -6897,3 +6897,13 @@
 - Спека: docs/specs/npc_butcher.md.
 - Проверено: `the_butcher_matches_the_original`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: точные константы AI и хитбокс бензопилы не публикуются, семантика кадров не подтверждена.
+
+## 2026-12-23 · M4: Deadly Sphere
+
+- Deadly Sphere (оригинальный NPC 467): `NpcType::DeadlySphere = 234`, 34×34 (хитбокс не публикуется), 350 HP, урон 100, defense 80, KB resist 0.30.
+- `Ai::DeadlySphere { timer, dashing }`: фаза сближения сквозь блоки (100 px/s) и фаза рывка с коллизией тайлов (400 px/s, 0.5 с), переключение при дистанции <150 px, пауза 1.5 с; `no_collision` следует фазе.
+- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(DeadlySphere)` = true.
+- Спрайт: `NPC_467` (46×46, 13 кадров; лист 46×598, 2×2-дублирование пикселей — измерено по `NPC_467.xnb`).
+- Спека: docs/specs/npc_deadly_sphere.md.
+- Проверено: `the_deadly_sphere_dashes_with_collision` (фаза сближения без коллизии сменяется рывком с коллизией), полный `cargo test --workspace` зелёный, clippy зелёный.
+- Ограничения: хитбокс и AI-константы не публикуются, анимация не подтверждена.
