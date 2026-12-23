@@ -270,6 +270,7 @@
 312|Scutlix Gunner|18x40|350|65|30|false|loot:
 313|Tesla Turret|20x50|200|10|40|false|loot:
 314|Gray Grunt|26x44|750|80|30|false|loot:
+315|Martian Engineer|18x40|400|40|34|false|loot:
 [contact]
 43|2
 162|8

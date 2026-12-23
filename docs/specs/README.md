@@ -274,3 +274,4 @@
 - `npc_scutlix.md` — Scutlix и Scutlix Gunner: пара «скакун + наездник».
 - `npc_tesla_turret.md` — Tesla Turret: неподвижная марсианская туррель.
 - `npc_gray_grunt.md` — Gray Grunt: марсианский melee-fighter.
+- `npc_martian_engineer.md` — Martian Engineer: строит Tesla Turret.

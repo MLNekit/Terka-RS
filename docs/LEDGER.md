@@ -7621,3 +7621,14 @@
 - Спрайты: `NPC_387` (32×52, 2 кадра), `NPC_385` (28×44, 9 кадров), `Projectile_435` (34×64).
 - Спеки: docs/specs/npc_tesla_turret.md, docs/specs/npc_gray_grunt.md.
 - Проверено: полный `cargo test --workspace` зелёный (989 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Martian Engineer
+
+- Martian Engineer (оригинальный NPC 386): `NpcType::MartianEngineer = 315`, 18×40 (вторичные данные), 400 HP, урон 40, defense 34, KB resist 0.60.
+- `Ai::MartianEngineer { jump_timer, build_timer }`: fighter; раз в 3 с ищет место под туррель (3×4 свободно и без лавы над solid-полом в прямоугольнике 5×5) и оставляет `turret_request`; удар ставит таймер 1 с.
+- `GameState::build_engineer_turrets` создаёт Tesla Turret с лимитом `TURRETS_PER_ENGINEER = 4` на каждого живого инженера.
+- Спавн: `MARTIAN_MADNESS_ENEMIES` (7 записей), Hardmode-флаг в реестре.
+- Спрайт: `NPC_386` (32×46, 11 кадров).
+- Спека: docs/specs/npc_martian_engineer.md.
+- Ограничение: у NPC нет дебаффов, поэтому правила Confused задокументированы, но не смоделированы.
+- Проверено: `martian_engineer_matches_the_original`, `a_martian_engineer_builds_a_tesla_turret`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (991 тест), clippy зелёный.

@@ -692,6 +692,26 @@ fn killing_a_mount_frees_its_gunner() {
 }
 
 #[test]
+fn a_martian_engineer_builds_a_tesla_turret() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.add_npc(NpcType::MartianEngineer.spawn(100.0, 5.0 * TILE - 40.0));
+    let mut built = false;
+    for _ in 0..600 {
+        game.tick(DT);
+        if game
+            .npcs()
+            .iter()
+            .any(|npc| npc.id() == NpcType::TeslaTurret.id())
+        {
+            built = true;
+            break;
+        }
+    }
+    assert!(built, "engineer built no turret");
+}
+
+#[test]
 fn a_dark_caster_casts_a_water_sphere() {
     let mut game = state();
     game.add_player(0, Player::new(400.0, 60.0));

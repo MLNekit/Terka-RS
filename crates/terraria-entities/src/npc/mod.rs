@@ -560,6 +560,12 @@ const TESLA_INTERVAL: f32 = 3.0;
 const TESLA_DEPLOY: f32 = 2.0;
 /// Seconds after a hit when the next Tesla bolt comes.
 const TESLA_HIT_DELAY: f32 = 1.5;
+/// Seconds between Martian Engineer turret attempts.
+const ENGINEER_BUILD_INTERVAL: f32 = 3.0;
+/// Seconds after a hit before the next Martian Engineer attempt.
+const ENGINEER_HIT_DELAY: f32 = 1.0;
+/// Turrets allowed per living Martian Engineer.
+pub const TURRETS_PER_ENGINEER: usize = 4;
 /// Granite Golem ground movement (about 8 mph).
 const GRANITE_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 96.0,
@@ -1200,6 +1206,12 @@ enum Ai {
         /// Whether the player is in range with a clear line of sight.
         aiming: bool,
     },
+    /// Martian engineer that builds Tesla Turrets.
+    MartianEngineer {
+        jump_timer: f32,
+        /// Seconds until the next build attempt.
+        build_timer: f32,
+    },
     /// Hallow flying snail that fires a pink laser.
     Gastropod {
         /// Seconds until the next laser.
@@ -1531,6 +1543,7 @@ pub struct Npc {
     loot: Vec<ItemStack>,
     loot_table: Option<LootTable>,
     door_request: Option<(usize, usize, bool)>,
+    turret_request: Option<(f32, f32)>,
     knockback: f32,
     knockback_resist: f32,
     /// Whether the NPC ignores tile collision (ghosts, burrowers).
@@ -1573,6 +1586,7 @@ impl Npc {
             loot: Vec::new(),
             loot_table: None,
             door_request: None,
+            turret_request: None,
             knockback: 0.0,
             knockback_resist: 0.0,
             no_collision: false,
@@ -1797,6 +1811,21 @@ impl Npc {
         grunt.knockback_resist = 1.0;
         grunt.ai = Ai::Skeleton { jump_timer: 0.0 };
         grunt
+    }
+
+    /// Creates a Martian Engineer: a fighter that builds Tesla Turrets.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn martian_engineer(id: u16, x: f32, y: f32) -> Self {
+        let mut engineer = Self::new(id, x, y, 18.0, 40.0, 400, 40);
+        engineer.defense = 34;
+        engineer.knockback_resist = 0.60;
+        engineer.ai = Ai::MartianEngineer {
+            jump_timer: 0.0,
+            build_timer: ENGINEER_BUILD_INTERVAL,
+        };
+        engineer
     }
 
     /// Creates a dark caster: a mage that fires water spheres and blinks away
@@ -5897,6 +5926,10 @@ impl Npc {
         if let Ai::TeslaTurret { attack_timer, .. } = &mut self.ai {
             *attack_timer = TESLA_HIT_DELAY;
         }
+        // A hit resets the Martian Engineer's build cooldown to one second.
+        if let Ai::MartianEngineer { build_timer, .. } = &mut self.ai {
+            *build_timer = ENGINEER_HIT_DELAY;
+        }
         // A hit interrupts the Gastropod's charge-up.
         if let Ai::Gastropod { attack_timer, .. } = &mut self.ai {
             *attack_timer = GASTROPOD_INTERVAL;
@@ -6635,6 +6668,24 @@ impl Npc {
                     attack_timer: (attack_timer - dt).max(0.0),
                     deploy_timer: (deploy_timer - dt).max(0.0),
                     aiming,
+                };
+            }
+            Ai::MartianEngineer {
+                jump_timer,
+                build_timer,
+            } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, SKELETON_FIGHTER);
+                let mut build_timer = (build_timer - dt).max(0.0);
+                if build_timer <= 0.0
+                    && let Some(spot) = self.find_turret_spot(world, registry)
+                {
+                    self.turret_request = Some(spot);
+                    build_timer = ENGINEER_BUILD_INTERVAL;
+                }
+                self.ai = Ai::MartianEngineer {
+                    jump_timer: timer,
+                    build_timer,
                 };
             }
             Ai::FaceMonster { jump_timer } => {
@@ -9762,6 +9813,51 @@ impl Npc {
     /// the side its panel should swing to.
     pub fn take_door_request(&mut self) -> Option<(usize, usize, bool)> {
         self.door_request.take()
+    }
+
+    /// Takes the pending Tesla Turret position requested by an engineer.
+    pub fn take_turret_request(&mut self) -> Option<(f32, f32)> {
+        self.turret_request.take()
+    }
+
+    /// Finds room for a Tesla Turret within five tiles of the engineer.
+    ///
+    /// A 3×4 area must be free of blocks and lava above a solid floor.
+    fn find_turret_spot(&self, world: &World, registry: &TileRegistry) -> Option<(f32, f32)> {
+        let center_x = ((self.x + self.width / 2.0) / TILE) as usize;
+        let center_y = ((self.y + self.height / 2.0) / TILE) as usize;
+        for ty in center_y.saturating_sub(2)..=center_y + 2 {
+            for tx in center_x.saturating_sub(2)..=center_x + 2 {
+                if tx + 3 > world.width() || ty + 2 > world.height() {
+                    continue;
+                }
+                let Some(floor) = world.tile(tx, ty + 1) else {
+                    continue;
+                };
+                if collision_kind(floor, registry) == CollisionKind::None {
+                    continue;
+                }
+                let mut clear = true;
+                'area: for dy in 0..4 {
+                    for dx in 0..3 {
+                        let Some(tile) = world.tile(tx + dx, ty.saturating_sub(dy)) else {
+                            clear = false;
+                            break 'area;
+                        };
+                        if collision_kind(tile, registry) != CollisionKind::None
+                            || (tile.liquid > 0 && tile.liquid_kind == LiquidKind::Lava)
+                        {
+                            clear = false;
+                            break 'area;
+                        }
+                    }
+                }
+                if clear {
+                    return Some((tx as f32 * TILE + 14.0, (ty + 1) as f32 * TILE - 50.0));
+                }
+            }
+        }
+        None
     }
 
     fn update_walker(&mut self, dt: f32, world: &World, registry: &TileRegistry) {

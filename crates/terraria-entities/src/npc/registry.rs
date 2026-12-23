@@ -605,6 +605,8 @@ npc_registry! {
     TeslaTurret = 313, "Tesla Turret", |id, x, y| Npc::tesla_turret(id, x, y), true;
     /// Martian Madness melee soldier.
     GrayGrunt = 314, "Gray Grunt", |id, x, y| Npc::gray_grunt(id, x, y), true;
+    /// Martian Madness engineer that builds turrets.
+    MartianEngineer = 315, "Martian Engineer", |id, x, y| Npc::martian_engineer(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

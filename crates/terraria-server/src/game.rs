@@ -9,7 +9,7 @@ use terraria_entities::drop::ItemDrop;
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{ItemRegistry, ItemStack};
 use terraria_entities::npc::town::{House, MUSHROOM_BIOME_TILES, find_house, mushroom_tiles};
-use terraria_entities::npc::{Npc, NpcType};
+use terraria_entities::npc::{Npc, NpcType, TURRETS_PER_ENGINEER};
 use terraria_entities::player::{Input, Player};
 use terraria_entities::projectile::{Projectile, ProjectileType};
 use terraria_net::item_sync::ItemSync;
@@ -134,13 +134,14 @@ const PIRATE_ENEMIES: [NpcType; 4] = [
     NpcType::Parrot,
 ];
 /// Enemies spawned by Martian Madness.
-const MARTIAN_MADNESS_ENEMIES: [NpcType; 6] = [
+const MARTIAN_MADNESS_ENEMIES: [NpcType; 7] = [
     NpcType::MartianDrone,
     NpcType::MartianOfficer,
     NpcType::Gigazapper,
     NpcType::MartianWalker,
     NpcType::Scutlix,
     NpcType::GrayGrunt,
+    NpcType::MartianEngineer,
 ];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 4] = [
@@ -1573,6 +1574,34 @@ impl GameState {
         }
     }
 
+    /// Builds Tesla Turrets requested by Martian Engineers.
+    ///
+    /// The original allows four turrets per living engineer.
+    fn build_engineer_turrets(&mut self) {
+        let requests: Vec<(f32, f32)> = self
+            .npcs
+            .iter_mut()
+            .filter_map(Npc::take_turret_request)
+            .collect();
+        for (x, y) in requests {
+            let engineers = self
+                .npcs
+                .iter()
+                .filter(|npc| npc.active() && npc.id() == NpcType::MartianEngineer.id())
+                .count()
+                .max(1);
+            let turrets = self
+                .npcs
+                .iter()
+                .filter(|npc| npc.active() && npc.id() == NpcType::TeslaTurret.id())
+                .count();
+            if turrets >= TURRETS_PER_ENGINEER * engineers {
+                break;
+            }
+            self.add_npc(NpcType::TeslaTurret.spawn(x, y));
+        }
+    }
+
     /// Swings the closed 1x3 door at `(x, top)` open toward `side`.
     ///
     /// Mirrors the client's door rules: the panel occupies the column beside
@@ -2303,6 +2332,7 @@ impl GameState {
             }
         }
         self.open_npc_doors();
+        self.build_engineer_turrets();
         // Medusa's gaze petrifies the nearest player looking at her.
         let gazes: Vec<(f32, f32, f32)> = self
             .npcs

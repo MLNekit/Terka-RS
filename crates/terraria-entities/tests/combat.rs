@@ -4239,3 +4239,11 @@ fn gray_grunt_matches_the_original() {
     }
     assert!(grunt.x() > start + TILE, "did not walk: {}", grunt.x() - start);
 }
+
+#[test]
+fn martian_engineer_matches_the_original() {
+    let engineer = NpcType::MartianEngineer.spawn(100.0, 100.0);
+    assert_eq!(engineer.life(), 400);
+    assert_eq!(engineer.defense(), 34);
+    assert_eq!(engineer.contact_damage(), 40);
+}
