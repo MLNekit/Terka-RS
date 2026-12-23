@@ -384,6 +384,10 @@ const ANOMURA_FIGHTER: FighterSpec = FighterSpec {
 const PLANT_SHOOT_RANGE: f32 = 28.0 * TILE;
 /// Seconds between plant shots.
 const PLANT_SHOOT_INTERVAL: f32 = 2.0;
+/// Goblin Warlock flight speed.
+const WARLOCK_SPEED: f32 = 120.0;
+/// Seconds between Chaos Balls.
+const WARLOCK_INTERVAL: f32 = 0.5;
 
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
@@ -838,6 +842,11 @@ enum Ai {
     },
     /// Dungeon spirit that chases through blocks.
     DungeonSpirit,
+    /// Goblin summoner that flies and casts.
+    GoblinWarlock {
+        /// Seconds until the next Chaos Ball.
+        attack_timer: f32,
+    },
     /// Rain cloud that hovers over the player.
     AngryNimbus {
         /// Seconds until the next rain drop.
@@ -3518,6 +3527,35 @@ impl Npc {
         clinger
     }
 
+    /// Creates a Goblin Warlock: a Hardmode goblin that flies and casts.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn goblin_warlock(id: u16, x: f32, y: f32) -> Self {
+        let mut warlock = Self::new(id, x, y, 18.0, 40.0, 2000, 80);
+        warlock.defense = 26;
+        warlock.knockback_resist = 0.85;
+        warlock.no_collision = true;
+        warlock.ai = Ai::GoblinWarlock {
+            attack_timer: WARLOCK_INTERVAL,
+        };
+        warlock
+    }
+
+    /// Creates a Shadowflame Apparition: a ghost that charges through
+    /// blocks.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn shadowflame_apparition(id: u16, x: f32, y: f32) -> Self {
+        let mut ghost = Self::new(id, x, y, 24.0, 40.0, 180, 50);
+        ghost.defense = 18;
+        ghost.knockback_resist = 1.0;
+        ghost.no_collision = true;
+        ghost.ai = Ai::DungeonSpirit;
+        ghost
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -4154,6 +4192,13 @@ impl Npc {
                     return false;
                 }
                 *attack_timer = PLANT_SHOOT_INTERVAL;
+                true
+            }
+            Ai::GoblinWarlock { attack_timer } => {
+                if *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = WARLOCK_INTERVAL;
                 true
             }
             Ai::Clown { attack_timer, .. } => {
@@ -5024,6 +5069,9 @@ impl Npc {
                 self.ai = Ai::AnomuraFungus { jump_timer: timer };
             }
             Ai::DungeonSpirit => self.update_dungeon_spirit(dt, world, target),
+            Ai::GoblinWarlock { attack_timer } => {
+                self.update_goblin_warlock(dt, world, target, attack_timer);
+            }
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);
             }
@@ -5839,6 +5887,38 @@ impl Npc {
             attack_timer,
             aiming,
         };
+    }
+
+    /// Goblin Warlock AI: flies through blocks above the player and casts.
+    fn update_goblin_warlock(
+        &mut self,
+        dt: f32,
+        world: &World,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (tx, ty) = target.unwrap_or(center);
+        // It hovers above the player.
+        let hover = (tx, ty - 120.0);
+        let (dx, dy) = (hover.0 - center.0, hover.1 - center.1);
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let smooth = (2.0 * dt).min(1.0);
+        self.vx += (dx / length * WARLOCK_SPEED - self.vx) * smooth;
+        self.vy += (dy / length * WARLOCK_SPEED - self.vy) * smooth;
+        if self.vx != 0.0 {
+            self.direction = self.vx.signum();
+        }
+        // It passes through blocks, so only the world bounds constrain it.
+        self.x += self.vx * dt;
+        self.y += self.vy * dt;
+        let max_x = world.width() as f32 * TILE - self.width;
+        let max_y = world.height() as f32 * TILE - self.height;
+        self.x = self.x.clamp(0.0, max_x.max(0.0));
+        self.y = self.y.clamp(0.0, max_y.max(0.0));
+        self.on_ground = false;
+        self.ai = Ai::GoblinWarlock { attack_timer };
     }
 
     /// Demon AI: bat movement plus sickle volleys.

@@ -7217,3 +7217,15 @@
 - Спека: docs/specs/npc_clinger.md.
 - Проверено: `clinger_matches_the_original_and_fires_cursed_flame`, golden-снимки регенерированы (диффом только строка Clinger), полный `cargo test --workspace` зелёный (916 тестов), clippy зелёный.
 - Ограничения: скорость снаряда и точные тайминги не публикуются, сбросы кулдауна 2 с/0.33 с не реализованы точно.
+
+## 2026-12-23 · M4: Goblin Warlock и Shadowflame Apparition
+
+- Goblin Warlock (оригинальный NPC 471): `NpcType::GoblinWarlock = 263`, 18×40 (провизорно), 2000 HP, урон 80, defense 26, KB resist 0.85, `no_collision`; `Ai::GoblinWarlock { attack_timer }` парит на 120 px выше игрока и стреляет раз в 0.5 с.
+- Shadowflame Apparition (оригинальный NPC 472): `NpcType::ShadowflameApparition = 264`, 24×40, 180 HP, урон 50, defense 18, KB resist 1.0; переиспользует `Ai::DungeonSpirit`.
+- Chaos Ball: hazard `ProjectileType::ChaosBall`, урон 20, 372 px/s. При атаке Warlock'а сервер поддерживает одного живого Apparition.
+- Спавн: Warlock добавлен в `GOBLIN_ENEMIES`, Hardmode-флаг в реестре.
+- **Найден и исправлен баг:** спавн вторжения выбирал врага без фильтра Hardmode (`allowed_spawns`), из-за чего Warlock мог появиться до Hardmode; это поймал тест `invasion_spawns_goblins`.
+- Спрайты: `NPC_471` (44×56, 20 кадров), `NPC_472` (52×42, 6 кадров).
+- Спека: docs/specs/npc_goblin_warlock.md.
+- Проверено: `goblin_warlock_matches_the_original_and_casts`, `shadowflame_apparition_matches_the_original`, `invasion_spawns_goblins`, полный `cargo test --workspace` зелёный (918 тестов), clippy зелёный.
+- Ограничения: тайминги и траектории не публикуются, Chaos Ball id не опубликован, лимит 1 Warlock не реализован.

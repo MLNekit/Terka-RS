@@ -71,3 +71,5 @@
 260|Anomura Fungus
 261|Giant Fungi Bulb
 262|Clinger
+263|Goblin Warlock
+264|Shadowflame Apparition

@@ -224,3 +224,4 @@
 - `npc_giant_fungi_bulb.md` — Giant Fungi Bulb: стреляющее растение и Fungi
   Spore.
 - `npc_clinger.md` — Clinger: растение Corruption с Cursed Flame.
+- `npc_goblin_warlock.md` — Goblin Warlock и Shadowflame Apparition.

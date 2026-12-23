@@ -501,6 +501,10 @@ npc_registry! {
     GiantFungiBulb = 261, "Giant Fungi Bulb", |id, x, y| Npc::giant_fungi_bulb(id, x, y), true;
     /// Corruption plant that fires Cursed Flame.
     Clinger = 262, "Clinger", |id, x, y| Npc::clinger(id, x, y), true;
+    /// Goblin invasion summoner.
+    GoblinWarlock = 263, "Goblin Warlock", |id, x, y| Npc::goblin_warlock(id, x, y), true;
+    /// Shadowflame ghost summoned by the Warlock.
+    ShadowflameApparition = 264, "Shadowflame Apparition", |id, x, y| Npc::shadowflame_apparition(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

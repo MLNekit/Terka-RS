@@ -86,7 +86,8 @@ const SOLAR_ECLIPSE: [NpcType; 15] = [
     NpcType::CreatureFromTheDeep,
 ];
 /// Enemies spawned by a goblin invasion.
-const GOBLIN_ENEMIES: [NpcType; 2] = [NpcType::Goblin, NpcType::GoblinSorcerer];
+const GOBLIN_ENEMIES: [NpcType; 3] =
+    [NpcType::Goblin, NpcType::GoblinSorcerer, NpcType::GoblinWarlock];
 /// Enemies spawned by a Pumpkin Moon.
 const PUMPKIN_MOON_ENEMIES: [NpcType; 3] =
     [NpcType::Scarecrow, NpcType::Hellhound, NpcType::Poltergeist];
@@ -1489,7 +1490,8 @@ impl GameState {
             self.spawn_event_enemy(boss);
             return;
         }
-        let table = invasion.kind.enemies();
+        // Hardmode-only invaders wait for Hardmode.
+        let table = self.allowed_spawns(invasion.kind.enemies());
         let roll = self.spawn_rng.next_u64() % u64::try_from(table.len()).unwrap_or(1);
         let enemy = table[usize::try_from(roll).unwrap_or(0)];
         self.spawn_event_enemy(enemy);
@@ -2474,6 +2476,25 @@ impl GameState {
                     ProjectileType::CursedFlame,
                     debuff,
                 );
+            } else if kind == NpcType::GoblinWarlock.id() {
+                // Chaos Ball: a slow sphere that ignores blocks.
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 20.0,
+                    dx / length * 372.0,
+                    dy / length * 372.0,
+                    20,
+                    ProjectileType::ChaosBall,
+                    None,
+                );
+                // It keeps one Shadowflame Apparition alive at a time.
+                if !self
+                    .npcs
+                    .iter()
+                    .any(|npc| npc.id() == NpcType::ShadowflameApparition.id())
+                {
+                    self.add_npc(NpcType::ShadowflameApparition.spawn(x, y - 40.0));
+                }
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.
                 self.push_hazard_with(

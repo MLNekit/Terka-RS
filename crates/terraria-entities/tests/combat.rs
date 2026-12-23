@@ -2218,6 +2218,37 @@ fn clinger_matches_the_original_and_fires_cursed_flame() {
 }
 
 #[test]
+fn goblin_warlock_matches_the_original_and_casts() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut warlock = NpcType::GoblinWarlock.spawn(100.0, 200.0);
+    assert_eq!(warlock.life(), 2000);
+    assert_eq!(warlock.defense(), 26);
+    assert_eq!(warlock.contact_damage(), 80);
+    let target = (400.0, 400.0);
+    let mut fired = false;
+    for _ in 0..120 {
+        warlock.update_toward(DT, &world, &registry, Some(target));
+        if warlock.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never cast");
+}
+
+#[test]
+fn shadowflame_apparition_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut ghost = NpcType::ShadowflameApparition.spawn(100.0, 200.0);
+    assert_eq!(ghost.life(), 180);
+    assert_eq!(ghost.defense(), 18);
+    assert_eq!(ghost.contact_damage(), 50);
+    ghost.update_toward(DT, &world, &registry, Some((400.0, 400.0)));
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

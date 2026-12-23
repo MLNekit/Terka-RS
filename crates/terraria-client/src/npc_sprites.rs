@@ -319,6 +319,11 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::AnomuraFungus, SpriteInfo::new(257, 54, 42, 1, 5, false)),
     (NpcType::GiantFungiBulb, SpriteInfo::new(260, 46, 46, 1, 2, false)),
     (NpcType::Clinger, SpriteInfo::new(101, 62, 42, 1, 5, false)),
+    (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
+    (
+        NpcType::ShadowflameApparition,
+        SpriteInfo::new(472, 52, 42, 1, 6, false),
+    ),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 
