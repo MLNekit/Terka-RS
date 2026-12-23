@@ -4694,6 +4694,52 @@ impl Npc {
         warrior
     }
 
+    /// Creates a Pirate's Curse: the ghost left by a dead Pirate Captain.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn pirates_curse(id: u16, x: f32, y: f32) -> Self {
+        let mut ghost = Self::new(id, x, y, 24.0, 40.0, 500, 75);
+        ghost.defense = 22;
+        ghost.knockback_resist = 0.80;
+        ghost.no_collision = true;
+        ghost.ai = Ai::Flying;
+        ghost
+    }
+
+    /// Creates a Pirate Crossbower: a fighter that stops to shoot flaming
+    /// arrows.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn pirate_crossbower(id: u16, x: f32, y: f32) -> Self {
+        let mut pirate = Self::new(id, x, y, 18.0, 40.0, 350, 35);
+        pirate.defense = 20;
+        pirate.knockback_resist = 0.65;
+        pirate.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        pirate
+    }
+
+    /// Creates a Pirate Deadeye: a fighter with a blunderbuss.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn pirate_deadeye(id: u16, x: f32, y: f32) -> Self {
+        let mut pirate = Self::new(id, x, y, 18.0, 40.0, 225, 30);
+        pirate.defense = 14;
+        pirate.knockback_resist = 0.70;
+        pirate.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        pirate
+    }
+
     /// Creates a Flying Snake: a Temple flyer on the shared Bat AI.
     ///
     /// The hitbox is provisional: the official size is not published.

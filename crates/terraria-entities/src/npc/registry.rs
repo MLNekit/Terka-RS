@@ -621,6 +621,12 @@ npc_registry! {
     GoblinScout = 321, "Goblin Scout", |id, x, y| Npc::goblin_scout(id, x, y), false;
     /// Goblin Invasion armored soldier.
     GoblinWarrior = 322, "Goblin Warrior", |id, x, y| Npc::goblin_warrior(id, x, y), false;
+    /// Pirate Invasion ghost left by a dead captain.
+    PiratesCurse = 323, "Pirate's Curse", |id, x, y| Npc::pirates_curse(id, x, y), true;
+    /// Pirate Invasion crossbowwoman.
+    PirateCrossbower = 324, "Pirate Crossbower", |id, x, y| Npc::pirate_crossbower(id, x, y), true;
+    /// Pirate Invasion musketman.
+    PirateDeadeye = 325, "Pirate Deadeye", |id, x, y| Npc::pirate_deadeye(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

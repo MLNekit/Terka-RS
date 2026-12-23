@@ -4323,3 +4323,47 @@ fn goblin_warrior_matches_the_original() {
     }
     assert!(warrior.x() > start + TILE, "did not walk: {}", warrior.x() - start);
 }
+
+#[test]
+fn pirates_curse_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut ghost = NpcType::PiratesCurse.spawn(5.0 * TILE, 5.0 * TILE - 40.0);
+    assert_eq!(ghost.life(), 500);
+    assert_eq!(ghost.defense(), 22);
+    assert_eq!(ghost.contact_damage(), 75);
+    let start = ghost.x();
+    for _ in 0..120 {
+        ghost.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(ghost.x() > start + TILE, "did not fly: {}", ghost.x() - start);
+}
+
+#[test]
+fn pirate_crossbower_matches_the_original_and_fires() {
+    let registry = TileRegistry::new(true);
+    let world = World::new(60, 20).unwrap();
+    let mut pirate = NpcType::PirateCrossbower.spawn(100.0, 100.0);
+    assert_eq!(pirate.life(), 350);
+    assert_eq!(pirate.defense(), 20);
+    assert_eq!(pirate.contact_damage(), 35);
+    for _ in 0..60 {
+        pirate.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+    }
+    assert!(pirate.take_ranged_attack());
+}
+
+#[test]
+fn pirate_deadeye_matches_the_original_and_fires() {
+    let registry = TileRegistry::new(true);
+    let world = World::new(60, 20).unwrap();
+    let mut pirate = NpcType::PirateDeadeye.spawn(100.0, 100.0);
+    assert_eq!(pirate.life(), 225);
+    assert_eq!(pirate.defense(), 14);
+    assert_eq!(pirate.contact_damage(), 30);
+    for _ in 0..60 {
+        pirate.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+    }
+    assert!(pirate.take_ranged_attack());
+}

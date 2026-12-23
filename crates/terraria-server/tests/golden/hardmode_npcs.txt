@@ -110,3 +110,6 @@
 316|Martian Probe
 317|Ray Gunner
 318|Brain Scrambler
+323|Pirate's Curse
+324|Pirate Crossbower
+325|Pirate Deadeye

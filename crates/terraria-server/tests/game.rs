@@ -730,6 +730,26 @@ fn a_martian_probe_escape_starts_martian_madness() {
 }
 
 #[test]
+fn a_dead_pirate_captain_leaves_a_curse() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    let captain = NpcType::PirateCaptain.spawn(300.0, 5.0 * TILE - 40.0);
+    let (x, y) = (
+        captain.x() + captain.width() / 2.0,
+        captain.y() + captain.height() / 2.0,
+    );
+    game.add_npc(captain);
+    game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 100_000));
+    game.tick(DT);
+    assert!(
+        game.npcs()
+            .iter()
+            .any(|npc| npc.id() == NpcType::PiratesCurse.id()),
+        "no pirate's curse spawned"
+    );
+}
+
+#[test]
 fn a_dark_caster_casts_a_water_sphere() {
     let mut game = state();
     game.add_player(0, Player::new(400.0, 60.0));

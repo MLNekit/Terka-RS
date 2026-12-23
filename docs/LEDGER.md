@@ -7767,3 +7767,14 @@
 - Спрайты: `NPC_27` (40×56, 16 кадров), `NPC_73` (40×56, 16), `NPC_28` (40×56, 16).
 - Спеки: docs/specs/npc_goblin_thief.md, npc_goblin_scout.md, npc_goblin_warrior.md.
 - Проверено: `goblin_thief_matches_the_original`, `goblin_scout_matches_the_original`, `goblin_warrior_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1044 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Пираты (Crossbower, Deadeye, Pirate's Curse)
+
+- Pirate Crossbower (оригинальный NPC 215): `NpcType::PirateCrossbower = 324`, 18×40 (провизорно), 350 HP, урон 35, defense 20, KB resist 0.65; общий `Ai::SkeletonArcher`; огненная стрела через `Arrow` (урон 70, 360 px/s, On Fire! 7 с с шансом 1/3).
+- Pirate Deadeye (NPC 214): `NpcType::PirateDeadeye = 325`, 18×40 (провизорно), 225 HP, урон 30, defense 14, KB resist 0.70; пуля `DeadeyeBullet` (урон 50, 360 px/s).
+- Pirate's Curse (NPC 662): `NpcType::PiratesCurse = 323`, 24×40 (провизорно), 500 HP, урон 75, defense 22, KB resist 0.80, без коллизии, AI `Flying`; при смерти Pirate Captain добавляется в `babies` и спавнится.
+- «Pirate Mate» в оригинале не существует (это Pirate Deckhand, уже покрытый); отчёт это подтвердил.
+- Спавн: Crossbower и Deadeye в `PIRATE_ENEMIES` (6 записей), Hardmode-флаги в реестре.
+- Спрайты: `NPC_215` (60×60, 20 кадров), `NPC_214` (60×60, 20), `NPC_662` (50×58, 4).
+- Спеки: docs/specs/npc_pirate_crossbower.md, npc_pirate_deadeye.md, npc_pirates_curse.md.
+- Проверено: `pirate_crossbower_matches_the_original_and_fires`, `pirate_deadeye_matches_the_original_and_fires`, `pirates_curse_matches_the_original`, `a_dead_pirate_captain_leaves_a_curse`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1048 тестов), clippy зелёный.

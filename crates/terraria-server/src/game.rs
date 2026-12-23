@@ -129,11 +129,13 @@ const FROST_MOON_ENEMIES: [NpcType; 10] = [
     NpcType::ElfCopter,
 ];
 /// Enemies spawned by a Pirate Invasion.
-const PIRATE_ENEMIES: [NpcType; 4] = [
+const PIRATE_ENEMIES: [NpcType; 6] = [
     NpcType::PirateDeckhand,
     NpcType::PirateCorsair,
     NpcType::PirateCaptain,
     NpcType::Parrot,
+    NpcType::PirateCrossbower,
+    NpcType::PirateDeadeye,
 ];
 /// Enemies spawned by Martian Madness.
 const MARTIAN_MADNESS_ENEMIES: [NpcType; 9] = [
@@ -2505,6 +2507,33 @@ impl GameState {
                     ProjectileType::BrainScramblingBolt,
                     debuff,
                 );
+            } else if kind == NpcType::PirateCrossbower.id() {
+                // Flaming arrow: fast, and one in three burns.
+                let debuff = self
+                    .spawn_rng
+                    .next_u64()
+                    .is_multiple_of(3)
+                    .then_some((BuffKind::OnFire, 7.0));
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 360.0,
+                    dy / length * 360.0,
+                    70,
+                    ProjectileType::Arrow,
+                    debuff,
+                );
+            } else if kind == NpcType::PirateDeadeye.id() {
+                // Blunderbuss bullet: slow and inaccurate in the original.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 360.0,
+                    dy / length * 360.0,
+                    50,
+                    ProjectileType::DeadeyeBullet,
+                    None,
+                );
             } else if kind == NpcType::Antlion.id() {
                 // Sand balls leave the mouth at 12 px/tick and arc down.
                 self.push_hazard_with(
@@ -3924,6 +3953,10 @@ impl GameState {
                     let shift = f32::from(u8::try_from(index).unwrap_or(0)) - 1.5;
                     babies.push((NpcType::Slimeling, x + shift * 16.0, y));
                 }
+            }
+            // A dead Pirate Captain leaves a Pirate's Curse behind.
+            if npc.id() == NpcType::PirateCaptain.id() {
+                babies.push((NpcType::PiratesCurse, x, y));
             }
             // Defeating the Wall of Flesh enters Hardmode.
             if npc.id() == NpcType::WallOfFlesh.id() {

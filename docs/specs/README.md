@@ -282,3 +282,6 @@
 - `npc_goblin_thief.md` — Goblin Thief: быстрый гоблин с кинжалом.
 - `npc_goblin_scout.md` — Goblin Scout: поверхностный гоблин с Tattered Cloth.
 - `npc_goblin_warrior.md` — Goblin Warrior: бронированный пехотинец вторжения.
+- `npc_pirate_crossbower.md` — Pirate Crossbower: арбалетчица вторжения.
+- `npc_pirate_deadeye.md` — Pirate Deadeye: мушкетёр вторжения.
+- `npc_pirates_curse.md` — Pirate's Curse: призрак убитого капитана.
