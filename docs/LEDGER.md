@@ -7996,6 +7996,15 @@
 - Спеки: docs/specs/npc_golden_slime.md, npc_torch_god.md, npc_slimer.md, npc_pinky.md.
 - Проверено: `special_slimes_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1095 тестов), clippy зелёный.
 
+## 2026-12-23 · M4: Части боссов (Servant of Cthulhu, Golem Fist, Skeletron Hand)
+
+- Servant of Cthulhu (оригинальный NPC 5): `NpcType::ServantOfCthulhu = 443`, 20×20 (вторичные данные), 8 HP, урон 12, defense 0, KB resist 0, без коллизии, `Ai::Flying`; спрайт `NPC_5` (20×32, 2 кадра).
+- Golem Fist Left/Right (NPC 247/248): `NpcType::GolemFistLeft/Right = 444/445`, 50×40 (провизорно), 10000 HP, урон 59, defense 28, KB resist 1.0, без коллизии; спрайты по 50×40, 1 кадр.
+- Skeletron Hand (NPC 36): `NpcType::SkeletronHand = 446`, 40×40 (провизорно), 600 HP, урон 20, defense 14, KB resist 1.0, без коллизии; спрайт `NPC_36` (58×78, 2 кадра).
+- Отдельно исследованы Phantasmal Eye/Sphere/Deathray/Bolt: это снаряды Moon Lord (урон 60/80/150, бесконечное пробитие), а не NPC; Moon Lord в проекте уже реализован, отдельных снарядов не добавлялось.
+- Спека: docs/specs/npc_boss_parts.md (семейная).
+- Проверено: `boss_parts_match_the_original`, `skeletron_hand_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1097 тестов), clippy зелёный.
+
 ## 2026-12-23 · M4: Lunar Events, батч 3 (Predictor, Vortexian, Storm Diver, Twinkle Popper, Twinkle)
 
 - Predictor (оригинальный NPC 424): `NpcType::Predictor = 393`, 18×40 (провизорно), 700 HP, урон 80, defense 30, KB resist 0.40; `Ai::SkeletonArcher`; снаряд `ProjectileType::NebulaPiercer` (74) по `Projectile_573` (14×26), урон 120, 480 px/s.

@@ -3563,6 +3563,56 @@ impl Npc {
         slime
     }
 
+    /// Creates a Servant of Cthulhu: an Eye of Cthulhu minion.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn servant_of_cthulhu(id: u16, x: f32, y: f32) -> Self {
+        let mut servant = Self::new(id, x, y, 20.0, 20.0, 8, 12);
+        servant.no_collision = true;
+        servant.ai = Ai::Flying;
+        servant
+    }
+
+    /// Creates Golem's left fist.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn golem_fist_left(id: u16, x: f32, y: f32) -> Self {
+        Self::golem_fist(id, x, y)
+    }
+
+    /// Creates Golem's right fist.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn golem_fist_right(id: u16, x: f32, y: f32) -> Self {
+        Self::golem_fist(id, x, y)
+    }
+
+    /// Shared Golem fist: a chained boss part that flies at the player.
+    fn golem_fist(id: u16, x: f32, y: f32) -> Self {
+        let mut fist = Self::new(id, x, y, 50.0, 40.0, 10_000, 59);
+        fist.defense = 28;
+        fist.knockback_resist = 1.0;
+        fist.no_collision = true;
+        fist.ai = Ai::Flying;
+        fist
+    }
+
+    /// Creates a Skeletron Hand: a detached boss part.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn skeletron_hand(id: u16, x: f32, y: f32) -> Self {
+        let mut hand = Self::new(id, x, y, 40.0, 40.0, 600, 20);
+        hand.defense = 14;
+        hand.knockback_resist = 1.0;
+        hand.no_collision = true;
+        hand.ai = Ai::Flying;
+        hand
+    }
+
     /// Creates a Lightning Bug: a glowing night critter.
     ///
     /// The hitbox is secondary module data.

@@ -386,4 +386,5 @@
 - `npc_torch_god.md` — Torch God: событие и dummy-NPC.
 - `npc_slimer.md` — Slimer: крылатый слизень Corruption.
 - `npc_pinky.md` — Pinky: маленький быстрый слизень.
+- `npc_boss_parts.md` — части боссов: Servant of Cthulhu, Golem Fist, Skeletron Hand, Phantasmal-снаряды.
 - `player_save.md` — .plr: формат сохранения игрока.

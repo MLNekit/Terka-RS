@@ -449,6 +449,10 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Slimer, SpriteInfo::new(121, 90, 42, 1, 4, false)),
     // The original tints the shared slime sheet at runtime.
     (NpcType::Pinky, SpriteInfo::new(1, 32, 26, 1, 2, true)),
+    (NpcType::ServantOfCthulhu, SpriteInfo::new(5, 20, 32, 1, 2, false)),
+    (NpcType::GolemFistLeft, SpriteInfo::new(247, 50, 40, 1, 1, false)),
+    (NpcType::GolemFistRight, SpriteInfo::new(248, 50, 40, 1, 1, false)),
+    (NpcType::SkeletronHand, SpriteInfo::new(36, 58, 78, 1, 2, false)),
     (NpcType::LightningBug, SpriteInfo::new(358, 14, 16, 1, 4, false)),
     (NpcType::GlowingSnail, SpriteInfo::new(360, 42, 24, 1, 6, false)),
     (NpcType::JungleTurtle, SpriteInfo::new(617, 50, 52, 1, 7, false)),

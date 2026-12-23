@@ -4929,3 +4929,22 @@ fn special_slimes_match_the_original() {
     assert_eq!(dummy.life(), 20);
     assert_eq!(dummy.contact_damage(), 0);
 }
+
+#[test]
+fn boss_parts_match_the_original() {
+    let servant = NpcType::ServantOfCthulhu.spawn(0.0, 0.0);
+    assert_eq!(servant.life(), 8);
+    assert_eq!(servant.contact_damage(), 12);
+    let fist = NpcType::GolemFistLeft.spawn(0.0, 0.0);
+    assert_eq!(fist.life(), 10_000);
+    assert_eq!(fist.defense(), 28);
+    assert_eq!(fist.contact_damage(), 59);
+}
+
+#[test]
+fn skeletron_hand_matches_the_original() {
+    let hand = NpcType::SkeletronHand.spawn(0.0, 0.0);
+    assert_eq!(hand.life(), 600);
+    assert_eq!(hand.defense(), 14);
+    assert_eq!(hand.contact_damage(), 20);
+}

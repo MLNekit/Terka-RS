@@ -175,3 +175,6 @@
 434|Ogre (T3)
 440|The Torch God
 441|Slimer
+444|Golem Fist (Left)
+445|Golem Fist (Right)
+446|Skeletron Hand

@@ -817,6 +817,14 @@ npc_registry! {
     Slimer = 441, "Slimer", |id, x, y| Npc::slimer(id, x, y), true;
     /// Small fast pink slime.
     Pinky = 442, "Pinky", |id, x, y| Npc::pinky(id, x, y), false;
+    /// Eye of Cthulhu minion.
+    ServantOfCthulhu = 443, "Servant of Cthulhu", |id, x, y| Npc::servant_of_cthulhu(id, x, y), false;
+    /// Golem's left fist.
+    GolemFistLeft = 444, "Golem Fist (Left)", |id, x, y| Npc::golem_fist_left(id, x, y), true;
+    /// Golem's right fist.
+    GolemFistRight = 445, "Golem Fist (Right)", |id, x, y| Npc::golem_fist_right(id, x, y), true;
+    /// Skeletron's detached hand.
+    SkeletronHand = 446, "Skeletron Hand", |id, x, y| Npc::skeletron_hand(id, x, y), true;
     /// Hallow night firefly.
     LightningBug = 412, "Lightning Bug", |id, x, y| Npc::lightning_bug(id, x, y), false;
     /// Glowing Mushroom snail.
