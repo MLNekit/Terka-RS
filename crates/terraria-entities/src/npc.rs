@@ -1501,6 +1501,8 @@ pub enum NpcType {
     IchorSticker = 254,
     /// Hovering blob that passes through blocks.
     FloatyGross = 255,
+    /// Anchored mushroom plant.
+    FungiBulb = 256,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1732,6 +1734,7 @@ impl NpcType {
             Self::AngryNimbus => "Angry Nimbus",
             Self::IchorSticker => "Ichor Sticker",
             Self::FloatyGross => "Floaty Gross",
+            Self::FungiBulb => "Fungi Bulb",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1952,6 +1955,7 @@ impl NpcType {
             253 => Self::AngryNimbus,
             254 => Self::IchorSticker,
             255 => Self::FloatyGross,
+            256 => Self::FungiBulb,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -2134,6 +2138,7 @@ impl NpcType {
             Self::AngryNimbus => Npc::angry_nimbus(id, x, y),
             Self::IchorSticker => Npc::ichor_sticker(id, x, y),
             Self::FloatyGross => Npc::floaty_gross(id, x, y),
+            Self::FungiBulb => Npc::fungi_bulb(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4468,6 +4473,23 @@ impl Npc {
         gross.no_collision = true;
         gross.ai = Ai::Wraith;
         gross
+    }
+
+    /// Creates a Fungi Bulb: an anchored mushroom plant that reaches out.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn fungi_bulb(id: u16, x: f32, y: f32) -> Self {
+        let mut bulb = Self::new(id, x, y, 26.0, 30.0, 90, 24);
+        bulb.defense = 4;
+        bulb.knockback_resist = 1.0;
+        bulb.no_collision = true;
+        bulb.ai = Ai::Plant {
+            anchor_x: x + 13.0,
+            anchor_y: y + 30.0,
+            timer: 0.0,
+        };
+        bulb
     }
 
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.

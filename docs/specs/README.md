@@ -215,3 +215,4 @@
 - `npc_ichor_sticker.md` — Ichor Sticker: парящий кастер Crimson с Golden
   Shower (Ichor).
 - `npc_floaty_gross.md` — Floaty Gross: парящий сквозь блоки комок с Weak.
+- `npc_fungi_bulb.md` — Fungi Bulb: грибное растение на Plant AI (без спор).

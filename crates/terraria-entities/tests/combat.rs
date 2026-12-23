@@ -2091,6 +2091,31 @@ fn floaty_gross_matches_the_original_and_phases_through_blocks() {
 }
 
 #[test]
+fn fungi_bulb_matches_the_original_and_reaches() {
+    let mut world = World::new(60, 20).unwrap();
+    // The plant is rooted: its anchor tile must exist.
+    world.set_tile(
+        7,
+        8,
+        Tile {
+            active: true,
+            block: 1,
+            ..Tile::default()
+        },
+    );
+    let registry = TileRegistry::new(true);
+    let mut bulb = NpcType::FungiBulb.spawn(100.0, 100.0);
+    assert_eq!(bulb.life(), 90);
+    assert_eq!(bulb.defense(), 4);
+    assert_eq!(bulb.contact_damage(), 24);
+    let start = (bulb.x(), bulb.y());
+    for _ in 0..60 {
+        bulb.update_toward(DT, &world, &registry, Some((400.0, 100.0)));
+    }
+    assert!((bulb.x(), bulb.y()) != start, "did not move");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

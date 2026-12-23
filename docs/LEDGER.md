@@ -7128,3 +7128,14 @@
 - Спека: docs/specs/npc_floaty_gross.md.
 - Проверено: `floaty_gross_matches_the_original_and_phases_through_blocks`, полный `cargo test --workspace` зелёный (907 тестов), clippy зелёный.
 - Ограничения: хитбокс и AI-параметры не публикуются, Weak без эффекта, семантика кадров не подтверждена.
+
+## 2026-12-23 · M4: Fungi Bulb
+
+- Fungi Bulb (оригинальный NPC 259): `NpcType::FungiBulb = 256`, 26×30 (провизорно), 90 HP, урон 24, defense 4, KB resist 1.0, `no_collision`.
+- AI: общий `Ai::Plant` с якорем в нижнем центре (как Man Eater); точные диапазоны 6.2/8.1 тайла не воспроизведены.
+- Важная поправка исследования: Fungi Bulb **не стреляет спорами** (это Giant Fungi Bulb, NPC 260).
+- Спавн: добавлен в `UNDERGROUND` (Glowing Mushroom biome не смоделирован), без Hardmode-гейта (поверхностный грибной биом доступен до Hardmode).
+- Спрайт: `NPC_259` (28×32, 4 кадра; лист 28×128).
+- Спека: docs/specs/npc_fungi_bulb.md.
+- Проверено: `fungi_bulb_matches_the_original_and_reaches`, полный `cargo test --workspace` зелёный (908 тестов), clippy зелёный.
+- Ограничения: хитбокс не публикуется, точные диапазоны и тайминги не воспроизведены, семантика кадров не подтверждена.
