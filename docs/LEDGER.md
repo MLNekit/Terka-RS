@@ -7915,3 +7915,14 @@
 - Спрайты: `NPC_625` (56×30, 12), `NPC_615` (66×42, 5), `NPC_67` (44×34, 8), `NPC_626` (20×22, 6).
 - Спеки: docs/specs/npc_sea_turtle.md, npc_dolphin.md, npc_crab.md, npc_seahorse.md.
 - Проверено: `critters_are_harmless` (расширен), `crab_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1065 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Летающее оружие и Blazing Wheel (Enchanted Sword, Blazing Wheel, Crimson Axe, Cursed Hammer)
+
+- Enchanted Sword (оригинальный NPC 84): `NpcType::EnchantedSword = 374`, 40×40 (провизорно), 200 HP, урон 80, defense 18, KB resist 0.60, без коллизии, `Ai::Flying`; контакт Cursed 4 с с шансом 1/3.
+- Blazing Wheel (NPC 72): `NpcType::BlazingWheel = 375`, 40×40 (вторичные данные), 100 HP, урон 24, defense 100 (моделирует неуязвимость), KB resist 1.0, `Ai::Climber`.
+- Crimson Axe (NPC 179): `NpcType::CrimsonAxe = 376`, 40×40 (провизорно), 200 HP, урон 80, defense 18, KB resist 0.60, без коллизии.
+- Cursed Hammer (NPC 83): `NpcType::CursedHammer = 377`, 40×40 (провизорно), 200 HP, урон 80, defense 18, KB resist 0.60, без коллизии.
+- Общая ветка контактного Cursed (1/3, 4 с) для Enchanted Sword, Crimson Axe и Cursed Hammer.
+- Спрайты: `NPC_84` (82×82, 6), `NPC_72` (34×36, 4), `NPC_179` (68×66, 5), `NPC_83` (82×82, 6).
+- Спеки: docs/specs/npc_enchanted_sword.md, npc_blazing_wheel.md, npc_crimson_axe.md, npc_cursed_hammer.md.
+- Проверено: `hallow_and_dungeon_weapons_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1066 тестов), clippy зелёный.

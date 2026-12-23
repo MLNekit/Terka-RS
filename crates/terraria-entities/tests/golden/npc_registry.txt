@@ -329,6 +329,10 @@
 371|Dolphin|40x20|5|0|0|false|loot:
 372|Crab|28x20|40|20|10|false|loot:
 373|Seahorse|14x18|5|0|0|false|loot:
+374|Enchanted Sword|40x40|200|80|18|true|loot:
+375|Blazing Wheel|40x40|100|24|100|false|loot:
+376|Crimson Axe|40x40|200|80|18|true|loot:
+377|Cursed Hammer|40x40|200|80|18|true|loot:
 [contact]
 43|2
 162|8
@@ -351,3 +355,4 @@
 301|12
 302|2
 326|13
+377|6

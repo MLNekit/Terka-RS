@@ -723,6 +723,14 @@ npc_registry! {
     Crab = 372, "Crab", |id, x, y| Npc::crab(id, x, y), false;
     /// Ocean seahorse critter.
     Seahorse = 373, "Seahorse", |id, x, y| Npc::seahorse(id, x, y), false;
+    /// Underground Hallow flying sword.
+    EnchantedSword = 374, "Enchanted Sword", |id, x, y| Npc::enchanted_sword(id, x, y), true;
+    /// Dungeon rolling fire wheel.
+    BlazingWheel = 375, "Blazing Wheel", |id, x, y| Npc::blazing_wheel(id, x, y), true;
+    /// Underground Crimson flying axe.
+    CrimsonAxe = 376, "Crimson Axe", |id, x, y| Npc::crimson_axe(id, x, y), true;
+    /// Underground Corruption flying hammer.
+    CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

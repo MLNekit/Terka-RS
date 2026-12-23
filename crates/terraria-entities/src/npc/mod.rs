@@ -2983,6 +2983,58 @@ impl Npc {
         seahorse
     }
 
+    /// Creates an Enchanted Sword: a flying weapon that charges the player.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn enchanted_sword(id: u16, x: f32, y: f32) -> Self {
+        let mut sword = Self::new(id, x, y, 40.0, 40.0, 200, 80);
+        sword.defense = 18;
+        sword.knockback_resist = 0.60;
+        sword.no_collision = true;
+        sword.ai = Ai::Flying;
+        sword
+    }
+
+    /// Creates a Blazing Wheel: an almost invincible Dungeon roller.
+    ///
+    /// The hitbox is secondary module data. Full invincibility is modelled
+    /// as very high defense.
+    #[must_use]
+    pub fn blazing_wheel(id: u16, x: f32, y: f32) -> Self {
+        let mut wheel = Self::new(id, x, y, 40.0, 40.0, 100, 24);
+        wheel.defense = 100;
+        wheel.knockback_resist = 1.0;
+        wheel.ai = Ai::Climber { jump_timer: 0.0 };
+        wheel
+    }
+
+    /// Creates a Crimson Axe: a flying weapon that charges the player.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn crimson_axe(id: u16, x: f32, y: f32) -> Self {
+        let mut axe = Self::new(id, x, y, 40.0, 40.0, 200, 80);
+        axe.defense = 18;
+        axe.knockback_resist = 0.60;
+        axe.no_collision = true;
+        axe.ai = Ai::Flying;
+        axe
+    }
+
+    /// Creates a Cursed Hammer: a flying weapon that charges the player.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn cursed_hammer(id: u16, x: f32, y: f32) -> Self {
+        let mut hammer = Self::new(id, x, y, 40.0, 40.0, 200, 80);
+        hammer.defense = 18;
+        hammer.knockback_resist = 0.60;
+        hammer.no_collision = true;
+        hammer.ai = Ai::Flying;
+        hammer
+    }
+
     /// Creates a Piranha: a fish that swims in water and flops on land.
     ///
     /// The hitbox is provisional: the original's is not published.
@@ -6975,6 +7027,12 @@ impl Npc {
                 // The original freezes a fifteenth of hits for a second.
                 if roll(&mut rng, 15) {
                     buffs.apply(crate::buffs::BuffKind::Frozen, 1.0);
+                }
+            }
+            Some(NpcType::EnchantedSword | NpcType::CrimsonAxe | NpcType::CursedHammer) => {
+                // A third of hits curse.
+                if roll(&mut rng, 3) {
+                    buffs.apply(crate::buffs::BuffKind::Cursed, 4.0);
                 }
             }
             Some(NpcType::Pixie) => {

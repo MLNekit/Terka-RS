@@ -333,3 +333,7 @@
 - `npc_dolphin.md` — Dolphin: дельфин.
 - `npc_crab.md` — Crab: океанский враг.
 - `npc_seahorse.md` — Seahorse: морской конёк.
+- `npc_enchanted_sword.md` — Enchanted Sword: летающий меч Hallow.
+- `npc_blazing_wheel.md` — Blazing Wheel: огненное колесо Dungeon.
+- `npc_crimson_axe.md` — Crimson Axe: летающий топор Crimson.
+- `npc_cursed_hammer.md` — Cursed Hammer: летающий молот Corruption.

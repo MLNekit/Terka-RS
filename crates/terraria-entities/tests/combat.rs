@@ -4594,3 +4594,23 @@ fn crab_matches_the_original() {
     assert_eq!(crab.defense(), 10);
     assert_eq!(crab.contact_damage(), 20);
 }
+
+#[test]
+fn hallow_and_dungeon_weapons_match_the_original() {
+    let sword = NpcType::EnchantedSword.spawn(0.0, 0.0);
+    assert_eq!(sword.life(), 200);
+    assert_eq!(sword.defense(), 18);
+    assert_eq!(sword.contact_damage(), 80);
+    let wheel = NpcType::BlazingWheel.spawn(0.0, 0.0);
+    assert_eq!(wheel.life(), 100);
+    assert_eq!(wheel.defense(), 100);
+    assert_eq!(wheel.contact_damage(), 24);
+    let axe = NpcType::CrimsonAxe.spawn(0.0, 0.0);
+    assert_eq!(axe.life(), 200);
+    assert_eq!(axe.defense(), 18);
+    assert_eq!(axe.contact_damage(), 80);
+    let hammer = NpcType::CursedHammer.spawn(0.0, 0.0);
+    assert_eq!(hammer.life(), 200);
+    assert_eq!(hammer.defense(), 18);
+    assert_eq!(hammer.contact_damage(), 80);
+}

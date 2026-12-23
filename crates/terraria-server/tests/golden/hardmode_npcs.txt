@@ -126,3 +126,7 @@
 356|Cyborg
 358|Santa Claus
 359|Tax Collector
+374|Enchanted Sword
+375|Blazing Wheel
+376|Crimson Axe
+377|Cursed Hammer
