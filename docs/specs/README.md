@@ -228,3 +228,4 @@
 - `npc_spore_zombie.md` — Spore Zombie: два грибных зомби.
 - `npc_lihzahrd.md` — Lihzahrd и Crawler Form: превращение при потере HP.
 - `npc_sand_shark.md` — Sand Shark: плавание в песке и рывки.
+- `npc_dreadnautilus.md` — Dreadnautilus: Blood Moon fishing boss.

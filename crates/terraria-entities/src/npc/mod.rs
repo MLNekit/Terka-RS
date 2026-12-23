@@ -424,6 +424,14 @@ const SANDSHARK_RANGE: f32 = 500.0;
 const SANDSHARK_DASH_TIME: f32 = 0.4;
 /// Seconds between dashes.
 const SANDSHARK_COOLDOWN: f32 = 1.6;
+/// Dreadnautilus cruising speed.
+const DREAD_CRUISE: f32 = 120.0;
+/// Dreadnautilus dash speed.
+const DREAD_DASH_SPEED: f32 = 420.0;
+/// Seconds of a charge/hover phase.
+const DREAD_CHARGE: f32 = 1.5;
+/// Seconds of a dash phase.
+const DREAD_DASH: f32 = 1.0;
 
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
@@ -897,6 +905,15 @@ enum Ai {
         dash_timer: f32,
         /// Whether it is dashing at the player.
         dashing: bool,
+    },
+    /// Blood Moon shelled demon with a charge/spray cycle.
+    Dreadnautilus {
+        /// Current phase: 0 charge, 1 dash, 2 spray.
+        phase: u8,
+        /// Seconds left in the phase.
+        timer: f32,
+        /// Whether the spray of this phase was already fired.
+        fired: bool,
     },
     /// Rain cloud that hovers over the player.
     AngryNimbus {
@@ -3669,6 +3686,22 @@ impl Npc {
         shark
     }
 
+    /// Creates a Dreadnautilus: the Blood Moon fishing demon.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn dreadnautilus(id: u16, x: f32, y: f32) -> Self {
+        let mut nautilus = Self::new(id, x, y, 120.0, 100.0, 7000, 55);
+        nautilus.defense = 24;
+        nautilus.knockback_resist = 1.0;
+        nautilus.ai = Ai::Dreadnautilus {
+            phase: 0,
+            timer: DREAD_CHARGE,
+            fired: false,
+        };
+        nautilus
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -4312,6 +4345,13 @@ impl Npc {
                     return false;
                 }
                 *attack_timer = WARLOCK_INTERVAL;
+                true
+            }
+            Ai::Dreadnautilus { phase, fired, .. } => {
+                if *phase != 2 || *fired {
+                    return false;
+                }
+                *fired = true;
                 true
             }
             Ai::Clown { attack_timer, .. } => {
@@ -5218,6 +5258,13 @@ impl Npc {
             } => {
                 self.update_sand_shark(dt, world, registry, target, (dash_timer, dashing));
             }
+            Ai::Dreadnautilus {
+                phase,
+                timer,
+                fired,
+            } => {
+                self.update_dreadnautilus(dt, world, registry, target, (phase, timer, fired));
+            }
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);
             }
@@ -6115,6 +6162,42 @@ impl Npc {
         self.ai = Ai::SandShark {
             dash_timer,
             dashing,
+        };
+    }
+
+    /// Dreadnautilus AI: charges, dashes, then hovers and sprays.
+    fn update_dreadnautilus(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut phase, mut timer, mut fired): (u8, f32, bool),
+    ) {
+        timer = (timer - dt).max(0.0);
+        if timer <= 0.0 {
+            phase = (phase + 1) % 3;
+            timer = if phase == 1 { DREAD_DASH } else { DREAD_CHARGE };
+            fired = false;
+        }
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (tx, ty) = target.unwrap_or(center);
+        let (dx, dy) = (tx - center.0, ty - center.1);
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let speed = if phase == 1 { DREAD_DASH_SPEED } else { DREAD_CRUISE };
+        let smooth = (3.0 * dt).min(1.0);
+        self.vx += (dx / length * speed - self.vx) * smooth;
+        self.vy += (dy / length * speed - self.vy) * smooth;
+        if self.vx != 0.0 {
+            self.direction = self.vx.signum();
+        }
+        self.move_x(self.vx * dt, world, registry);
+        self.move_y(self.vy * dt, world, registry);
+        self.on_ground = false;
+        self.ai = Ai::Dreadnautilus {
+            phase,
+            timer,
+            fired,
         };
     }
 

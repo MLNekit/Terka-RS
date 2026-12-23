@@ -7257,3 +7257,14 @@
 - Спека: docs/specs/npc_sand_shark.md.
 - Проверено: `sand_shark_matches_the_original_and_moves`, golden-снимки регенерированы (диффом только строка Sand Shark), полный `cargo test --workspace` зелёный (921 тест), clippy зелёный.
 - Ограничения: «плавание» распознаёт только обычный песок, Sandstorm не смоделирован, варианты 543–545 не реализованы.
+
+## 2026-12-23 · M4: Dreadnautilus
+
+- Dreadnautilus (оригинальный NPC 618): `NpcType::Dreadnautilus = 270`, 120×100 (провизорно, хитбокс не публикуется), 7000 HP, урон 55, defense 24, KB resist 1.0.
+- `Ai::Dreadnautilus { phase, timer, fired }`: цикл заряд (1.5 с, 120 px/s) → рывок (1.0 с, 420 px/s) → спрей (1.5 с); в фазе спрея атака срабатывает один раз.
+- Снаряд: `ProjectileType::BloodNautilusShot` (Projectile 814), веер из трёх, урон 60, 300 px/s, хитбокс 10×10, сквозь блоки; при спрее поддерживается до 3 Blood Squid (существующий `NpcType::BloodSquid`).
+- Спавн: рыбалка в Blood Moon не смоделирована, NPC доступен через `--spawn-npc`; Hardmode-флаг в реестре.
+- Спрайты: `NPC_618` (150×132, 4 кадра), `Projectile_814` (72×72).
+- Спека: docs/specs/npc_dreadnautilus.md.
+- Проверено: `dreadnautilus_matches_the_original_and_sprays`, golden-снимки регенерированы (диффом только строка Dreadnautilus), полный `cargo test --workspace` зелёный (922 теста), clippy зелёный.
+- Ограничения: последовательность атак упрощена, отражение снарядов при заряде не реализовано, рыбалка не смоделирована.

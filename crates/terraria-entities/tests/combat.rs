@@ -2299,6 +2299,26 @@ fn sand_shark_matches_the_original_and_moves() {
 }
 
 #[test]
+fn dreadnautilus_matches_the_original_and_sprays() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut nautilus = NpcType::Dreadnautilus.spawn(100.0, 200.0);
+    assert_eq!(nautilus.life(), 7000);
+    assert_eq!(nautilus.defense(), 24);
+    assert_eq!(nautilus.contact_damage(), 55);
+    let target = (400.0, 400.0);
+    let mut sprayed = false;
+    for _ in 0..600 {
+        nautilus.update_toward(DT, &world, &registry, Some(target));
+        if nautilus.take_ranged_attack() {
+            sprayed = true;
+            break;
+        }
+    }
+    assert!(sprayed, "never sprayed");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

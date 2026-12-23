@@ -302,6 +302,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::FungiSpore,
         ProjectileSprite::new(SpriteKey::Npc(261), 12, 18, 1, 0.0, false),
     ),
+    (
+        // Blood Nautilus Shot, measured at 72x72.
+        ProjectileType::BloodNautilusShot,
+        ProjectileSprite::new(SpriteKey::Projectile(814), 72, 72, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

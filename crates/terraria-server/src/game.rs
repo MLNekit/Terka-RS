@@ -1103,7 +1103,9 @@ impl GameState {
         self.next_hazard_id = self.next_hazard_id.wrapping_add(1).max(1);
         // The Sand Ball's hitbox is 10x10; its sprite is 14x14.
         let (width, height) = match kind {
-            ProjectileType::SandBall | ProjectileType::AncientStorm => (10.0, 10.0),
+            ProjectileType::SandBall
+            | ProjectileType::AncientStorm
+            | ProjectileType::BloodNautilusShot => (10.0, 10.0),
             ProjectileType::Rocket | ProjectileType::RuneBlast | ProjectileType::Flask => {
                 (14.0, 14.0)
             }
@@ -2503,6 +2505,30 @@ impl GameState {
                     .any(|npc| npc.id() == NpcType::ShadowflameApparition.id())
                 {
                     self.add_npc(NpcType::ShadowflameApparition.spawn(x, y - 40.0));
+                }
+            } else if kind == NpcType::Dreadnautilus.id() {
+                // Blood Nautilus Shot: a three-shot spray that ignores blocks.
+                let base = dy.atan2(dx);
+                for spread in [-0.2f32, 0.0, 0.2] {
+                    let angle = base + spread;
+                    self.push_hazard_with(
+                        x + 60.0,
+                        y + 60.0,
+                        angle.cos() * 300.0,
+                        angle.sin() * 300.0,
+                        60,
+                        ProjectileType::BloodNautilusShot,
+                        None,
+                    );
+                }
+                // It keeps up to three Blood Squids alive.
+                let squids = self
+                    .npcs
+                    .iter()
+                    .filter(|npc| npc.id() == NpcType::BloodSquid.id())
+                    .count();
+                if squids < 3 {
+                    self.add_npc(NpcType::BloodSquid.spawn(x, y));
                 }
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.
