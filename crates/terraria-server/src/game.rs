@@ -2608,6 +2608,17 @@ impl GameState {
                     ProjectileType::AlienGoop,
                     None,
                 );
+            } else if kind == NpcType::Stargazer.id() {
+                // Cosmic ray: long and bright.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 600.0,
+                    dy / length * 600.0,
+                    90,
+                    ProjectileType::StardustLaser,
+                    None,
+                );
             } else if kind == NpcType::Antlion.id() {
                 // Sand balls leave the mouth at 12 px/tick and arc down.
                 self.push_hazard_with(

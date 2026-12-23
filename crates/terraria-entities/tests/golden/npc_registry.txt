@@ -344,6 +344,10 @@
 386|Crawltipede Tail|20x20|10000|50|0|true|loot:
 387|Star Cell|40x40|300|120|50|true|loot:
 388|Mini Star Cell|20x20|300|70|0|true|loot:
+389|Stargazer|18x40|700|80|34|false|loot:
+390|Selenian|18x40|800|90|30|false|loot:
+391|Drakanian|18x40|1000|80|28|false|loot:
+392|Corite|38x38|600|70|26|true|loot:
 [contact]
 43|2
 162|8

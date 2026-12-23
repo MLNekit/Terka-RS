@@ -743,6 +743,14 @@ npc_registry! {
     StarCell = 387, "Star Cell", |id, x, y| Npc::star_cell(id, x, y), true;
     /// Small Star Cell.
     MiniStarCell = 388, "Mini Star Cell", |id, x, y| Npc::mini_star_cell(id, x, y), true;
+    /// Stardust Pillar laser soldier.
+    Stargazer = 389, "Stargazer", |id, x, y| Npc::stargazer(id, x, y), true;
+    /// Solar Pillar spinning warrior.
+    Selenian = 390, "Selenian", |id, x, y| Npc::selenian(id, x, y), true;
+    /// Solar Pillar spearman.
+    Drakanian = 391, "Drakanian", |id, x, y| Npc::drakanian(id, x, y), true;
+    /// Solar Pillar charging meteor.
+    Corite = 392, "Corite", |id, x, y| Npc::corite(id, x, y), true;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Underworld butterfly critter.

@@ -345,3 +345,7 @@
 - `npc_alien_queen.md` — Alien Queen: летающая оса Vortex.
 - `npc_crawltipede.md` — Crawltipede: червь Solar с уязвимым хвостом.
 - `npc_star_cell.md` — Star Cell: делящаяся клетка Stardust.
+- `npc_stargazer.md` — Stargazer: лучник Stardust.
+- `npc_selenian.md` — Selenian: вращающийся воин Solar.
+- `npc_drakanian.md` — Drakanian: копейщик Solar.
+- `npc_corite.md` — Corite: таран-метеорит Solar.

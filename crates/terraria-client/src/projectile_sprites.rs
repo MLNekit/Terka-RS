@@ -397,6 +397,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::AlienGoop,
         ProjectileSprite::new(SpriteKey::Projectile(581), 16, 16, 1, 0.0, false),
     ),
+    (
+        // Stargazer cosmic ray, measured at 26x78.
+        ProjectileType::StardustLaser,
+        ProjectileSprite::new(SpriteKey::Projectile(537), 26, 78, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

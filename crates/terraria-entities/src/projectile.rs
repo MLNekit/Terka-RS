@@ -170,6 +170,8 @@ pub enum ProjectileType {
     NebulaLaser = 71,
     /// Alien Queen goop.
     AlienGoop = 72,
+    /// Stargazer cosmic ray.
+    StardustLaser = 73,
 }
 
 impl ProjectileType {
@@ -256,6 +258,7 @@ impl ProjectileType {
             70 => Self::BrainScramblingBolt,
             71 => Self::NebulaLaser,
             72 => Self::AlienGoop,
+            73 => Self::StardustLaser,
             _ => return None,
         })
     }

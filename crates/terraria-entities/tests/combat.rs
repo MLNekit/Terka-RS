@@ -4648,3 +4648,42 @@ fn the_crawltipede_tail_takes_tenfold_damage() {
     assert_eq!(tail_life - tail.life(), 100);
     assert_eq!(head_life - head.life(), 1);
 }
+
+#[test]
+fn stargazer_matches_the_original_and_fires() {
+    let registry = TileRegistry::new(true);
+    let world = World::new(60, 20).unwrap();
+    let mut gazer = NpcType::Stargazer.spawn(100.0, 100.0);
+    assert_eq!(gazer.life(), 700);
+    assert_eq!(gazer.defense(), 34);
+    assert_eq!(gazer.contact_damage(), 80);
+    let mut fired = false;
+    for _ in 0..120 {
+        gazer.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+        if gazer.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "no cosmic ray");
+}
+
+#[test]
+fn solar_warriors_match_the_original() {
+    let selenian = NpcType::Selenian.spawn(0.0, 0.0);
+    assert_eq!(selenian.life(), 800);
+    assert_eq!(selenian.defense(), 30);
+    assert_eq!(selenian.contact_damage(), 90);
+    let drakanian = NpcType::Drakanian.spawn(0.0, 0.0);
+    assert_eq!(drakanian.life(), 1000);
+    assert_eq!(drakanian.defense(), 28);
+    assert_eq!(drakanian.contact_damage(), 80);
+}
+
+#[test]
+fn corite_matches_the_original() {
+    let corite = NpcType::Corite.spawn(0.0, 0.0);
+    assert_eq!(corite.life(), 600);
+    assert_eq!(corite.defense(), 26);
+    assert_eq!(corite.contact_damage(), 70);
+}

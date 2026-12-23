@@ -138,3 +138,7 @@
 386|Crawltipede Tail
 387|Star Cell
 388|Mini Star Cell
+389|Stargazer
+390|Selenian
+391|Drakanian
+392|Corite

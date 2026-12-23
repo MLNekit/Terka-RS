@@ -7947,3 +7947,14 @@
 - Спрайты: `NPC_420` (44×52, 6), `NPC_426` (66×70, 15), `NPC_412/413/414` (44×60, 1), `NPC_405` (52×54, 4), `NPC_406` (30×30, 2).
 - Спеки: docs/specs/npc_nebula_floater.md, npc_alien_queen.md, npc_crawltipede.md, npc_star_cell.md.
 - Проверено: `nebula_floater_matches_the_original_and_fires`, `the_crawltipede_tail_takes_tenfold_damage`, `a_star_cell_splits_into_minis`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1069 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Lunar Events, батч 2 (Stargazer, Selenian, Drakanian, Corite)
+
+- Stargazer (оригинальный NPC 411): `NpcType::Stargazer = 389`, 18×40 (провизорно), 700 HP, урон 80, defense 34, KB resist 0.60; `Ai::SkeletonArcher`; луч `ProjectileType::StardustLaser` (73) по `Projectile_537` (26×78), урон 90, 600 px/s.
+- Selenian (NPC 419): `NpcType::Selenian = 390`, 18×40 (провизорно), 800 HP, урон 90, defense 30, KB resist 0.60.
+- Drakanian (NPC 518): `NpcType::Drakanian = 391`, 18×40 (провизорно), 1000 HP, урон 80, defense 28, KB resist 0.60.
+- Corite (NPC 418): `NpcType::Corite = 392`, 38×38 (вторичные данные), 600 HP, урон 70, defense 26, KB resist 0.80, без коллизии, `Ai::Flying`.
+- Сетки спрайтов проверены по альфа-каналу System.Drawing: `NPC_411` 46×66 × 11, `NPC_419` 76×72 × 17 (отчёт предполагал 18×68), `NPC_518` 128×68 × 10.
+- Спрайты: `NPC_411`, `NPC_419`, `NPC_518`, `NPC_418` (52×52, 8).
+- Спеки: docs/specs/npc_stargazer.md, npc_selenian.md, npc_drakanian.md, npc_corite.md.
+- Проверено: `stargazer_matches_the_original_and_fires`, `solar_warriors_match_the_original`, `corite_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1072 теста), clippy зелёный.

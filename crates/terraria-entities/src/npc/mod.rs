@@ -3125,6 +3125,59 @@ impl Npc {
         cell
     }
 
+    /// Creates a Stargazer: a slow soldier that fires a cosmic ray.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn stargazer(id: u16, x: f32, y: f32) -> Self {
+        let mut gazer = Self::new(id, x, y, 18.0, 40.0, 700, 80);
+        gazer.defense = 34;
+        gazer.knockback_resist = 0.60;
+        gazer.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        gazer
+    }
+
+    /// Creates a Selenian: a Solar warrior that spins with fiery blades.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn selenian(id: u16, x: f32, y: f32) -> Self {
+        let mut warrior = Self::new(id, x, y, 18.0, 40.0, 800, 90);
+        warrior.defense = 30;
+        warrior.knockback_resist = 0.60;
+        warrior.ai = Ai::Skeleton { jump_timer: 0.0 };
+        warrior
+    }
+
+    /// Creates a Drakanian: a Solar spearman.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn drakanian(id: u16, x: f32, y: f32) -> Self {
+        let mut soldier = Self::new(id, x, y, 18.0, 40.0, 1000, 80);
+        soldier.defense = 28;
+        soldier.knockback_resist = 0.60;
+        soldier.ai = Ai::Skeleton { jump_timer: 0.0 };
+        soldier
+    }
+
+    /// Creates a Corite: a charging meteor of the Solar Pillar.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn corite(id: u16, x: f32, y: f32) -> Self {
+        let mut meteor = Self::new(id, x, y, 38.0, 38.0, 600, 70);
+        meteor.defense = 26;
+        meteor.knockback_resist = 0.80;
+        meteor.no_collision = true;
+        meteor.ai = Ai::Flying;
+        meteor
+    }
+
     /// Creates a Cursed Hammer: a flying weapon that charges the player.
     ///
     /// The hitbox is provisional: the official size is not published.

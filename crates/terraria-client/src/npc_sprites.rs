@@ -405,6 +405,12 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::CrawltipedeTail, SpriteInfo::new(414, 44, 60, 1, 1, false)),
     (NpcType::StarCell, SpriteInfo::new(405, 52, 54, 1, 4, false)),
     (NpcType::MiniStarCell, SpriteInfo::new(406, 30, 30, 1, 2, false)),
+    (NpcType::Stargazer, SpriteInfo::new(411, 46, 66, 1, 11, false)),
+    // Sheet 76×1224: alpha rows confirm 17 frames of 76×72.
+    (NpcType::Selenian, SpriteInfo::new(419, 76, 72, 1, 17, false)),
+    // Sheet 128×680: alpha rows confirm 10 frames of 128×68.
+    (NpcType::Drakanian, SpriteInfo::new(518, 128, 68, 1, 10, false)),
+    (NpcType::Corite, SpriteInfo::new(418, 52, 52, 1, 8, false)),
     (NpcType::CursedHammer, SpriteInfo::new(83, 82, 82, 1, 6, false)),
     (NpcType::HellButterfly, SpriteInfo::new(653, 24, 24, 1, 3, false)),
     (NpcType::TruffleWorm, SpriteInfo::new(374, 38, 36, 1, 4, false)),
