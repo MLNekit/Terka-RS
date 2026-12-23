@@ -161,7 +161,7 @@ const JUNGLE_NIGHT: [NpcType; 3] = [NpcType::Hornet, NpcType::DemonEye, NpcType:
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 140] = [
+const UNDERGROUND: [NpcType; 142] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -327,6 +327,10 @@ const UNDERGROUND: [NpcType; 140] = [
     NpcType::CochinealBeetle,
     NpcType::CyanBeetle,
     NpcType::LacBeetle,
+    // Underground Crimson in the original; biome not modelled yet.
+    NpcType::Crimslime,
+    // Underground Corruption in the original; biome not modelled yet.
+    NpcType::ToxicSludge,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -958,6 +962,14 @@ impl GameState {
             && !matches!(self.biome(), Biome::Underground | Biome::Snow)
         {
             pool.push(NpcType::AngryNimbus);
+        }
+        // Umbrella Slimes also appear on the surface while it rains.
+        if !self.blood_moon
+            && !self.solar_eclipse
+            && self.weather.is_raining()
+            && !matches!(self.biome(), Biome::Underground | Biome::Snow)
+        {
+            pool.push(NpcType::UmbrellaSlime);
         }
         let len = u64::try_from(pool.len()).unwrap_or(1).max(1);
         let roll = self.spawn_rng.next_u64() % len;

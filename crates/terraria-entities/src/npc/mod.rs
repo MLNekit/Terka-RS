@@ -3770,6 +3770,44 @@ impl Npc {
         slime
     }
 
+    /// Creates a Crimslime: a Crimson slime that darkens on contact.
+    ///
+    /// The hitbox is secondary wiki data (the texture frame is 44×34).
+    #[must_use]
+    pub fn crimslime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 44.0, 33.0, 200, 60);
+        slime.defense = 26;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime.loot = vec![ItemStack { item: 3, stack: 2 }];
+        slime
+    }
+
+    /// Creates a Toxic Sludge: a Corruption slime whose touch poisons.
+    ///
+    /// The hitbox is secondary wiki data (37×30 at scale 1.1).
+    #[must_use]
+    pub fn toxic_sludge(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 37.0, 30.0, 150, 50);
+        slime.defense = 18;
+        slime.knockback_resist = 0.20;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime.loot = vec![ItemStack { item: 3, stack: 1 }];
+        slime
+    }
+
+    /// Creates an Umbrella Slime: the slime that appears in the rain.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn umbrella_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 24.0, 18.0, 35, 10);
+        slime.defense = 5;
+        slime.knockback_resist = 0.25;
+        slime.ai = Ai::Slime { jump_timer: 0.0 };
+        slime.loot = vec![ItemStack { item: 3, stack: 2 }];
+        slime
+    }
+
     /// Creates a Mushi Ladybug: a Glowing Mushroom fighter that flutters.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -5785,6 +5823,18 @@ impl Npc {
                 // A quarter of all hits darken the player.
                 if roll(&mut rng, 4) {
                     buffs.apply(crate::buffs::BuffKind::Darkness, 15.0);
+                }
+            }
+            Some(NpcType::Crimslime) => {
+                // The original darkens a quarter of all hits.
+                if roll(&mut rng, 4) {
+                    buffs.apply(crate::buffs::BuffKind::Darkness, 15.0);
+                }
+            }
+            Some(NpcType::ToxicSludge) => {
+                // Half of all hits poison.
+                if roll(&mut rng, 2) {
+                    buffs.apply(crate::buffs::BuffKind::Poisoned, 10.0);
                 }
             }
             Some(NpcType::AnglerFish | NpcType::Werewolf) => {

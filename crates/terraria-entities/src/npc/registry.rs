@@ -577,6 +577,12 @@ npc_registry! {
     PirateCaptain = 299, "Pirate Captain", |id, x, y| Npc::pirate_captain(id, x, y), true;
     /// Pirate Invasion flying parrot.
     Parrot = 300, "Parrot", |id, x, y| Npc::parrot(id, x, y), true;
+    /// Crimson slime (Hardmode).
+    Crimslime = 301, "Crimslime", |id, x, y| Npc::crimslime(id, x, y), true;
+    /// Corruption slime whose touch poisons (Hardmode).
+    ToxicSludge = 302, "Toxic Sludge", |id, x, y| Npc::toxic_sludge(id, x, y), true;
+    /// Rain slime carrying an umbrella.
+    UmbrellaSlime = 303, "Umbrella Slime", |id, x, y| Npc::umbrella_slime(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

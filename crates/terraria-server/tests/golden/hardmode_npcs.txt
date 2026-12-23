@@ -94,3 +94,5 @@
 298|Elf Copter
 299|Pirate Captain
 300|Parrot
+301|Crimslime
+302|Toxic Sludge

@@ -4012,3 +4012,51 @@ fn hornets_poison_on_contact() {
     );
 }
 
+
+#[test]
+fn crimslime_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut slime = NpcType::Crimslime.spawn(5.0 * TILE, 5.0 * TILE - 33.0);
+    assert_eq!(slime.life(), 200);
+    assert_eq!(slime.defense(), 26);
+    assert_eq!(slime.contact_damage(), 60);
+    let start = slime.x();
+    for _ in 0..240 {
+        slime.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(slime.x() > start + TILE, "did not hop: {}", slime.x() - start);
+}
+
+#[test]
+fn toxic_sludge_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut slime = NpcType::ToxicSludge.spawn(5.0 * TILE, 5.0 * TILE - 30.0);
+    assert_eq!(slime.life(), 150);
+    assert_eq!(slime.defense(), 18);
+    assert_eq!(slime.contact_damage(), 50);
+    let start = slime.x();
+    for _ in 0..240 {
+        slime.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(slime.x() > start + TILE, "did not hop: {}", slime.x() - start);
+}
+
+#[test]
+fn umbrella_slime_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut slime = NpcType::UmbrellaSlime.spawn(5.0 * TILE, 5.0 * TILE - 18.0);
+    assert_eq!(slime.life(), 35);
+    assert_eq!(slime.defense(), 5);
+    assert_eq!(slime.contact_damage(), 10);
+    let start = slime.x();
+    for _ in 0..240 {
+        slime.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(slime.x() > start + TILE, "did not hop: {}", slime.x() - start);
+}

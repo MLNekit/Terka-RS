@@ -261,3 +261,6 @@
 - `npc_elf_copter.md` — Elf Copter: летающий стрелок Frost Moon.
 - `npc_pirate_captain.md` — Pirate Captain: стрелок пиратского вторжения.
 - `npc_parrot.md` — Parrot: летающий попугай вторжения.
+- `npc_crimslime.md` — Crimslime: Crimson-слизень с Darkness.
+- `npc_toxic_sludge.md` — Toxic Sludge: слизень Corruption с Poisoned.
+- `npc_umbrella_slime.md` — Umbrella Slime: слизень дождя с зонтом.

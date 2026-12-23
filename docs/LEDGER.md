@@ -7559,3 +7559,14 @@
 - Зарегистрирован в `terraria-net/src/lib.rs`.
 - Проверено: `cargo test -p terraria-net shop_sync` (7 тестов), полный `cargo test --workspace` зелёный (969 тестов), clippy зелёный.
 - Дальше: серверная обработка SHOP_OPEN/BUY и клиентский магазин в connected-режиме.
+
+## 2026-12-23 · M4: Crimslime, Toxic Sludge и Umbrella Slime
+
+- Crimslime (оригинальный NPC 183): `NpcType::Crimslime = 301`, 44×33 (вторичные данные), 200 HP, урон 60, defense 26, KB resist 0.
+- Toxic Sludge (оригинальный NPC 141): `NpcType::ToxicSludge = 302`, 37×30 (вторичные данные, scale 1.1), 150 HP, урон 50, defense 18, KB resist 0.20.
+- Umbrella Slime (оригинальный NPC 225): `NpcType::UmbrellaSlime = 303`, 24×18 (провизорно), 35 HP, урон 10, defense 5, KB resist 0.25.
+- Все три используют общий `Ai::Slime`; контактные дебаффы: Crimslime — Darkness 25% на 15 с, Toxic Sludge — Poisoned 50% на 10 с, Umbrella Slime — без дебаффа.
+- Спавн: Crimslime и Toxic Sludge добавлены в `UNDERGROUND` (142 записи; Crimson/Corruption не моделируются), Umbrella Slime добавляется в пул при дожде на поверхности. Hardmode-флаги: Crimslime и Toxic Sludge — true, Umbrella Slime — false.
+- Спрайты: `NPC_183` (44×34, 2 кадра), `NPC_141` (60×36, 3 кадра), `NPC_225` (24×30, сетка 2×4 — вывод по аналогии).
+- Спеки: docs/specs/npc_crimslime.md, docs/specs/npc_toxic_sludge.md, docs/specs/npc_umbrella_slime.md.
+- Проверено: `crimslime_matches_the_original`, `toxic_sludge_matches_the_original`, `umbrella_slime_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (972 теста), clippy зелёный.

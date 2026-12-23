@@ -315,6 +315,10 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::CorruptSlime, SpriteInfo::new(81, 44, 34, 1, 2, false)),
     // The original draws the Slimeling with the parent sheet at scale 0.6.
     (NpcType::Slimeling, SpriteInfo::new(81, 44, 34, 1, 2, false)),
+    (NpcType::Crimslime, SpriteInfo::new(183, 44, 34, 1, 2, false)),
+    (NpcType::ToxicSludge, SpriteInfo::new(141, 60, 36, 1, 3, false)),
+    // Sheet 48×120; the 2×4 grid is inferred by analogy, not published.
+    (NpcType::UmbrellaSlime, SpriteInfo::new(225, 24, 30, 2, 8, false)),
     (NpcType::MushiLadybug, SpriteInfo::new(258, 46, 38, 1, 6, false)),
     (NpcType::AnomuraFungus, SpriteInfo::new(257, 54, 42, 1, 5, false)),
     (NpcType::GiantFungiBulb, SpriteInfo::new(260, 46, 46, 1, 2, false)),
