@@ -297,6 +297,10 @@
 339|Nurse|24x40|250|8|15|false|loot:
 340|Demolitionist|24x40|250|20|15|false|loot:
 341|Guide|24x40|250|8|30|false|loot:
+342|Arms Dealer|24x40|250|24|15|false|loot:
+343|Dryad|24x40|250|0|15|false|loot:
+344|Wizard|24x40|250|18|15|false|loot:
+345|Mechanic|24x40|250|11|15|false|loot:
 [contact]
 43|2
 162|8

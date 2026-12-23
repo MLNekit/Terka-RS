@@ -120,3 +120,4 @@
 332|Unicorn
 333|Rainbow Slime
 336|Hoppin' Jack
+344|Wizard

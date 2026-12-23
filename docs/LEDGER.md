@@ -7822,3 +7822,15 @@
 - Спрайты: `NPC_22` (26 кадров), `NPC_17` (25), `NPC_18` (23), `NPC_38` (25), все 56 px по высоте.
 - Спеки: docs/specs/npc_guide.md, npc_merchant.md, npc_nurse.md, npc_demolitionist.md.
 - Проверено: `the_merchant_sells_basic_goods`, town-тесты (9), серверные тесты (131), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Городские NPC, батч 2 (Arms Dealer, Dryad, Wizard, Mechanic)
+
+- Arms Dealer (оригинальный NPC 19): `NpcType::ArmsDealer = 342`, 250 HP, урон 24, defense 15, KB resist 0.50; магазин оружия не заведён (нет item-записей).
+- Dryad (NPC 20): `NpcType::Dryad = 343`, 250 HP, урон 0, defense 15, KB resist 0.50; статус мира/Ward не реализованы.
+- Wizard (NPC 108): `NpcType::Wizard = 344`, Hardmode, 250 HP, урон 18, defense 15, KB resist 0.50; Bound Wizard не реализован.
+- Mechanic (NPC 124): `NpcType::Mechanic = 345`, 250 HP, урон 11, defense 15, KB resist 0.50; `MECHANIC_SHOP` (Red/Blue/Green/Yellow Wrench 2G, Lever 30S, 1 Second Timer 1G).
+- Сетки спрайтов проверены по альфа-каналу через System.Drawing: Wizard `NPC_108` 40×64 × 23 кадра, Mechanic `NPC_124` 40×58 × 23 кадра (арифметические догадки отчётов были неверны).
+- Все через `Ai::TownNpc`; список move-in расширен (Nurse/Demolitionist/Arms Dealer/Dryad/Wizard/Mechanic).
+- Спрайты: `NPC_19` (25), `NPC_20` (21), `NPC_108` (23), `NPC_124` (23).
+- Спеки: docs/specs/npc_arms_dealer.md, npc_dryad.md, npc_wizard.md, npc_mechanic.md.
+- Проверено: town-тесты (9), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.

@@ -358,6 +358,12 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Nurse, SpriteInfo::new(18, 40, 56, 1, 23, false)),
     (NpcType::Demolitionist, SpriteInfo::new(38, 52, 56, 1, 25, false)),
     (NpcType::Guide, SpriteInfo::new(22, 40, 56, 1, 26, false)),
+    (NpcType::ArmsDealer, SpriteInfo::new(19, 40, 56, 1, 25, false)),
+    (NpcType::Dryad, SpriteInfo::new(20, 40, 56, 1, 21, false)),
+    // Sheet 40×1472: alpha rows confirm 23 frames of 40×64.
+    (NpcType::Wizard, SpriteInfo::new(108, 40, 64, 1, 23, false)),
+    // Sheet 40×1334: alpha rows confirm 23 frames of 40×58.
+    (NpcType::Mechanic, SpriteInfo::new(124, 40, 58, 1, 23, false)),
     (NpcType::MushiLadybug, SpriteInfo::new(258, 46, 38, 1, 6, false)),
     (NpcType::AnomuraFungus, SpriteInfo::new(257, 54, 42, 1, 5, false)),
     (NpcType::GiantFungiBulb, SpriteInfo::new(260, 46, 46, 1, 2, false)),

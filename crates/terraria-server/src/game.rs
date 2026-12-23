@@ -1509,6 +1509,10 @@ impl GameState {
             NpcType::Merchant,
             NpcType::Nurse,
             NpcType::Demolitionist,
+            NpcType::ArmsDealer,
+            NpcType::Dryad,
+            NpcType::Wizard,
+            NpcType::Mechanic,
             NpcType::Guide,
         ]
         .into_iter()

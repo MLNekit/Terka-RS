@@ -4724,6 +4724,62 @@ impl Npc {
         guide
     }
 
+    /// Creates an Arms Dealer: the town weapons vendor.
+    #[must_use]
+    pub fn arms_dealer(id: u16, x: f32, y: f32) -> Self {
+        let mut dealer = Self::new(id, x, y, 24.0, 40.0, 250, 24);
+        dealer.defense = 15;
+        dealer.knockback_resist = 0.50;
+        dealer.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        dealer
+    }
+
+    /// Creates a Dryad: the town nature spirit.
+    #[must_use]
+    pub fn dryad(id: u16, x: f32, y: f32) -> Self {
+        let mut dryad = Self::new(id, x, y, 24.0, 40.0, 250, 0);
+        dryad.defense = 15;
+        dryad.knockback_resist = 0.50;
+        dryad.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        dryad
+    }
+
+    /// Creates a Wizard: the Hardmode magic vendor.
+    #[must_use]
+    pub fn wizard(id: u16, x: f32, y: f32) -> Self {
+        let mut wizard = Self::new(id, x, y, 24.0, 40.0, 250, 18);
+        wizard.defense = 15;
+        wizard.knockback_resist = 0.50;
+        wizard.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        wizard
+    }
+
+    /// Creates a Mechanic: the town wiring vendor.
+    #[must_use]
+    pub fn mechanic(id: u16, x: f32, y: f32) -> Self {
+        let mut mechanic = Self::new(id, x, y, 24.0, 40.0, 250, 11);
+        mechanic.defense = 15;
+        mechanic.knockback_resist = 0.50;
+        mechanic.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        mechanic
+    }
+
     /// Creates a Goblin Thief: a fast goblin fighter with a dagger.
     ///
     /// The hitbox is unofficial data.

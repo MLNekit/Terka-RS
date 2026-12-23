@@ -301,3 +301,7 @@
 - `npc_merchant.md` — Merchant: первый торговец.
 - `npc_nurse.md` — Nurse: городской лекарь.
 - `npc_demolitionist.md` — Demolitionist: торговец взрывчаткой.
+- `npc_arms_dealer.md` — Arms Dealer: торговец оружием.
+- `npc_dryad.md` — Dryad: лесная жрица.
+- `npc_wizard.md` — Wizard: торговец магией (Hardmode).
+- `npc_mechanic.md` — Mechanic: торговка проводкой.

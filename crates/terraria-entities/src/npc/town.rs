@@ -371,12 +371,53 @@ const MERCHANT_SHOP: [ShopEntry; 3] = [
     },
 ];
 
+/// Wiring goods the Mechanic sells, restricted to items the project models.
+const MECHANIC_SHOP: [ShopEntry; 6] = [
+    // Red Wrench.
+    ShopEntry {
+        item: 38,
+        price: 2 * GOLD,
+        condition: ShopCondition::Always,
+    },
+    // Blue Wrench.
+    ShopEntry {
+        item: 41,
+        price: 2 * GOLD,
+        condition: ShopCondition::Always,
+    },
+    // Green Wrench.
+    ShopEntry {
+        item: 42,
+        price: 2 * GOLD,
+        condition: ShopCondition::Always,
+    },
+    // Yellow Wrench.
+    ShopEntry {
+        item: 43,
+        price: 2 * GOLD,
+        condition: ShopCondition::Always,
+    },
+    // Lever.
+    ShopEntry {
+        item: 39,
+        price: 30 * SILVER,
+        condition: ShopCondition::Always,
+    },
+    // 1 Second Timer.
+    ShopEntry {
+        item: 40,
+        price: GOLD,
+        condition: ShopCondition::Always,
+    },
+];
+
 /// Shop rows of a town NPC kind.
 #[must_use]
 pub fn shop_entries(kind: NpcType) -> &'static [ShopEntry] {
     match kind {
         NpcType::Truffle => &TRUFFLE_SHOP,
         NpcType::Merchant => &MERCHANT_SHOP,
+        NpcType::Mechanic => &MECHANIC_SHOP,
         _ => &[],
     }
 }
@@ -571,6 +612,9 @@ mod tests {
         let offers = resolve_shop(NpcType::Merchant, ShopProgress::default());
         assert_eq!(offers.len(), 3);
         assert!(offers.iter().any(|offer| offer.item == 2)); // Torch
+        let wiring = resolve_shop(NpcType::Mechanic, ShopProgress::default());
+        assert_eq!(wiring.len(), 6);
+        assert!(wiring.iter().any(|offer| offer.item == 38)); // Red Wrench
     }
 
     #[test]

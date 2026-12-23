@@ -659,6 +659,14 @@ npc_registry! {
     Demolitionist = 340, "Demolitionist", |id, x, y| Npc::demolitionist(id, x, y), false;
     /// First town NPC and advisor.
     Guide = 341, "Guide", |id, x, y| Npc::guide(id, x, y), false;
+    /// Town weapons vendor.
+    ArmsDealer = 342, "Arms Dealer", |id, x, y| Npc::arms_dealer(id, x, y), false;
+    /// Town nature spirit.
+    Dryad = 343, "Dryad", |id, x, y| Npc::dryad(id, x, y), false;
+    /// Town magic vendor (Hardmode).
+    Wizard = 344, "Wizard", |id, x, y| Npc::wizard(id, x, y), true;
+    /// Town wiring vendor.
+    Mechanic = 345, "Mechanic", |id, x, y| Npc::mechanic(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.
