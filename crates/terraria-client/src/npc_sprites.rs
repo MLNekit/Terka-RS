@@ -310,6 +310,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     ),
     (NpcType::AngryNimbus, SpriteInfo::new(250, 48, 42, 1, 4, false)),
     (NpcType::IchorSticker, SpriteInfo::new(268, 72, 86, 1, 4, false)),
+    (NpcType::FloatyGross, SpriteInfo::new(182, 34, 88, 1, 5, false)),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 

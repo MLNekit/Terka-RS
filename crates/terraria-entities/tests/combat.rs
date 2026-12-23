@@ -2060,6 +2060,37 @@ fn ichor_sticker_matches_the_original_and_spews_ichor() {
 }
 
 #[test]
+fn floaty_gross_matches_the_original_and_phases_through_blocks() {
+    let mut world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    // A solid wall between the blob and its target.
+    for y in 0..40 {
+        world.set_tile(
+            20,
+            y,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut gross = NpcType::FloatyGross.spawn(100.0, 200.0);
+    assert_eq!(gross.life(), 240);
+    assert_eq!(gross.defense(), 18);
+    assert_eq!(gross.contact_damage(), 65);
+    let target = (600.0, 200.0);
+    for _ in 0..240 {
+        gross.update_toward(DT, &world, &registry, Some(target));
+    }
+    assert!(
+        gross.x() > 20.0 * TILE,
+        "did not phase through: {}",
+        gross.x()
+    );
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

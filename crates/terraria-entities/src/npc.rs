@@ -1499,6 +1499,8 @@ pub enum NpcType {
     AngryNimbus = 253,
     /// Crimson floating caster that spews ichor.
     IchorSticker = 254,
+    /// Hovering blob that passes through blocks.
+    FloatyGross = 255,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1729,6 +1731,7 @@ impl NpcType {
             Self::HellArmoredBonesSword => "Sword Hell Armored Bones",
             Self::AngryNimbus => "Angry Nimbus",
             Self::IchorSticker => "Ichor Sticker",
+            Self::FloatyGross => "Floaty Gross",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1948,6 +1951,7 @@ impl NpcType {
             252 => Self::HellArmoredBonesSword,
             253 => Self::AngryNimbus,
             254 => Self::IchorSticker,
+            255 => Self::FloatyGross,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -2129,6 +2133,7 @@ impl NpcType {
             Self::HellArmoredBonesSword => Npc::hell_armored_bones_sword(id, x, y),
             Self::AngryNimbus => Npc::angry_nimbus(id, x, y),
             Self::IchorSticker => Npc::ichor_sticker(id, x, y),
+            Self::FloatyGross => Npc::floaty_gross(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4452,6 +4457,19 @@ impl Npc {
         sticker
     }
 
+    /// Creates a Floaty Gross: a hovering blob that passes through blocks.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn floaty_gross(id: u16, x: f32, y: f32) -> Self {
+        let mut gross = Self::new(id, x, y, 30.0, 50.0, 240, 65);
+        gross.defense = 18;
+        gross.knockback_resist = 0.30;
+        gross.no_collision = true;
+        gross.ai = Ai::Wraith;
+        gross
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5746,6 +5764,12 @@ impl Npc {
                 }
             }
             Some(NpcType::SandPoacher) => buffs.apply(crate::buffs::BuffKind::AcidVenom, 4.0),
+            Some(NpcType::FloatyGross) => {
+                // The original weakens a twenty-fifth of all hits.
+                if roll(&mut rng, 25) {
+                    buffs.apply(crate::buffs::BuffKind::Weak, 120.0);
+                }
+            }
             Some(NpcType::AnglerFish | NpcType::Werewolf) => {
                 // The original bleeds a fifth of all hits.
                 if roll(&mut rng, 5) {

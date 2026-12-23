@@ -7117,3 +7117,14 @@
 - Спека: docs/specs/npc_ichor_sticker.md.
 - Проверено: `ichor_sticker_matches_the_original_and_spews_ichor`, полный `cargo test --workspace` зелёный (906 тестов), clippy зелёный.
 - Ограничения: хитбокс и скорость снаряда не публикуются, семантика кадров не подтверждена, дропы не реализованы.
+
+## 2026-12-23 · M4: Floaty Gross
+
+- Floaty Gross (оригинальный NPC 182): `NpcType::FloatyGross = 255`, 30×50 (провизорно, хитбокс не публикуется), 240 HP, урон 65, defense 18, KB resist 0.30, `no_collision`.
+- AI: общий `Ai::Wraith` (Hovering AI, проходит сквозь блоки) — поведение совпадает с Wraith/Reaper.
+- Контактный дебафф Weak (шанс 1/25, 120 с); добавлен `BuffKind::Weak` (id 19, эффект не подключён) и его имя в клиенте.
+- Спавн: добавлен в `UNDERGROUND` (Underground Crimson в оригинале), `requires_hardmode(FloatyGross)` = true.
+- Спрайт: `NPC_182` (34×88, 5 кадров; лист 34×440).
+- Спека: docs/specs/npc_floaty_gross.md.
+- Проверено: `floaty_gross_matches_the_original_and_phases_through_blocks`, полный `cargo test --workspace` зелёный (907 тестов), clippy зелёный.
+- Ограничения: хитбокс и AI-параметры не публикуются, Weak без эффекта, семантика кадров не подтверждена.

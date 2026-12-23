@@ -214,3 +214,4 @@
   стреляющая дождём.
 - `npc_ichor_sticker.md` — Ichor Sticker: парящий кастер Crimson с Golden
   Shower (Ichor).
+- `npc_floaty_gross.md` — Floaty Gross: парящий сквозь блоки комок с Weak.

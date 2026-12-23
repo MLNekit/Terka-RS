@@ -39,6 +39,8 @@ pub enum BuffKind {
     Bleeding,
     /// Broken Armor: defense is halved.
     BrokenArmor,
+    /// Weak: melee damage is reduced (effect not wired yet).
+    Weak,
 }
 
 impl BuffKind {
@@ -51,7 +53,7 @@ impl BuffKind {
             Self::Regeneration => 2.0,
             Self::Stoned | Self::Slow | Self::Cursed | Self::Ichor | Self::Confused
             | Self::Silenced | Self::Darkness | Self::Chilled | Self::Frozen | Self::Blackout
-            | Self::Bleeding | Self::BrokenArmor => 0.0,
+            | Self::Bleeding | Self::BrokenArmor | Self::Weak => 0.0,
             Self::AcidVenom => -4.0,
         }
     }
@@ -84,6 +86,7 @@ impl BuffKind {
             Self::Blackout => 16,
             Self::Bleeding => 17,
             Self::BrokenArmor => 18,
+            Self::Weak => 19,
         }
     }
 
@@ -109,6 +112,7 @@ impl BuffKind {
             16 => Some(Self::Blackout),
             17 => Some(Self::Bleeding),
             18 => Some(Self::BrokenArmor),
+            19 => Some(Self::Weak),
             _ => None,
         }
     }
