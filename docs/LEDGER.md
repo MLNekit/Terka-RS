@@ -7075,3 +7075,13 @@
 - Спека: docs/specs/npc_hell_armored_bones_spike_shield.md.
 - Проверено: `hell_armored_bones_spike_shield_matches_the_original`, 2 теста Hell проходят, полный `cargo test --workspace` зелёный (902 теста), clippy зелёный.
 - Семейство Armored Bones: реализованы 10 из 12 вариантов (4 Blue + 4 Rusty + 2 Hell).
+
+## 2026-12-23 · M4: Mace Hell Armored Bones
+
+- Mace Hell Armored Bones (оригинальный NPC 279): `NpcType::HellArmoredBonesMace = 251`, 18×40 (провизорно), 500 HP, урон 40 (минимум среди Hell), defense 54 (максимум в семействе), KB resist 0.80.
+- AI общий: `Ai::ArmoredBones { jump_timer }`; контактный дебафф On Fire! общий с остальными Hell-вариантами.
+- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(HellArmoredBonesMace)` = true.
+- Спрайт: `NPC_279` (52×58, 15 кадров; лист 52×870, 2×2-дублирование).
+- Спека: docs/specs/npc_hell_armored_bones_mace.md.
+- Проверено: `hell_armored_bones_mace_matches_the_original`, 3 теста Hell проходят, полный `cargo test --workspace` зелёный (903 теста), clippy зелёный.
+- Семейство Armored Bones: реализованы 11 из 12 вариантов (4 Blue + 4 Rusty + 3 Hell).
