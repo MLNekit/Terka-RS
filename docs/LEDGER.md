@@ -7341,3 +7341,9 @@
 - Спрайт: `NPC_220` (46×28, 2 кадра; лист 46×56).
 - Спека: docs/specs/npc_sea_snail.md.
 - Проверено: `sea_snail_matches_the_original`, golden-снимки регенерированы (диффом только строка Sea Snail), полный `cargo test --workspace` зелёный (931 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Truffle (спека; реализация заблокирована)
+
+- Truffle (оригинальный NPC 160) исследован: Town NPC, Hardmode, вселение только в дом в Glowing Mushroom biome, магазин (Mushroom Cap, Strange Glowing Mushroom, My Son, Dark Blue Solution, Mushroom Spear, Hammush, Autohammer, Pylon), защитная атака Truffle Spore (Projectile 590), текстура 23 кадра 32×60 (лист 32×1380).
+- Спека: docs/specs/npc_truffle.md.
+- Реализация заблокирована отсутствием системы городских NPC; oracle-агенту поручено спроектировать минимальную систему (passive AI, жильё/вселение, магазин, синхронизация) фазами с зелёными тестами.
