@@ -7474,3 +7474,13 @@
 - Спрайт: `NPC_351` (82×134, 10 кадров; лист 82×1340).
 - Спека: docs/specs/npc_krampus.md.
 - Проверено: `krampus_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (953 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Elf Archer
+
+- Elf Archer (оригинальный NPC 350): `NpcType::ElfArcher = 292`, 18×40 (провизорно), 900 HP, урон 70, defense 30, KB resist 0.55.
+- AI: переиспользован `Ai::SkeletonArcher { jump_timer, attack_timer, aiming }` (fighter-стрелок).
+- Снаряд: серверная ветка Elf Archer выпускает `ProjectileType::Arrow`, урон 90, 480 px/s (проектное), On Fire! 7 с в 1/3 случаев.
+- Спавн: добавлен в `FROST_MOON_ENEMIES` (6 записей), Hardmode-флаг в реестре.
+- Спрайты: `NPC_350` (46×48, 20 кадров), `Projectile_82` (14×32, в спрайте уже общий Arrow-маппинг).
+- Спека: docs/specs/npc_elf_archer.md.
+- Проверено: `elf_archer_matches_the_original_and_fires`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (954 теста), clippy зелёный.

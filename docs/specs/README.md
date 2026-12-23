@@ -249,3 +249,5 @@
 - `npc_nutcracker.md` — Nutcracker и Spinning Nutcracker: превращение
   при HP < 55%.
 - `npc_krampus.md` — Krampus: рослый fighter Frost Moon.
+- `npc_elf_archer.md` — Elf Archer: стрелок Frost Moon (общий Skeleton
+  Archer AI).

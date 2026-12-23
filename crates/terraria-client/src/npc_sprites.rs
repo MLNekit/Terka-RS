@@ -351,6 +351,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Nutcracker, SpriteInfo::new(348, 66, 98, 1, 9, false)),
     (NpcType::SpinningNutcracker, SpriteInfo::new(349, 66, 98, 1, 8, false)),
     (NpcType::Krampus, SpriteInfo::new(351, 82, 134, 1, 10, false)),
+    (NpcType::ElfArcher, SpriteInfo::new(350, 46, 48, 1, 20, false)),
     (NpcType::Truffle, SpriteInfo::new(160, 32, 60, 1, 23, false)),
     (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
     (

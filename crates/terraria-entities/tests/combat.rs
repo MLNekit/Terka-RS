@@ -2568,6 +2568,26 @@ fn krampus_matches_the_original() {
 }
 
 #[test]
+fn elf_archer_matches_the_original_and_fires() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut elf = NpcType::ElfArcher.spawn(100.0, 200.0);
+    assert_eq!(elf.life(), 900);
+    assert_eq!(elf.defense(), 30);
+    assert_eq!(elf.contact_damage(), 70);
+    let target = (400.0, 600.0);
+    let mut fired = false;
+    for _ in 0..900 {
+        elf.update_toward(DT, &world, &registry, Some(target));
+        if elf.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never fired");
+}
+
+#[test]
 fn truffle_is_a_friendly_town_npc() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

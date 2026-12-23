@@ -105,12 +105,13 @@ const GOBLIN_ENEMIES: [NpcType; 3] =
 const PUMPKIN_MOON_ENEMIES: [NpcType; 3] =
     [NpcType::Scarecrow, NpcType::Hellhound, NpcType::Poltergeist];
 /// Enemies spawned by a Frost Moon.
-const FROST_MOON_ENEMIES: [NpcType; 5] = [
+const FROST_MOON_ENEMIES: [NpcType; 6] = [
     NpcType::ZombieElf,
     NpcType::GingerbreadMan,
     NpcType::Yeti,
     NpcType::Nutcracker,
     NpcType::Krampus,
+    NpcType::ElfArcher,
 ];
 /// Enemies spawned by a Pirate Invasion.
 const PIRATE_ENEMIES: [NpcType; 2] = [NpcType::PirateDeckhand, NpcType::PirateCorsair];
@@ -2732,6 +2733,22 @@ impl GameState {
                         None,
                     );
                 }
+            } else if kind == NpcType::ElfArcher.id() {
+                // Flaming Arrow: a third of hits set the player on fire.
+                let debuff = self
+                    .spawn_rng
+                    .next_u64()
+                    .is_multiple_of(3)
+                    .then_some((BuffKind::OnFire, 7.0));
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 480.0,
+                    dy / length * 480.0,
+                    90,
+                    ProjectileType::Arrow,
+                    debuff,
+                );
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.
                 self.push_hazard_with(

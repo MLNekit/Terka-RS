@@ -85,3 +85,4 @@
 289|Nutcracker
 290|Spinning Nutcracker
 291|Krampus
+292|Elf Archer

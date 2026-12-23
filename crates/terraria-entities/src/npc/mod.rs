@@ -3788,6 +3788,22 @@ impl Npc {
         krampus
     }
 
+    /// Creates an Elf Archer: a Frost Moon archer on the skeleton archer AI.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn elf_archer(id: u16, x: f32, y: f32) -> Self {
+        let mut elf = Self::new(id, x, y, 18.0, 40.0, 900, 70);
+        elf.defense = 30;
+        elf.knockback_resist = 0.55;
+        elf.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        elf
+    }
+
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
     ///
     /// The hitbox is provisional: the official size is not published.
