@@ -1264,6 +1264,7 @@ fn blood_moon_spawns_its_own_enemies() {
         NpcType::DemonEye.id(),
         NpcType::Clown.id(),
         NpcType::ZombieMerman.id(),
+        NpcType::WanderingEyeFish.id(),
     ];
     let ids: Vec<u16> = game.npcs().iter().map(Npc::id).collect();
     assert_ne!(ids.len(), 0);

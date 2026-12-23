@@ -3826,6 +3826,18 @@ impl Npc {
         snail
     }
 
+    /// Creates a Wandering Eye Fish: a fast flying Blood Moon fish.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn wandering_eye_fish(id: u16, x: f32, y: f32) -> Self {
+        let mut fish = Self::new(id, x, y, 32.0, 18.0, 300, 35);
+        fish.defense = 18;
+        fish.knockback_resist = 1.0;
+        fish.ai = Ai::Flying;
+        fish
+    }
+
     /// Creates a Blood Eel head. Hitbox is secondary wiki data.
     #[must_use]
     pub fn blood_eel_head(id: u16, x: f32, y: f32) -> Self {

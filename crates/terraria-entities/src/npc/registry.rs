@@ -531,6 +531,8 @@ npc_registry! {
     GraniteGolem = 276, "Granite Golem", |id, x, y| Npc::granite_golem(id, x, y), false;
     /// Hallow flying snail that fires a pink laser.
     Gastropod = 277, "Gastropod", |id, x, y| Npc::gastropod(id, x, y), true;
+    /// Blood Moon flying fish.
+    WanderingEyeFish = 278, "Wandering Eye Fish", |id, x, y| Npc::wandering_eye_fish(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

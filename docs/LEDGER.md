@@ -7315,3 +7315,12 @@
 - Спрайты: `NPC_122` (48×42, 11 кадров), `Projectile_84` (2×42).
 - Спека: docs/specs/npc_gastropod.md.
 - Проверено: `gastropod_matches_the_original_and_fires_a_laser`, golden-снимки регенерированы (диффом только строка Gastropod), полный `cargo test --workspace` зелёный (928 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Wandering Eye Fish
+
+- Wandering Eye Fish (оригинальный NPC 587): `NpcType::WanderingEyeFish = 278`, 32×18 (вторичные данные), 300 HP, урон 35, defense 18, KB resist 1.0.
+- AI: общий `Ai::Flying` (прямой полёт к цели с коллизией); ограниченный радиус разворота не реализован.
+- Спавн: добавлен в `BLOOD_MOON` (рыбалка не смоделирована), тест кровавой луны расширен id 278.
+- Спрайт: `NPC_587` (40×32, 4 кадра; лист 40×128).
+- Спека: docs/specs/npc_wandering_eye_fish.md.
+- Проверено: `wandering_eye_fish_matches_the_original`, golden-снимки регенерированы (диффом только строка Wandering Eye Fish), полный `cargo test --workspace` зелёный (929 тестов), clippy зелёный.

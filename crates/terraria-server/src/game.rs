@@ -65,13 +65,15 @@ const DESERT_DAY: [NpcType; 5] = [
     NpcType::SandShark,
 ];
 /// Enemies during a blood moon, regardless of biome.
-const BLOOD_MOON: [NpcType; 5] = [
+const BLOOD_MOON: [NpcType; 6] = [
     NpcType::BloodZombie,
     NpcType::Drippler,
     NpcType::DemonEye,
     NpcType::Clown,
-    // A fishing enemy in the original; the Blood Moon table stands in for it.
+    // Fishing enemies in the original; the Blood Moon table stands in for
+    // them.
     NpcType::ZombieMerman,
+    NpcType::WanderingEyeFish,
 ];
 /// Enemies during a solar eclipse, regardless of biome.
 const SOLAR_ECLIPSE: [NpcType; 15] = [

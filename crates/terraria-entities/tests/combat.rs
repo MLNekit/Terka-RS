@@ -2419,6 +2419,20 @@ fn gastropod_matches_the_original_and_fires_a_laser() {
 }
 
 #[test]
+fn wandering_eye_fish_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut fish = NpcType::WanderingEyeFish.spawn(100.0, 200.0);
+    assert_eq!(fish.life(), 300);
+    assert_eq!(fish.defense(), 18);
+    assert_eq!(fish.contact_damage(), 35);
+    for _ in 0..60 {
+        fish.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(fish.x() > 100.0, "did not move: {}", fish.x());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
