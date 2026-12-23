@@ -102,8 +102,13 @@ const SOLAR_ECLIPSE: [NpcType; 15] = [
 const GOBLIN_ENEMIES: [NpcType; 3] =
     [NpcType::Goblin, NpcType::GoblinSorcerer, NpcType::GoblinWarlock];
 /// Enemies spawned by a Pumpkin Moon.
-const PUMPKIN_MOON_ENEMIES: [NpcType; 4] =
-    [NpcType::Scarecrow, NpcType::Hellhound, NpcType::Poltergeist, NpcType::MourningWood];
+const PUMPKIN_MOON_ENEMIES: [NpcType; 5] = [
+    NpcType::Scarecrow,
+    NpcType::Hellhound,
+    NpcType::Poltergeist,
+    NpcType::MourningWood,
+    NpcType::HeadlessHorseman,
+];
 /// Enemies spawned by a Frost Moon.
 const FROST_MOON_ENEMIES: [NpcType; 9] = [
     NpcType::ZombieElf,
@@ -1168,6 +1173,7 @@ impl GameState {
             ProjectileType::Spike => (30.0, 30.0),
             ProjectileType::FlamingWood => (14.0, 38.0),
             ProjectileType::GreekFire => (14.0, 16.0),
+            ProjectileType::PumpkinHead => (26.0, 28.0),
             _ => (12.0, 12.0),
         };
         self.hazards.push(Hazard {
@@ -2790,6 +2796,17 @@ impl GameState {
                     dy / length * 300.0,
                     damage,
                     shot,
+                    None,
+                );
+            } else if kind == NpcType::HeadlessHorseman.id() {
+                // Pumpkin Head: it homes in the original; straight here.
+                self.push_hazard_with(
+                    x + 40.0,
+                    y + 20.0,
+                    dx / length * 240.0,
+                    dy / length * 240.0,
+                    80,
+                    ProjectileType::PumpkinHead,
                     None,
                 );
             } else if kind == NpcType::GoblinSorcerer.id() {

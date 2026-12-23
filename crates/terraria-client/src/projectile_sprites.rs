@@ -347,6 +347,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::GreekFire,
         ProjectileSprite::new(SpriteKey::Projectile(326), 14, 16, 1, 0.0, false),
     ),
+    (
+        // Headless Horseman pumpkin, measured at 26x28.
+        ProjectileType::PumpkinHead,
+        ProjectileSprite::new(SpriteKey::Projectile(1001), 26, 28, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

@@ -443,6 +443,16 @@ const SANTA_INTERVAL: f32 = 0.27;
 /// Seconds between Mourning Wood attacks.
 const MOURNING_INTERVAL: f32 = 1.5;
 
+/// Seconds between Headless Horseman pumpkins.
+const HORSEMAN_INTERVAL: f32 = 3.0;
+/// Headless Horseman charge movement (Unicorn AI).
+const HORSEMAN_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 300.0,
+    accel: 400.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 /// Range at which anchored plants fire (the Giant's extended reach).
 const PLANT_SHOOT_RANGE: f32 = 28.0 * TILE;
 /// Seconds between plant shots.
@@ -1020,6 +1030,12 @@ enum Ai {
     /// Pumpkin Moon walking tree with two attacks.
     MourningWood {
         /// Seconds until the next attack.
+        attack_timer: f32,
+    },
+    /// Pumpkin Moon headless rider with a homing pumpkin.
+    HeadlessHorseman {
+        jump_timer: f32,
+        /// Seconds until the next pumpkin.
         attack_timer: f32,
     },
     /// Glowing Mushroom crab fighter.
@@ -3887,6 +3903,21 @@ impl Npc {
         wood
     }
 
+    /// Creates a Headless Horseman: a Pumpkin Moon charging rider.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn headless_horseman(id: u16, x: f32, y: f32) -> Self {
+        let mut rider = Self::new(id, x, y, 60.0, 50.0, 5000, 130);
+        rider.defense = 40;
+        rider.knockback_resist = 1.0;
+        rider.ai = Ai::HeadlessHorseman {
+            jump_timer: 0.0,
+            attack_timer: HORSEMAN_INTERVAL,
+        };
+        rider
+    }
+
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -4902,6 +4933,13 @@ impl Npc {
                 *attack_timer = MOURNING_INTERVAL;
                 true
             }
+            Ai::HeadlessHorseman { attack_timer, .. } => {
+                if *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = HORSEMAN_INTERVAL;
+                true
+            }
             Ai::Gastropod {
                 attack_timer,
                 aiming,
@@ -5879,6 +5917,23 @@ impl Npc {
             }
             Ai::MourningWood { attack_timer } => {
                 self.update_mourning_wood(dt, world, registry, target, attack_timer);
+            }
+            Ai::HeadlessHorseman {
+                jump_timer,
+                attack_timer,
+            } => {
+                let jump = self.update_ground_fighter(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    jump_timer,
+                    HORSEMAN_FIGHTER,
+                );
+                self.ai = Ai::HeadlessHorseman {
+                    jump_timer: jump,
+                    attack_timer: (attack_timer - dt).max(0.0),
+                };
             }
             Ai::AnomuraFungus { jump_timer } => {
                 let timer =

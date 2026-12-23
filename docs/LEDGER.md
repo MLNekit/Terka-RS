@@ -7522,3 +7522,13 @@
 - Спрайт: `NPC_325` (гипотеза 8 кадров по 248×235; лист 248×1880).
 - Спека: docs/specs/npc_mourning_wood.md.
 - Проверено: `mourning_wood_matches_the_original_and_attacks`, полный `cargo test --workspace` зелёный (958 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Headless Horseman
+
+- Headless Horseman (оригинальный NPC 315): `NpcType::HeadlessHorseman = 297`, 60×50 (провизорно), 5000 HP, урон 130, defense 40, KB resist 1.0.
+- `Ai::HeadlessHorseman { jump_timer, attack_timer }`: Unicorn AI через `update_ground_fighter` со `HORSEMAN_FIGHTER` (300 px/s); атака раз в 3 с.
+- Снаряд: `ProjectileType::PumpkinHead` (Projectile 1001, 26×28), урон 80, 240 px/s; самонаведение и волновая траектория не реализованы.
+- Спавн: `PUMPKIN_MOON_ENEMIES` (5 записей), Hardmode-флаг в реестре.
+- Спрайт: `NPC_315` (116×90, 11 кадров; лист 116×990).
+- Спека: docs/specs/npc_headless_horseman.md.
+- Проверено: `headless_horseman_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (959 тестов), clippy зелёный.

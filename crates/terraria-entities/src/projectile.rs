@@ -150,6 +150,8 @@ pub enum ProjectileType {
     FlamingWood = 61,
     /// Mourning Wood Greek fire.
     GreekFire = 62,
+    /// Headless Horseman pumpkin.
+    PumpkinHead = 63,
 }
 
 impl ProjectileType {
@@ -226,6 +228,7 @@ impl ProjectileType {
             60 => Self::Spike,
             61 => Self::FlamingWood,
             62 => Self::GreekFire,
+            63 => Self::PumpkinHead,
             _ => return None,
         })
     }

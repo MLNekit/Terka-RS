@@ -2423,6 +2423,20 @@ fn mourning_wood_matches_the_original_and_attacks() {
 }
 
 #[test]
+fn headless_horseman_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut rider = NpcType::HeadlessHorseman.spawn(100.0, 200.0);
+    assert_eq!(rider.life(), 5000);
+    assert_eq!(rider.defense(), 40);
+    assert_eq!(rider.contact_damage(), 130);
+    for _ in 0..60 {
+        rider.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(rider.x() > 100.0, "did not charge: {}", rider.x());
+}
+
+#[test]
 fn zombie_merman_matches_the_original_and_speeds_up_when_hurt() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

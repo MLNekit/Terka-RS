@@ -358,6 +358,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Flocko, SpriteInfo::new(352, 58, 58, 1, 6, false)),
     // Frame split is a hypothesis: 1880 divides into 8 frames of 248x235.
     (NpcType::MourningWood, SpriteInfo::new(325, 248, 235, 1, 8, false)),
+    (NpcType::HeadlessHorseman, SpriteInfo::new(315, 116, 90, 1, 11, false)),
     (NpcType::Truffle, SpriteInfo::new(160, 32, 60, 1, 23, false)),
     (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
     (

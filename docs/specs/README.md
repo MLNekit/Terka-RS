@@ -256,3 +256,5 @@
 - `npc_flocko.md` — Flocko: снежинка-миньон Ice Queen.
 - `npc_mourning_wood.md` — Mourning Wood: мини-босс Pumpkin Moon с двумя
   видами пламени.
+- `npc_headless_horseman.md` — Headless Horseman: наездник Pumpkin Moon
+  с тыквой.

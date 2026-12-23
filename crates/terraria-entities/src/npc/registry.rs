@@ -569,6 +569,8 @@ npc_registry! {
     Flocko = 295, "Flocko", |id, x, y| Npc::flocko(id, x, y), true;
     /// Pumpkin Moon walking tree.
     MourningWood = 296, "Mourning Wood", |id, x, y| Npc::mourning_wood(id, x, y), true;
+    /// Pumpkin Moon headless rider.
+    HeadlessHorseman = 297, "Headless Horseman", |id, x, y| Npc::headless_horseman(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.
