@@ -2444,6 +2444,20 @@ fn squid_matches_the_original() {
 }
 
 #[test]
+fn sea_snail_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut snail = NpcType::SeaSnail.spawn(100.0, 200.0);
+    assert_eq!(snail.life(), 40);
+    assert_eq!(snail.defense(), 10);
+    assert_eq!(snail.contact_damage(), 20);
+    for _ in 0..120 {
+        snail.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(snail.x() > 100.0, "did not crawl: {}", snail.x());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

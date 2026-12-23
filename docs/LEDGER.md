@@ -7332,3 +7332,12 @@
 - Спрайт: `NPC_221` (40×44, 8 кадров; лист 40×352, разбиение выведено).
 - Спека: docs/specs/npc_squid.md.
 - Проверено: `squid_matches_the_original`, golden-снимки регенерированы (диффом только строка Squid), полный `cargo test --workspace` зелёный (930 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Sea Snail
+
+- Sea Snail (оригинальный NPC 220): `NpcType::SeaSnail = 280`, 20×16 (провизорно), 40 HP, урон 20, defense 10.
+- `Ai::SeaSnail { jump_timer }`: `update_fighter` со `SEASNAIL_FIGHTER` (40 px/s, пониженный прыжок).
+- Спавн: добавлена в `UNDERGROUND` (Ocean не смоделирован), без Hardmode-гейта (pre-Hardmode по текущей вики).
+- Спрайт: `NPC_220` (46×28, 2 кадра; лист 46×56).
+- Спека: docs/specs/npc_sea_snail.md.
+- Проверено: `sea_snail_matches_the_original`, golden-снимки регенерированы (диффом только строка Sea Snail), полный `cargo test --workspace` зелёный (931 тест), clippy зелёный.

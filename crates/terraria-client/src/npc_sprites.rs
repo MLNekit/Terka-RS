@@ -340,6 +340,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::WanderingEyeFish, SpriteInfo::new(587, 40, 32, 1, 4, false)),
     // Frame split is inferred from the 40x352 sheet (8 frames of 40x44).
     (NpcType::Squid, SpriteInfo::new(221, 40, 44, 1, 8, false)),
+    (NpcType::SeaSnail, SpriteInfo::new(220, 46, 28, 1, 2, false)),
     (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
     (
         NpcType::ShadowflameApparition,

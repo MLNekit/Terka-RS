@@ -238,3 +238,4 @@
 - `npc_wandering_eye_fish.md` — Wandering Eye Fish: быстрый летающий враг
   Blood Moon.
 - `npc_squid.md` — Squid: дрейфующая медуза-стиль враг океана.
+- `npc_sea_snail.md` — Sea Snail: медленный ползун океана.

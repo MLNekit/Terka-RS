@@ -467,6 +467,15 @@ const GASTROPOD_SPEED: f32 = 90.0;
 const GASTROPOD_INTERVAL: f32 = 2.0;
 /// Gastropod firing range.
 const GASTROPOD_RANGE: f32 = 600.0;
+/// Sea Snail crawl speed.
+const SEASNAIL_SPEED: f32 = 40.0;
+/// Sea Snail ground movement: it crawls.
+const SEASNAIL_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: SEASNAIL_SPEED,
+    accel: 120.0,
+    jump_speed: SKELETON_JUMP_SPEED * 0.6,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
 
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
@@ -962,6 +971,10 @@ enum Ai {
     },
     /// Blood Moon fishing zombie that speeds up when hurt.
     ZombieMerman {
+        jump_timer: f32,
+    },
+    /// Slow Ocean snail fighter.
+    SeaSnail {
         jump_timer: f32,
     },
     /// Granite Cave golem with a periodic invulnerable shield.
@@ -3852,6 +3865,17 @@ impl Npc {
         squid
     }
 
+    /// Creates a Sea Snail: a slow Ocean crawler.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn sea_snail(id: u16, x: f32, y: f32) -> Self {
+        let mut snail = Self::new(id, x, y, 20.0, 16.0, 40, 20);
+        snail.defense = 10;
+        snail.ai = Ai::SeaSnail { jump_timer: 0.0 };
+        snail
+    }
+
     /// Creates a Blood Eel head. Hitbox is secondary wiki data.
     #[must_use]
     pub fn blood_eel_head(id: u16, x: f32, y: f32) -> Self {
@@ -5522,6 +5546,11 @@ impl Npc {
                 ..
             } => {
                 self.update_gastropod(dt, world, registry, target, attack_timer);
+            }
+            Ai::SeaSnail { jump_timer } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, SEASNAIL_FIGHTER);
+                self.ai = Ai::SeaSnail { jump_timer: timer };
             }
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);
