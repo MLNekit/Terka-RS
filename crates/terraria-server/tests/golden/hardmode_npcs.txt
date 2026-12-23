@@ -130,3 +130,4 @@
 375|Blazing Wheel
 376|Crimson Axe
 377|Cursed Hammer
+379|Truffle Worm

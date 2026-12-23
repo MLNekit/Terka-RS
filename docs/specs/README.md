@@ -337,3 +337,7 @@
 - `npc_blazing_wheel.md` — Blazing Wheel: огненное колесо Dungeon.
 - `npc_crimson_axe.md` — Crimson Axe: летающий топор Crimson.
 - `npc_cursed_hammer.md` — Cursed Hammer: летающий молот Corruption.
+- `npc_hell_butterfly.md` — Hell Butterfly: адская бабочка.
+- `npc_truffle_worm.md` — Truffle Worm: приманка Duke Fishron.
+- `npc_magma_snail.md` — Magma Snail: улитка Ада.
+- `npc_lavafly.md` — Lavafly: светлячок Ада.

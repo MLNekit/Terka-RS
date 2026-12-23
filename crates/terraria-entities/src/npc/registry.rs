@@ -731,6 +731,14 @@ npc_registry! {
     CrimsonAxe = 376, "Crimson Axe", |id, x, y| Npc::crimson_axe(id, x, y), true;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
+    /// Underworld butterfly critter.
+    HellButterfly = 378, "Hell Butterfly", |id, x, y| Npc::hell_butterfly(id, x, y), false;
+    /// Mushroom biome bait worm.
+    TruffleWorm = 379, "Truffle Worm", |id, x, y| Npc::truffle_worm(id, x, y), true;
+    /// Underworld snail critter.
+    MagmaSnail = 380, "Magma Snail", |id, x, y| Npc::magma_snail(id, x, y), false;
+    /// Underworld firefly critter.
+    Lavafly = 381, "Lavafly", |id, x, y| Npc::lavafly(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

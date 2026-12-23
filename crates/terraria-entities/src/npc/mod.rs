@@ -3035,6 +3035,47 @@ impl Npc {
         hammer
     }
 
+    /// Creates a Hell Butterfly: a fluttering Underworld critter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn hell_butterfly(id: u16, x: f32, y: f32) -> Self {
+        let mut butterfly = Self::new(id, x, y, 16.0, 16.0, 5, 0);
+        butterfly.ai = Ai::Bird { timer: 0.0 };
+        butterfly
+    }
+
+    /// Creates a Truffle Worm: the burrowing Duke Fishron bait.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn truffle_worm(id: u16, x: f32, y: f32) -> Self {
+        let mut worm = Self::new(id, x, y, 24.0, 12.0, 5, 0);
+        worm.no_collision = true;
+        worm.ai = Ai::Critter { timer: 0.0 };
+        worm
+    }
+
+    /// Creates a Magma Snail: an Underworld critter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn magma_snail(id: u16, x: f32, y: f32) -> Self {
+        let mut snail = Self::new(id, x, y, 20.0, 14.0, 5, 0);
+        snail.ai = Ai::Critter { timer: 0.0 };
+        snail
+    }
+
+    /// Creates a Lavafly: an Underworld firefly.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn lavafly(id: u16, x: f32, y: f32) -> Self {
+        let mut fly = Self::new(id, x, y, 14.0, 14.0, 5, 0);
+        fly.ai = Ai::Bird { timer: 0.0 };
+        fly
+    }
+
     /// Creates a Piranha: a fish that swims in water and flops on land.
     ///
     /// The hitbox is provisional: the original's is not published.

@@ -7926,3 +7926,13 @@
 - Спрайты: `NPC_84` (82×82, 6), `NPC_72` (34×36, 4), `NPC_179` (68×66, 5), `NPC_83` (82×82, 6).
 - Спеки: docs/specs/npc_enchanted_sword.md, npc_blazing_wheel.md, npc_crimson_axe.md, npc_cursed_hammer.md.
 - Проверено: `hallow_and_dungeon_weapons_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1066 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Адские криттеры (Hell Butterfly, Truffle Worm, Magma Snail, Lavafly)
+
+- Hell Butterfly (оригинальный NPC 653): `NpcType::HellButterfly = 378`, 16×16 (провизорно), 5 HP, урон 0, defense 0; `Ai::Bird`.
+- Truffle Worm (NPC 374): `NpcType::TruffleWorm = 379`, 24×12 (провизорно), 5 HP, 0, 0; без коллизии (зарывается), `Ai::Critter`; как приманка 666 работает только для Duke Fishron в океане (не реализовано).
+- Magma Snail (NPC 655): `NpcType::MagmaSnail = 380`, 20×14 (провизорно), 5 HP, 0, 0; `Ai::Critter`.
+- Lavafly (NPC 654): `NpcType::Lavafly = 381`, 14×14 (провизорно), 5 HP, 0, 0; `Ai::Bird`.
+- Спрайты: `NPC_653` (24×24, 3), `NPC_374` (38×36, 4), `NPC_655` (42×24, 6), `NPC_654` (14×16, 4).
+- Спеки: docs/specs/npc_hell_butterfly.md, npc_truffle_worm.md, npc_magma_snail.md, npc_lavafly.md.
+- Проверено: `critters_are_harmless` (расширен), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1066 тестов), clippy зелёный.
