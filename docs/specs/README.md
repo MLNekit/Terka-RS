@@ -275,3 +275,5 @@
 - `npc_tesla_turret.md` — Tesla Turret: неподвижная марсианская туррель.
 - `npc_gray_grunt.md` — Gray Grunt: марсианский melee-fighter.
 - `npc_martian_engineer.md` — Martian Engineer: строит Tesla Turret.
+- `npc_martian_probe.md` — Martian Probe: щуп, запускающий вторжение.
+- `npc_ray_gunner.md` — Ray Gunner: пехотинец с лазерной винтовкой.

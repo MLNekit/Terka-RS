@@ -566,6 +566,12 @@ const ENGINEER_BUILD_INTERVAL: f32 = 3.0;
 const ENGINEER_HIT_DELAY: f32 = 1.0;
 /// Turrets allowed per living Martian Engineer.
 pub const TURRETS_PER_ENGINEER: usize = 4;
+/// Range at which a Martian Probe notices a player, in pixels (50 tiles).
+const PROBE_RANGE: f32 = 800.0;
+/// Seconds a detected Martian Probe needs to escape.
+const PROBE_ESCAPE: f32 = 3.0;
+/// Upward speed of an escaping Martian Probe.
+const PROBE_ESCAPE_SPEED: f32 = 240.0;
 /// Granite Golem ground movement (about 8 mph).
 const GRANITE_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 96.0,
@@ -1212,6 +1218,13 @@ enum Ai {
         /// Seconds until the next build attempt.
         build_timer: f32,
     },
+    /// Martian scout that starts the invasion after escaping.
+    MartianProbe {
+        /// Seconds left before it gets away, once detected.
+        escape_timer: f32,
+        /// Whether a player has been spotted.
+        detected: bool,
+    },
     /// Hallow flying snail that fires a pink laser.
     Gastropod {
         /// Seconds until the next laser.
@@ -1544,6 +1557,7 @@ pub struct Npc {
     loot_table: Option<LootTable>,
     door_request: Option<(usize, usize, bool)>,
     turret_request: Option<(f32, f32)>,
+    probe_escape: bool,
     knockback: f32,
     knockback_resist: f32,
     /// Whether the NPC ignores tile collision (ghosts, burrowers).
@@ -1587,6 +1601,7 @@ impl Npc {
             loot_table: None,
             door_request: None,
             turret_request: None,
+            probe_escape: false,
             knockback: 0.0,
             knockback_resist: 0.0,
             no_collision: false,
@@ -1826,6 +1841,39 @@ impl Npc {
             build_timer: ENGINEER_BUILD_INTERVAL,
         };
         engineer
+    }
+
+    /// Creates a Martian Probe: the flying scout that starts the invasion.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn martian_probe(id: u16, x: f32, y: f32) -> Self {
+        let mut probe = Self::new(id, x, y, 30.0, 30.0, 500, 5);
+        probe.defense = 5;
+        probe.knockback_resist = 1.0;
+        probe.ai = Ai::MartianProbe {
+            escape_timer: 0.0,
+            detected: false,
+        };
+        probe
+    }
+
+    /// Creates a Ray Gunner: a Martian fighter with a laser rifle.
+    ///
+    /// The hitbox is secondary wiki data. It reuses the on-foot Scutlix
+    /// Gunner behavior, which the original turns it into.
+    #[must_use]
+    pub fn ray_gunner(id: u16, x: f32, y: f32) -> Self {
+        let mut gunner = Self::new(id, x, y, 18.0, 40.0, 350, 50);
+        gunner.defense = 25;
+        gunner.knockback_resist = 0.65;
+        gunner.ai = Ai::ScutlixGunner {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+            mounted: false,
+        };
+        gunner
     }
 
     /// Creates a dark caster: a mage that fires water spheres and blinks away
@@ -6688,6 +6736,39 @@ impl Npc {
                     build_timer,
                 };
             }
+            Ai::MartianProbe {
+                escape_timer,
+                detected,
+            } => {
+                let (mut escape_timer, mut detected) = (escape_timer, detected);
+                if detected {
+                    escape_timer = (escape_timer - dt).max(0.0);
+                    self.vx = 0.0;
+                    self.vy = -PROBE_ESCAPE_SPEED;
+                    self.move_y(self.vy * dt, world, registry);
+                    if escape_timer <= 0.0 || self.y <= 0.0 {
+                        self.probe_escape = true;
+                        self.active = false;
+                    }
+                } else {
+                    let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+                    detected = target.is_some_and(|(tx, ty)| {
+                        let dx = tx - center.0;
+                        let dy = ty - center.1;
+                        dx * dx + dy * dy <= PROBE_RANGE * PROBE_RANGE
+                            && line_of_sight(world, registry, center, (tx, ty))
+                    });
+                    if detected {
+                        self.no_collision = true;
+                        escape_timer = PROBE_ESCAPE;
+                    }
+                    self.update_flying(dt, world, registry, target);
+                }
+                self.ai = Ai::MartianProbe {
+                    escape_timer,
+                    detected,
+                };
+            }
             Ai::FaceMonster { jump_timer } => {
                 let timer = self.update_fighter(
                     dt,
@@ -9818,6 +9899,11 @@ impl Npc {
     /// Takes the pending Tesla Turret position requested by an engineer.
     pub fn take_turret_request(&mut self) -> Option<(f32, f32)> {
         self.turret_request.take()
+    }
+
+    /// Takes the flag set when a Martian Probe escaped to start the invasion.
+    pub fn take_probe_escape(&mut self) -> bool {
+        std::mem::take(&mut self.probe_escape)
     }
 
     /// Finds room for a Tesla Turret within five tiles of the engineer.

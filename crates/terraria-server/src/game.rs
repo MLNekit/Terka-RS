@@ -134,7 +134,7 @@ const PIRATE_ENEMIES: [NpcType; 4] = [
     NpcType::Parrot,
 ];
 /// Enemies spawned by Martian Madness.
-const MARTIAN_MADNESS_ENEMIES: [NpcType; 7] = [
+const MARTIAN_MADNESS_ENEMIES: [NpcType; 8] = [
     NpcType::MartianDrone,
     NpcType::MartianOfficer,
     NpcType::Gigazapper,
@@ -142,6 +142,7 @@ const MARTIAN_MADNESS_ENEMIES: [NpcType; 7] = [
     NpcType::Scutlix,
     NpcType::GrayGrunt,
     NpcType::MartianEngineer,
+    NpcType::RayGunner,
 ];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 4] = [
@@ -1602,6 +1603,14 @@ impl GameState {
         }
     }
 
+    /// Starts Martian Madness when an escaping probe gets away.
+    fn apply_probe_escapes(&mut self) {
+        let escaped = self.npcs.iter_mut().any(Npc::take_probe_escape);
+        if escaped && self.invasion.is_none() {
+            self.start_martian_madness();
+        }
+    }
+
     /// Swings the closed 1x3 door at `(x, top)` open toward `side`.
     ///
     /// Mirrors the client's door rules: the panel occupies the column beside
@@ -2454,7 +2463,7 @@ impl GameState {
                     ProjectileType::MartianWalkerLaser,
                     None,
                 );
-            } else if kind == NpcType::ScutlixGunner.id() {
+            } else if kind == NpcType::ScutlixGunner.id() || kind == NpcType::RayGunner.id() {
                 // Rider laser: fast and straight.
                 self.push_hazard_with(
                     x,
@@ -3912,6 +3921,7 @@ impl GameState {
             );
         }
         self.track_invasion_kills();
+        self.apply_probe_escapes();
         self.npcs.retain(Npc::active);
         for (kind, x, y) in babies {
             self.add_npc(kind.spawn(x.max(0.0), y));

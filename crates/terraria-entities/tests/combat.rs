@@ -4247,3 +4247,25 @@ fn martian_engineer_matches_the_original() {
     assert_eq!(engineer.defense(), 34);
     assert_eq!(engineer.contact_damage(), 40);
 }
+
+#[test]
+fn martian_probe_matches_the_original() {
+    let probe = NpcType::MartianProbe.spawn(100.0, 100.0);
+    assert_eq!(probe.life(), 500);
+    assert_eq!(probe.defense(), 5);
+    assert_eq!(probe.contact_damage(), 5);
+}
+
+#[test]
+fn ray_gunner_matches_the_original_and_fires() {
+    let registry = TileRegistry::new(true);
+    let world = World::new(60, 20).unwrap();
+    let mut gunner = NpcType::RayGunner.spawn(100.0, 100.0);
+    assert_eq!(gunner.life(), 350);
+    assert_eq!(gunner.defense(), 25);
+    assert_eq!(gunner.contact_damage(), 50);
+    for _ in 0..60 {
+        gunner.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+    }
+    assert!(gunner.take_ranged_attack());
+}

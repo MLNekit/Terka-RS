@@ -107,3 +107,5 @@
 313|Tesla Turret
 314|Gray Grunt
 315|Martian Engineer
+316|Martian Probe
+317|Ray Gunner

@@ -331,6 +331,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::TeslaTurret, SpriteInfo::new(387, 32, 52, 1, 2, false)),
     (NpcType::GrayGrunt, SpriteInfo::new(385, 28, 44, 1, 9, false)),
     (NpcType::MartianEngineer, SpriteInfo::new(386, 32, 46, 1, 11, false)),
+    (NpcType::MartianProbe, SpriteInfo::new(399, 42, 80, 1, 8, false)),
+    (NpcType::RayGunner, SpriteInfo::new(382, 40, 46, 1, 9, false)),
     (NpcType::MushiLadybug, SpriteInfo::new(258, 46, 38, 1, 6, false)),
     (NpcType::AnomuraFungus, SpriteInfo::new(257, 54, 42, 1, 5, false)),
     (NpcType::GiantFungiBulb, SpriteInfo::new(260, 46, 46, 1, 2, false)),

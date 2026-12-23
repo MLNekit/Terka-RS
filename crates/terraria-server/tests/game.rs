@@ -712,6 +712,24 @@ fn a_martian_engineer_builds_a_tesla_turret() {
 }
 
 #[test]
+fn a_martian_probe_escape_starts_martian_madness() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    game.add_npc(NpcType::MartianProbe.spawn(300.0, 20.0));
+    for _ in 0..(60 * 5) {
+        game.tick(DT);
+    }
+    assert!(game.invasion().is_some(), "no invasion after the probe escaped");
+    assert!(
+        !game
+            .npcs()
+            .iter()
+            .any(|npc| npc.id() == NpcType::MartianProbe.id()),
+        "probe did not disappear"
+    );
+}
+
+#[test]
 fn a_dark_caster_casts_a_water_sphere() {
     let mut game = state();
     game.add_player(0, Player::new(400.0, 60.0));

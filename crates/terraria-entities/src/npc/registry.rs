@@ -607,6 +607,10 @@ npc_registry! {
     GrayGrunt = 314, "Gray Grunt", |id, x, y| Npc::gray_grunt(id, x, y), true;
     /// Martian Madness engineer that builds turrets.
     MartianEngineer = 315, "Martian Engineer", |id, x, y| Npc::martian_engineer(id, x, y), true;
+    /// Martian Madness scout that starts the invasion.
+    MartianProbe = 316, "Martian Probe", |id, x, y| Npc::martian_probe(id, x, y), true;
+    /// Martian Madness soldier with a laser rifle.
+    RayGunner = 317, "Ray Gunner", |id, x, y| Npc::ray_gunner(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

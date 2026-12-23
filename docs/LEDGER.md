@@ -7632,3 +7632,13 @@
 - Спека: docs/specs/npc_martian_engineer.md.
 - Ограничение: у NPC нет дебаффов, поэтому правила Confused задокументированы, но не смоделированы.
 - Проверено: `martian_engineer_matches_the_original`, `a_martian_engineer_builds_a_tesla_turret`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (991 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Martian Probe и Ray Gunner
+
+- Martian Probe (оригинальный NPC 399): `NpcType::MartianProbe = 316`, 30×30 (провизорно), 500 HP, урон 5, defense 5, KB resist 1.0.
+- `Ai::MartianProbe { escape_timer, detected }`: летит; при игроке в 800 px (радиус не публикуется) и прямой видимости переходит в побег — `no_collision`, подъём 240 px/s, таймер 3 с или верх мира → `probe_escape`. `GameState::apply_probe_escapes` запускает Martian Madness (если события нет), щуп исчезает.
+- Ray Gunner (NPC 382): `NpcType::RayGunner = 317`, 18×40 (вторичные данные), 350 HP, урон 50, defense 25, KB resist 0.65; переиспользован `Ai::ScutlixGunner` в пешем режиме (лазер раз в 0.67 с) — в оригинале наездник Scutlix буквально превращается в Ray Gunner.
+- Спавн: Ray Gunner в `MARTIAN_MADNESS_ENEMIES` (8 записей); естественный спавн щупа не подключён (его условия Space/внешние трети не моделируются), Hardmode-флаги в реестре.
+- Спрайты: `NPC_399` (42×80, 8 кадров), `NPC_382` (40×46, 9 кадров).
+- Спеки: docs/specs/npc_martian_probe.md, docs/specs/npc_ray_gunner.md.
+- Проверено: `martian_probe_matches_the_original`, `a_martian_probe_escape_starts_martian_madness`, `ray_gunner_matches_the_original_and_fires`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (994 теста), clippy зелёный.
