@@ -225,3 +225,4 @@
   Spore.
 - `npc_clinger.md` — Clinger: растение Corruption с Cursed Flame.
 - `npc_goblin_warlock.md` — Goblin Warlock и Shadowflame Apparition.
+- `npc_spore_zombie.md` — Spore Zombie: два грибных зомби.

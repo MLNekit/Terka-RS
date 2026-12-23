@@ -7229,3 +7229,12 @@
 - Спека: docs/specs/npc_goblin_warlock.md.
 - Проверено: `goblin_warlock_matches_the_original_and_casts`, `shadowflame_apparition_matches_the_original`, `invasion_spawns_goblins`, полный `cargo test --workspace` зелёный (918 тестов), clippy зелёный.
 - Ограничения: тайминги и траектории не публикуются, Chaos Ball id не опубликован, лимит 1 Warlock не реализован.
+
+## 2026-12-23 · M4: Spore Zombie
+
+- Spore Zombie (оригинальные NPC 254 Mushroom Zombie и 255 Hat Mushroom Zombie): `NpcType::SporeZombie = 265` (180 HP, урон 40, defense 10, KB 0.60) и `NpcType::HatSporeZombie = 266` (220 HP, урон 38, defense 16, KB 0.70), оба 18×40 (провизорно).
+- `Ai::SporeZombie { jump_timer }`: `update_fighter` со `SPORE_FIGHTER` (`WALK_SPEED`) — всегда открывает двери, спавнится в любое время суток.
+- Спавн: оба в `UNDERGROUND` без Hardmode-гейта (Glowing Mushroom biome не смоделирован).
+- Спрайты: `NPC_254` (42×46, 3 кадра), `NPC_255` (38×52, 3 кадра).
+- Спека: docs/specs/npc_spore_zombie.md.
+- Проверено: `spore_zombies_match_the_original`, golden-снимки регенерированы (диффом только две строки Spore Zombie), полный `cargo test --workspace` зелёный (919 тестов), clippy зелёный.

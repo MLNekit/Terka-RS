@@ -2249,6 +2249,26 @@ fn shadowflame_apparition_matches_the_original() {
 }
 
 #[test]
+fn spore_zombies_match_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut plain = NpcType::SporeZombie.spawn(100.0, 200.0);
+    assert_eq!(plain.life(), 180);
+    assert_eq!(plain.defense(), 10);
+    assert_eq!(plain.contact_damage(), 40);
+    let mut hat = NpcType::HatSporeZombie.spawn(100.0, 200.0);
+    assert_eq!(hat.life(), 220);
+    assert_eq!(hat.defense(), 16);
+    assert_eq!(hat.contact_damage(), 38);
+    for _ in 0..60 {
+        plain.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+        hat.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(plain.x() > 100.0, "plain did not walk: {}", plain.x());
+    assert!(hat.x() > 100.0, "hat did not walk: {}", hat.x());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

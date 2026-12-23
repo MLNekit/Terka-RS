@@ -388,6 +388,13 @@ const PLANT_SHOOT_INTERVAL: f32 = 2.0;
 const WARLOCK_SPEED: f32 = 120.0;
 /// Seconds between Chaos Balls.
 const WARLOCK_INTERVAL: f32 = 0.5;
+/// Spore Zombie ground movement: zombie pace, but it always opens doors.
+const SPORE_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: WALK_SPEED,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
 
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
@@ -846,6 +853,10 @@ enum Ai {
     GoblinWarlock {
         /// Seconds until the next Chaos Ball.
         attack_timer: f32,
+    },
+    /// Glowing Mushroom zombie fighter.
+    SporeZombie {
+        jump_timer: f32,
     },
     /// Rain cloud that hovers over the player.
     AngryNimbus {
@@ -3556,6 +3567,29 @@ impl Npc {
         ghost
     }
 
+    /// Creates a Spore Zombie: a Glowing Mushroom zombie. The hitbox is
+    /// provisional: the official size is not published.
+    #[must_use]
+    pub fn spore_zombie(id: u16, x: f32, y: f32) -> Self {
+        let mut zombie = Self::new(id, x, y, 18.0, 40.0, 180, 40);
+        zombie.defense = 10;
+        zombie.knockback_resist = 0.60;
+        zombie.ai = Ai::SporeZombie { jump_timer: 0.0 };
+        zombie
+    }
+
+    /// Creates a Hat Spore Zombie: the tougher Glowing Mushroom zombie.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn hat_spore_zombie(id: u16, x: f32, y: f32) -> Self {
+        let mut zombie = Self::new(id, x, y, 18.0, 40.0, 220, 38);
+        zombie.defense = 16;
+        zombie.knockback_resist = 0.70;
+        zombie.ai = Ai::SporeZombie { jump_timer: 0.0 };
+        zombie
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5071,6 +5105,17 @@ impl Npc {
             Ai::DungeonSpirit => self.update_dungeon_spirit(dt, world, target),
             Ai::GoblinWarlock { attack_timer } => {
                 self.update_goblin_warlock(dt, world, target, attack_timer);
+            }
+            Ai::SporeZombie { jump_timer } => {
+                let timer = self.update_fighter(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    jump_timer,
+                    SPORE_FIGHTER,
+                );
+                self.ai = Ai::SporeZombie { jump_timer: timer };
             }
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);

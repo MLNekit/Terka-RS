@@ -505,6 +505,10 @@ npc_registry! {
     GoblinWarlock = 263, "Goblin Warlock", |id, x, y| Npc::goblin_warlock(id, x, y), true;
     /// Shadowflame ghost summoned by the Warlock.
     ShadowflameApparition = 264, "Shadowflame Apparition", |id, x, y| Npc::shadowflame_apparition(id, x, y), true;
+    /// Glowing Mushroom zombie.
+    SporeZombie = 265, "Spore Zombie", |id, x, y| Npc::spore_zombie(id, x, y), false;
+    /// Glowing Mushroom zombie with a mushroom hat.
+    HatSporeZombie = 266, "Spore Zombie", |id, x, y| Npc::hat_spore_zombie(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.
