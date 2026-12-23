@@ -361,6 +361,14 @@ const FRITZ_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Mushi Ladybug ground movement; it can also flutter briefly.
+const MUSHI_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 150.0,
+    accel: 300.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 120.0,
@@ -798,6 +806,10 @@ enum Ai {
     },
     /// Dungeon armored skeleton with a fighter AI.
     ArmoredBones {
+        jump_timer: f32,
+    },
+    /// Glowing Mushroom ladybug fighter.
+    MushiLadybug {
         jump_timer: f32,
     },
     /// Dungeon spirit that chases through blocks.
@@ -1507,6 +1519,8 @@ pub enum NpcType {
     CorruptSlime = 257,
     /// Child shed by a Corrupt Slime.
     Slimeling = 258,
+    /// Glowing Mushroom ladybug.
+    MushiLadybug = 259,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1741,6 +1755,7 @@ impl NpcType {
             Self::FungiBulb => "Fungi Bulb",
             Self::CorruptSlime => "Corrupt Slime",
             Self::Slimeling => "Slimeling",
+            Self::MushiLadybug => "Mushi Ladybug",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1964,6 +1979,7 @@ impl NpcType {
             256 => Self::FungiBulb,
             257 => Self::CorruptSlime,
             258 => Self::Slimeling,
+            259 => Self::MushiLadybug,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -2149,6 +2165,7 @@ impl NpcType {
             Self::FungiBulb => Npc::fungi_bulb(id, x, y),
             Self::CorruptSlime => Npc::corrupt_slime(id, x, y),
             Self::Slimeling => Npc::slimeling(id, x, y),
+            Self::MushiLadybug => Npc::mushi_ladybug(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4524,6 +4541,18 @@ impl Npc {
         slime
     }
 
+    /// Creates a Mushi Ladybug: a Glowing Mushroom fighter that flutters.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn mushi_ladybug(id: u16, x: f32, y: f32) -> Self {
+        let mut bug = Self::new(id, x, y, 30.0, 24.0, 220, 60);
+        bug.defense = 16;
+        bug.knockback_resist = 0.70;
+        bug.ai = Ai::MushiLadybug { jump_timer: 0.0 };
+        bug
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -6001,6 +6030,11 @@ impl Npc {
                 let timer =
                     self.update_fighter(dt, world, registry, target, jump_timer, CHARGER_FIGHTER);
                 self.ai = Ai::ArmoredBones { jump_timer: timer };
+            }
+            Ai::MushiLadybug { jump_timer } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, MUSHI_FIGHTER);
+                self.ai = Ai::MushiLadybug { jump_timer: timer };
             }
             Ai::DungeonSpirit => self.update_dungeon_spirit(dt, world, target),
             Ai::AngryNimbus { attack_timer, .. } => {

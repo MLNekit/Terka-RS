@@ -7151,3 +7151,12 @@
 - Спека: docs/specs/npc_corrupt_slime.md.
 - Проверено: `corrupt_slime_and_slimeling_match_the_original`, `a_corrupt_slime_sheds_slimelings_on_death`, полный `cargo test --workspace` зелёный (910 тестов), clippy зелёный.
 - Ограничения: хитбоксы вторичны, распределение 2 vs 3 не публикуется, масштаб 0.6 Slimeling не применяется.
+
+## 2026-12-23 · M4: Mushi Ladybug
+
+- Mushi Ladybug (оригинальный NPC 258): `NpcType::MushiLadybug = 259`, 30×24 (провизорно), 220 HP, урон 60, defense 16, KB resist 0.70.
+- `Ai::MushiLadybug { jump_timer }`: `update_fighter` с `MUSHI_FIGHTER` (150 px/s); короткий полёт не реализован отдельно.
+- Спавн: добавлена в `UNDERGROUND` + `requires_hardmode` (подземный вариант в оригинале Hardmode; поверхностный pre-Hardmode не смоделирован).
+- Спрайт: `NPC_258` (46×38, 6 кадров; лист 46×228).
+- Спека: docs/specs/npc_mushi_ladybug.md.
+- Ограничения: хитбокс, скорость и тайминги полёта не публикуются, семантика кадров не подтверждена.

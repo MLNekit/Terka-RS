@@ -2132,6 +2132,20 @@ fn corrupt_slime_and_slimeling_match_the_original() {
 }
 
 #[test]
+fn mushi_ladybug_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut bug = NpcType::MushiLadybug.spawn(100.0, 200.0);
+    assert_eq!(bug.life(), 220);
+    assert_eq!(bug.defense(), 16);
+    assert_eq!(bug.contact_damage(), 60);
+    for _ in 0..60 {
+        bug.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(bug.x() > 100.0, "did not walk: {}", bug.x());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
