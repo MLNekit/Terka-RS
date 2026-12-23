@@ -2433,6 +2433,17 @@ fn wandering_eye_fish_matches_the_original() {
 }
 
 #[test]
+fn squid_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut squid = NpcType::Squid.spawn(100.0, 200.0);
+    assert_eq!(squid.life(), 30);
+    assert_eq!(squid.defense(), 2);
+    assert_eq!(squid.contact_damage(), 20);
+    squid.update_toward(DT, &world, &registry, Some((400.0, 400.0)));
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

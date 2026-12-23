@@ -7324,3 +7324,11 @@
 - Спрайт: `NPC_587` (40×32, 4 кадра; лист 40×128).
 - Спека: docs/specs/npc_wandering_eye_fish.md.
 - Проверено: `wandering_eye_fish_matches_the_original`, golden-снимки регенерированы (диффом только строка Wandering Eye Fish), полный `cargo test --workspace` зелёный (929 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Squid
+
+- Squid (оригинальный NPC 221): `NpcType::Squid = 279`, 20×24 (провизорно), 30 HP, урон 20, defense 2; общий `Ai::Jellyfish { drift, vertical }`.
+- Спавн: добавлен в `UNDERGROUND` (Ocean не смоделирован).
+- Спрайт: `NPC_221` (40×44, 8 кадров; лист 40×352, разбиение выведено).
+- Спека: docs/specs/npc_squid.md.
+- Проверено: `squid_matches_the_original`, golden-снимки регенерированы (диффом только строка Squid), полный `cargo test --workspace` зелёный (930 тестов), clippy зелёный.

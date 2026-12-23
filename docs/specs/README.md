@@ -237,3 +237,4 @@
 - `npc_gastropod.md` — Gastropod: парящая улитка с Pink Laser.
 - `npc_wandering_eye_fish.md` — Wandering Eye Fish: быстрый летающий враг
   Blood Moon.
+- `npc_squid.md` — Squid: дрейфующая медуза-стиль враг океана.

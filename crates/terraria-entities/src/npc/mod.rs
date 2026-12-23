@@ -3838,6 +3838,20 @@ impl Npc {
         fish
     }
 
+    /// Creates a Squid: a drifting Ocean enemy on Jellyfish AI.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn squid(id: u16, x: f32, y: f32) -> Self {
+        let mut squid = Self::new(id, x, y, 20.0, 24.0, 30, 20);
+        squid.defense = 2;
+        squid.ai = Ai::Jellyfish {
+            drift: 0.0,
+            vertical: 0.0,
+        };
+        squid
+    }
+
     /// Creates a Blood Eel head. Hitbox is secondary wiki data.
     #[must_use]
     pub fn blood_eel_head(id: u16, x: f32, y: f32) -> Self {

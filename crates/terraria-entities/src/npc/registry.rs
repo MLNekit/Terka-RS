@@ -533,6 +533,8 @@ npc_registry! {
     Gastropod = 277, "Gastropod", |id, x, y| Npc::gastropod(id, x, y), true;
     /// Blood Moon flying fish.
     WanderingEyeFish = 278, "Wandering Eye Fish", |id, x, y| Npc::wandering_eye_fish(id, x, y), false;
+    /// Ocean squid on Jellyfish AI.
+    Squid = 279, "Squid", |id, x, y| Npc::squid(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.
