@@ -448,6 +448,8 @@ const DEADLY_APPROACH: f32 = 1.5;
 const DR_MAN_FLY_RANGE: f32 = 400.0;
 /// Seconds between Dr. Man Fly flask throws.
 const DR_MAN_FLY_INTERVAL: f32 = 2.0;
+/// Eyezor laser range (the original's 43.75 tiles).
+const EYEZOR_RANGE: f32 = 700.0;
 /// Spike range of the Spiked Jungle Slime.
 const SPIKE_RANGE: f32 = 400.0;
 /// Seconds between spikes.
@@ -737,6 +739,15 @@ enum Ai {
         /// Jump cooldown shared with the fighter AI.
         jump_timer: f32,
         /// Seconds until the next flask.
+        attack_timer: f32,
+        /// Whether the player is in range with a clear line of sight.
+        aiming: bool,
+    },
+    /// Solar Eclipse fighter that fires eye lasers.
+    Eyezor {
+        /// Jump cooldown shared with the fighter AI.
+        jump_timer: f32,
+        /// Seconds until the next laser.
         attack_timer: f32,
         /// Whether the player is in range with a clear line of sight.
         aiming: bool,
@@ -1388,6 +1399,8 @@ pub enum NpcType {
     DrManFly = 235,
     /// Solar Eclipse possessed girl.
     Possessed = 236,
+    /// Solar Eclipse fighter that fires eye lasers.
+    Eyezor = 237,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1600,6 +1613,7 @@ impl NpcType {
             Self::DeadlySphere => "Deadly Sphere",
             Self::DrManFly => "Dr. Man Fly",
             Self::Possessed => "The Possessed",
+            Self::Eyezor => "Eyezor",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1801,6 +1815,7 @@ impl NpcType {
             234 => Self::DeadlySphere,
             235 => Self::DrManFly,
             236 => Self::Possessed,
+            237 => Self::Eyezor,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1964,6 +1979,7 @@ impl NpcType {
             Self::DeadlySphere => Npc::deadly_sphere(id, x, y),
             Self::DrManFly => Npc::dr_man_fly(id, x, y),
             Self::Possessed => Npc::possessed(id, x, y),
+            Self::Eyezor => Npc::eyezor(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4056,6 +4072,22 @@ impl Npc {
         girl
     }
 
+    /// Creates Eyezor: a Solar Eclipse fighter that fires eye lasers.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn eyezor(id: u16, x: f32, y: f32) -> Self {
+        let mut eyezor = Self::new(id, x, y, 18.0, 40.0, 1000, 50);
+        eyezor.defense = 30;
+        eyezor.knockback_resist = 0.70;
+        eyezor.ai = Ai::Eyezor {
+            jump_timer: 0.0,
+            attack_timer: 0.25 + 15.5,
+            aiming: false,
+        };
+        eyezor
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -4642,6 +4674,19 @@ impl Npc {
                     return false;
                 }
                 *attack_timer = DR_MAN_FLY_INTERVAL;
+                true
+            }
+            Ai::Eyezor {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                // Mean of the original's random 1.25-30.23 s at full health,
+                // shrinking to 0.25 s near death.
+                *attack_timer = 0.25 + 15.5 * health;
                 true
             }
             Ai::Clown { attack_timer, .. } => {
@@ -5429,6 +5474,13 @@ impl Npc {
             } => {
                 self.update_dr_man_fly(dt, world, registry, target, jump_timer, attack_timer);
             }
+            Ai::Eyezor {
+                jump_timer,
+                attack_timer,
+                ..
+            } => {
+                self.update_eyezor(dt, world, registry, target, jump_timer, attack_timer);
+            }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
             Ai::Demon {
                 timer,
@@ -6070,6 +6122,40 @@ impl Npc {
             self.update_fighter(dt, world, registry, target, jump_timer, DR_MAN_FLY_FIGHTER)
         };
         self.ai = Ai::DrManFly {
+            jump_timer: jump,
+            attack_timer,
+            aiming,
+        };
+    }
+
+    /// Eyezor AI: fighter that fires eye lasers and speeds up as it loses
+    /// health.
+    fn update_eyezor(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        jump_timer: f32,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let health = self.life() as f32 / self.max_life().max(1) as f32;
+        // The original walks 5 mph at full health and up to 15 mph near death.
+        let spec = FighterSpec {
+            max_speed: 60.0 + 120.0 * (1.0 - health),
+            ..CHARGER_FIGHTER
+        };
+        let jump = self.update_fighter(dt, world, registry, target, jump_timer, spec);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy <= EYEZOR_RANGE * EYEZOR_RANGE
+                // It does not fire while jumping or falling.
+                && self.vy.abs() < 1.0
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        self.ai = Ai::Eyezor {
             jump_timer: jump,
             attack_timer,
             aiming,

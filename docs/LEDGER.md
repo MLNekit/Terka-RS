@@ -6928,3 +6928,15 @@
 - Спека: docs/specs/npc_the_possessed.md.
 - Проверено: `the_possessed_matches_the_original_and_climbs_walls`, полный `cargo test --workspace` зелёный (888 тестов), clippy зелёный.
 - Ограничения: хитбокс не публикуется, скорости вторичны, семантика кадров не подтверждена, иммунитет к knockback на стене не реализован.
+
+## 2026-12-23 · M4: Eyezor
+
+- Eyezor (оригинальный NPC 251): `NpcType::Eyezor = 237`, 18×40 (вторичные данные), 1000 HP, урон 50, defense 30, KB resist 0.70.
+- `Ai::Eyezor { jump_timer, attack_timer, aiming }`: fighter с `max_speed = 60 + 120·(1 − HP/max)` px/s (5→15 mph); стреляет Eye Laser (Projectile 83) при цели в радиусе 700 px, прямой видимости и `|vy| < 1`.
+- Кулдаун `0.25 + 15.5·HP/max` с как приближение среднего случайного диапазона 1.25–30.23 с, сокращающегося с уроном.
+- Снаряд: hazard `ProjectileType::EyeLaser` (уже существовал), урон 60, 480 px/s (проектное значение), хитбокс 6×6.
+- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(Eyezor)` = true.
+- Спрайт: `NPC_251` (34×48, 3 кадра; лист 34×144).
+- Спека: docs/specs/npc_eyezor.md.
+- Проверено: `eyezor_matches_the_original_and_fires_a_laser`, полный `cargo test --workspace` зелёный (889 тестов), clippy зелёный.
+- Ограничения: скорость лазера не публикуется, кулдаун детерминированный, семантика кадров не подтверждена.

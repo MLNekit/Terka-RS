@@ -1751,6 +1751,26 @@ fn the_possessed_matches_the_original_and_climbs_walls() {
 }
 
 #[test]
+fn eyezor_matches_the_original_and_fires_a_laser() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut eyezor = NpcType::Eyezor.spawn(100.0, 200.0);
+    assert_eq!(eyezor.life(), 1000);
+    assert_eq!(eyezor.defense(), 30);
+    assert_eq!(eyezor.contact_damage(), 50);
+    let target = (300.0, 600.0);
+    let mut fired = false;
+    for _ in 0..3600 {
+        eyezor.update_toward(DT, &world, &registry, Some(target));
+        if eyezor.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never fired a laser");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

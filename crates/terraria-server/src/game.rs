@@ -68,7 +68,7 @@ const BLOOD_MOON: [NpcType; 4] = [
     NpcType::Clown,
 ];
 /// Enemies during a solar eclipse, regardless of biome.
-const SOLAR_ECLIPSE: [NpcType; 12] = [
+const SOLAR_ECLIPSE: [NpcType; 13] = [
     NpcType::Mothron,
     NpcType::Vampire,
     NpcType::Vampire,
@@ -81,6 +81,7 @@ const SOLAR_ECLIPSE: [NpcType; 12] = [
     NpcType::DeadlySphere,
     NpcType::DrManFly,
     NpcType::Possessed,
+    NpcType::Eyezor,
 ];
 /// Enemies spawned by a goblin invasion.
 const GOBLIN_ENEMIES: [NpcType; 2] = [NpcType::Goblin, NpcType::GoblinSorcerer];
@@ -341,6 +342,7 @@ pub fn requires_hardmode(kind: NpcType) -> bool {
             | NpcType::DeadlySphere
             | NpcType::DrManFly
             | NpcType::Possessed
+            | NpcType::Eyezor
     )
 }
 
@@ -1114,7 +1116,9 @@ impl GameState {
             }
             ProjectileType::DemonSickle => (24.0, 24.0),
             ProjectileType::UnholyTrident => (16.0, 16.0),
-            ProjectileType::JungleSpike | ProjectileType::Shadowflame => (6.0, 6.0),
+            ProjectileType::JungleSpike
+            | ProjectileType::Shadowflame
+            | ProjectileType::EyeLaser => (6.0, 6.0),
             ProjectileType::SniperBullet
             | ProjectileType::DeadeyeBullet
             | ProjectileType::ShadowBeam
@@ -2426,6 +2430,17 @@ impl GameState {
                     -320.0,
                     100,
                     ProjectileType::Flask,
+                    None,
+                );
+            } else if kind == NpcType::Eyezor.id() {
+                // Eye Laser: a fast beam from the eye toward the player.
+                self.push_hazard_with(
+                    x + 9.0,
+                    y + 8.0,
+                    dx / length * 480.0,
+                    dy / length * 480.0,
+                    60,
+                    ProjectileType::EyeLaser,
                     None,
                 );
             } else if kind == NpcType::GoblinSorcerer.id() {
