@@ -160,3 +160,7 @@
 409|Nebula Pillar
 410|Vortex Pillar
 411|Stardust Pillar
+416|Hallowed Mimic
+417|Crimson Mimic
+418|Corrupt Mimic
+419|Jungle Mimic

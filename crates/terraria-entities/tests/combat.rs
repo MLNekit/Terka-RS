@@ -4768,3 +4768,35 @@ fn celestial_pillars_are_stationary() {
     }
     assert_eq!((pillar.x(), pillar.y()), start, "pillar moved");
 }
+
+#[test]
+fn hallowed_mimic_matches_the_original() {
+    let mimic = NpcType::HallowedMimic.spawn(0.0, 0.0);
+    assert_eq!(mimic.life(), 3500);
+    assert_eq!(mimic.defense(), 34);
+    assert_eq!(mimic.contact_damage(), 90);
+}
+
+#[test]
+fn crimson_mimic_matches_the_original() {
+    let mimic = NpcType::CrimsonMimic.spawn(0.0, 0.0);
+    assert_eq!(mimic.life(), 3500);
+    assert_eq!(mimic.defense(), 34);
+    assert_eq!(mimic.contact_damage(), 90);
+}
+
+#[test]
+fn corrupt_mimic_matches_the_original() {
+    let mimic = NpcType::CorruptMimic.spawn(0.0, 0.0);
+    assert_eq!(mimic.life(), 3500);
+    assert_eq!(mimic.defense(), 34);
+    assert_eq!(mimic.contact_damage(), 90);
+}
+
+#[test]
+fn jungle_mimic_matches_the_original() {
+    let mimic = NpcType::JungleMimic.spawn(0.0, 0.0);
+    assert_eq!(mimic.life(), 3500);
+    assert_eq!(mimic.defense(), 34);
+    assert_eq!(mimic.contact_damage(), 90);
+}

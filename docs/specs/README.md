@@ -369,3 +369,4 @@
 - `npc_lightning_bug.md` — Lightning Bug: светлячок Hallow.
 - `npc_glowing_snail.md` — Glowing Snail: улитка грибного биома.
 - `npc_jungle_turtle.md` — Jungle Turtle: черепаха джунглей.
+- `npc_biome_mimics.md` — Biome Mimics: Corrupt, Crimson, Hallowed, Jungle.

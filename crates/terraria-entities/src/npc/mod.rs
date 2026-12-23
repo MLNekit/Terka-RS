@@ -3437,6 +3437,71 @@ impl Npc {
         fly
     }
 
+    /// Creates a Hallowed Mimic: the Underground Hallow Biome Mimic.
+    ///
+    /// The hitbox is secondary module data. Its dash and pound cycle is
+    /// approximated by the shared Mimic AI.
+    #[must_use]
+    pub fn hallowed_mimic(id: u16, x: f32, y: f32) -> Self {
+        let mut mimic = Self::new(id, x, y, 28.0, 44.0, 3500, 90);
+        mimic.defense = 34;
+        mimic.knockback_resist = 0.90;
+        mimic.ai = Ai::Mimic {
+            revealed: false,
+            jumps: 0,
+            timer: 0.0,
+        };
+        mimic
+    }
+
+    /// Creates a Crimson Mimic: the Underground Crimson Biome Mimic.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn crimson_mimic(id: u16, x: f32, y: f32) -> Self {
+        let mut mimic = Self::new(id, x, y, 28.0, 44.0, 3500, 90);
+        mimic.defense = 34;
+        mimic.knockback_resist = 0.90;
+        mimic.ai = Ai::Mimic {
+            revealed: false,
+            jumps: 0,
+            timer: 0.0,
+        };
+        mimic
+    }
+
+    /// Creates a Corrupt Mimic: the Underground Corruption Biome Mimic.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn corrupt_mimic(id: u16, x: f32, y: f32) -> Self {
+        let mut mimic = Self::new(id, x, y, 28.0, 44.0, 3500, 90);
+        mimic.defense = 34;
+        mimic.knockback_resist = 0.90;
+        mimic.ai = Ai::Mimic {
+            revealed: false,
+            jumps: 0,
+            timer: 0.0,
+        };
+        mimic
+    }
+
+    /// Creates a Jungle Mimic: the Celebration Mk10 Biome Mimic.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn jungle_mimic(id: u16, x: f32, y: f32) -> Self {
+        let mut mimic = Self::new(id, x, y, 28.0, 44.0, 3500, 90);
+        mimic.defense = 34;
+        mimic.knockback_resist = 0.90;
+        mimic.ai = Ai::Mimic {
+            revealed: false,
+            jumps: 0,
+            timer: 0.0,
+        };
+        mimic
+    }
+
     /// Shared Celestial Pillar body: stationary, armored, no contact damage.
     fn pillar(id: u16, x: f32, y: f32) -> Self {
         let mut pillar = Self::new(id, x, y, 130.0, 270.0, 20_000, 0);

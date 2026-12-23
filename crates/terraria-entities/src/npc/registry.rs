@@ -797,6 +797,14 @@ npc_registry! {
     JungleTurtle = 414, "Jungle Turtle", |id, x, y| Npc::jungle_turtle(id, x, y), false;
     /// Forest night firefly.
     Firefly = 415, "Firefly", |id, x, y| Npc::firefly(id, x, y), false;
+    /// Hallow Biome Mimic.
+    HallowedMimic = 416, "Hallowed Mimic", |id, x, y| Npc::hallowed_mimic(id, x, y), true;
+    /// Crimson Biome Mimic.
+    CrimsonMimic = 417, "Crimson Mimic", |id, x, y| Npc::crimson_mimic(id, x, y), true;
+    /// Corruption Biome Mimic.
+    CorruptMimic = 418, "Corrupt Mimic", |id, x, y| Npc::corrupt_mimic(id, x, y), true;
+    /// Jungle Biome Mimic.
+    JungleMimic = 419, "Jungle Mimic", |id, x, y| Npc::jungle_mimic(id, x, y), true;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Underworld butterfly critter.

@@ -8010,3 +8010,14 @@
 - Спрайты: `NPC_355` (10×8, 4), `NPC_358` (14×16, 4), `NPC_360` (42×24, 6), `NPC_617` (50×52, 7).
 - Спеки: docs/specs/npc_firefly.md, npc_lightning_bug.md, npc_glowing_snail.md, npc_jungle_turtle.md.
 - Проверено: `critters_are_harmless` (расширен), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1077 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Biome Mimics (Corrupt, Crimson, Hallowed, Jungle)
+
+- Hallowed Mimic (оригинальный NPC 475): `NpcType::HallowedMimic = 416`.
+- Crimson Mimic (NPC 474): `NpcType::CrimsonMimic = 417`.
+- Corrupt Mimic (NPC 473): `NpcType::CorruptMimic = 418`.
+- Jungle Mimic (NPC 476): `NpcType::JungleMimic = 419`.
+- Все четыре: 28×44 (провизорно/вторичные данные), 3500 HP, урон 90, defense 34, KB resist 0.90, `Ai::Mimic`; спрайты `NPC_473/474/475/476` (60×60, 14 кадров).
+- Спека: docs/specs/npc_biome_mimics.md (общая на семейство).
+- Ограничение: фазы рывка/pound/закрытия, отражение снарядов и «stuff cannon» Jungle Mimic не смоделированы.
+- Проверено: тесты на статы четырёх Mimic-ов, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1081 тест), clippy зелёный.

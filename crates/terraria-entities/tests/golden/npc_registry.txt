@@ -371,6 +371,10 @@
 413|Glowing Snail|20x14|5|0|0|false|loot:
 414|Jungle Turtle|22x20|5|0|0|false|loot:
 415|Firefly|10x10|5|0|0|false|loot:
+416|Hallowed Mimic|28x44|3500|90|34|false|loot:
+417|Crimson Mimic|28x44|3500|90|34|false|loot:
+418|Corrupt Mimic|28x44|3500|90|34|false|loot:
+419|Jungle Mimic|28x44|3500|90|34|false|loot:
 [contact]
 43|2
 162|8
