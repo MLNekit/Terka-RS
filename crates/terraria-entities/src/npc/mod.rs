@@ -406,6 +406,22 @@ const YETI_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Nutcracker ground movement (about 10 mph).
+const NUTCRACKER_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 120.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
+/// Spinning Nutcracker movement (about 31 mph).
+const SPINNING_NUTCRACKER_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 372.0,
+    accel: 400.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 /// Seconds between Angry Dandelion seed volleys (40 ticks).
 const DANDELION_INTERVAL: f32 = 0.67;
 /// Horizontal reach of the Angry Dandelion (half of 62.5 tiles).
@@ -972,6 +988,10 @@ enum Ai {
     },
     /// Frost Moon ape fighter.
     Yeti {
+        jump_timer: f32,
+    },
+    /// Frost Moon toy soldier that spins when hurt.
+    Nutcracker {
         jump_timer: f32,
     },
     /// Glowing Mushroom crab fighter.
@@ -3722,6 +3742,30 @@ impl Npc {
         yeti
     }
 
+    /// Creates a Nutcracker: a Frost Moon toy soldier.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn nutcracker(id: u16, x: f32, y: f32) -> Self {
+        let mut soldier = Self::new(id, x, y, 24.0, 56.0, 1800, 80);
+        soldier.defense = 26;
+        soldier.knockback_resist = 0.60;
+        soldier.ai = Ai::Nutcracker { jump_timer: 0.0 };
+        soldier
+    }
+
+    /// Creates a Spinning Nutcracker: the faster second form.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn spinning_nutcracker(id: u16, x: f32, y: f32) -> Self {
+        let mut soldier = Self::new(id, x, y, 24.0, 56.0, 1800, 100);
+        soldier.defense = 42;
+        soldier.knockback_resist = 0.90;
+        soldier.ai = Ai::Nutcracker { jump_timer: 0.0 };
+        soldier
+    }
+
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -5672,6 +5716,21 @@ impl Npc {
                 let timer =
                     self.update_fighter(dt, world, registry, target, jump_timer, YETI_FIGHTER);
                 self.ai = Ai::Yeti { jump_timer: timer };
+            }
+            Ai::Nutcracker { jump_timer } => {
+                let spinning = NpcType::from_id(self.id) == Some(NpcType::SpinningNutcracker);
+                // Below 55% health it turns into the fast spinning form.
+                if !spinning && (self.life() as f32 / self.max_life().max(1) as f32) < 0.55 {
+                    self.transform(NpcType::SpinningNutcracker);
+                    return;
+                }
+                let spec = if spinning {
+                    SPINNING_NUTCRACKER_FIGHTER
+                } else {
+                    NUTCRACKER_FIGHTER
+                };
+                let timer = self.update_fighter(dt, world, registry, target, jump_timer, spec);
+                self.ai = Ai::Nutcracker { jump_timer: timer };
             }
             Ai::AnomuraFungus { jump_timer } => {
                 let timer =

@@ -7456,3 +7456,12 @@
 - Спрайт: `NPC_343` (82×90, 10 кадров; лист 82×900).
 - Спека: docs/specs/npc_yeti.md.
 - Проверено: `yeti_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (951 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Nutcracker
+
+- Nutcracker (оригинальные NPC 348/349): `NpcType::Nutcracker = 289` (1800 HP, урон 80, defense 26, KB 0.60) и `NpcType::SpinningNutcracker = 290` (1800 HP, урон 100, defense 42, KB 0.90), оба 24×56 (провизорно).
+- `Ai::Nutcracker { jump_timer }`: при HP < 55% форма 348 превращается в 349 (`transform`, жизнь сохраняется); спеки 120 и 372 px/s.
+- Спавн: добавлен в `FROST_MOON_ENEMIES`, Hardmode-флаг в реестре.
+- Спрайты: `NPC_348` (9 кадров 66×98), `NPC_349` (8 кадров 66×98).
+- Спека: docs/specs/npc_nutcracker.md.
+- Проверено: `nutcracker_becomes_a_spinning_form_below_half_health`, полный `cargo test --workspace` зелёный (952 теста), clippy зелёный.

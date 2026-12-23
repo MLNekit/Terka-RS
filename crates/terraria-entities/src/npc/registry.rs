@@ -553,6 +553,10 @@ npc_registry! {
     LacBeetle = 287, "Lac Beetle", |id, x, y| Npc::lac_beetle(id, x, y), false;
     /// Frost Moon ape.
     Yeti = 288, "Yeti", |id, x, y| Npc::yeti(id, x, y), true;
+    /// Frost Moon nutcracker.
+    Nutcracker = 289, "Nutcracker", |id, x, y| Npc::nutcracker(id, x, y), true;
+    /// Frost Moon nutcracker spinning form.
+    SpinningNutcracker = 290, "Spinning Nutcracker", |id, x, y| Npc::spinning_nutcracker(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

@@ -246,3 +246,5 @@
 - `npc_angry_dandelion.md` — Angry Dandelion: стационарный цветок с семенами.
 - `npc_beetles.md` — Cochineal/Cyan/Lac Beetle: три жука с общим Fighter AI.
 - `npc_yeti.md` — Yeti: Frost Moon ape-fighter.
+- `npc_nutcracker.md` — Nutcracker и Spinning Nutcracker: превращение
+  при HP < 55%.

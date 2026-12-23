@@ -244,6 +244,8 @@
 286|Cyan Beetle|28x20|40|20|10|false|loot:
 287|Lac Beetle|28x20|40|20|10|false|loot:
 288|Yeti|38x48|3500|140|50|false|loot:
+289|Nutcracker|24x56|1800|80|26|false|loot:
+290|Spinning Nutcracker|24x56|1800|100|42|false|loot:
 [contact]
 43|2
 162|8

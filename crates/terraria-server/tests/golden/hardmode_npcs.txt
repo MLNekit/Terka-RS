@@ -82,3 +82,5 @@
 277|Gastropod
 281|Truffle
 288|Yeti
+289|Nutcracker
+290|Spinning Nutcracker

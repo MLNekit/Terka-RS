@@ -2539,6 +2539,21 @@ fn yeti_matches_the_original() {
 }
 
 #[test]
+fn nutcracker_becomes_a_spinning_form_below_half_health() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut soldier = NpcType::Nutcracker.spawn(100.0, 200.0);
+    assert_eq!(soldier.life(), 1800);
+    assert_eq!(soldier.defense(), 26);
+    assert_eq!(soldier.contact_damage(), 80);
+    soldier.take_damage(1000);
+    soldier.update_toward(DT, &world, &registry, None);
+    assert_eq!(soldier.id(), NpcType::SpinningNutcracker.id());
+    assert_eq!(soldier.defense(), 42);
+    assert_eq!(soldier.contact_damage(), 100);
+}
+
+#[test]
 fn truffle_is_a_friendly_town_npc() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);
