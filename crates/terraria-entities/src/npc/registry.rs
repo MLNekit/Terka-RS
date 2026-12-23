@@ -707,6 +707,14 @@ npc_registry! {
     Mouse = 364, "Mouse", |id, x, y| Npc::mouse(id, x, y), false;
     /// Hopping critter.
     Frog = 365, "Frog", |id, x, y| Npc::frog(id, x, y), false;
+    /// Blood Moon dapper zombie.
+    TheGroom = 366, "The Groom", |id, x, y| Npc::the_groom(id, x, y), false;
+    /// Rare jungle-grass zombie.
+    DoctorBones = 367, "Doctor Bones", |id, x, y| Npc::doctor_bones(id, x, y), false;
+    /// Blood Moon bridal zombie.
+    TheBride = 368, "The Bride", |id, x, y| Npc::the_bride(id, x, y), false;
+    /// Rain zombie in a raincoat.
+    RaincoatZombie = 369, "Raincoat Zombie", |id, x, y| Npc::raincoat_zombie(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

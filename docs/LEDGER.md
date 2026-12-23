@@ -7893,3 +7893,15 @@
 - Спрайты: `NPC_74` (30×30, 4), `NPC_299` (50×32, 6), `NPC_300` (20×16, 6), `NPC_361` (26×22, 13).
 - Спеки: docs/specs/npc_bird.md, npc_squirrel.md, npc_mouse.md, npc_frog.md.
 - Проверено: `critters_are_harmless`, `a_bird_flees_upward_from_the_player`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1063 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Особые зомби (The Groom, Doctor Bones, The Bride, Raincoat Zombie)
+
+- The Groom (оригинальный NPC 53): `NpcType::TheGroom = 366`, 18×40 (провизорно), 200 HP, урон 14, defense 8, KB resist 0.50.
+- Doctor Bones (NPC 52): `NpcType::DoctorBones = 367`, 18×40 (провизорно), 500 HP, урон 20, defense 10, KB resist 0.50.
+- The Bride (NPC 536): `NpcType::TheBride = 368`, 18×40 (вторичные данные), 200 HP, урон 14, defense 8, KB resist 0.50.
+- Raincoat Zombie (NPC 223): `NpcType::RaincoatZombie = 369`, 18×40 (провизорно), 50 HP, урон 16, defense 8, KB resist 0.55.
+- Все на общем `Ai::Skeleton`; редкие варианты не добавлены в таблицы спавна.
+- Сетки листов проверены по альфа-каналу System.Drawing: `NPC_53` 34×54 × 3, `NPC_52` 34×52 × 3, `NPC_536` 34×52 × 3, `NPC_223` 34×48 × 3 (арифметические догадки отчётов были иными).
+- Спрайты: `NPC_53`, `NPC_52`, `NPC_536`, `NPC_223`.
+- Спеки: docs/specs/npc_the_groom.md, npc_doctor_bones.md, npc_the_bride.md, npc_raincoat_zombie.md.
+- Проверено: `special_zombies_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1064 теста), clippy зелёный.

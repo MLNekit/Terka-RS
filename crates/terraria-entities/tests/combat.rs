@@ -4563,3 +4563,23 @@ fn a_bird_flees_upward_from_the_player() {
     }
     assert!(bird.y() < start, "bird did not flee upward: {}", bird.y());
 }
+
+#[test]
+fn special_zombies_match_the_original() {
+    let groom = NpcType::TheGroom.spawn(0.0, 0.0);
+    assert_eq!(groom.life(), 200);
+    assert_eq!(groom.defense(), 8);
+    assert_eq!(groom.contact_damage(), 14);
+    let bones = NpcType::DoctorBones.spawn(0.0, 0.0);
+    assert_eq!(bones.life(), 500);
+    assert_eq!(bones.defense(), 10);
+    assert_eq!(bones.contact_damage(), 20);
+    let bride = NpcType::TheBride.spawn(0.0, 0.0);
+    assert_eq!(bride.life(), 200);
+    assert_eq!(bride.defense(), 8);
+    assert_eq!(bride.contact_damage(), 14);
+    let raincoat = NpcType::RaincoatZombie.spawn(0.0, 0.0);
+    assert_eq!(raincoat.life(), 50);
+    assert_eq!(raincoat.defense(), 8);
+    assert_eq!(raincoat.contact_damage(), 16);
+}

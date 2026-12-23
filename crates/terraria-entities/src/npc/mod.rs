@@ -2892,6 +2892,54 @@ impl Npc {
         frog
     }
 
+    /// Creates The Groom: a dapper Blood Moon zombie.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn the_groom(id: u16, x: f32, y: f32) -> Self {
+        let mut groom = Self::new(id, x, y, 18.0, 40.0, 200, 14);
+        groom.defense = 8;
+        groom.knockback_resist = 0.50;
+        groom.ai = Ai::Skeleton { jump_timer: 0.0 };
+        groom
+    }
+
+    /// Creates Doctor Bones: a rare zombie on Jungle grass.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn doctor_bones(id: u16, x: f32, y: f32) -> Self {
+        let mut doctor = Self::new(id, x, y, 18.0, 40.0, 500, 20);
+        doctor.defense = 10;
+        doctor.knockback_resist = 0.50;
+        doctor.ai = Ai::Skeleton { jump_timer: 0.0 };
+        doctor
+    }
+
+    /// Creates The Bride: the Blood Moon bridal zombie.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn the_bride(id: u16, x: f32, y: f32) -> Self {
+        let mut bride = Self::new(id, x, y, 18.0, 40.0, 200, 14);
+        bride.defense = 8;
+        bride.knockback_resist = 0.50;
+        bride.ai = Ai::Skeleton { jump_timer: 0.0 };
+        bride
+    }
+
+    /// Creates a Raincoat Zombie: the night rain zombie.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn raincoat_zombie(id: u16, x: f32, y: f32) -> Self {
+        let mut zombie = Self::new(id, x, y, 18.0, 40.0, 50, 16);
+        zombie.defense = 8;
+        zombie.knockback_resist = 0.55;
+        zombie.ai = Ai::Skeleton { jump_timer: 0.0 };
+        zombie
+    }
+
     /// Creates a Piranha: a fish that swims in water and flops on land.
     ///
     /// The hitbox is provisional: the original's is not published.

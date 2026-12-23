@@ -325,3 +325,7 @@
 - `npc_squirrel.md` — Squirrel: наземный криттер.
 - `npc_mouse.md` — Mouse: мелкий криттер пещер.
 - `npc_frog.md` — Frog: прыгающий криттер джунглей.
+- `npc_the_groom.md` — The Groom: щеголеватый зомби Blood Moon.
+- `npc_doctor_bones.md` — Doctor Bones: редкий зомби джунглей.
+- `npc_the_bride.md` — The Bride: невеста-зомби Blood Moon.
+- `npc_raincoat_zombie.md` — Raincoat Zombie: зомби в дождевике.
