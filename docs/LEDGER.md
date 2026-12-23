@@ -7552,3 +7552,10 @@
 - Спрайты: `NPC_216` (60×60, 20 кадров), `NPC_252` (44×44, 5 кадров).
 - Спеки: docs/specs/npc_pirate_captain.md, docs/specs/npc_parrot.md.
 - Проверено: `pirate_captain_matches_the_original`, `parrot_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (962 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Городские NPC, Phase 4a (протокол магазина)
+
+- Новый `crates/terraria-net/src/shop_sync.rs`: extension-сообщение `SHOP_SYNC` (id 255; 254 занят сундуками) с видами OPEN/CONTENTS/BUY/CLOSE, `ShopRow { item, price }` (цена в меди, `u32`), лимит 64 строки, валидация вида и строк с ценой без предмета; 7 unit-тестов.
+- Зарегистрирован в `terraria-net/src/lib.rs`.
+- Проверено: `cargo test -p terraria-net shop_sync` (7 тестов), полный `cargo test --workspace` зелёный (969 тестов), clippy зелёный.
+- Дальше: серверная обработка SHOP_OPEN/BUY и клиентский магазин в connected-режиме.

@@ -23,6 +23,7 @@ pub mod rate_limit;
 pub mod remote_equip;
 pub mod server;
 pub mod session;
+pub mod shop_sync;
 pub mod tcp;
 pub mod tile_edit;
 pub mod tile_entity;
