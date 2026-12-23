@@ -68,3 +68,4 @@
 255|Floaty Gross
 257|Corrupt Slime
 259|Mushi Ladybug
+260|Anomura Fungus

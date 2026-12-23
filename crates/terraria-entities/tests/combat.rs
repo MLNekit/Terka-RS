@@ -2146,6 +2146,20 @@ fn mushi_ladybug_matches_the_original() {
 }
 
 #[test]
+fn anomura_fungus_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut crab = NpcType::AnomuraFungus.spawn(100.0, 200.0);
+    assert_eq!(crab.life(), 230);
+    assert_eq!(crab.defense(), 24);
+    assert_eq!(crab.contact_damage(), 38);
+    for _ in 0..60 {
+        crab.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(crab.x() > 100.0, "did not walk: {}", crab.x());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

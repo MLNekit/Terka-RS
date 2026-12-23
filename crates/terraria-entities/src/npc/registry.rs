@@ -495,6 +495,8 @@ npc_registry! {
     Slimeling = 258, "Slimeling", |id, x, y| Npc::slimeling(id, x, y), false;
     /// Glowing Mushroom ladybug.
     MushiLadybug = 259, "Mushi Ladybug", |id, x, y| Npc::mushi_ladybug(id, x, y), true;
+    /// Glowing Mushroom crab fighter.
+    AnomuraFungus = 260, "Anomura Fungus", |id, x, y| Npc::anomura_fungus(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

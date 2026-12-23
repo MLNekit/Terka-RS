@@ -215,6 +215,7 @@
 257|Corrupt Slime|44x33|170|55|20|false|loot:
 258|Slimeling|24x18|90|45|10|false|loot:
 259|Mushi Ladybug|30x24|220|60|16|false|loot:
+260|Anomura Fungus|32x22|230|38|24|false|loot:
 [contact]
 43|2
 162|8

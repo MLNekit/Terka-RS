@@ -316,6 +316,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     // The original draws the Slimeling with the parent sheet at scale 0.6.
     (NpcType::Slimeling, SpriteInfo::new(81, 44, 34, 1, 2, false)),
     (NpcType::MushiLadybug, SpriteInfo::new(258, 46, 38, 1, 6, false)),
+    (NpcType::AnomuraFungus, SpriteInfo::new(257, 54, 42, 1, 5, false)),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 

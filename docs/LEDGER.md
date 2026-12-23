@@ -7185,3 +7185,12 @@
 - `GameState::requires_hardmode` стал тонкой обёрткой `kind.hardmode()`; ручной список на 70 типов из `game.rs` удалён.
 - Differential-проверка: golden-тест `hardmode_enemies_match_the_golden_list` совпал без регенерации; полный `cargo test --workspace` зелёный (913 тестов), clippy зелёный.
 - Дальше: разбиение поведения по семейным модулям и реализация очереди отчётов (Anomura Fungus, Giant Fungi Bulb, Clinger, Goblin Warlock).
+
+## 2026-12-23 · M4: Anomura Fungus
+
+- Anomura Fungus (оригинальный NPC 257): `NpcType::AnomuraFungus = 260`, 32×22 (провизорно), 230 HP, урон 38, defense 24, KB resist 0.70.
+- **Первый NPC, добавленный через реестр:** одна запись `AnomuraFungus = 260, "Anomura Fungus", ..., true;` вместо пяти match-веток; `Ai::AnomuraFungus { jump_timer }` — обычный fighter (`ANOMURA_FIGHTER`, 120 px/s).
+- Спавн: добавлен в `UNDERGROUND`; Hardmode-флаг задан в записи реестра, а не в `game.rs`.
+- Спрайт: `NPC_257` (54×42, 5 кадров; лист 54×210).
+- Спека: docs/specs/npc_anomura_fungus.md.
+- Проверено: `anomura_fungus_matches_the_original`, golden-снимки реестра и Hardmode-списка регенерированы и проверены диффом (только строка Anomura Fungus), полный `cargo test --workspace` зелёный (914 тестов), clippy зелёный.

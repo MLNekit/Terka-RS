@@ -219,3 +219,5 @@
 - `npc_corrupt_slime.md` — Corrupt Slime и Slimeling: Slime AI с разделением
   при смерти.
 - `npc_mushi_ladybug.md` — Mushi Ladybug: грибной fighter с коротким полётом.
+- `npc_anomura_fungus.md` — Anomura Fungus: грибной fighter-краб; первый NPC
+  через реестр.

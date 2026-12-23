@@ -372,6 +372,14 @@ const MUSHI_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Anomura Fungus ground movement; its speed is not documented.
+const ANOMURA_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 120.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 120.0,
@@ -813,6 +821,10 @@ enum Ai {
     },
     /// Glowing Mushroom ladybug fighter.
     MushiLadybug {
+        jump_timer: f32,
+    },
+    /// Glowing Mushroom crab fighter.
+    AnomuraFungus {
         jump_timer: f32,
     },
     /// Dungeon spirit that chases through blocks.
@@ -3441,6 +3453,18 @@ impl Npc {
         bug
     }
 
+    /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn anomura_fungus(id: u16, x: f32, y: f32) -> Self {
+        let mut crab = Self::new(id, x, y, 32.0, 22.0, 230, 38);
+        crab.defense = 24;
+        crab.knockback_resist = 0.70;
+        crab.ai = Ai::AnomuraFungus { jump_timer: 0.0 };
+        crab
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -4923,6 +4947,11 @@ impl Npc {
                 let timer =
                     self.update_fighter(dt, world, registry, target, jump_timer, MUSHI_FIGHTER);
                 self.ai = Ai::MushiLadybug { jump_timer: timer };
+            }
+            Ai::AnomuraFungus { jump_timer } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, ANOMURA_FIGHTER);
+                self.ai = Ai::AnomuraFungus { jump_timer: timer };
             }
             Ai::DungeonSpirit => self.update_dungeon_spirit(dt, world, target),
             Ai::AngryNimbus { attack_timer, .. } => {
