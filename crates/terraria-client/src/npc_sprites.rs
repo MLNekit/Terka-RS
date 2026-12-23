@@ -360,6 +360,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::MourningWood, SpriteInfo::new(325, 248, 235, 1, 8, false)),
     (NpcType::HeadlessHorseman, SpriteInfo::new(315, 116, 90, 1, 11, false)),
     (NpcType::ElfCopter, SpriteInfo::new(347, 84, 60, 1, 8, false)),
+    (NpcType::PirateCaptain, SpriteInfo::new(216, 60, 60, 1, 20, false)),
+    (NpcType::Parrot, SpriteInfo::new(252, 44, 44, 1, 5, false)),
     (NpcType::Truffle, SpriteInfo::new(160, 32, 60, 1, 23, false)),
     (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
     (

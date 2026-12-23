@@ -259,3 +259,5 @@
 - `npc_headless_horseman.md` — Headless Horseman: наездник Pumpkin Moon
   с тыквой.
 - `npc_elf_copter.md` — Elf Copter: летающий стрелок Frost Moon.
+- `npc_pirate_captain.md` — Pirate Captain: стрелок пиратского вторжения.
+- `npc_parrot.md` — Parrot: летающий попугай вторжения.

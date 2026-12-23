@@ -92,3 +92,5 @@
 296|Mourning Wood
 297|Headless Horseman
 298|Elf Copter
+299|Pirate Captain
+300|Parrot

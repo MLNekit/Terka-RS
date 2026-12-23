@@ -459,6 +459,8 @@ const COPTER_SPEED: f32 = 140.0;
 const COPTER_INTERVAL: f32 = 0.6;
 /// Elf Copter firing range.
 const COPTER_RANGE: f32 = 700.0;
+/// Seconds between Pirate Captain shots.
+const CAPTAIN_INTERVAL: f32 = 1.0;
 
 /// Range at which anchored plants fire (the Giant's extended reach).
 const PLANT_SHOOT_RANGE: f32 = 28.0 * TILE;
@@ -1051,6 +1053,12 @@ enum Ai {
         attack_timer: f32,
         /// Whether the player is in range with a clear line of sight.
         aiming: bool,
+    },
+    /// Pirate Invasion captain with a gun and a cannon.
+    PirateCaptain {
+        jump_timer: f32,
+        /// Seconds until the next shot.
+        attack_timer: f32,
     },
     /// Glowing Mushroom crab fighter.
     AnomuraFungus {
@@ -3948,6 +3956,33 @@ impl Npc {
         copter
     }
 
+    /// Creates a Pirate Captain: a Pirate Invasion gunner.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn pirate_captain(id: u16, x: f32, y: f32) -> Self {
+        let mut captain = Self::new(id, x, y, 18.0, 40.0, 3000, 70);
+        captain.defense = 30;
+        captain.knockback_resist = 1.0;
+        captain.ai = Ai::PirateCaptain {
+            jump_timer: 0.0,
+            attack_timer: CAPTAIN_INTERVAL,
+        };
+        captain
+    }
+
+    /// Creates a Parrot: a Pirate Invasion flyer.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn parrot(id: u16, x: f32, y: f32) -> Self {
+        let mut parrot = Self::new(id, x, y, 32.0, 32.0, 100, 80);
+        parrot.defense = 12;
+        parrot.knockback_resist = 0.30;
+        parrot.ai = Ai::Flying;
+        parrot
+    }
+
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -4980,6 +5015,13 @@ impl Npc {
                 *attack_timer = COPTER_INTERVAL;
                 true
             }
+            Ai::PirateCaptain { attack_timer, .. } => {
+                if *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = CAPTAIN_INTERVAL;
+                true
+            }
             Ai::Gastropod {
                 attack_timer,
                 aiming,
@@ -5980,6 +6022,23 @@ impl Npc {
                 ..
             } => {
                 self.update_elf_copter(dt, world, registry, target, attack_timer);
+            }
+            Ai::PirateCaptain {
+                jump_timer,
+                attack_timer,
+            } => {
+                let jump = self.update_fighter(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    jump_timer,
+                    CHARGER_FIGHTER,
+                );
+                self.ai = Ai::PirateCaptain {
+                    jump_timer: jump,
+                    attack_timer: (attack_timer - dt).max(0.0),
+                };
             }
             Ai::AnomuraFungus { jump_timer } => {
                 let timer =

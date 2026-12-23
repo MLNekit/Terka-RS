@@ -7542,3 +7542,13 @@
 - Спрайт: `NPC_347` (84×60, 8 кадров; лист 84×480).
 - Спека: docs/specs/npc_elf_copter.md.
 - Проверено: `elf_copter_matches_the_original_and_fires`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (960 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Pirate Captain и Parrot
+
+- Pirate Captain (оригинальный NPC 216): `NpcType::PirateCaptain = 299`, 18×40 (провизорно), 3000 HP, урон 70, defense 30, KB resist 1.0.
+- `Ai::PirateCaptain { jump_timer, attack_timer }`: fighter + атака раз в 1 с; сервер чередует Deadeye Bullet (урон 30, 480 px/s) и Cannonball (урон 200, 300 px/s).
+- Parrot (оригинальный NPC 252): `NpcType::Parrot = 300`, 32×32 (вторичные данные), 100 HP, урон 80, defense 12, KB resist 0.30; общий `Ai::Flying`.
+- Спавн: оба добавлены в `PIRATE_ENEMIES` (4 записи), Hardmode-флаг в реестре.
+- Спрайты: `NPC_216` (60×60, 20 кадров), `NPC_252` (44×44, 5 кадров).
+- Спеки: docs/specs/npc_pirate_captain.md, docs/specs/npc_parrot.md.
+- Проверено: `pirate_captain_matches_the_original`, `parrot_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (962 теста), clippy зелёный.

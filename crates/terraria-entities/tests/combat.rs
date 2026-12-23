@@ -2457,6 +2457,34 @@ fn elf_copter_matches_the_original_and_fires() {
 }
 
 #[test]
+fn pirate_captain_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut captain = NpcType::PirateCaptain.spawn(100.0, 200.0);
+    assert_eq!(captain.life(), 3000);
+    assert_eq!(captain.defense(), 30);
+    assert_eq!(captain.contact_damage(), 70);
+    for _ in 0..60 {
+        captain.update_toward(DT, &world, &registry, Some((400.0, 600.0)));
+    }
+    assert!(captain.x() > 100.0, "did not walk: {}", captain.x());
+}
+
+#[test]
+fn parrot_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut parrot = NpcType::Parrot.spawn(100.0, 200.0);
+    assert_eq!(parrot.life(), 100);
+    assert_eq!(parrot.defense(), 12);
+    assert_eq!(parrot.contact_damage(), 80);
+    for _ in 0..120 {
+        parrot.update_toward(DT, &world, &registry, Some((400.0, 400.0)));
+    }
+    assert!(parrot.x() > 100.0, "did not fly: {}", parrot.x());
+}
+
+#[test]
 fn zombie_merman_matches_the_original_and_speeds_up_when_hurt() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

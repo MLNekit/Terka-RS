@@ -123,7 +123,12 @@ const FROST_MOON_ENEMIES: [NpcType; 10] = [
     NpcType::ElfCopter,
 ];
 /// Enemies spawned by a Pirate Invasion.
-const PIRATE_ENEMIES: [NpcType; 2] = [NpcType::PirateDeckhand, NpcType::PirateCorsair];
+const PIRATE_ENEMIES: [NpcType; 4] = [
+    NpcType::PirateDeckhand,
+    NpcType::PirateCorsair,
+    NpcType::PirateCaptain,
+    NpcType::Parrot,
+];
 /// Enemies spawned by Martian Madness.
 const MARTIAN_MADNESS_ENEMIES: [NpcType; 1] = [NpcType::MartianDrone];
 /// Enemies in a desert at night.
@@ -2821,6 +2826,29 @@ impl GameState {
                     ProjectileType::DeadeyeBullet,
                     None,
                 );
+            } else if kind == NpcType::PirateCaptain.id() {
+                // Alternates a Deadeye Bullet and a heavy Cannonball.
+                if self.spawn_rng.next_u64().is_multiple_of(2) {
+                    self.push_hazard_with(
+                        x + 9.0,
+                        y + 20.0,
+                        dx / length * 480.0,
+                        dy / length * 480.0,
+                        30,
+                        ProjectileType::DeadeyeBullet,
+                        None,
+                    );
+                } else {
+                    self.push_hazard_with(
+                        x + 9.0,
+                        y + 20.0,
+                        dx / length * 300.0,
+                        dy / length * 300.0,
+                        200,
+                        ProjectileType::Cannonball,
+                        None,
+                    );
+                }
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.
                 self.push_hazard_with(

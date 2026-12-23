@@ -573,6 +573,10 @@ npc_registry! {
     HeadlessHorseman = 297, "Headless Horseman", |id, x, y| Npc::headless_horseman(id, x, y), true;
     /// Frost Moon flying gunner.
     ElfCopter = 298, "Elf Copter", |id, x, y| Npc::elf_copter(id, x, y), true;
+    /// Pirate Invasion captain.
+    PirateCaptain = 299, "Pirate Captain", |id, x, y| Npc::pirate_captain(id, x, y), true;
+    /// Pirate Invasion flying parrot.
+    Parrot = 300, "Parrot", |id, x, y| Npc::parrot(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.
