@@ -2389,6 +2389,20 @@ fn santa_nk1_matches_the_original_and_attacks() {
 }
 
 #[test]
+fn flocko_matches_the_original() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut flocko = NpcType::Flocko.spawn(100.0, 200.0);
+    assert_eq!(flocko.life(), 450);
+    assert_eq!(flocko.defense(), 8);
+    assert_eq!(flocko.contact_damage(), 75);
+    for _ in 0..120 {
+        flocko.update_toward(DT, &world, &registry, Some((400.0, 400.0)));
+    }
+    assert!(flocko.x() > 100.0, "did not fly: {}", flocko.x());
+}
+
+#[test]
 fn zombie_merman_matches_the_original_and_speeds_up_when_hurt() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

@@ -565,6 +565,8 @@ npc_registry! {
     PresentMimic = 293, "Present Mimic", |id, x, y| Npc::present_mimic(id, x, y), true;
     /// Frost Moon mechanical Santa.
     SantaNK1 = 294, "Santa-NK1", |id, x, y| Npc::santa_nk1(id, x, y), true;
+    /// Frost Moon snowflake minion.
+    Flocko = 295, "Flocko", |id, x, y| Npc::flocko(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

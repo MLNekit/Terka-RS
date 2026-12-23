@@ -3854,6 +3854,18 @@ impl Npc {
         santa
     }
 
+    /// Creates a Flocko: a Frost Moon snowflake minion.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn flocko(id: u16, x: f32, y: f32) -> Self {
+        let mut flocko = Self::new(id, x, y, 24.0, 24.0, 450, 75);
+        flocko.defense = 8;
+        flocko.knockback_resist = 0.60;
+        flocko.ai = Ai::Flying;
+        flocko
+    }
+
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
     ///
     /// The hitbox is provisional: the official size is not published.

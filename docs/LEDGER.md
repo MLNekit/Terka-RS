@@ -7503,3 +7503,12 @@
 - Спрайты: `NPC_346` (гипотеза 8 кадров по 126×180), `Projectile_350` (16×32), `351` (46×58, 2 кадра), `352` (30×30).
 - Спека: docs/specs/npc_santa_nk1.md.
 - Проверено: `santa_nk1_matches_the_original_and_attacks`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (956 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Flocko
+
+- Flocko (оригинальный NPC 352): `NpcType::Flocko = 295`, 24×24 (провизорно), 450 HP, урон 75, defense 8, KB resist 0.60.
+- AI: общий `Ai::Flying` (прямой полёт к цели с коллизией).
+- Спавн: добавлен в `FROST_MOON_ENEMIES` (9 записей), Hardmode-флаг в реестре.
+- Спрайт: `NPC_352` (58×58, 6 кадров; лист 58×348).
+- Спека: docs/specs/npc_flocko.md.
+- Проверено: `flocko_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (957 тестов), clippy зелёный.
