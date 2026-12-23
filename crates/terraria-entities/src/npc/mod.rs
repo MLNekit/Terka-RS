@@ -887,6 +887,8 @@ enum Ai {
     Bird {
         timer: f32,
     },
+    /// Stationary Celestial Pillar.
+    Pillar,
     /// Plant rooted to an anchor point.
     Plant {
         anchor_x: f32,
@@ -3365,6 +3367,43 @@ impl Npc {
         tail.no_collision = true;
         tail.ai = Ai::WormSegment;
         tail
+    }
+
+    /// Creates a Solar Pillar: a stationary Celestial Pillar.
+    ///
+    /// The hitbox is secondary module data. The shield mechanic is not
+    /// modelled, so the pillar is always vulnerable.
+    #[must_use]
+    pub fn solar_pillar(id: u16, x: f32, y: f32) -> Self {
+        Self::pillar(id, x, y)
+    }
+
+    /// Creates a Nebula Pillar.
+    #[must_use]
+    pub fn nebula_pillar(id: u16, x: f32, y: f32) -> Self {
+        Self::pillar(id, x, y)
+    }
+
+    /// Creates a Vortex Pillar.
+    #[must_use]
+    pub fn vortex_pillar(id: u16, x: f32, y: f32) -> Self {
+        Self::pillar(id, x, y)
+    }
+
+    /// Creates a Stardust Pillar.
+    #[must_use]
+    pub fn stardust_pillar(id: u16, x: f32, y: f32) -> Self {
+        Self::pillar(id, x, y)
+    }
+
+    /// Shared Celestial Pillar body: stationary, armored, no contact damage.
+    fn pillar(id: u16, x: f32, y: f32) -> Self {
+        let mut pillar = Self::new(id, x, y, 130.0, 270.0, 20_000, 0);
+        pillar.defense = 20;
+        pillar.knockback_resist = 1.0;
+        pillar.no_collision = true;
+        pillar.ai = Ai::Pillar;
+        pillar
     }
 
     /// Creates a Cursed Hammer: a flying weapon that charges the player.
@@ -8420,7 +8459,8 @@ impl Npc {
             Ai::Hornet { attack_timer } => {
                 self.update_hornet(dt, world, registry, target, attack_timer);
             }
-            Ai::WormSegment | Ai::PrimeArm => {}
+            // These never move on their own.
+            Ai::Pillar | Ai::WormSegment | Ai::PrimeArm => {}
         }
     }
 

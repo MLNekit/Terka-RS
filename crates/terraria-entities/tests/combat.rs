@@ -4749,3 +4749,18 @@ fn cavern_and_lunar_oddities_match_the_original() {
     assert_eq!(weaver.life(), 1200);
     assert_eq!(weaver.contact_damage(), 80);
 }
+
+#[test]
+fn celestial_pillars_are_stationary() {
+    let world = World::new(60, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut pillar = NpcType::SolarPillar.spawn(300.0, 300.0);
+    assert_eq!(pillar.life(), 20_000);
+    assert_eq!(pillar.defense(), 20);
+    assert_eq!(pillar.contact_damage(), 0);
+    let start = (pillar.x(), pillar.y());
+    for _ in 0..120 {
+        pillar.update_toward(DT, &world, &registry, Some((100.0, 100.0)));
+    }
+    assert_eq!((pillar.x(), pillar.y()), start, "pillar moved");
+}

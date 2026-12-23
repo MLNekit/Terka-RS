@@ -781,6 +781,14 @@ npc_registry! {
     MilkywayWeaverBody = 406, "Milkyway Weaver Body", |id, x, y| Npc::milkyway_weaver_body(id, x, y), true;
     /// Milkyway Weaver tail.
     MilkywayWeaverTail = 407, "Milkyway Weaver Tail", |id, x, y| Npc::milkyway_weaver_tail(id, x, y), true;
+    /// Solar Celestial Pillar.
+    SolarPillar = 408, "Solar Pillar", |id, x, y| Npc::solar_pillar(id, x, y), true;
+    /// Nebula Celestial Pillar.
+    NebulaPillar = 409, "Nebula Pillar", |id, x, y| Npc::nebula_pillar(id, x, y), true;
+    /// Vortex Celestial Pillar.
+    VortexPillar = 410, "Vortex Pillar", |id, x, y| Npc::vortex_pillar(id, x, y), true;
+    /// Stardust Celestial Pillar.
+    StardustPillar = 411, "Stardust Pillar", |id, x, y| Npc::stardust_pillar(id, x, y), true;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Underworld butterfly critter.

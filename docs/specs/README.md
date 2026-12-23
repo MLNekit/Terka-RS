@@ -361,3 +361,7 @@
 - `npc_flow_invader.md` — Flow Invader: медуза Stardust с миньонами.
 - `npc_gnome.md` — Gnome: мелкий враг поверхности.
 - `npc_milkyway_weaver.md` — Milkyway Weaver: червь Stardust.
+- `npc_solar_pillar.md` — Solar Pillar: столп Solar.
+- `npc_nebula_pillar.md` — Nebula Pillar: столп Nebula.
+- `npc_vortex_pillar.md` — Vortex Pillar: столп Vortex.
+- `npc_stardust_pillar.md` — Stardust Pillar: столп Stardust.

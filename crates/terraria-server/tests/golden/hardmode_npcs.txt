@@ -156,3 +156,7 @@
 405|Milkyway Weaver Head
 406|Milkyway Weaver Body
 407|Milkyway Weaver Tail
+408|Solar Pillar
+409|Nebula Pillar
+410|Vortex Pillar
+411|Stardust Pillar

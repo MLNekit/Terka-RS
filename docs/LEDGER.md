@@ -7990,3 +7990,13 @@
 - Спрайты: `NPC_631` (21), `NPC_407` (5), `NPC_624` (14), `NPC_402/403/404` (по 1 кадру).
 - Спеки: docs/specs/npc_rock_golem.md, npc_flow_invader.md, npc_gnome.md, npc_milkyway_weaver.md.
 - Проверено: `cavern_and_lunar_oddities_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1076 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Celestial Pillars (Solar, Nebula, Vortex, Stardust)
+
+- Новый `Ai::Pillar`: столп никогда не двигается (ветка объединена с `WormSegment`/`PrimeArm`).
+- Solar Pillar (оригинальный NPC 517): `NpcType::SolarPillar = 408`; Nebula Pillar (507): `NebulaPillar = 409`; Vortex Pillar (422): `VortexPillar = 410`; Stardust Pillar (493): `StardustPillar = 411`.
+- Все: 130×270 (вторичные данные), 20000 HP, урон 0, defense 20, KB resist 1.0, без коллизии, `Ai::Pillar`.
+- Спрайты: `NPC_517`, `NPC_507`, `NPC_422`, `NPC_493` — по 174×364, 1 кадр.
+- Спеки: docs/specs/npc_solar_pillar.md, npc_nebula_pillar.md, npc_vortex_pillar.md, npc_stardust_pillar.md.
+- Ограничение: щит (100 убийств, 50 после Moon Lord), собственные атаки столпов и спавн ростеров задокументированы, но не реализованы.
+- Проверено: `celestial_pillars_are_stationary`, golden-снимки регенерированы, `cargo test --workspace` зелёный (1077 тестов), clippy зелёный.

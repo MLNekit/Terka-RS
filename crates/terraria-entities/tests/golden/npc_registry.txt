@@ -363,6 +363,10 @@
 405|Milkyway Weaver Head|20x18|1200|80|10|true|loot:
 406|Milkyway Weaver Body|20x18|1200|0|0|true|loot:
 407|Milkyway Weaver Tail|20x22|1200|0|0|true|loot:
+408|Solar Pillar|130x270|20000|0|20|true|loot:
+409|Nebula Pillar|130x270|20000|0|20|true|loot:
+410|Vortex Pillar|130x270|20000|0|20|true|loot:
+411|Stardust Pillar|130x270|20000|0|20|true|loot:
 [contact]
 43|2
 162|8
