@@ -7,6 +7,7 @@ pub mod app;
 pub mod boss_bar;
 pub mod camera;
 pub mod chest;
+pub mod fishing;
 pub mod shop;
 pub mod crafting;
 pub mod equipment;

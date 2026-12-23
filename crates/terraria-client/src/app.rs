@@ -19,6 +19,7 @@ use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::crafting::{CraftingRegistry, Recipe};
 use terraria_entities::drop::ItemDrop;
+use terraria_entities::fishing::{BobberState, bait_power, pole_power, water_body_tiles};
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{ItemRegistry, ItemStack, consumable_effect};
 use terraria_entities::npc::town;
@@ -48,6 +49,7 @@ use winit::window::{Window, WindowId};
 use crate::boss_bar;
 use crate::camera::{Camera, TILE_SIZE};
 use crate::chest;
+use crate::fishing::FishingSession;
 use crate::shop;
 use crate::crafting;
 use crate::equipment;
@@ -397,6 +399,7 @@ struct App {
     open_chest: Option<(usize, usize)>,
     open_shop: Option<u16>,
     remote_shop: Option<(u16, Vec<terraria_net::shop_sync::ShopRow>)>,
+    fishing: Option<FishingSession>,
     recipes: CraftingRegistry,
     open_crafting: bool,
     open_equipment: bool,
@@ -510,6 +513,9 @@ impl App {
         inventory.add(5, 50, &item_registry);
         inventory.add(45, 50, &item_registry);
         inventory.add(46, 1, &item_registry);
+        // Fishing gear so the rod is playable from the start.
+        inventory.add(130, 1, &item_registry);
+        inventory.add(131, 20, &item_registry);
         if let Some(slot) = selected_slot {
             inventory.select(slot);
         }
@@ -568,6 +574,7 @@ impl App {
             open_chest: None,
             open_shop: None,
             remote_shop: None,
+            fishing: None,
             recipes: default_recipes(),
             open_crafting: false,
             open_equipment: false,
@@ -785,6 +792,12 @@ impl App {
                 }
             }
         }
+        if let Some(session) = &mut self.fishing {
+            session.update();
+            if matches!(session.state(), BobberState::Lost | BobberState::Caught) {
+                self.fishing = None;
+            }
+        }
         if self.update_drops() {
             self.play("pickup");
         }
@@ -829,8 +842,7 @@ impl App {
         {
             self.try_open_chest();
             self.try_open_shop();
-            // Placing blocks uses an item; Cursed blocks it.
-            if self.player.can_use_items() {
+            if !self.try_fishing() && self.player.can_use_items() {
                 self.try_place();
             }
         }
@@ -1737,6 +1749,66 @@ impl App {
         self.open_equipment = false;
     }
 
+    /// Casts or reels a fishing pole. Returns whether it handled the click.
+    fn try_fishing(&mut self) -> bool {
+        // Fishing is not networked yet: the server would not see the catch.
+        if self.multiplayer.is_some() {
+            return false;
+        }
+        if let Some(session) = &mut self.fishing {
+            if session.state() == BobberState::Biting
+                && let Some(catch) = session.reel()
+            {
+                let _ = self.inventory.add(catch.item, 1, &self.item_registry);
+                if catch.bait_consumed
+                    && let Some(slot) = self
+                        .inventory
+                        .slots()
+                        .iter()
+                        .position(|slot| slot.is_some_and(|stack| bait_power(stack.item).is_some()))
+                {
+                    self.inventory.take_one(slot);
+                }
+            }
+            // Reeling early or losing the fish ends the cast.
+            self.fishing = None;
+            return true;
+        }
+        let Some(stack) = self.inventory.selected() else {
+            return false;
+        };
+        if pole_power(stack.item).is_none() {
+            return false;
+        }
+        let Some((x, y)) = self.cursor_tile() else {
+            return false;
+        };
+        let water_tiles = water_body_tiles(&self.world, x, y);
+        if !FishingSession::can_cast_at(water_tiles) {
+            return false;
+        }
+        let bait = self
+            .inventory
+            .slots()
+            .iter()
+            .flatten()
+            .find(|slot| bait_power(slot.item).is_some())
+            .map(|slot| slot.item);
+        let position = (
+            (x as f32 + 0.5) * TILE_SIZE,
+            (y as f32 + 0.5) * TILE_SIZE,
+        );
+        self.fishing = Some(FishingSession::cast(
+            stack.item,
+            bait,
+            position,
+            water_tiles,
+            self.world_time,
+            0x5EED_1234,
+        ));
+        true
+    }
+
     /// Asks the server for the open shop's rows, if connected.
     fn request_shop(&mut self) {
         let (Some(id), Some(multiplayer)) = (self.open_shop, self.multiplayer.as_mut()) else {
@@ -2202,6 +2274,17 @@ impl App {
             overlays.push(Overlay {
                 bounds: projectile.bounds(),
                 color: [1.0, 0.95, 0.4, 1.0],
+            });
+        }
+        if let Some(session) = &self.fishing {
+            let (x, y) = session.position();
+            overlays.push(Overlay {
+                bounds: Rect::new(x - 4.0, y - 4.0, 8.0, 8.0),
+                color: if session.state() == BobberState::Biting {
+                    [1.0, 0.2, 0.2, 1.0]
+                } else {
+                    [0.85, 0.9, 1.0, 1.0]
+                },
             });
         }
         overlays

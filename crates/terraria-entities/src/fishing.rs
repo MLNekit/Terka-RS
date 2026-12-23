@@ -223,6 +223,66 @@ pub fn line_break_chance(high_test_fishing_line: bool) -> f32 {
     if high_test_fishing_line { 0.0 } else { 1.0 / 7.0 }
 }
 
+/// Item ids of the first fishing pass.
+pub mod items {
+    /// Wood Fishing Pole.
+    pub const WOOD_FISHING_POLE: u16 = 130;
+    /// Worm (bait).
+    pub const WORM: u16 = 131;
+    /// Bass.
+    pub const BASS: u16 = 132;
+    /// Trout.
+    pub const TROUT: u16 = 133;
+    /// Salmon.
+    pub const SALMON: u16 = 134;
+    /// Neon Tetra.
+    pub const NEON_TETRA: u16 = 135;
+    /// Ebonkoi.
+    pub const EBONKOI: u16 = 136;
+    /// Princess Fish.
+    pub const PRINCESS_FISH: u16 = 137;
+    /// Wooden Crate.
+    pub const WOODEN_CRATE: u16 = 138;
+    /// Old Shoe.
+    pub const OLD_SHOE: u16 = 139;
+}
+
+/// Fishing power of a pole item.
+#[must_use]
+pub fn pole_power(item: u16) -> Option<u32> {
+    match item {
+        items::WOOD_FISHING_POLE => Some(5),
+        _ => None,
+    }
+}
+
+/// Bait power of a bait item.
+#[must_use]
+pub fn bait_power(item: u16) -> Option<u32> {
+    match item {
+        items::WORM => Some(25),
+        _ => None,
+    }
+}
+
+/// Item given for a landed catch.
+///
+/// First pass: one fish per quality plus the crate and junk rows. The full
+/// biome tables are documented in `docs/specs/fishing.md`.
+#[must_use]
+pub fn catch_item(kind: CatchKind) -> u16 {
+    match kind {
+        CatchKind::Junk => items::OLD_SHOE,
+        CatchKind::Crate => items::WOODEN_CRATE,
+        CatchKind::Fish(CatchQuality::Plentiful) => items::BASS,
+        CatchKind::Fish(CatchQuality::Common) => items::TROUT,
+        CatchKind::Fish(CatchQuality::Uncommon) => items::SALMON,
+        CatchKind::Fish(CatchQuality::Rare) => items::NEON_TETRA,
+        CatchKind::Fish(CatchQuality::VeryRare) => items::EBONKOI,
+        CatchKind::Fish(CatchQuality::ExtremelyRare) => items::PRINCESS_FISH,
+    }
+}
+
 /// Connected liquid tiles of the kind at `(x, y)`.
 ///
 /// A flood fill approximates the original's top-row width times depth; the
@@ -941,5 +1001,19 @@ mod tests {
             chum_hits > plain_hits + 200,
             "chum {chum_hits} vs plain {plain_hits}"
         );
+    }
+
+    #[test]
+    fn fishing_items_are_known() {
+        assert_eq!(pole_power(items::WOOD_FISHING_POLE), Some(5));
+        assert_eq!(pole_power(items::BASS), None);
+        assert_eq!(bait_power(items::WORM), Some(25));
+        assert_eq!(bait_power(items::BASS), None);
+        assert_eq!(
+            catch_item(CatchKind::Fish(CatchQuality::Plentiful)),
+            items::BASS
+        );
+        assert_eq!(catch_item(CatchKind::Crate), items::WOODEN_CRATE);
+        assert_eq!(catch_item(CatchKind::Junk), items::OLD_SHOE);
     }
 }

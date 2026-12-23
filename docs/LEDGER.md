@@ -7677,3 +7677,12 @@
 - `docs/specs/fishing.md` дополнена чисто-комнатными таблицами: 11 удочек с power, 46 приманок (ключевые с power), аксессуары и бонусы, рыба по биомам, ящики, квест-рыба, мусор и Blood Moon-подмена.
 - 2 новых unit-теста (19 в модуле).
 - Проверено: полный `cargo test --workspace` зелёный (1014 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Рыбалка, срез в клиент (предметы и сессия)
+
+- Item-пространство: `Wood Fishing Pole` (130), `Worm` (131), рыбы Bass/Trout/Salmon/Neon Tetra/Ebonkoi/Princess Fish (132–137), `Wooden Crate` (138), `Old Shoe` (139) в общем `ItemRegistry::prototype`.
+- `terraria-entities::fishing`: `pole_power` (Wood 5), `bait_power` (Worm 25), `catch_item` (качество → рыба, ящик/мусор).
+- Новый `terraria-client::fishing::FishingSession`: power из удочки/бейта/времени/размера водоёма, `can_cast_at`, продвижение поплавка, `reel` → `Catch { item, bait_consumed }`.
+- `app.rs`: состояние `fishing`; ПКМ удочкой у воды забрасывает поплавок в тайл курсора (нужно ≥75 связных тайлов), повторный ПКМ во время поклёвки вытягивает улов в инвентарь и с шансом списывает бейт; поплавок рисуется overlay-ом (красный при поклёвке); в стартовый инвентарь добавлены удочка и 20 червей; в connected-режиме рыбалка пока отключена (нет сетевого протокола).
+- `docs/specs/fishing.md`: добавлены снасти (11 удочек, приманки, аксессуары) и таблица рыб по биомам.
+- Проверено: `a_cast_in_water_builds_power`, `small_water_cannot_be_fished`, `a_bite_can_be_reeled_into_a_catch`, `fishing_items_are_known`, полный `cargo test --workspace` зелёный (1018 тестов), clippy зелёный.

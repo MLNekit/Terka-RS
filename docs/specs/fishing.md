@@ -3,8 +3,9 @@
 Статус: research (публичная вики). Реализация: **частично** —
 `terraria-entities::fishing` (Fishing Power, счётчик улова, поклёвка, бейт,
 обрыв, размер водоёма, автомат поплавка, категории улова, ящики по биомам,
-подмена врагов в Blood Moon); предметов-удочек, конкретных рыб и интеграции
-в клиент ещё нет.
+подмена врагов в Blood Moon) и клиентская сессия (заброс, поклёвка, улов
+в инвентарь; только одиночная игра). Полных таблиц рыб и сетевой рыбалки
+ещё нет.
 Источники: terraria.wiki.gg (Fishing, Fishing catches, Bait, Crates).
 
 ## Цикл заброса
@@ -126,6 +127,28 @@ Master Bait и золотые критеры 50; Truffle Worm 666 (только 
     (Hemogoblin Shark, Blood Eel, Zombie Merman, Wandering Eye Fish).
 - Враг спавнится в точке поплавка.
 
+### Рыба по биомам (слот качества)
+
+| Биом | Улов |
+|---|---|
+| Forest/Pure | Bass (Plentiful), Trout (Plentiful), Salmon (Common, только ≥1000 тайлов) |
+| Underground/Cavern | Specular Fish (Plentiful + Uncommon), Armored Cavefish (Uncommon), Stinkfish (Rare), Rockfish (Very Rare), Golden Carp (Extremely Rare, Pre-HM), Green/Blue Jellyfish (Rare, HM) |
+| Desert | Rock Lobster/Flounder (Plentiful), Oyster (Uncommon), Brasilian Skies (Extremely Rare; 1/1 в Hallowed Desert) |
+| Snow | Atlantic Cod (Common), Frost Daggerfish (Common + Uncommon), Frost Minnow (Uncommon) |
+| Jungle | Neon Tetra (Common), Double Cod/Variegated Lardfish (Uncommon), Barnacle Staff (Extremely Rare, HM) |
+| Ocean | Trout (Plentiful), Tuna (Common), Red Snapper (Common), Shrimp (Uncommon), Swordfish (Rare), Reaver/Sawtooth Shark (Very Rare), Pink Jellyfish (Rare) |
+| Corruption | Ebonkoi (Uncommon), Purple Clubberfish (Rare), Toxikarp (Extremely Rare, HM) |
+| Crimson | Crimson Tigerfish (Common), Hemopiranha (Uncommon), Bladetongue (Extremely Rare, HM) |
+| Hallow | Princess Fish (Uncommon), Prismite (Rare), Chaos Fish (Very Rare), Crystal Serpent/Lady of the Lake (Extremely Rare, HM) |
+| Glowing Mushroom | Amanita Fungifin (Uncommon, quest) |
+| Dungeon | Alchemy Table / Bewitching Table (Very Rare) |
+| Honey | Honeyfin (Rare 100% / Uncommon 50%), Bumblebee Tuna (quest) |
+| Lava | Obsidian/Hellstone Crate (Plentiful), Obsidifish (Rare), Flarefin Koi (Very Rare), Obsidian Swordfish и консулы (Extremely Rare) |
+
+Квест-рыба ловится в слоте Uncommon, только в нужном биоме/слое, когда
+Angler жив и это сегодняшний квест. Мусор: Joja Cola 1/8, Old Shoe/Seaweed/
+Tin Can поровну.
+
 ## Состояние, которое нужно отслеживать
 
 Позиция/скорость поплавка, тип жидкости и координаты; размер водоёма
@@ -148,8 +171,11 @@ quest fish / Angler / Duke Fishron / Surly Slime; шанс обрыва.
   `line_break_chance`, `water_body_tiles` (flood fill), `Bobber`
   (Idle/Waiting/Biting/Caught/Lost, 2–3 shakes, окно вытаскивания),
   `catch_kind`/`CatchQuality`/`CatchKind`, `crate_type`/`CrateType`/
-  `CatchBiome` и `blood_moon_catch` в `terraria-entities::fishing`.
-  Нет предметов-удочек, конкретных рыб и интеграции в клиент.
+  `CatchBiome`, `blood_moon_catch` и таблицы предметов (`pole_power`,
+  `bait_power`, `catch_item`) в `terraria-entities::fishing`;
+  `terraria-client::fishing::FishingSession` (заброс у курсора в воду,
+  поклёвка, вытягивание улова в инвентарь, расход бейта) в одиночной игре.
+  Нет полных таблиц рыб по биомам и сетевой рыбалки.
 
 ## Не опубликовано
 

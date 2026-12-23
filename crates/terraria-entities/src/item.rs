@@ -552,6 +552,76 @@ impl ItemRegistry {
                 icon: None,
                 weapon: None,
             },
+            ItemDefinition {
+                id: 130,
+                name: "Wood Fishing Pole",
+                max_stack: 1,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 131,
+                name: "Worm",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 132,
+                name: "Bass",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 133,
+                name: "Trout",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 134,
+                name: "Salmon",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 135,
+                name: "Neon Tetra",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 136,
+                name: "Ebonkoi",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 137,
+                name: "Princess Fish",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 138,
+                name: "Wooden Crate",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
+            ItemDefinition {
+                id: 139,
+                name: "Old Shoe",
+                max_stack: 99,
+                icon: None,
+                weapon: None,
+            },
         ])
     }
 }
@@ -585,6 +655,13 @@ mod tests {
         for id in [16, 18, 23, 24, 25, 44] {
             assert!(consumable_effect(id).is_some());
             assert!(registry.definition(id).is_some(), "missing item {id}");
+        }
+        // The fishing items are real, stackable entries.
+        for id in 130..=139 {
+            assert!(
+                registry.definition(id).is_some(),
+                "missing fishing item {id}"
+            );
         }
     }
 
