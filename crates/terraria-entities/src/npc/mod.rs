@@ -396,6 +396,22 @@ const SPORE_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Lihzahrd ground movement (about 8 mph).
+const LIHZAHRD_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 96.0,
+    accel: 252.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
+/// Crawler form movement (about 20 mph, immune to knockback, lower jump).
+const LIHZAHRD_CRAWLER_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 240.0,
+    accel: 400.0,
+    jump_speed: SKELETON_JUMP_SPEED * 0.7,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
+
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 120.0,
@@ -856,6 +872,10 @@ enum Ai {
     },
     /// Glowing Mushroom zombie fighter.
     SporeZombie {
+        jump_timer: f32,
+    },
+    /// Temple lizard fighter that sheds its armor when hurt.
+    Lihzahrd {
         jump_timer: f32,
     },
     /// Rain cloud that hovers over the player.
@@ -3590,6 +3610,30 @@ impl Npc {
         zombie
     }
 
+    /// Creates a Lihzahrd: a Temple lizard fighter.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn lihzahrd(id: u16, x: f32, y: f32) -> Self {
+        let mut lizard = Self::new(id, x, y, 18.0, 40.0, 400, 38);
+        lizard.defense = 20;
+        lizard.knockback_resist = 0.60;
+        lizard.ai = Ai::Lihzahrd { jump_timer: 0.0 };
+        lizard
+    }
+
+    /// Creates a Lihzahrd in its crawler form.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn lihzahrd_crawler(id: u16, x: f32, y: f32) -> Self {
+        let mut lizard = Self::new(id, x, y, 42.0, 30.0, 400, 60);
+        lizard.defense = 30;
+        lizard.knockback_resist = 1.0;
+        lizard.ai = Ai::Lihzahrd { jump_timer: 0.0 };
+        lizard
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5116,6 +5160,22 @@ impl Npc {
                     SPORE_FIGHTER,
                 );
                 self.ai = Ai::SporeZombie { jump_timer: timer };
+            }
+            Ai::Lihzahrd { jump_timer } => {
+                // Below 55% health it becomes the faster crawler form.
+                if NpcType::from_id(self.id) == Some(NpcType::Lihzahrd)
+                    && (self.life() as f32 / self.max_life().max(1) as f32) < 0.55
+                {
+                    self.transform(NpcType::LihzahrdCrawler);
+                    return;
+                }
+                let spec = if NpcType::from_id(self.id) == Some(NpcType::LihzahrdCrawler) {
+                    LIHZAHRD_CRAWLER_FIGHTER
+                } else {
+                    LIHZAHRD_FIGHTER
+                };
+                let timer = self.update_fighter(dt, world, registry, target, jump_timer, spec);
+                self.ai = Ai::Lihzahrd { jump_timer: timer };
             }
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);

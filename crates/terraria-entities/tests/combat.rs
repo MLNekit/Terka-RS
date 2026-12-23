@@ -2269,6 +2269,21 @@ fn spore_zombies_match_the_original() {
 }
 
 #[test]
+fn lihzahrd_becomes_a_crawler_below_half_health() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut lizard = NpcType::Lihzahrd.spawn(100.0, 200.0);
+    assert_eq!(lizard.life(), 400);
+    assert_eq!(lizard.defense(), 20);
+    assert_eq!(lizard.contact_damage(), 38);
+    lizard.take_damage(300);
+    lizard.update_toward(DT, &world, &registry, None);
+    assert_eq!(lizard.id(), NpcType::LihzahrdCrawler.id());
+    assert_eq!(lizard.defense(), 30);
+    assert_eq!(lizard.contact_damage(), 60);
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

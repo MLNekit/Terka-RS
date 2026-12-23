@@ -509,6 +509,10 @@ npc_registry! {
     SporeZombie = 265, "Spore Zombie", |id, x, y| Npc::spore_zombie(id, x, y), false;
     /// Glowing Mushroom zombie with a mushroom hat.
     HatSporeZombie = 266, "Spore Zombie", |id, x, y| Npc::hat_spore_zombie(id, x, y), false;
+    /// Temple lizard fighter.
+    Lihzahrd = 267, "Lihzahrd", |id, x, y| Npc::lihzahrd(id, x, y), false;
+    /// Temple lizard in its faster crawler form.
+    LihzahrdCrawler = 268, "Lihzahrd (Crawler Form)", |id, x, y| Npc::lihzahrd_crawler(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

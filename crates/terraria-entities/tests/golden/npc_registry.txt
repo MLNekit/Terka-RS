@@ -222,6 +222,8 @@
 264|Shadowflame Apparition|24x40|180|50|18|true|loot:
 265|Spore Zombie|18x40|180|40|10|false|loot:
 266|Spore Zombie|18x40|220|38|16|false|loot:
+267|Lihzahrd|18x40|400|38|20|false|loot:
+268|Lihzahrd (Crawler Form)|42x30|400|60|30|false|loot:
 [contact]
 43|2
 162|8

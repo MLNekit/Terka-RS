@@ -7238,3 +7238,12 @@
 - Спрайты: `NPC_254` (42×46, 3 кадра), `NPC_255` (38×52, 3 кадра).
 - Спека: docs/specs/npc_spore_zombie.md.
 - Проверено: `spore_zombies_match_the_original`, golden-снимки регенерированы (диффом только две строки Spore Zombie), полный `cargo test --workspace` зелёный (919 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Lihzahrd и Crawler Form
+
+- Lihzahrd (оригинальный NPC 198): `NpcType::Lihzahrd = 267`, 18×40 (вторичные данные), 400 HP, урон 38, defense 20, KB 0.60; Crawler Form (NPC 199): `NpcType::LihzahrdCrawler = 268`, 42×30, 400 HP, урон 60, defense 30, KB 1.0.
+- `Ai::Lihzahrd { jump_timer }`: fighter; при HP < 55% форма 198 превращается в Crawler (`transform`, жизнь сохраняется), Crawler быстрее (240 px/s против 96) и прыгает ниже.
+- Спавн: оба в `UNDERGROUND` без Hardmode-гейта (Jungle Temple не смоделирован).
+- Спрайты: `NPC_198` (40×56, 16 кадров), `NPC_199` (66×50, 8 кадров).
+- Спека: docs/specs/npc_lihzahrd.md.
+- Проверено: `lihzahrd_becomes_a_crawler_below_half_health`, golden-снимки регенерированы (диффом только две строки Lihzahrd), полный `cargo test --workspace` зелёный (920 тестов), clippy зелёный.

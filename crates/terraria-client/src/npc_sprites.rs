@@ -321,6 +321,8 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Clinger, SpriteInfo::new(101, 62, 42, 1, 5, false)),
     (NpcType::SporeZombie, SpriteInfo::new(254, 42, 46, 1, 3, false)),
     (NpcType::HatSporeZombie, SpriteInfo::new(255, 38, 52, 1, 3, false)),
+    (NpcType::Lihzahrd, SpriteInfo::new(198, 40, 56, 1, 16, false)),
+    (NpcType::LihzahrdCrawler, SpriteInfo::new(199, 66, 50, 1, 8, false)),
     (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
     (
         NpcType::ShadowflameApparition,
