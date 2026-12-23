@@ -197,3 +197,5 @@
 - `npc_dungeon_spirit.md` — Dungeon Spirit: летун сквозь блоки с инерцией.
 - `npc_rusty_armored_bones_axe.md` — Axe Rusty Armored Bones: вариант
   семейства с Bleeding/Slow.
+- `npc_rusty_armored_bones_flail.md` — Flail Rusty Armored Bones: вариант
+  с цепом, высокие defense/KB resist.
