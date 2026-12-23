@@ -253,6 +253,7 @@
 295|Flocko|24x24|450|75|8|false|loot:
 296|Mourning Wood|60x80|14000|120|34|false|loot:
 297|Headless Horseman|60x50|5000|130|40|false|loot:
+298|Elf Copter|50x50|1200|60|28|true|loot:
 [contact]
 43|2
 162|8

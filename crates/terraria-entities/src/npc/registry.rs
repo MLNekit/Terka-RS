@@ -571,6 +571,8 @@ npc_registry! {
     MourningWood = 296, "Mourning Wood", |id, x, y| Npc::mourning_wood(id, x, y), true;
     /// Pumpkin Moon headless rider.
     HeadlessHorseman = 297, "Headless Horseman", |id, x, y| Npc::headless_horseman(id, x, y), true;
+    /// Frost Moon flying gunner.
+    ElfCopter = 298, "Elf Copter", |id, x, y| Npc::elf_copter(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

@@ -110,7 +110,7 @@ const PUMPKIN_MOON_ENEMIES: [NpcType; 5] = [
     NpcType::HeadlessHorseman,
 ];
 /// Enemies spawned by a Frost Moon.
-const FROST_MOON_ENEMIES: [NpcType; 9] = [
+const FROST_MOON_ENEMIES: [NpcType; 10] = [
     NpcType::ZombieElf,
     NpcType::GingerbreadMan,
     NpcType::Yeti,
@@ -120,6 +120,7 @@ const FROST_MOON_ENEMIES: [NpcType; 9] = [
     NpcType::PresentMimic,
     NpcType::SantaNK1,
     NpcType::Flocko,
+    NpcType::ElfCopter,
 ];
 /// Enemies spawned by a Pirate Invasion.
 const PIRATE_ENEMIES: [NpcType; 2] = [NpcType::PirateDeckhand, NpcType::PirateCorsair];
@@ -2807,6 +2808,17 @@ impl GameState {
                     dy / length * 240.0,
                     80,
                     ProjectileType::PumpkinHead,
+                    None,
+                );
+            } else if kind == NpcType::ElfCopter.id() {
+                // Deadeye Bullet: a quick aimed shot.
+                self.push_hazard_with(
+                    x + 25.0,
+                    y + 25.0,
+                    dx / length * 480.0,
+                    dy / length * 480.0,
+                    64,
+                    ProjectileType::DeadeyeBullet,
                     None,
                 );
             } else if kind == NpcType::GoblinSorcerer.id() {

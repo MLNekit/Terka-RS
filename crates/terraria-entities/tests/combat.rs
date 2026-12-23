@@ -2437,6 +2437,26 @@ fn headless_horseman_matches_the_original() {
 }
 
 #[test]
+fn elf_copter_matches_the_original_and_fires() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut copter = NpcType::ElfCopter.spawn(100.0, 200.0);
+    assert_eq!(copter.life(), 1200);
+    assert_eq!(copter.defense(), 28);
+    assert_eq!(copter.contact_damage(), 60);
+    let target = (400.0, 400.0);
+    let mut fired = false;
+    for _ in 0..300 {
+        copter.update_toward(DT, &world, &registry, Some(target));
+        if copter.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never fired");
+}
+
+#[test]
 fn zombie_merman_matches_the_original_and_speeds_up_when_hurt() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

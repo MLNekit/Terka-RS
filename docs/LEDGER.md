@@ -7532,3 +7532,13 @@
 - Спрайт: `NPC_315` (116×90, 11 кадров; лист 116×990).
 - Спека: docs/specs/npc_headless_horseman.md.
 - Проверено: `headless_horseman_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (959 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Elf Copter
+
+- Elf Copter (оригинальный NPC 347): 50×50 (вторичные данные), 1200 HP, урон 60, defense 28, KB resist 0.60, `no_collision`.
+- `Ai::ElfCopter { attack_timer, aiming }`: летит к игроку сквозь блоки (140 px/s), стреляет раз в 0.6 с при цели ≤700 px и прямой видимости.
+- Снаряд: `ProjectileType::DeadeyeBullet` (Projectile 180), урон 64, 480 px/s.
+- Спавн: `FROST_MOON_ENEMIES` (10 записей), Hardmode-флаг в реестре.
+- Спрайт: `NPC_347` (84×60, 8 кадров; лист 84×480).
+- Спека: docs/specs/npc_elf_copter.md.
+- Проверено: `elf_copter_matches_the_original_and_fires`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (960 тестов), clippy зелёный.

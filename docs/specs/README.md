@@ -258,3 +258,4 @@
   видами пламени.
 - `npc_headless_horseman.md` — Headless Horseman: наездник Pumpkin Moon
   с тыквой.
+- `npc_elf_copter.md` — Elf Copter: летающий стрелок Frost Moon.

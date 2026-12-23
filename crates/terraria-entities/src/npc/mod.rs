@@ -453,6 +453,13 @@ const HORSEMAN_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Elf Copter flight speed.
+const COPTER_SPEED: f32 = 140.0;
+/// Seconds between Elf Copter shots.
+const COPTER_INTERVAL: f32 = 0.6;
+/// Elf Copter firing range.
+const COPTER_RANGE: f32 = 700.0;
+
 /// Range at which anchored plants fire (the Giant's extended reach).
 const PLANT_SHOOT_RANGE: f32 = 28.0 * TILE;
 /// Seconds between plant shots.
@@ -1037,6 +1044,13 @@ enum Ai {
         jump_timer: f32,
         /// Seconds until the next pumpkin.
         attack_timer: f32,
+    },
+    /// Frost Moon helicopter that shoots from the air.
+    ElfCopter {
+        /// Seconds until the next shot.
+        attack_timer: f32,
+        /// Whether the player is in range with a clear line of sight.
+        aiming: bool,
     },
     /// Glowing Mushroom crab fighter.
     AnomuraFungus {
@@ -3918,6 +3932,22 @@ impl Npc {
         rider
     }
 
+    /// Creates an Elf Copter: a Frost Moon flying gunner.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn elf_copter(id: u16, x: f32, y: f32) -> Self {
+        let mut copter = Self::new(id, x, y, 50.0, 50.0, 1200, 60);
+        copter.defense = 28;
+        copter.knockback_resist = 0.60;
+        copter.no_collision = true;
+        copter.ai = Ai::ElfCopter {
+            attack_timer: COPTER_INTERVAL,
+            aiming: false,
+        };
+        copter
+    }
+
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -4940,6 +4970,16 @@ impl Npc {
                 *attack_timer = HORSEMAN_INTERVAL;
                 true
             }
+            Ai::ElfCopter {
+                attack_timer,
+                aiming,
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = COPTER_INTERVAL;
+                true
+            }
             Ai::Gastropod {
                 attack_timer,
                 aiming,
@@ -5934,6 +5974,12 @@ impl Npc {
                     jump_timer: jump,
                     attack_timer: (attack_timer - dt).max(0.0),
                 };
+            }
+            Ai::ElfCopter {
+                attack_timer,
+                ..
+            } => {
+                self.update_elf_copter(dt, world, registry, target, attack_timer);
             }
             Ai::AnomuraFungus { jump_timer } => {
                 let timer =
@@ -7074,6 +7120,45 @@ impl Npc {
         self.move_x(self.vx * dt, world, registry);
         self.apply_gravity(dt, world, registry);
         self.ai = Ai::MourningWood { attack_timer };
+    }
+
+    /// Elf Copter AI: flies through blocks and shoots from range.
+    fn update_elf_copter(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (tx, ty) = target.unwrap_or(center);
+        let (dx, dy) = (tx - center.0, ty - center.1);
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let smooth = (2.0 * dt).min(1.0);
+        self.vx += (dx / length * COPTER_SPEED - self.vx) * smooth;
+        self.vy += (dy / length * COPTER_SPEED - self.vy) * smooth;
+        if self.vx != 0.0 {
+            self.direction = self.vx.signum();
+        }
+        // It flies through blocks, so only the world bounds constrain it.
+        self.x += self.vx * dt;
+        self.y += self.vy * dt;
+        let max_x = world.width() as f32 * TILE - self.width;
+        let max_y = world.height() as f32 * TILE - self.height;
+        self.x = self.x.clamp(0.0, max_x.max(0.0));
+        self.y = self.y.clamp(0.0, max_y.max(0.0));
+        self.on_ground = false;
+        let aiming = target.is_some_and(|(px, py)| {
+            let (ax, ay) = (px - center.0, py - center.1);
+            ax * ax + ay * ay <= COPTER_RANGE * COPTER_RANGE
+                && line_of_sight(world, registry, center, (px, py))
+        });
+        self.ai = Ai::ElfCopter {
+            attack_timer,
+            aiming,
+        };
     }
 
     /// Granite Golem AI: fighter with a periodic invulnerable shield.
