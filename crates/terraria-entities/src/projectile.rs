@@ -156,6 +156,10 @@ pub enum ProjectileType {
     SnowBall = 64,
     /// Frost Legion snowman bullet.
     SnowmanBullet = 65,
+    /// Gigazapper electric spearhead.
+    GigazapperSpear = 66,
+    /// Martian Walker laser ray.
+    MartianWalkerLaser = 67,
 }
 
 impl ProjectileType {
@@ -235,6 +239,8 @@ impl ProjectileType {
             63 => Self::PumpkinHead,
             64 => Self::SnowBall,
             65 => Self::SnowmanBullet,
+            66 => Self::GigazapperSpear,
+            67 => Self::MartianWalkerLaser,
             _ => return None,
         })
     }

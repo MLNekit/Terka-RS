@@ -263,6 +263,9 @@
 305|Snowman Gangsta|26x40|200|50|20|false|loot:
 306|Mister Stabby|26x40|240|65|26|false|loot:
 307|Snow Balla|26x40|220|55|22|false|loot:
+308|Martian Officer|28x42|300|75|50|false|loot:
+309|Gigazapper|30x44|600|75|38|false|loot:
+310|Martian Walker|60x90|2000|60|40|false|loot:
 [contact]
 43|2
 162|8

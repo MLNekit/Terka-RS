@@ -268,3 +268,6 @@
 - `npc_snowman_gangsta.md` — Snowman Gangsta: снеговик Frost Legion с ружьём.
 - `npc_mister_stabby.md` — Mister Stabby: снеговик Frost Legion с ножом.
 - `npc_snow_balla.md` — Snow Balla: снеговик Frost Legion, бросающий снежки.
+- `npc_martian_officer.md` — Martian Officer: щит Bubble Shield.
+- `npc_gigazapper.md` — Gigazapper: электрическое копьё Martian Madness.
+- `npc_martian_walker.md` — Martian Walker: тяжёлая шагающая машина с лазером.

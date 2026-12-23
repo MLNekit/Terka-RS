@@ -7590,3 +7590,14 @@
 - Спрайты: `NPC_111` (56×56, 21 кадр), `NPC_143` (32×58, 8), `NPC_144` (70×58, 5), `NPC_145` (28×58, 14), `Projectile_109` (14×14), `Projectile_110` (2×20).
 - Спеки: docs/specs/npc_goblin_archer.md, npc_snowman_gangsta.md, npc_mister_stabby.md, npc_snow_balla.md.
 - Проверено: полный `cargo test --workspace` зелёный (980 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Martian Officer, Gigazapper и Martian Walker
+
+- Martian Officer (оригинальный NPC 383): `NpcType::MartianOfficer = 308`, 28×42 (провизорно), 300 HP, урон 75, defense 50, KB resist 0.75; `Ai::MartianOfficer` с Bubble Shield (1000 HP, defense 20, восстановление через 3 с после разрушения; пока щит цел, офицер неуязвим).
+- Gigazapper (NPC 389): `NpcType::Gigazapper = 309`, 30×44 (провизорно), 600 HP, урон 75, defense 38, KB resist 0.70; общий `Ai::SkeletonArcher`; копьё `ProjectileType::GigazapperSpear` (66) по `Projectile_437` (14×16), урон 50, 360 px/s, Electrified 6 с.
+- Martian Walker (NPC 520): `NpcType::MartianWalker = 310`, 60×90 (провизорно), 2000 HP, урон 60, defense 40, KB resist 1.0; `Ai::MartianWalker` — fighter 240 px/s и лазер раз в 0.25 с при цели ≤700 px, прямой видимости и на земле; `ProjectileType::MartianWalkerLaser` (67) по `Projectile_592` (6×46), урон 70, 600 px/s.
+- `BuffKind::Electrified` добавлен (id 20); эффект «движение ранит» не подключён.
+- Спавн: все трое в `MARTIAN_MADNESS_ENEMIES` (4 записи), Hardmode-флаги в реестре.
+- Спрайты: `NPC_383` (32×46, 9 кадров), `NPC_389` (42×46, 9), `NPC_520` (100×114, 8), `Projectile_437` (14×16), `Projectile_592` (6×46).
+- Спеки: docs/specs/npc_martian_officer.md, npc_gigazapper.md, npc_martian_walker.md.
+- Проверено: полный `cargo test --workspace` зелёный (983 теста), clippy зелёный.

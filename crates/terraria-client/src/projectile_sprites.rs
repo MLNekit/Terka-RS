@@ -362,6 +362,16 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::SnowmanBullet,
         ProjectileSprite::new(SpriteKey::Projectile(110), 2, 20, 1, FRAC_PI_2, true),
     ),
+    (
+        // Gigazapper spearhead, measured at 14x16.
+        ProjectileType::GigazapperSpear,
+        ProjectileSprite::new(SpriteKey::Projectile(437), 14, 16, 1, 0.0, true),
+    ),
+    (
+        // Martian Walker laser ray, measured at 6x46.
+        ProjectileType::MartianWalkerLaser,
+        ProjectileSprite::new(SpriteKey::Projectile(592), 6, 46, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

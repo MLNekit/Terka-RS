@@ -99,3 +99,6 @@
 305|Snowman Gangsta
 306|Mister Stabby
 307|Snow Balla
+308|Martian Officer
+309|Gigazapper
+310|Martian Walker

@@ -535,6 +535,23 @@ const HEMO_FIGHTER: FighterSpec = FighterSpec {
 const GRANITE_SHIELD_COOLDOWN: f32 = 3.0;
 /// Seconds a Granite Golem shield stays up.
 const GRANITE_SHIELD_TIME: f32 = 2.0;
+/// Hit points of a Martian Officer's Bubble Shield.
+const BUBBLE_SHIELD_LIFE: i32 = 1000;
+/// Defense of a Bubble Shield.
+const BUBBLE_SHIELD_DEFENSE: i32 = 20;
+/// Seconds a broken Bubble Shield stays down before regenerating.
+const BUBBLE_SHIELD_REGEN: f32 = 3.0;
+/// Range at which a Martian Walker fires, in pixels (43.75 tiles).
+const WALKER_FIRE_RANGE: f32 = 700.0;
+/// Seconds between Martian Walker lasers.
+const WALKER_INTERVAL: f32 = 0.25;
+/// Martian Walker ground movement (20 mph).
+const WALKER_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 240.0,
+    accel: 400.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
 /// Granite Golem ground movement (about 8 mph).
 const GRANITE_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 96.0,
@@ -1134,6 +1151,24 @@ enum Ai {
         /// Whether the shield currently blocks damage.
         shielded: bool,
     },
+    /// Martian officer behind a regenerating bubble shield.
+    MartianOfficer {
+        jump_timer: f32,
+        /// Shield hit points left.
+        shield_life: i32,
+        /// Seconds until a broken shield returns.
+        shield_timer: f32,
+        /// Whether the shield currently blocks damage.
+        shielded: bool,
+    },
+    /// Martian walking machine that fires laser rays.
+    MartianWalker {
+        jump_timer: f32,
+        /// Seconds until the next laser.
+        attack_timer: f32,
+        /// Whether the player is in range with a clear line of sight.
+        aiming: bool,
+    },
     /// Hallow flying snail that fires a pink laser.
     Gastropod {
         /// Seconds until the next laser.
@@ -1626,6 +1661,55 @@ impl Npc {
             aiming: false,
         };
         snowman
+    }
+
+    /// Creates a Martian Officer: a fighter behind a regenerating shield.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn martian_officer(id: u16, x: f32, y: f32) -> Self {
+        let mut officer = Self::new(id, x, y, 28.0, 42.0, 300, 75);
+        officer.defense = 50;
+        officer.knockback_resist = 0.75;
+        officer.ai = Ai::MartianOfficer {
+            jump_timer: 0.0,
+            shield_life: BUBBLE_SHIELD_LIFE,
+            shield_timer: 0.0,
+            shielded: true,
+        };
+        officer
+    }
+
+    /// Creates a Gigazapper: a Martian fighter with an electric spear.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn gigazapper(id: u16, x: f32, y: f32) -> Self {
+        let mut zapper = Self::new(id, x, y, 30.0, 44.0, 600, 75);
+        zapper.defense = 38;
+        zapper.knockback_resist = 0.70;
+        zapper.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        zapper
+    }
+
+    /// Creates a Martian Walker: a heavy walking machine that fires lasers.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn martian_walker(id: u16, x: f32, y: f32) -> Self {
+        let mut walker = Self::new(id, x, y, 60.0, 90.0, 2000, 60);
+        walker.defense = 40;
+        walker.knockback_resist = 1.0;
+        walker.ai = Ai::MartianWalker {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        walker
     }
 
     /// Creates a dark caster: a mage that fires water spheres and blinks away
@@ -4731,6 +4815,17 @@ impl Npc {
                 *attack_timer = ARCHER_SHOOT_INTERVAL;
                 true
             }
+            Ai::MartianWalker {
+                attack_timer,
+                aiming,
+                ..
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = WALKER_INTERVAL;
+                true
+            }
             Ai::DarkCaster {
                 attack_timer,
                 casts,
@@ -5397,7 +5492,10 @@ impl Npc {
     /// Whether the NPC is in a shield state that blocks damage.
     #[must_use]
     pub fn shielded(&self) -> bool {
-        matches!(self.ai, Ai::GraniteGolem { shielded: true, .. })
+        matches!(
+            self.ai,
+            Ai::GraniteGolem { shielded: true, .. } | Ai::MartianOfficer { shielded: true, .. }
+        )
     }
 
     /// Whether this is a friendly town NPC.
@@ -5616,6 +5714,23 @@ impl Npc {
         }
         // A shielded Granite Golem ignores damage outright.
         if matches!(self.ai, Ai::GraniteGolem { shielded: true, .. }) {
+            return false;
+        }
+        // A Bubble Shield soaks damage until it breaks.
+        if let Ai::MartianOfficer {
+            shield_life,
+            shield_timer,
+            shielded,
+            ..
+        } = &mut self.ai
+            && *shielded
+        {
+            *shield_life -= (amount - BUBBLE_SHIELD_DEFENSE / 2).max(1);
+            if *shield_life <= 0 {
+                *shield_life = 0;
+                *shielded = false;
+                *shield_timer = BUBBLE_SHIELD_REGEN;
+            }
             return false;
         }
         let reduced = (amount - self.defense / 2).max(1);
@@ -6287,6 +6402,51 @@ impl Npc {
                 let timer =
                     self.update_fighter(dt, world, registry, target, jump_timer, SKELETON_FIGHTER);
                 self.ai = Ai::Skeleton { jump_timer: timer };
+            }
+            Ai::MartianOfficer {
+                jump_timer,
+                shield_life,
+                shield_timer,
+                shielded,
+            } => {
+                let (mut shield_life, mut shield_timer, mut shielded) =
+                    (shield_life, shield_timer, shielded);
+                if !shielded {
+                    shield_timer = (shield_timer - dt).max(0.0);
+                    if shield_timer <= 0.0 {
+                        shielded = true;
+                        shield_life = BUBBLE_SHIELD_LIFE;
+                    }
+                }
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, SKELETON_FIGHTER);
+                self.ai = Ai::MartianOfficer {
+                    jump_timer: timer,
+                    shield_life,
+                    shield_timer,
+                    shielded,
+                };
+            }
+            Ai::MartianWalker {
+                jump_timer,
+                attack_timer,
+                ..
+            } => {
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, WALKER_FIGHTER);
+                let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+                let aiming = self.on_ground
+                    && target.is_some_and(|(tx, ty)| {
+                        let dx = tx - center.0;
+                        let dy = ty - center.1;
+                        dx * dx + dy * dy <= WALKER_FIRE_RANGE * WALKER_FIRE_RANGE
+                            && line_of_sight(world, registry, center, (tx, ty))
+                    });
+                self.ai = Ai::MartianWalker {
+                    jump_timer: timer,
+                    attack_timer: (attack_timer - dt).max(0.0),
+                    aiming,
+                };
             }
             Ai::FaceMonster { jump_timer } => {
                 let timer = self.update_fighter(

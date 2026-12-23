@@ -591,6 +591,12 @@ npc_registry! {
     MisterStabby = 306, "Mister Stabby", |id, x, y| Npc::mister_stabby(id, x, y), true;
     /// Frost Legion snowman throwing snowballs.
     SnowBalla = 307, "Snow Balla", |id, x, y| Npc::snow_balla(id, x, y), true;
+    /// Martian Madness officer behind a bubble shield.
+    MartianOfficer = 308, "Martian Officer", |id, x, y| Npc::martian_officer(id, x, y), true;
+    /// Martian Madness soldier with an electric spear.
+    Gigazapper = 309, "Gigazapper", |id, x, y| Npc::gigazapper(id, x, y), true;
+    /// Martian Madness walking laser machine.
+    MartianWalker = 310, "Martian Walker", |id, x, y| Npc::martian_walker(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

@@ -134,7 +134,12 @@ const PIRATE_ENEMIES: [NpcType; 4] = [
     NpcType::Parrot,
 ];
 /// Enemies spawned by Martian Madness.
-const MARTIAN_MADNESS_ENEMIES: [NpcType; 1] = [NpcType::MartianDrone];
+const MARTIAN_MADNESS_ENEMIES: [NpcType; 4] = [
+    NpcType::MartianDrone,
+    NpcType::MartianOfficer,
+    NpcType::Gigazapper,
+    NpcType::MartianWalker,
+];
 /// Enemies in a desert at night.
 const DESERT_NIGHT: [NpcType; 4] = [
     NpcType::Vulture,
@@ -2334,6 +2339,28 @@ impl GameState {
                     0.0,
                     50,
                     ProjectileType::SnowmanBullet,
+                    None,
+                );
+            } else if kind == NpcType::Gigazapper.id() {
+                // Electric spear: shocks the player into taking damage when moving.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 360.0,
+                    dy / length * 360.0,
+                    50,
+                    ProjectileType::GigazapperSpear,
+                    Some((BuffKind::Electrified, 6.0)),
+                );
+            } else if kind == NpcType::MartianWalker.id() {
+                // Laser ray: fast, straight and aimed at the nearest player.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 600.0,
+                    dy / length * 600.0,
+                    70,
+                    ProjectileType::MartianWalkerLaser,
                     None,
                 );
             } else if kind == NpcType::Antlion.id() {

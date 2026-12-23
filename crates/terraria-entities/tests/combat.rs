@@ -4118,3 +4118,65 @@ fn snow_balla_matches_the_original_and_throws() {
     }
     assert!(snowman.take_ranged_attack());
 }
+
+#[test]
+fn the_martian_officer_shield_absorbs_then_regenerates() {
+    let world = World::new(60, 20).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut officer = NpcType::MartianOfficer.spawn(100.0, 100.0);
+    assert_eq!(officer.life(), 300);
+    assert_eq!(officer.defense(), 50);
+    assert_eq!(officer.contact_damage(), 75);
+    assert!(officer.shielded());
+    // 12 hits of 90 effective damage break the 1000-point shield.
+    for _ in 0..12 {
+        assert!(!officer.take_damage(100));
+    }
+    assert!(!officer.shielded());
+    assert_eq!(officer.life(), 300);
+    // The exposed officer takes real damage.
+    officer.take_damage(10);
+    assert!(officer.life() < 300);
+    // Three seconds later the shield is back at full strength.
+    for _ in 0..200 {
+        officer.update_toward(DT, &world, &registry, None);
+    }
+    assert!(officer.shielded());
+    let life = officer.life();
+    officer.take_damage(100);
+    assert_eq!(officer.life(), life);
+}
+
+#[test]
+fn gigazapper_matches_the_original_and_throws_a_spear() {
+    let registry = TileRegistry::new(true);
+    let world = World::new(60, 20).unwrap();
+    let mut zapper = NpcType::Gigazapper.spawn(100.0, 100.0);
+    assert_eq!(zapper.life(), 600);
+    assert_eq!(zapper.defense(), 38);
+    assert_eq!(zapper.contact_damage(), 75);
+    for _ in 0..60 {
+        zapper.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+    }
+    assert!(zapper.take_ranged_attack());
+}
+
+#[test]
+fn martian_walker_matches_the_original_and_fires_fast() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut walker = NpcType::MartianWalker.spawn(5.0 * TILE, 5.0 * TILE - 90.0);
+    assert_eq!(walker.life(), 2000);
+    assert_eq!(walker.defense(), 40);
+    assert_eq!(walker.contact_damage(), 60);
+    let mut shots = 0;
+    for _ in 0..180 {
+        walker.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+        if walker.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    // A quarter-second interval allows several shots in three seconds.
+    assert!(shots >= 4, "walker fired only {shots} times");
+}
