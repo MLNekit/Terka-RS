@@ -70,3 +70,4 @@
 259|Mushi Ladybug
 260|Anomura Fungus
 261|Giant Fungi Bulb
+262|Clinger

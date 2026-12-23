@@ -7206,3 +7206,14 @@
 - Спека: docs/specs/npc_giant_fungi_bulb.md.
 - Попутно найден и исправлен пропуск: у `ProjectileType::GoldenShower` не было маппинга в `from_id`.
 - Проверено: `giant_fungi_bulb_matches_the_original_and_fires_spores`, golden-снимки регенерированы (диффом только строка Giant Fungi Bulb), полный `cargo test --workspace` зелёный (915 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Clinger
+
+- Clinger (оригинальный NPC 101): `NpcType::Clinger = 262`, 30×30 (провизорно, хитбокс не публикуется), 320 HP, урон 70, defense 30, KB resist 0.80, `no_collision`.
+- `Ai::Plant` (уже с `attack_timer`/`aiming`) теперь стреляет и для Clinger: цель ≤448 px и прямая видимость → раз в 2 с.
+- Снаряд: `ProjectileType::CursedFlame` (текстура Projectile_96), урон 44, 300 px/s, Cursed Inferno 2.5 с с шансом 11/16 (68.75%).
+- Спавн: `UNDERGROUND` + `hardmode` в записи реестра.
+- Спрайт: `NPC_101` (62×42, 5 кадров; лист 62×210, кадры 1≡3, 2≡4).
+- Спека: docs/specs/npc_clinger.md.
+- Проверено: `clinger_matches_the_original_and_fires_cursed_flame`, golden-снимки регенерированы (диффом только строка Clinger), полный `cargo test --workspace` зелёный (916 тестов), clippy зелёный.
+- Ограничения: скорость снаряда и точные тайминги не публикуются, сбросы кулдауна 2 с/0.33 с не реализованы точно.

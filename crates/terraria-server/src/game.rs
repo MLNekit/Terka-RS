@@ -125,7 +125,7 @@ const JUNGLE_NIGHT: [NpcType; 3] = [NpcType::Hornet, NpcType::DemonEye, NpcType:
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 128] = [
+const UNDERGROUND: [NpcType; 129] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -272,6 +272,8 @@ const UNDERGROUND: [NpcType; 128] = [
     NpcType::MushiLadybug,
     NpcType::AnomuraFungus,
     NpcType::GiantFungiBulb,
+    // Corruption in the original; biome not modelled yet.
+    NpcType::Clinger,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -2458,6 +2460,19 @@ impl GameState {
                     80,
                     ProjectileType::FungiSpore,
                     None,
+                );
+            } else if kind == NpcType::Clinger.id() {
+                // Cursed Flame: an orb that burns about two thirds of the time.
+                let debuff = (self.spawn_rng.next_u64() % 16 < 11)
+                    .then_some((BuffKind::CursedInferno, 2.5));
+                self.push_hazard_with(
+                    x + 15.0,
+                    y + 10.0,
+                    dx / length * 300.0,
+                    dy / length * 300.0,
+                    44,
+                    ProjectileType::CursedFlame,
+                    debuff,
                 );
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.

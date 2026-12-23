@@ -3499,6 +3499,25 @@ impl Npc {
         bulb
     }
 
+    /// Creates a Clinger: a Corruption plant that fires Cursed Flame.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn clinger(id: u16, x: f32, y: f32) -> Self {
+        let mut clinger = Self::new(id, x, y, 30.0, 30.0, 320, 70);
+        clinger.defense = 30;
+        clinger.knockback_resist = 0.80;
+        clinger.no_collision = true;
+        clinger.ai = Ai::Plant {
+            anchor_x: x + 15.0,
+            anchor_y: y + 30.0,
+            timer: 0.0,
+            attack_timer: PLANT_SHOOT_INTERVAL,
+            aiming: false,
+        };
+        clinger
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -4129,7 +4148,7 @@ impl Npc {
                 // plain Fungi Bulb, Man Eater and Angry Trapper do not.
                 let shooting = matches!(
                     NpcType::from_id(self.id),
-                    Some(NpcType::GiantFungiBulb)
+                    Some(NpcType::GiantFungiBulb | NpcType::Clinger)
                 );
                 if !shooting || !*aiming || *attack_timer > 0.0 {
                     return false;

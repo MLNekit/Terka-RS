@@ -318,6 +318,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::MushiLadybug, SpriteInfo::new(258, 46, 38, 1, 6, false)),
     (NpcType::AnomuraFungus, SpriteInfo::new(257, 54, 42, 1, 5, false)),
     (NpcType::GiantFungiBulb, SpriteInfo::new(260, 46, 46, 1, 2, false)),
+    (NpcType::Clinger, SpriteInfo::new(101, 62, 42, 1, 5, false)),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 

@@ -2189,6 +2189,35 @@ fn giant_fungi_bulb_matches_the_original_and_fires_spores() {
 }
 
 #[test]
+fn clinger_matches_the_original_and_fires_cursed_flame() {
+    let mut world = World::new(60, 20).unwrap();
+    // The plant is rooted: its anchor tile must exist.
+    world.set_tile(
+        7,
+        8,
+        Tile {
+            active: true,
+            block: 1,
+            ..Tile::default()
+        },
+    );
+    let registry = TileRegistry::new(true);
+    let mut clinger = NpcType::Clinger.spawn(100.0, 100.0);
+    assert_eq!(clinger.life(), 320);
+    assert_eq!(clinger.defense(), 30);
+    assert_eq!(clinger.contact_damage(), 70);
+    let mut fired = false;
+    for _ in 0..600 {
+        clinger.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+        if clinger.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never fired a curse");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

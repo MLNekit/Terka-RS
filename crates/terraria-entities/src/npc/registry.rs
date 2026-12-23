@@ -499,6 +499,8 @@ npc_registry! {
     AnomuraFungus = 260, "Anomura Fungus", |id, x, y| Npc::anomura_fungus(id, x, y), true;
     /// Hardmode Glowing Mushroom plant that fires spores.
     GiantFungiBulb = 261, "Giant Fungi Bulb", |id, x, y| Npc::giant_fungi_bulb(id, x, y), true;
+    /// Corruption plant that fires Cursed Flame.
+    Clinger = 262, "Clinger", |id, x, y| Npc::clinger(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.
