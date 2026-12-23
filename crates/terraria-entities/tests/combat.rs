@@ -2403,6 +2403,26 @@ fn flocko_matches_the_original() {
 }
 
 #[test]
+fn mourning_wood_matches_the_original_and_attacks() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut wood = NpcType::MourningWood.spawn(100.0, 200.0);
+    assert_eq!(wood.life(), 14000);
+    assert_eq!(wood.defense(), 34);
+    assert_eq!(wood.contact_damage(), 120);
+    let target = (400.0, 600.0);
+    let mut fired = false;
+    for _ in 0..300 {
+        wood.update_toward(DT, &world, &registry, Some(target));
+        if wood.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never attacked");
+}
+
+#[test]
 fn zombie_merman_matches_the_original_and_speeds_up_when_hurt() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

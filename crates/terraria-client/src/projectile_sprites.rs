@@ -337,6 +337,16 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::Spike,
         ProjectileSprite::new(SpriteKey::Projectile(352), 30, 30, 1, 0.0, false),
     ),
+    (
+        // Mourning Wood flaming wood, measured at 14x38.
+        ProjectileType::FlamingWood,
+        ProjectileSprite::new(SpriteKey::Projectile(325), 14, 38, 1, FRAC_PI_2, true),
+    ),
+    (
+        // Mourning Wood Greek fire, measured at 14x16.
+        ProjectileType::GreekFire,
+        ProjectileSprite::new(SpriteKey::Projectile(326), 14, 16, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

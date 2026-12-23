@@ -254,3 +254,5 @@
 - `npc_present_mimic.md` — Present Mimic: мимик-подарок Frost Moon.
 - `npc_santa_nk1.md` — Santa-NK1: мини-босс Frost Moon с четырьмя оружиями.
 - `npc_flocko.md` — Flocko: снежинка-миньон Ice Queen.
+- `npc_mourning_wood.md` — Mourning Wood: мини-босс Pumpkin Moon с двумя
+  видами пламени.

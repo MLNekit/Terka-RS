@@ -7512,3 +7512,13 @@
 - Спрайт: `NPC_352` (58×58, 6 кадров; лист 58×348).
 - Спека: docs/specs/npc_flocko.md.
 - Проверено: `flocko_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (957 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Mourning Wood
+
+- Mourning Wood (оригинальный NPC 325): `NpcType::MourningWood = 296`, 60×80 (провизорно), 14000 HP, урон 120, defense 34, KB resist 1.0.
+- `Ai::MourningWood { attack_timer }`: ходит 60 px/s с гравитацией без прыжков, атака раз в 1.5 с.
+- Снаряды: новые `ProjectileType::FlamingWood` (61) и `GreekFire` (62); сервер выбирает 50/50, урон 100/80, 300 px/s, у Greek Fire гравитация 720.
+- Спавн: `PUMPKIN_MOON_ENEMIES` (4 записи), Hardmode-флаг в реестре.
+- Спрайт: `NPC_325` (гипотеза 8 кадров по 248×235; лист 248×1880).
+- Спека: docs/specs/npc_mourning_wood.md.
+- Проверено: `mourning_wood_matches_the_original_and_attacks`, полный `cargo test --workspace` зелёный (958 тестов), clippy зелёный.

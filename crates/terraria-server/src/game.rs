@@ -102,8 +102,8 @@ const SOLAR_ECLIPSE: [NpcType; 15] = [
 const GOBLIN_ENEMIES: [NpcType; 3] =
     [NpcType::Goblin, NpcType::GoblinSorcerer, NpcType::GoblinWarlock];
 /// Enemies spawned by a Pumpkin Moon.
-const PUMPKIN_MOON_ENEMIES: [NpcType; 3] =
-    [NpcType::Scarecrow, NpcType::Hellhound, NpcType::Poltergeist];
+const PUMPKIN_MOON_ENEMIES: [NpcType; 4] =
+    [NpcType::Scarecrow, NpcType::Hellhound, NpcType::Poltergeist, NpcType::MourningWood];
 /// Enemies spawned by a Frost Moon.
 const FROST_MOON_ENEMIES: [NpcType; 9] = [
     NpcType::ZombieElf,
@@ -1166,6 +1166,8 @@ impl GameState {
             ProjectileType::Missile => (16.0, 32.0),
             ProjectileType::Present => (46.0, 58.0),
             ProjectileType::Spike => (30.0, 30.0),
+            ProjectileType::FlamingWood => (14.0, 38.0),
+            ProjectileType::GreekFire => (14.0, 16.0),
             _ => (12.0, 12.0),
         };
         self.hazards.push(Hazard {
@@ -2774,6 +2776,22 @@ impl GameState {
                     shot,
                     None,
                 );
+            } else if kind == NpcType::MourningWood.id() {
+                // Alternates a Flaming Wood volley and a Greek Fire stream.
+                let (shot, damage) = if self.spawn_rng.next_u64().is_multiple_of(2) {
+                    (ProjectileType::FlamingWood, 100)
+                } else {
+                    (ProjectileType::GreekFire, 80)
+                };
+                self.push_hazard_with(
+                    x + 30.0,
+                    y + 40.0,
+                    dx / length * 300.0,
+                    dy / length * 300.0,
+                    damage,
+                    shot,
+                    None,
+                );
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.
                 self.push_hazard_with(
@@ -3713,7 +3731,10 @@ fn scan_wire_timers(world: &World) -> Vec<WireTimer> {
 fn hazard_gravity(kind: ProjectileType) -> f32 {
     match kind {
         // Antlion sand balls arc and fall (the original's 0.2 px/tick²).
-        ProjectileType::SandBall | ProjectileType::HappyBomb | ProjectileType::Flask => 720.0,
+        ProjectileType::SandBall
+        | ProjectileType::HappyBomb
+        | ProjectileType::Flask
+        | ProjectileType::GreekFire => 720.0,
         _ => 0.0,
     }
 }

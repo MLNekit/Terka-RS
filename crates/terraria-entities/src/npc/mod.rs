@@ -440,6 +440,8 @@ const DANDELION_RANGE_Y: f32 = 6.25 * TILE;
 const SANTA_SPEED: f32 = 80.0;
 /// Longest gap between Santa-NK1 attacks (at full health).
 const SANTA_INTERVAL: f32 = 0.27;
+/// Seconds between Mourning Wood attacks.
+const MOURNING_INTERVAL: f32 = 1.5;
 
 /// Range at which anchored plants fire (the Giant's extended reach).
 const PLANT_SHOOT_RANGE: f32 = 28.0 * TILE;
@@ -1012,6 +1014,11 @@ enum Ai {
     },
     /// Frost Moon mechanical Santa with four weapons.
     SantaNK1 {
+        /// Seconds until the next attack.
+        attack_timer: f32,
+    },
+    /// Pumpkin Moon walking tree with two attacks.
+    MourningWood {
         /// Seconds until the next attack.
         attack_timer: f32,
     },
@@ -3866,6 +3873,20 @@ impl Npc {
         flocko
     }
 
+    /// Creates a Mourning Wood: the Pumpkin Moon walking tree.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn mourning_wood(id: u16, x: f32, y: f32) -> Self {
+        let mut wood = Self::new(id, x, y, 60.0, 80.0, 14000, 120);
+        wood.defense = 34;
+        wood.knockback_resist = 1.0;
+        wood.ai = Ai::MourningWood {
+            attack_timer: MOURNING_INTERVAL,
+        };
+        wood
+    }
+
     /// Creates an Anomura Fungus: a Glowing Mushroom crab fighter.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -4874,6 +4895,13 @@ impl Npc {
                 *attack_timer = 0.13 + 0.14 * health;
                 true
             }
+            Ai::MourningWood { attack_timer } => {
+                if *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = MOURNING_INTERVAL;
+                true
+            }
             Ai::Gastropod {
                 attack_timer,
                 aiming,
@@ -5848,6 +5876,9 @@ impl Npc {
             }
             Ai::SantaNK1 { attack_timer } => {
                 self.update_santa_nk1(dt, world, registry, target, attack_timer);
+            }
+            Ai::MourningWood { attack_timer } => {
+                self.update_mourning_wood(dt, world, registry, target, attack_timer);
             }
             Ai::AnomuraFungus { jump_timer } => {
                 let timer =
@@ -6963,6 +6994,31 @@ impl Npc {
         self.move_y(self.vy * dt, world, registry);
         self.on_ground = false;
         self.ai = Ai::SantaNK1 { attack_timer };
+    }
+
+    /// Mourning Wood AI: slow surface walker that fires two kinds of flame.
+    fn update_mourning_wood(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let center_x = self.x + self.width / 2.0;
+        if let Some((target_x, _)) = target {
+            if target_x > center_x + 4.0 {
+                self.direction = 1.0;
+            } else if target_x < center_x - 4.0 {
+                self.direction = -1.0;
+            }
+        }
+        // It walks along the surface and never jumps.
+        self.vx = self.direction * 60.0;
+        self.move_x(self.vx * dt, world, registry);
+        self.apply_gravity(dt, world, registry);
+        self.ai = Ai::MourningWood { attack_timer };
     }
 
     /// Granite Golem AI: fighter with a periodic invulnerable shield.

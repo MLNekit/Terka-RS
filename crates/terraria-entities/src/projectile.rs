@@ -146,6 +146,10 @@ pub enum ProjectileType {
     Present = 59,
     /// Santa-NK1 spike ball.
     Spike = 60,
+    /// Mourning Wood flaming wood.
+    FlamingWood = 61,
+    /// Mourning Wood Greek fire.
+    GreekFire = 62,
 }
 
 impl ProjectileType {
@@ -220,6 +224,8 @@ impl ProjectileType {
             58 => Self::Missile,
             59 => Self::Present,
             60 => Self::Spike,
+            61 => Self::FlamingWood,
+            62 => Self::GreekFire,
             _ => return None,
         })
     }
