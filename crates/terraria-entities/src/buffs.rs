@@ -43,6 +43,8 @@ pub enum BuffKind {
     Weak,
     /// Electrified: moving hurts (effect not wired yet).
     Electrified,
+    /// Obstructed: the screen darkens and regeneration stops.
+    Obstructed,
 }
 
 impl BuffKind {
@@ -55,7 +57,8 @@ impl BuffKind {
             Self::Regeneration => 2.0,
             Self::Stoned | Self::Slow | Self::Cursed | Self::Ichor | Self::Confused
             | Self::Silenced | Self::Darkness | Self::Chilled | Self::Frozen | Self::Blackout
-            | Self::Bleeding | Self::BrokenArmor | Self::Weak | Self::Electrified => 0.0,
+            | Self::Bleeding | Self::BrokenArmor | Self::Weak | Self::Electrified
+            | Self::Obstructed => 0.0,
             Self::AcidVenom => -4.0,
         }
     }
@@ -90,6 +93,7 @@ impl BuffKind {
             Self::BrokenArmor => 18,
             Self::Weak => 19,
             Self::Electrified => 20,
+            Self::Obstructed => 21,
         }
     }
 
@@ -117,6 +121,7 @@ impl BuffKind {
             18 => Some(Self::BrokenArmor),
             19 => Some(Self::Weak),
             20 => Some(Self::Electrified),
+            21 => Some(Self::Obstructed),
             _ => None,
         }
     }

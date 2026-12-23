@@ -412,6 +412,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::VortexLaser,
         ProjectileSprite::new(SpriteKey::Projectile(577), 2, 42, 1, FRAC_PI_2, true),
     ),
+    (
+        // Evolution Beast sphere: 36x144 sheet, 4 frames of 36x36.
+        ProjectileType::NebulaSphere,
+        ProjectileSprite::new(SpriteKey::Projectile(575), 36, 36, 4, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

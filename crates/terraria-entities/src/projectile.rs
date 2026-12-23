@@ -176,6 +176,8 @@ pub enum ProjectileType {
     NebulaPiercer = 74,
     /// Storm Diver laser.
     VortexLaser = 75,
+    /// Evolution Beast homing sphere.
+    NebulaSphere = 76,
 }
 
 impl ProjectileType {
@@ -265,6 +267,7 @@ impl ProjectileType {
             73 => Self::StardustLaser,
             74 => Self::NebulaPiercer,
             75 => Self::VortexLaser,
+            76 => Self::NebulaSphere,
             _ => return None,
         })
     }

@@ -761,6 +761,14 @@ npc_registry! {
     TwinklePopper = 396, "Twinkle Popper", |id, x, y| Npc::twinkle_popper(id, x, y), true;
     /// Small explosive spider spawned by Twinkle Popper.
     Twinkle = 397, "Twinkle", |id, x, y| Npc::twinkle(id, x, y), true;
+    /// Alien Queen offspring.
+    AlienLarva = 398, "Alien Larva", |id, x, y| Npc::alien_larva(id, x, y), true;
+    /// Alien Larva grown up.
+    AlienHornet = 399, "Alien Hornet", |id, x, y| Npc::alien_hornet(id, x, y), true;
+    /// Flying parasite that blinds on contact.
+    BrainSuckler = 400, "Brain Suckler", |id, x, y| Npc::brain_suckler(id, x, y), true;
+    /// Nebula Pillar charging beast.
+    EvolutionBeast = 401, "Evolution Beast", |id, x, y| Npc::evolution_beast(id, x, y), true;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Underworld butterfly critter.

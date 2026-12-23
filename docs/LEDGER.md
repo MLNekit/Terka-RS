@@ -7969,3 +7969,14 @@
 - Спрайты: `NPC_424` (50×66, 12), `NPC_429` (46×66, 10), `NPC_425`, `NPC_409`, `NPC_410`.
 - Спеки: docs/specs/npc_predictor.md, npc_vortexian.md, npc_storm_diver.md, npc_twinkle_popper.md.
 - Проверено: `pillar_soldiers_match_the_original`, `stardust_spiders_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1074 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Lunar Events, батч 4 (Alien Larva, Alien Hornet, Brain Suckler, Evolution Beast)
+
+- Alien Larva (оригинальный NPC 428): `NpcType::AlienLarva = 398`, 20×14 (провизорно), 200 HP, урон 50, defense 6, KB resist 0; `Ai::Skeleton`.
+- Alien Hornet (NPC 427): `NpcType::AlienHornet = 399`, 24×20 (провизорно), 500 HP, урон 75, defense 20, KB resist 0.50; `Ai::Flying`.
+- Brain Suckler (NPC 421): `NpcType::BrainSuckler = 400`, 26×22 (провизорно), 330 HP, урон 70, defense 34, KB resist 0.50, без коллизии; контакт накладывает новый `BuffKind::Obstructed` (id 21) на 15 с (эффект затемнения не подключён).
+- Evolution Beast (NPC 423): `NpcType::EvolutionBeast = 401`, 50×44 (вторичные данные), 850 HP, урон 90, defense 46, KB resist 0.80; `Ai::SkeletonArcher`; сфера `ProjectileType::NebulaSphere` (76) по `Projectile_575` (36×36, 4 кадра), урон 100, 300 px/s (самонаведение не реализовано).
+- Сетка `NPC_423` проверена по альфа-каналу: 68×54 × 12 кадров.
+- Спрайты: `NPC_428` (5), `NPC_427` (9), `NPC_421` (6), `NPC_423` (12).
+- Спеки: docs/specs/npc_alien_larva.md, npc_alien_hornet.md, npc_brain_suckler.md, npc_evolution_beast.md.
+- Проверено: `vortex_and_nebula_insects_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1075 тестов), clippy зелёный.

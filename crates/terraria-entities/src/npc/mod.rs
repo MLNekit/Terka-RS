@@ -3246,6 +3246,57 @@ impl Npc {
         twinkle
     }
 
+    /// Creates an Alien Larva: the ground stage of the Vortex insect.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn alien_larva(id: u16, x: f32, y: f32) -> Self {
+        let mut larva = Self::new(id, x, y, 20.0, 14.0, 200, 50);
+        larva.defense = 6;
+        larva.ai = Ai::Skeleton { jump_timer: 0.0 };
+        larva
+    }
+
+    /// Creates an Alien Hornet: the flying stage of the Vortex insect.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn alien_hornet(id: u16, x: f32, y: f32) -> Self {
+        let mut hornet = Self::new(id, x, y, 24.0, 20.0, 500, 75);
+        hornet.defense = 20;
+        hornet.ai = Ai::Flying;
+        hornet
+    }
+
+    /// Creates a Brain Suckler: a parasite that blinds on contact.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn brain_suckler(id: u16, x: f32, y: f32) -> Self {
+        let mut sucker = Self::new(id, x, y, 26.0, 22.0, 330, 70);
+        sucker.defense = 34;
+        sucker.knockback_resist = 0.50;
+        sucker.no_collision = true;
+        sucker.ai = Ai::Flying;
+        sucker
+    }
+
+    /// Creates an Evolution Beast: a charging Nebula quadruped.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn evolution_beast(id: u16, x: f32, y: f32) -> Self {
+        let mut beast = Self::new(id, x, y, 50.0, 44.0, 850, 90);
+        beast.defense = 46;
+        beast.knockback_resist = 0.80;
+        beast.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        beast
+    }
+
     /// Creates a Cursed Hammer: a flying weapon that charges the player.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -7316,6 +7367,9 @@ impl Npc {
                 if roll(&mut rng, 3) {
                     buffs.apply(crate::buffs::BuffKind::Cursed, 4.0);
                 }
+            }
+            Some(NpcType::BrainSuckler) => {
+                buffs.apply(crate::buffs::BuffKind::Obstructed, 15.0);
             }
             Some(NpcType::Pixie) => {
                 // A tenth of hits silence, an eighth slow.

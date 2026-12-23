@@ -4715,3 +4715,20 @@ fn stardust_spiders_match_the_original() {
     assert_eq!(twinkle.defense(), 10);
     assert_eq!(twinkle.contact_damage(), 80);
 }
+
+#[test]
+fn vortex_and_nebula_insects_match_the_original() {
+    let hornet = NpcType::AlienHornet.spawn(0.0, 0.0);
+    assert_eq!(hornet.life(), 500);
+    assert_eq!(hornet.contact_damage(), 75);
+    let sucker = NpcType::BrainSuckler.spawn(0.0, 0.0);
+    assert_eq!(sucker.life(), 330);
+    assert_eq!(sucker.defense(), 34);
+    let beast = NpcType::EvolutionBeast.spawn(0.0, 0.0);
+    assert_eq!(beast.life(), 850);
+    assert_eq!(beast.defense(), 46);
+    assert_eq!(beast.contact_damage(), 90);
+    let larva = NpcType::AlienLarva.spawn(0.0, 0.0);
+    assert_eq!(larva.life(), 200);
+    assert_eq!(larva.contact_damage(), 50);
+}

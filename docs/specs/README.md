@@ -353,3 +353,7 @@
 - `npc_vortexian.md` — Vortexian: солдат Vortex с посмертной молнией.
 - `npc_storm_diver.md` — Storm Diver: дробовик Vortex.
 - `npc_twinkle_popper.md` — Twinkle Popper и Twinkle: паук Stardust.
+- `npc_alien_hornet.md` — Alien Hornet: летающая стадия вортекс-инсектоида.
+- `npc_alien_larva.md` — Alien Larva: личинка Alien Queen.
+- `npc_brain_suckler.md` — Brain Suckler: паразит с Obstructed.
+- `npc_evolution_beast.md` — Evolution Beast: таран Nebula со сферой.

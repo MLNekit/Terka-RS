@@ -438,6 +438,7 @@ pub fn buff_label(kinds: &[u8]) -> Option<String> {
             BuffKind::BrokenArmor => "Broken Armor",
             BuffKind::Weak => "Weak",
             BuffKind::Electrified => "Electrified",
+            BuffKind::Obstructed => "Obstructed",
         })
         .collect();
     (!names.is_empty()).then(|| names.join(", "))

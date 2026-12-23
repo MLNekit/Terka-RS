@@ -353,6 +353,10 @@
 395|Storm Diver|18x40|800|100|40|false|loot:
 396|Twinkle Popper|34x42|800|70|40|false|loot:
 397|Twinkle|22x22|200|80|10|false|loot:
+398|Alien Larva|20x14|200|50|6|false|loot:
+399|Alien Hornet|24x20|500|75|20|false|loot:
+400|Brain Suckler|26x22|330|70|34|true|loot:
+401|Evolution Beast|50x44|850|90|46|false|loot:
 [contact]
 43|2
 162|8
@@ -376,3 +380,4 @@
 302|2
 326|13
 377|6
+400|21

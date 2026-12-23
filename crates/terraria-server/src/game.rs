@@ -2641,6 +2641,17 @@ impl GameState {
                     ProjectileType::VortexLaser,
                     None,
                 );
+            } else if kind == NpcType::EvolutionBeast.id() {
+                // Nebula Sphere: slow and homing in the original.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 300.0,
+                    dy / length * 300.0,
+                    100,
+                    ProjectileType::NebulaSphere,
+                    None,
+                );
             } else if kind == NpcType::Antlion.id() {
                 // Sand balls leave the mouth at 12 px/tick and arc down.
                 self.push_hazard_with(
