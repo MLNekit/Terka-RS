@@ -7247,3 +7247,13 @@
 - Спрайты: `NPC_198` (40×56, 16 кадров), `NPC_199` (66×50, 8 кадров).
 - Спека: docs/specs/npc_lihzahrd.md.
 - Проверено: `lihzahrd_becomes_a_crawler_below_half_health`, golden-снимки регенерированы (диффом только две строки Lihzahrd), полный `cargo test --workspace` зелёный (920 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Sand Shark
+
+- Sand Shark (оригинальный NPC 542): `NpcType::SandShark = 269`, 100×24 (вторичные данные), 360 HP, урон 50, defense 20, KB resist 0.10.
+- `Ai::SandShark { dash_timer, dashing }`: круиз 120 px/s, рывок 420 px/s на 0.4 с при дистанции <500 px, пауза 1.6 с; в песке (block 53) игнорирует коллизии, иначе обычные `move_x`/`move_y`.
+- Спавн: добавлен в `DESERT_DAY` и `DESERT_NIGHT` (Sandstorm не смоделирован), Hardmode-флаг в реестре.
+- Спрайт: `NPC_542` (120×74, 4 кадра; лист 120×296).
+- Спека: docs/specs/npc_sand_shark.md.
+- Проверено: `sand_shark_matches_the_original_and_moves`, golden-снимки регенерированы (диффом только строка Sand Shark), полный `cargo test --workspace` зелёный (921 тест), clippy зелёный.
+- Ограничения: «плавание» распознаёт только обычный песок, Sandstorm не смоделирован, варианты 543–545 не реализованы.

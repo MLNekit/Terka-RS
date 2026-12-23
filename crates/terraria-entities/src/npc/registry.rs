@@ -513,6 +513,8 @@ npc_registry! {
     Lihzahrd = 267, "Lihzahrd", |id, x, y| Npc::lihzahrd(id, x, y), false;
     /// Temple lizard in its faster crawler form.
     LihzahrdCrawler = 268, "Lihzahrd (Crawler Form)", |id, x, y| Npc::lihzahrd_crawler(id, x, y), false;
+    /// Desert shark that swims through sand.
+    SandShark = 269, "Sand Shark", |id, x, y| Npc::sand_shark(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

@@ -54,11 +54,13 @@ const FOREST_NIGHT: [NpcType; 6] = [
 /// Enemies in a desert during the day.
 // The Sand Elemental is Hardmode and Sandstorm-only in the original; neither
 // is modelled yet.
-const DESERT_DAY: [NpcType; 4] = [
+const DESERT_DAY: [NpcType; 5] = [
     NpcType::Vulture,
     NpcType::Slime,
     NpcType::Antlion,
     NpcType::SandElemental,
+    // Sandstorm in the original; the sandstorm is not modelled yet.
+    NpcType::SandShark,
 ];
 /// Enemies during a blood moon, regardless of biome.
 const BLOOD_MOON: [NpcType; 4] = [
@@ -98,10 +100,11 @@ const PIRATE_ENEMIES: [NpcType; 2] = [NpcType::PirateDeckhand, NpcType::PirateCo
 /// Enemies spawned by Martian Madness.
 const MARTIAN_MADNESS_ENEMIES: [NpcType; 1] = [NpcType::MartianDrone];
 /// Enemies in a desert at night.
-const DESERT_NIGHT: [NpcType; 3] = [
+const DESERT_NIGHT: [NpcType; 4] = [
     NpcType::Vulture,
     NpcType::Zombie,
     NpcType::SandElemental,
+    NpcType::SandShark,
 ];
 /// Enemies in a snow biome during the day.
 const SNOW_DAY: [NpcType; 2] = [NpcType::IceSlime, NpcType::Slime];

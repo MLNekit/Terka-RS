@@ -227,3 +227,4 @@
 - `npc_goblin_warlock.md` — Goblin Warlock и Shadowflame Apparition.
 - `npc_spore_zombie.md` — Spore Zombie: два грибных зомби.
 - `npc_lihzahrd.md` — Lihzahrd и Crawler Form: превращение при потере HP.
+- `npc_sand_shark.md` — Sand Shark: плавание в песке и рывки.

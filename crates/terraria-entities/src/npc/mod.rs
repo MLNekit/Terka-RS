@@ -412,6 +412,19 @@ const LIHZAHRD_CRAWLER_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Block id of sand (only plain Sand is recognized).
+const SAND_BLOCK: u16 = 53;
+/// Sand Shark cruising speed.
+const SANDSHARK_CRUISE: f32 = 120.0;
+/// Sand Shark dash speed.
+const SANDSHARK_DASH_SPEED: f32 = 420.0;
+/// Distance at which the Sand Shark dashes.
+const SANDSHARK_RANGE: f32 = 500.0;
+/// Seconds of one dash.
+const SANDSHARK_DASH_TIME: f32 = 0.4;
+/// Seconds between dashes.
+const SANDSHARK_COOLDOWN: f32 = 1.6;
+
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
     max_speed: 120.0,
@@ -877,6 +890,13 @@ enum Ai {
     /// Temple lizard fighter that sheds its armor when hurt.
     Lihzahrd {
         jump_timer: f32,
+    },
+    /// Desert shark that swims through sand and dashes.
+    SandShark {
+        /// Seconds left in the current phase.
+        dash_timer: f32,
+        /// Whether it is dashing at the player.
+        dashing: bool,
     },
     /// Rain cloud that hovers over the player.
     AngryNimbus {
@@ -3634,6 +3654,21 @@ impl Npc {
         lizard
     }
 
+    /// Creates a Sand Shark: a desert shark that swims through sand.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn sand_shark(id: u16, x: f32, y: f32) -> Self {
+        let mut shark = Self::new(id, x, y, 100.0, 24.0, 360, 50);
+        shark.defense = 20;
+        shark.knockback_resist = 0.10;
+        shark.ai = Ai::SandShark {
+            dash_timer: 0.0,
+            dashing: false,
+        };
+        shark
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5177,6 +5212,12 @@ impl Npc {
                 let timer = self.update_fighter(dt, world, registry, target, jump_timer, spec);
                 self.ai = Ai::Lihzahrd { jump_timer: timer };
             }
+            Ai::SandShark {
+                dash_timer,
+                dashing,
+            } => {
+                self.update_sand_shark(dt, world, registry, target, (dash_timer, dashing));
+            }
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);
             }
@@ -6024,6 +6065,57 @@ impl Npc {
         self.y = self.y.clamp(0.0, max_y.max(0.0));
         self.on_ground = false;
         self.ai = Ai::GoblinWarlock { attack_timer };
+    }
+
+    /// Sand Shark AI: swims through sand, dashes at the player.
+    fn update_sand_shark(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (mut dash_timer, mut dashing): (f32, bool),
+    ) {
+        dash_timer = (dash_timer - dt).max(0.0);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let (tx, ty) = target.unwrap_or(center);
+        let (dx, dy) = (tx - center.0, ty - center.1);
+        let distance = (dx * dx + dy * dy).sqrt().max(1.0);
+        if dashing {
+            self.vx = dx / distance * SANDSHARK_DASH_SPEED;
+            self.vy = dy / distance * SANDSHARK_DASH_SPEED;
+            if dash_timer <= 0.0 {
+                dashing = false;
+                dash_timer = SANDSHARK_COOLDOWN;
+            }
+        } else if distance < SANDSHARK_RANGE && dash_timer <= 0.0 {
+            dashing = true;
+            dash_timer = SANDSHARK_DASH_TIME;
+        } else {
+            let smooth = (2.0 * dt).min(1.0);
+            self.vx += (dx / distance * SANDSHARK_CRUISE - self.vx) * smooth;
+            self.vy += (dy / distance * SANDSHARK_CRUISE - self.vy) * smooth;
+        }
+        if self.vx != 0.0 {
+            self.direction = self.vx.signum();
+        }
+        if self.in_sand(world) {
+            // It swims through sand instead of colliding with it.
+            self.x += self.vx * dt;
+            self.y += self.vy * dt;
+            let max_x = world.width() as f32 * TILE - self.width;
+            let max_y = world.height() as f32 * TILE - self.height;
+            self.x = self.x.clamp(0.0, max_x.max(0.0));
+            self.y = self.y.clamp(0.0, max_y.max(0.0));
+        } else {
+            self.move_x(self.vx * dt, world, registry);
+            self.move_y(self.vy * dt, world, registry);
+        }
+        self.on_ground = false;
+        self.ai = Ai::SandShark {
+            dash_timer,
+            dashing,
+        };
     }
 
     /// Demon AI: bat movement plus sickle volleys.
@@ -7491,6 +7583,15 @@ impl Npc {
         world
             .tile(x, y)
             .is_some_and(|tile| tile.liquid > 0 && tile.liquid_kind == LiquidKind::Water)
+    }
+
+    /// Whether the NPC's center is inside a sand tile.
+    fn in_sand(&self, world: &World) -> bool {
+        let x = ((self.x + self.width / 2.0) / TILE).max(0.0) as usize;
+        let y = ((self.y + self.height / 2.0) / TILE).max(0.0) as usize;
+        world
+            .tile(x, y)
+            .is_some_and(|tile| tile.is_active() && tile.block == SAND_BLOCK)
     }
 
     /// Fire Imp AI: teleports near the target, then volleys three spheres.

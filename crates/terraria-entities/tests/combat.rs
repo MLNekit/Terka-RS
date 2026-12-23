@@ -2284,6 +2284,21 @@ fn lihzahrd_becomes_a_crawler_below_half_health() {
 }
 
 #[test]
+fn sand_shark_matches_the_original_and_moves() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut shark = NpcType::SandShark.spawn(100.0, 200.0);
+    assert_eq!(shark.life(), 360);
+    assert_eq!(shark.defense(), 20);
+    assert_eq!(shark.contact_damage(), 50);
+    let target = (300.0, 200.0);
+    for _ in 0..120 {
+        shark.update_toward(DT, &world, &registry, Some(target));
+    }
+    assert!(shark.x() > 100.0, "did not move: {}", shark.x());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);
