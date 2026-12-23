@@ -78,3 +78,4 @@
 271|Blood Eel Head
 272|Blood Eel Body
 273|Blood Eel Tail
+274|Hemogoblin Shark

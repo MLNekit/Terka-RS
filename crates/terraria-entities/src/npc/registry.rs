@@ -523,6 +523,8 @@ npc_registry! {
     BloodEelBody = 272, "Blood Eel Body", |id, x, y| Npc::blood_eel_body(id, x, y), true;
     /// Blood Eel tail.
     BloodEelTail = 273, "Blood Eel Tail", |id, x, y| Npc::blood_eel_tail(id, x, y), true;
+    /// Blood Moon shark that fires Blood Shot volleys.
+    HemogoblinShark = 274, "Hemogoblin Shark", |id, x, y| Npc::hemogoblin_shark(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

@@ -432,6 +432,22 @@ const DREAD_DASH_SPEED: f32 = 420.0;
 const DREAD_CHARGE: f32 = 1.5;
 /// Seconds of a dash phase.
 const DREAD_DASH: f32 = 1.0;
+/// Hemogoblin Shark firing range (the original's 37.5 tiles).
+const HEMO_RANGE: f32 = 600.0;
+/// Shots in one Blood Shot volley.
+const HEMO_BURST: u8 = 7;
+/// Seconds between shots of a volley.
+const HEMO_BURST_INTERVAL: f32 = 1.0 / 7.0;
+/// Seconds between volleys.
+const HEMO_COOLDOWN: f32 = 2.5;
+
+/// Hemogoblin Shark ground movement (about 41 mph).
+const HEMO_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 480.0,
+    accel: 400.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
 
 /// Creature from the Deep ground movement (about 10 mph).
 const DEEP_FIGHTER: FighterSpec = FighterSpec {
@@ -914,6 +930,16 @@ enum Ai {
         timer: f32,
         /// Whether the spray of this phase was already fired.
         fired: bool,
+    },
+    /// Blood Moon shark that fires Blood Shot volleys.
+    HemogoblinShark {
+        jump_timer: f32,
+        /// Seconds until the next action of the volley.
+        attack_timer: f32,
+        /// Shots left in the current volley.
+        shots: u8,
+        /// Whether a shot is due this tick.
+        firing: bool,
     },
     /// Rain cloud that hovers over the player.
     AngryNimbus {
@@ -3702,6 +3728,23 @@ impl Npc {
         nautilus
     }
 
+    /// Creates a Hemogoblin Shark: a Blood Moon shark that shoots.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn hemogoblin_shark(id: u16, x: f32, y: f32) -> Self {
+        let mut shark = Self::new(id, x, y, 80.0, 50.0, 5000, 70);
+        shark.defense = 30;
+        shark.knockback_resist = 1.0;
+        shark.ai = Ai::HemogoblinShark {
+            jump_timer: 0.0,
+            attack_timer: 0.0,
+            shots: HEMO_BURST,
+            firing: false,
+        };
+        shark
+    }
+
     /// Creates a Blood Eel head. Hitbox is secondary wiki data.
     #[must_use]
     pub fn blood_eel_head(id: u16, x: f32, y: f32) -> Self {
@@ -4384,6 +4427,13 @@ impl Npc {
                     return false;
                 }
                 *fired = true;
+                true
+            }
+            Ai::HemogoblinShark { firing, .. } => {
+                if !*firing {
+                    return false;
+                }
+                *firing = false;
                 true
             }
             Ai::Clown { attack_timer, .. } => {
@@ -5296,6 +5346,20 @@ impl Npc {
                 fired,
             } => {
                 self.update_dreadnautilus(dt, world, registry, target, (phase, timer, fired));
+            }
+            Ai::HemogoblinShark {
+                jump_timer,
+                attack_timer,
+                shots,
+                ..
+            } => {
+                self.update_hemogoblin_shark(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    (jump_timer, attack_timer, shots),
+                );
             }
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);
@@ -6230,6 +6294,42 @@ impl Npc {
             phase,
             timer,
             fired,
+        };
+    }
+
+    /// Hemogoblin Shark AI: fast walker that fires Blood Shot volleys.
+    fn update_hemogoblin_shark(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        (jump_timer, mut attack_timer, mut shots): (f32, f32, u8),
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        let jump =
+            self.update_ground_fighter(dt, world, registry, target, jump_timer, HEMO_FIGHTER);
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx * dx + dy * dy <= HEMO_RANGE * HEMO_RANGE
+                && !self.in_water(world)
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        let mut firing = false;
+        if shots > 0 && aiming && attack_timer <= 0.0 {
+            firing = true;
+            shots -= 1;
+            attack_timer = HEMO_BURST_INTERVAL;
+        } else if shots == 0 && attack_timer <= 0.0 {
+            shots = HEMO_BURST;
+            attack_timer = HEMO_COOLDOWN;
+        }
+        self.ai = Ai::HemogoblinShark {
+            jump_timer: jump,
+            attack_timer,
+            shots,
+            firing,
         };
     }
 

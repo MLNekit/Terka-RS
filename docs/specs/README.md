@@ -230,3 +230,4 @@
 - `npc_sand_shark.md` — Sand Shark: плавание в песке и рывки.
 - `npc_dreadnautilus.md` — Dreadnautilus: Blood Moon fishing boss.
 - `npc_blood_eel.md` — Blood Eel: сегментный червь Blood Moon.
+- `npc_hemogoblin_shark.md` — Hemogoblin Shark: залпы Blood Shot.

@@ -2334,6 +2334,26 @@ fn blood_eel_segments_match_the_original() {
 }
 
 #[test]
+fn hemogoblin_shark_matches_the_original_and_fires() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut shark = NpcType::HemogoblinShark.spawn(100.0, 200.0);
+    assert_eq!(shark.life(), 5000);
+    assert_eq!(shark.defense(), 30);
+    assert_eq!(shark.contact_damage(), 70);
+    let target = (300.0, 600.0);
+    let mut fired = false;
+    for _ in 0..600 {
+        shark.update_toward(DT, &world, &registry, Some(target));
+        if shark.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never fired");
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

@@ -328,6 +328,10 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::BloodEelHead, SpriteInfo::new(621, 38, 74, 1, 1, false)),
     (NpcType::BloodEelBody, SpriteInfo::new(622, 38, 74, 1, 1, false)),
     (NpcType::BloodEelTail, SpriteInfo::new(623, 38, 74, 1, 1, false)),
+    (
+        NpcType::HemogoblinShark,
+        SpriteInfo::new(620, 102, 84, 1, 21, false),
+    ),
     (NpcType::GoblinWarlock, SpriteInfo::new(471, 44, 56, 1, 20, false)),
     (
         NpcType::ShadowflameApparition,

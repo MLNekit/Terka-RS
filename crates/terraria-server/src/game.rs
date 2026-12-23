@@ -2542,6 +2542,17 @@ impl GameState {
                 if squids < 3 {
                     self.add_npc(NpcType::BloodSquid.spawn(x, y));
                 }
+            } else if kind == NpcType::HemogoblinShark.id() {
+                // Blood Shot: a heavy blood glob.
+                self.push_hazard_with(
+                    x + 40.0,
+                    y + 25.0,
+                    dx / length * 300.0,
+                    dy / length * 300.0,
+                    80,
+                    ProjectileType::BloodShot,
+                    None,
+                );
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.
                 self.push_hazard_with(

@@ -7277,3 +7277,13 @@
 - Спрайты: `NPC_621`/`622`/`623` (38×74, один кадр).
 - Спека: docs/specs/npc_blood_eel.md.
 - Проверено: `blood_eel_segments_match_the_original`, `a_blood_eel_spawns_as_a_chain_with_a_tail`, golden-снимки регенерированы (диффом только три строки Blood Eel), полный `cargo test --workspace` зелёный (924 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Hemogoblin Shark
+
+- Hemogoblin Shark (оригинальный NPC 620): `NpcType::HemogoblinShark = 274`, 80×50 (провизорно), 5000 HP, урон 70, defense 30, KB resist 1.0.
+- `Ai::HemogoblinShark { jump_timer, attack_timer, shots, firing }`: быстрый ходок (480 px/s); при цели ≤600 px, прямой видимости и не в воде выпускает 7 Blood Shot за ≈1 с, затем 2.5 с кулдаун.
+- Снаряд: `ProjectileType::BloodShot`, урон 80, 300 px/s.
+- Спавн: рыбалка не смоделирована, NPC доступен через `--spawn-npc`, Hardmode-флаг в реестре.
+- Спрайт: `NPC_620` (102×84, 21 кадр; лист 102×1764).
+- Спека: docs/specs/npc_hemogoblin_shark.md.
+- Проверено: `hemogoblin_shark_matches_the_original_and_fires`, golden-снимки регенерированы (диффом только строка Hemogoblin Shark), полный `cargo test --workspace` зелёный (925 тестов), clippy зелёный.
