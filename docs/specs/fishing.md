@@ -2,8 +2,9 @@
 
 Статус: research (публичная вики). Реализация: **частично** —
 `terraria-entities::fishing` (Fishing Power, счётчик улова, поклёвка, бейт,
-обрыв, размер водоёма, автомат поплавка, категории улова); предметов-удочек,
-конкретных рыб и ящиков ещё нет.
+обрыв, размер водоёма, автомат поплавка, категории улова, ящики по биомам,
+подмена врагов в Blood Moon); предметов-удочек, конкретных рыб и интеграции
+в клиент ещё нет.
 Источники: terraria.wiki.gg (Fishing, Fishing catches, Bait, Crates).
 
 ## Цикл заброса
@@ -51,6 +52,64 @@
 - Luck скрыто меняет FP на ±10–40%.
 - Максимальный FP по вики: 374.
 
+## Снасти
+
+### Удочки
+
+У всех удочек Use time 8 (Insanely fast). Без приманки поклёвок нет.
+
+| Удочка | Power | Источник |
+|---|---|---|
+| Wood Fishing Pole | 5 | крафт: 8 Wood |
+| Reinforced Fishing Pole | 15 | крафт: 8 Iron/Lead Bar |
+| Fisher of Souls | 20 | крафт: 8 Demonite Bar |
+| Fleshcatcher | 22 | крафт: 8 Crimtane Bar |
+| Chum Caster | 25 | 1/8 с Wandering Eye Fish/Zombie Merman |
+| Scarab Fishing Rod | 30 | 1/8 из Oasis/Mirage Crate |
+| Fiberglass Fishing Pole | 30 | 1/15 Ivy Chest; 19% Jungle/Bramble Crate |
+| Mechanic's Rod | 35 | продаёт Mechanic за 20 Gold |
+| Sitting Duck's Fishing Pole | 40 | Traveling Merchant за 35 Gold |
+| Hotline Fishing Hook | 45 | 1% от Angler (Hardmode, 25 квестов) |
+| Golden Fishing Rod | 50 | Angler: 30 квестов или 1/250 после 75 |
+
+Hotline Fishing Hook единственная ловит в лаве без Lavaproof Fishing Hook.
+Chum Caster удваивает шанс врага в Blood Moon (1/6 → 1/3).
+
+### Приманки
+
+46 видов. Bait power складывается с Fishing Power и снижает расход.
+Примеры: Monarch Butterfly 5; Grasshopper/Scorpion/Snail/Stinkbug/Sulphur
+Butterfly 10; Apprentice Bait 15; Ladybug/Water Strider 17; Firefly/Dragonfly
+20; Maggot 22; Julia Butterfly 25; Worm/Sluggy 25; Journeyman Bait 30;
+Purple Emperor/Lightning Bug/Enchanted Nightcrawler 35; Buggy 40;
+Master Bait и золотые критеры 50; Truffle Worm 666 (только Duke Fishron,
+всегда расходуется).
+
+- Расход: `1/(1 + bp/6)`; с Tackle Box `1/(2 + bp/6)`.
+- Исключения: Truffle Worm всегда; Gold Worm 1/20 без влияния Tackle Box.
+
+### Аксессуары и бонусы
+
+| Item | Эффект |
+|---|---|
+| Angler Earring | +10 FP |
+| Angler Tackle Bag | +10 FP + High Test Fishing Line + Earring + Tackle Box |
+| Lavaproof Tackle Bag | то же + Lavaproof Fishing Hook |
+| Tackle Box | расход bait `1/(2 + bp/6)` |
+| High Test Fishing Line | леска не рвётся |
+| Fishing Bobber | +10 FP |
+| Angler/Captain armor | +5 FP за элемент |
+| Fishing Potion | +15 FP |
+| Gummy Worm | +3 FP (навсегда) |
+| Inner Tube/Mollusk Whistle | +5 FP в жидкости |
+| Tipsy | +5 FP |
+| Сидение (стул/трон/…) | +5 FP |
+| Crate Potion | шанс ящика 1/10 → 1/4 |
+| Sonar Potion | показывает улов до вытягивания |
+
+Три предмета (Earring, Angler Tackle Bag, Lavaproof Tackle Bag) стакаются:
++30 FP суммарно.
+
 ## Улов
 
 - Catch quality-слоты (проверяются независимо): Plentiful 100%,
@@ -87,9 +146,10 @@ quest fish / Angler / Duke Fishron / Surly Slime; шанс обрыва.
 - Рыбалка частично: `FishingGear`, `FishingContext`, `fishing_power`,
   `catch_counter_gain`, `bite_chance`, `reel_time`, `bait_loss_chance`,
   `line_break_chance`, `water_body_tiles` (flood fill), `Bobber`
-  (Idle/Waiting/Biting/Caught/Lost, 2–3 shakes, окно вытаскивания) и
-  `catch_kind`/`CatchQuality`/`CatchKind` в `terraria-entities::fishing`.
-  Нет предметов-удочек, конкретных рыб, ящиков и интеграции в клиент.
+  (Idle/Waiting/Biting/Caught/Lost, 2–3 shakes, окно вытаскивания),
+  `catch_kind`/`CatchQuality`/`CatchKind`, `crate_type`/`CrateType`/
+  `CatchBiome` и `blood_moon_catch` в `terraria-entities::fishing`.
+  Нет предметов-удочек, конкретных рыб и интеграции в клиент.
 
 ## Не опубликовано
 

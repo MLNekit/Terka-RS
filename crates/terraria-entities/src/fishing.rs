@@ -464,6 +464,132 @@ pub fn crate_denominator(crate_potion: bool) -> u32 {
     if crate_potion { 4 } else { 10 }
 }
 
+/// Biome groups used by catch and crate tables.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CatchBiome {
+    /// Forest and other pure biomes.
+    Pure,
+    /// Desert, including hallowed desert.
+    Desert,
+    /// Snow and ice.
+    Snow,
+    /// Jungle.
+    Jungle,
+    /// Ocean.
+    Ocean,
+    /// Corruption.
+    Corruption,
+    /// Crimson.
+    Crimson,
+    /// Hallow.
+    Hallow,
+    /// Glowing Mushroom.
+    Mushroom,
+    /// Dungeon.
+    Dungeon,
+    /// Honey.
+    Honey,
+    /// Lava in the Underworld.
+    Lava,
+}
+
+/// Crate families. Hardmode swaps each for its upgraded name
+/// (Wooden/Pearlwood, Jungle/Bramble, ...).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CrateType {
+    /// Wooden or Pearlwood.
+    Wooden,
+    /// Jungle or Bramble.
+    Jungle,
+    /// Sky or Azure.
+    Sky,
+    /// Corrupt or Defiled.
+    Corrupt,
+    /// Crimson or Hematic.
+    Crimson,
+    /// Hallowed or Divine.
+    Hallowed,
+    /// Dungeon or Stockade.
+    Dungeon,
+    /// Frozen or Boreal.
+    Frozen,
+    /// Oasis or Mirage.
+    Oasis,
+    /// Ocean or Seaside.
+    Ocean,
+    /// Obsidian or Hellstone.
+    Obsidian,
+}
+
+/// Crate family of a biome.
+///
+/// The standard Wooden/Iron/Golden rarity tiers beyond the biome family are
+/// not modelled.
+#[must_use]
+pub fn crate_type(biome: CatchBiome) -> CrateType {
+    match biome {
+        CatchBiome::Jungle => CrateType::Jungle,
+        CatchBiome::Ocean => CrateType::Ocean,
+        CatchBiome::Corruption => CrateType::Corrupt,
+        CatchBiome::Crimson => CrateType::Crimson,
+        CatchBiome::Hallow => CrateType::Hallowed,
+        CatchBiome::Dungeon => CrateType::Dungeon,
+        CatchBiome::Snow => CrateType::Frozen,
+        CatchBiome::Desert => CrateType::Oasis,
+        CatchBiome::Lava => CrateType::Obsidian,
+        // Sky shares the Wooden family here; the Sky crate needs altitude.
+        CatchBiome::Pure
+        | CatchBiome::Mushroom
+        | CatchBiome::Honey => CrateType::Wooden,
+    }
+}
+
+/// Enemy hooked during a Blood Moon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BloodMoonCatch {
+    /// Hardmode mini-boss.
+    Dreadnautilus,
+    /// Hardmode shark.
+    HemogoblinShark,
+    /// Hardmode worm.
+    BloodEel,
+    /// Zombie Merman.
+    ZombieMerman,
+    /// Wandering Eye Fish.
+    WanderingEyeFish,
+}
+
+/// Picks the Blood Moon enemy, or `None` for an ordinary catch.
+///
+/// A sixth of catches become enemies (a third with the Chum Caster). In
+/// Hardmode a tenth of those are Dreadnautilus, the rest split evenly.
+pub fn blood_moon_catch(
+    rng: &mut SplitMix64,
+    hardmode: bool,
+    chum_caster: bool,
+) -> Option<BloodMoonCatch> {
+    let denominator = if chum_caster { 3 } else { 6 };
+    if !rng.next_u64().is_multiple_of(denominator) {
+        return None;
+    }
+    if !hardmode {
+        return Some(if rng.next_u64().is_multiple_of(2) {
+            BloodMoonCatch::ZombieMerman
+        } else {
+            BloodMoonCatch::WanderingEyeFish
+        });
+    }
+    if rng.next_u64().is_multiple_of(10) {
+        return Some(BloodMoonCatch::Dreadnautilus);
+    }
+    Some(match rng.next_u64() % 4 {
+        0 => BloodMoonCatch::HemogoblinShark,
+        1 => BloodMoonCatch::BloodEel,
+        2 => BloodMoonCatch::ZombieMerman,
+        _ => BloodMoonCatch::WanderingEyeFish,
+    })
+}
+
 /// Picks what a landed catch is.
 ///
 /// Junk is checked first, then the crate, then the quality slots from rarest
@@ -764,5 +890,56 @@ mod tests {
             }
         }
         assert!(best >= CatchQuality::Rare, "best was {best:?}");
+    }
+
+    #[test]
+    fn crate_families_follow_the_biome() {
+        assert_eq!(crate_type(CatchBiome::Jungle), CrateType::Jungle);
+        assert_eq!(crate_type(CatchBiome::Corruption), CrateType::Corrupt);
+        assert_eq!(crate_type(CatchBiome::Crimson), CrateType::Crimson);
+        assert_eq!(crate_type(CatchBiome::Snow), CrateType::Frozen);
+        assert_eq!(crate_type(CatchBiome::Desert), CrateType::Oasis);
+        assert_eq!(crate_type(CatchBiome::Lava), CrateType::Obsidian);
+        assert_eq!(crate_type(CatchBiome::Pure), CrateType::Wooden);
+    }
+
+    #[test]
+    fn blood_moon_enemies_depend_on_progress() {
+        let mut pre = SplitMix64::new(5);
+        let mut hard = SplitMix64::new(5);
+        let (mut pre_enemies, mut hard_enemies, mut dread) = (0, 0, 0);
+        for _ in 0..2000 {
+            if let Some(catch) = blood_moon_catch(&mut pre, false, false) {
+                pre_enemies += 1;
+                assert!(matches!(
+                    catch,
+                    BloodMoonCatch::ZombieMerman | BloodMoonCatch::WanderingEyeFish
+                ));
+            }
+            match blood_moon_catch(&mut hard, true, false) {
+                Some(BloodMoonCatch::Dreadnautilus) => {
+                    dread += 1;
+                    hard_enemies += 1;
+                }
+                Some(_) => hard_enemies += 1,
+                None => {}
+            }
+        }
+        assert!(pre_enemies > 0, "no pre-hardmode enemies");
+        assert!(hard_enemies > 0, "no hardmode enemies");
+        assert!(dread > 0, "no dreadnautilus");
+        // The Chum Caster doubles the enemy rate.
+        let mut plain = SplitMix64::new(9);
+        let mut chum = SplitMix64::new(9);
+        let mut plain_hits = 0;
+        let mut chum_hits = 0;
+        for _ in 0..3000 {
+            plain_hits += usize::from(blood_moon_catch(&mut plain, true, false).is_some());
+            chum_hits += usize::from(blood_moon_catch(&mut chum, true, true).is_some());
+        }
+        assert!(
+            chum_hits > plain_hits + 200,
+            "chum {chum_hits} vs plain {plain_hits}"
+        );
     }
 }

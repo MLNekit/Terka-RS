@@ -7669,3 +7669,11 @@
 - `CatchQuality` (Ord) и `CatchKind { Junk, Crate, Fish(quality) }`; `junk_chance` = ((49−FP)/50)² только при штрафе размера и FP < 49; `quality_denominator` (150/300/1050/2250/4500, делённые на FP), `crate_denominator` (10 или 4 с Crate Potion); `catch_kind` проверяет мусор → ящик → качества от редчайшего к обычному.
 - 7 новых unit-тестов (17 в модуле).
 - Проверено: полный `cargo test --workspace` зелёный (1012 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Рыбалка, ящики и Blood Moon
+
+- `CatchBiome` (12 групп) и `CrateType` (11 семейств): `crate_type` выбирает биомное семейство ящика (Jungle, Corrupt, Crimson, Hallowed, Dungeon, Frozen, Oasis, Ocean, Obsidian, Wooden по умолчанию); стандартные тиры Wooden/Iron/Golden не моделируются.
+- `BloodMoonCatch` и `blood_moon_catch(rng, hardmode, chum_caster)`: 1/6 шанс врага (1/3 с Chum Caster); Pre-Hardmode — Zombie Merman или Wandering Eye Fish (50/50); Hardmode — Dreadnautilus 1/10, иначе четыре врага поровну.
+- `docs/specs/fishing.md` дополнена чисто-комнатными таблицами: 11 удочек с power, 46 приманок (ключевые с power), аксессуары и бонусы, рыба по биомам, ящики, квест-рыба, мусор и Blood Moon-подмена.
+- 2 новых unit-теста (19 в модуле).
+- Проверено: полный `cargo test --workspace` зелёный (1014 тестов), clippy зелёный.
