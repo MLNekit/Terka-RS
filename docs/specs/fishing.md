@@ -3,9 +3,9 @@
 Статус: research (публичная вики). Реализация: **частично** —
 `terraria-entities::fishing` (Fishing Power, счётчик улова, поклёвка, бейт,
 обрыв, размер водоёма, автомат поплавка, категории улова, ящики по биомам,
-подмена врагов в Blood Moon) и клиентская сессия (заброс, поклёвка, улов
-в инвентарь; только одиночная игра). Полных таблиц рыб и сетевой рыбалки
-ещё нет.
+подмена врагов в Blood Moon, таблица квестов Angler) и клиентская сессия
+(заброс, поклёвка, улов в инвентарь; только одиночная игра). Самого Angler,
+полных таблиц рыб и сетевой рыбалки ещё нет.
 Источники: terraria.wiki.gg (Fishing, Fishing catches, Bait, Crates).
 
 ## Цикл заброса
@@ -149,6 +149,35 @@ Master Bait и золотые критеры 50; Truffle Worm 666 (только 
 Angler жив и это сегодняшний квест. Мусор: Joja Cola 1/8, Old Shoe/Seaweed/
 Tin Can поровну.
 
+## Angler и квесты
+
+- Angler (NPC 369) и Sleeping Angler (NPC 376) — дружественный городской NPC,
+  спасается в Ocean, заселяется в любой валидный дом. 250 HP, defense 15,
+  KB resist 50%; метает Frost Daggerfish (урон 10).
+- Один квест в день, новый в 4:30; рыба ловится только пока квест активен
+  и сдаётся разговором. Не ловится, если такая же рыба уже в инвентаре
+  (кроме слота trash).
+- Квест никогда не выдаётся на отсутствующий «злой» биом (Corruption или
+  Crimson).
+- Награды четырёх категорий: main, decoration, coins, bait.
+  - Фиксированные main: 5-й квест Fuzzy Carrot, 10-й Angler Hat, 15-й
+    Angler Vest, 20-й Angler Pants, 25-й Bottomless Water Bucket, 30-й
+    Golden Fishing Rod (power 50), за Bumblebee Tuna — Bottomless Honey
+    Bucket или Honey Absorbant Sponge.
+  - Случайные: Golden Fishing Rod 1/250 после 76, Hotline Fishing Hook
+    1/100 после 26 (Hardmode), Fin Wings 1/70 после 11, Bottomless Water
+    Bucket/Super Absorbant Sponge по 1/70 после 11, Golden Bug Net 1/80,
+    Fish Hook 1/60, Minecarp 1/60, наборы Mermaid и Fish Costume по 1/80;
+    иначе зелья (Fishing/Sonar/Crate Potion, 2–5).
+  - Аксессуары: High Test Fishing Line, Angler Earring, Tackle Box,
+    Fisherman's Pocket Guide, Weather Radio, Sextant, Fishing Bobber.
+  - Монеты всегда: `floor(floor(floor((Quests + 50)/2) * R * 0.0015) * 1.5)`,
+    R = 50–200; ×2 Hardmode, ×2 Expert, кап 10 Gold.
+  - Bait: шанс `51 / floor(100 * multiplier)`, 1–7 штук; Master Bait 1/15,
+    иначе Journeyman 1/5, иначе Apprentice.
+- Всего 41 квестовая рыба; таблица мест ловли — `QuestFish`/`QuestPlace`
+  в `terraria-entities::fishing`.
+
 ## Состояние, которое нужно отслеживать
 
 Позиция/скорость поплавка, тип жидкости и координаты; размер водоёма
@@ -172,10 +201,12 @@ quest fish / Angler / Duke Fishron / Surly Slime; шанс обрыва.
   (Idle/Waiting/Biting/Caught/Lost, 2–3 shakes, окно вытаскивания),
   `catch_kind`/`CatchQuality`/`CatchKind`, `crate_type`/`CrateType`/
   `CatchBiome`, `blood_moon_catch` и таблицы предметов (`pole_power`,
-  `bait_power`, `catch_item`) в `terraria-entities::fishing`;
+  `bait_power`, `catch_item`), таблица 41 квестовой рыбы Angler
+  (`QUEST_FISH`, `QuestFish`, `QuestPlace`, `daily_quest`) в
+  `terraria-entities::fishing`;
   `terraria-client::fishing::FishingSession` (заброс у курсора в воду,
   поклёвка, вытягивание улова в инвентарь, расход бейта) в одиночной игре.
-  Нет полных таблиц рыб по биомам и сетевой рыбалки.
+  Нет самого Angler, полных весов рыб по биомам и сетевой рыбалки.
 
 ## Не опубликовано
 
