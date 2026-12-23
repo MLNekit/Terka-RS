@@ -20,7 +20,10 @@ use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::crafting::{CraftingRegistry, Recipe};
 use terraria_entities::drop::ItemDrop;
-use terraria_entities::fishing::{BobberState, QuestFish, bait_power, daily_quest, pole_power, water_body_tiles};
+use terraria_entities::fishing::{
+    BobberState, QuestFish, QuestState, bait_power, daily_quest, pole_power, quest_fish_item,
+    water_body_tiles,
+};
 use terraria_entities::inventory::Inventory;
 use terraria_entities::item::{ItemRegistry, ItemStack, consumable_effect};
 use terraria_entities::npc::town;
@@ -50,7 +53,7 @@ use winit::window::{Window, WindowId};
 use crate::boss_bar;
 use crate::camera::{Camera, TILE_SIZE};
 use crate::chest;
-use crate::fishing::FishingSession;
+use crate::fishing::{FishingSession, quest_reward_items};
 use crate::shop;
 use crate::crafting;
 use crate::equipment;
@@ -401,6 +404,8 @@ struct App {
     open_shop: Option<u16>,
     remote_shop: Option<(u16, Vec<terraria_net::shop_sync::ShopRow>)>,
     open_quest: Option<u16>,
+    quests_completed: u32,
+    quest_state: Option<QuestState>,
     fishing: Option<FishingSession>,
     recipes: CraftingRegistry,
     open_crafting: bool,
@@ -577,6 +582,8 @@ impl App {
             open_shop: None,
             remote_shop: None,
             open_quest: None,
+            quests_completed: 0,
+            quest_state: None,
             fishing: None,
             recipes: default_recipes(),
             open_crafting: false,
@@ -1885,16 +1892,89 @@ impl App {
         self.open_chest = None;
         self.open_crafting = false;
         self.open_equipment = false;
+        self.try_deliver_quest();
+    }
+
+    /// Whole days elapsed in the world cycle.
+    fn world_day(&self) -> u32 {
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let day = (self.world_time.max(0.0) / DAY_LENGTH) as u32;
+        day
     }
 
     /// Today's Angler quest.
     ///
     /// The world model has no evil biome, so the Corruption pool is assumed.
     fn todays_quest(&self) -> QuestFish {
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let day = (self.world_time.max(0.0) / DAY_LENGTH) as u32;
+        if let Some(state) = self.quest_state {
+            return state.fish;
+        }
+        let day = self.world_day();
         let mut rng = SplitMix64::new(u64::from(day) ^ 0x5EED_1234);
         daily_quest(&mut rng, true)
+    }
+
+    /// Whether today's quest fish was delivered.
+    fn quest_delivered(&self) -> bool {
+        self.quest_state.is_some_and(|state| state.delivered)
+    }
+
+    /// Creates or advances today's quest state.
+    fn sync_quest_state(&mut self) {
+        let day = self.world_day();
+        let mut rng = SplitMix64::new(u64::from(day) ^ 0x5EED_1234);
+        if let Some(state) = &mut self.quest_state {
+            state.advance(day, &mut rng, true);
+        } else {
+            self.quest_state = Some(QuestState::new(day, &mut rng, true));
+        }
+    }
+
+    /// Delivers today's quest fish from the inventory and grants its reward.
+    fn try_deliver_quest(&mut self) {
+        self.sync_quest_state();
+        let fish = quest_fish_item(self.todays_quest());
+        let Some(slot) = self
+            .inventory
+            .slots()
+            .iter()
+            .position(|slot| slot.is_some_and(|stack| stack.item == fish))
+        else {
+            return;
+        };
+        let held: Vec<u16> = self
+            .inventory
+            .slots()
+            .iter()
+            .flatten()
+            .map(|stack| stack.item)
+            .collect();
+        let Some(state) = &mut self.quest_state else {
+            return;
+        };
+        if !state.deliver(&held) {
+            return;
+        }
+        let day = state.day;
+        self.inventory.take_one(slot);
+        self.quests_completed += 1;
+        self.grant_angler_reward(day);
+    }
+
+    /// Grants the Angler's reward for a delivered quest.
+    fn grant_angler_reward(&mut self, day: u32) {
+        let completed = self.quests_completed;
+        let mut rng = SplitMix64::new(u64::from(day) ^ (u64::from(completed) << 32) ^ 0x5EED_5EED);
+        let owned: Vec<u16> = self
+            .inventory
+            .slots()
+            .iter()
+            .flatten()
+            .map(|stack| stack.item)
+            .collect();
+        for (item, count) in quest_reward_items(completed, day, &owned, &mut rng) {
+            let _ = self.inventory.add(item, count, &self.item_registry);
+        }
     }
 
     /// Panel and row rectangles of the Angler quest.
@@ -1916,10 +1996,15 @@ impl App {
             return Vec::new();
         };
         let quest = self.todays_quest();
+        let delivered = self.quest_delivered();
         let lines = [
             "Angler Quest".to_string(),
             quest.name.to_string(),
-            format!("Catch it in: {:?}", quest.place),
+            if delivered {
+                "Delivered today - come back tomorrow".to_string()
+            } else {
+                format!("Catch it in: {:?}", quest.place)
+            },
         ];
         let mut text = Vec::with_capacity(lines.len());
         for (index, line) in lines.into_iter().enumerate() {

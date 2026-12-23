@@ -7723,3 +7723,12 @@
 - Клиент: панель квеста Angler по клику на NPC (рыба дня и место ловли, детерминированно по дню мира), закрывается кликом или Escape, фон через `quest_hud`.
 - 3 новых unit-теста (30 в модуле рыбалки).
 - Проверено: `angler_main_rewards_respect_conditions`, `owned_accessories_are_never_rewarded`, `potion_fallback_comes_in_twos_to_fives`, полный `cargo test --workspace` зелёный (1029 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Рыбалка, квестовые рыбы и доставка квеста
+
+- Item-пространство: 48 новых записей 164–211 (41 квестовая рыба, Apprentice/Journeyman/Master Bait, Fuzzy Carrot и три части Angler-армора) через helper `simple`.
+- `terraria-entities::fishing`: `QUEST_FISH_ITEMS` (параллельно `QUEST_FISH`) и `quest_fish_item`; `bait_power` для трёх приманок Angler; `QuestBait::item`, `FixedReward::item`; `QuestState::can_catch`/`deliver` теперь работают по item id.
+- `terraria-client::fishing::quest_reward_items`: веха `fixed_reward`, main-награда `main_reward`, монеты `coin_reward` в монетных предметах и bait `bait_reward`.
+- `app.rs`: панель Angler доставляет рыбу из инвентаря строго через `QuestState`, считает выполненные квесты и выдаёт награды в инвентарь; панель показывает статус сдачи на сегодня.
+- 2 новых unit-теста в entities (31 в модуле рыбалки) и 1 в клиенте (149 в клиентской библиотеке).
+- Проверено: `quest_items_and_rewards_are_mapped`, `a_delivered_quest_grants_rewards`, полный `cargo test --workspace` зелёный (1031 тест), clippy зелёный.

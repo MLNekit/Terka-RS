@@ -29,6 +29,17 @@ pub struct ItemDefinition {
     pub weapon: Option<WeaponStats>,
 }
 
+/// Definition of a plain, non-weapon item.
+const fn simple(id: u16, name: &'static str, max_stack: u16) -> ItemDefinition {
+    ItemDefinition {
+        id,
+        name,
+        max_stack,
+        icon: None,
+        weapon: None,
+    }
+}
+
 /// One-use item effect.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Consumable {
@@ -790,6 +801,56 @@ impl ItemRegistry {
                 icon: None,
                 weapon: None,
             },
+            // Quest fish, in `fishing::QUEST_FISH` order.
+            simple(164, "Amanita Fungifin", 99),
+            simple(165, "Angelfish", 99),
+            simple(166, "Cloudfish", 99),
+            simple(167, "Wyverntail", 99),
+            simple(168, "Fallen Starfish", 99),
+            simple(169, "Harpyfish", 99),
+            simple(170, "The Fish of Cthulhu", 99),
+            simple(171, "Batfish", 99),
+            simple(172, "Bonefish", 99),
+            simple(173, "Demonic Hellfish", 99),
+            simple(174, "Fishotron", 99),
+            simple(175, "Guide Voodoo Fish", 99),
+            simple(176, "Hungerfish", 99),
+            simple(177, "Jewelfish", 99),
+            simple(178, "Spiderfish", 99),
+            simple(179, "Eater of Plankton", 99),
+            simple(180, "Infected Scabbardfish", 99),
+            simple(181, "Cursedfish", 99),
+            simple(182, "Bloody Manowar", 99),
+            simple(183, "Ichorfish", 99),
+            simple(184, "Bumblebee Tuna", 99),
+            simple(185, "Bunnyfish", 99),
+            simple(186, "Dynamite Fish", 99),
+            simple(187, "Slimefish", 99),
+            simple(188, "Zombie Fish", 99),
+            simple(189, "Dirtfish", 99),
+            simple(190, "Clownfish", 99),
+            simple(191, "Cap'n Tunabeard", 99),
+            simple(192, "Catfish", 99),
+            simple(193, "Derpfish", 99),
+            simple(194, "Tropical Barracuda", 99),
+            simple(195, "Mudfish", 99),
+            simple(196, "Mutant Flinxfin", 99),
+            simple(197, "Fishron", 99),
+            simple(198, "Pengfish", 99),
+            simple(199, "Tundra Trout", 99),
+            simple(200, "Pixiefish", 99),
+            simple(201, "Mirage Fish", 99),
+            simple(202, "Unicorn Fish", 99),
+            simple(203, "Scarab Fish", 99),
+            simple(204, "Scorpio Fish", 99),
+            // Angler reward bait and milestone armor.
+            simple(205, "Apprentice Bait", 99),
+            simple(206, "Journeyman Bait", 99),
+            simple(207, "Master Bait", 99),
+            simple(208, "Fuzzy Carrot", 1),
+            simple(209, "Angler Hat", 1),
+            simple(210, "Angler Vest", 1),
+            simple(211, "Angler Pants", 1),
         ])
     }
 }
@@ -825,7 +886,7 @@ mod tests {
             assert!(registry.definition(id).is_some(), "missing item {id}");
         }
         // The fishing items are real, stackable entries.
-        for id in 130..=163 {
+        for id in 130..=211 {
             assert!(
                 registry.definition(id).is_some(),
                 "missing fishing item {id}"

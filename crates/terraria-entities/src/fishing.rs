@@ -285,6 +285,20 @@ pub mod items {
     pub const SONAR_POTION: u16 = 162;
     /// Crate Potion.
     pub const CRATE_POTION: u16 = 163;
+    /// Apprentice Bait.
+    pub const APPRENTICE_BAIT: u16 = 205;
+    /// Journeyman Bait.
+    pub const JOURNEYMAN_BAIT: u16 = 206;
+    /// Master Bait.
+    pub const MASTER_BAIT: u16 = 207;
+    /// Fuzzy Carrot.
+    pub const FUZZY_CARROT: u16 = 208;
+    /// Angler Hat.
+    pub const ANGLER_HAT: u16 = 209;
+    /// Angler Vest.
+    pub const ANGLER_VEST: u16 = 210;
+    /// Angler Pants.
+    pub const ANGLER_PANTS: u16 = 211;
 }
 
 /// Fishing power of a pole item.
@@ -303,6 +317,9 @@ pub fn pole_power(item: u16) -> Option<u32> {
 pub fn bait_power(item: u16) -> Option<u32> {
     match item {
         items::WORM => Some(25),
+        items::APPRENTICE_BAIT => Some(15),
+        items::JOURNEYMAN_BAIT => Some(30),
+        items::MASTER_BAIT => Some(50),
         _ => None,
     }
 }
@@ -820,6 +837,23 @@ pub const QUEST_FISH: [QuestFish; 41] = [
     QuestFish { name: "Scorpio Fish", place: QuestPlace::Desert },
 ];
 
+/// Item ids of [`QUEST_FISH`], in the same order.
+pub const QUEST_FISH_ITEMS: [u16; 41] = [
+    164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181,
+    182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199,
+    200, 201, 202, 203, 204,
+];
+
+/// Item id of a quest fish.
+#[must_use]
+pub fn quest_fish_item(fish: QuestFish) -> u16 {
+    QUEST_FISH
+        .iter()
+        .position(|entry| entry.name == fish.name)
+        .and_then(|index| QUEST_FISH_ITEMS.get(index).copied())
+        .unwrap_or(0)
+}
+
 /// Picks the day's quest, skipping quests of the absent evil biome.
 ///
 /// `corruption` is whether the world has Corruption (otherwise Crimson).
@@ -871,13 +905,13 @@ impl QuestState {
 
     /// Whether today's fish can be caught: not delivered, not already held.
     #[must_use]
-    pub fn can_catch(&self, held: &[&str]) -> bool {
-        !self.delivered && !held.contains(&self.fish.name)
+    pub fn can_catch(&self, held: &[u16]) -> bool {
+        !self.delivered && !held.contains(&quest_fish_item(self.fish))
     }
 
     /// Hands the fish in; returns whether the quest was completed.
-    pub fn deliver(&mut self, held: &[&str]) -> bool {
-        if self.delivered || !held.contains(&self.fish.name) {
+    pub fn deliver(&mut self, held: &[u16]) -> bool {
+        if self.delivered || !held.contains(&quest_fish_item(self.fish)) {
             return false;
         }
         self.delivered = true;
@@ -902,6 +936,21 @@ pub enum FixedReward {
     GoldenFishingRod,
 }
 
+impl FixedReward {
+    /// Item id of the reward.
+    #[must_use]
+    pub fn item(self) -> u16 {
+        match self {
+            Self::FuzzyCarrot => items::FUZZY_CARROT,
+            Self::AnglerHat => items::ANGLER_HAT,
+            Self::AnglerVest => items::ANGLER_VEST,
+            Self::AnglerPants => items::ANGLER_PANTS,
+            Self::BottomlessWaterBucket => items::BOTTOMLESS_WATER_BUCKET,
+            Self::GoldenFishingRod => items::GOLDEN_FISHING_ROD,
+        }
+    }
+}
+
 /// Bait kind handed out with a quest reward.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QuestBait {
@@ -911,6 +960,18 @@ pub enum QuestBait {
     Journeyman,
     /// Master Bait.
     Master,
+}
+
+impl QuestBait {
+    /// Item id of the bait.
+    #[must_use]
+    pub fn item(self) -> u16 {
+        match self {
+            Self::Apprentice => items::APPRENTICE_BAIT,
+            Self::Journeyman => items::JOURNEYMAN_BAIT,
+            Self::Master => items::MASTER_BAIT,
+        }
+    }
 }
 
 /// Fixed main reward for the number of completed quests.
@@ -1436,14 +1497,31 @@ mod tests {
     fn a_quest_fish_is_delivered_once() {
         let mut rng = SplitMix64::new(32);
         let mut quest = QuestState::new(1, &mut rng, true);
-        let name = quest.fish.name;
+        let item = quest_fish_item(quest.fish);
+        assert_ne!(item, 0);
         assert!(quest.can_catch(&[]));
-        assert!(!quest.can_catch(&[name]));
+        assert!(!quest.can_catch(&[item]));
         assert!(!quest.deliver(&[]));
-        assert!(quest.deliver(&[name]));
+        assert!(quest.deliver(&[item]));
         assert!(quest.delivered);
         assert!(!quest.can_catch(&[]));
-        assert!(!quest.deliver(&[name]), "delivered twice");
+        assert!(!quest.deliver(&[item]), "delivered twice");
+    }
+
+    #[test]
+    fn quest_items_and_rewards_are_mapped() {
+        let unique: std::collections::BTreeSet<_> = QUEST_FISH_ITEMS.into_iter().collect();
+        assert_eq!(unique.len(), 41);
+        for (index, fish) in QUEST_FISH.iter().enumerate() {
+            assert_eq!(quest_fish_item(*fish), QUEST_FISH_ITEMS[index]);
+        }
+        assert_eq!(FixedReward::FuzzyCarrot.item(), items::FUZZY_CARROT);
+        assert_eq!(
+            FixedReward::GoldenFishingRod.item(),
+            items::GOLDEN_FISHING_ROD
+        );
+        assert_eq!(QuestBait::Master.item(), items::MASTER_BAIT);
+        assert_eq!(bait_power(items::MASTER_BAIT), Some(50));
     }
 
     #[test]

@@ -6,9 +6,11 @@
 use terraria_core::SplitMix64;
 use terraria_core::LiquidKind;
 use terraria_entities::fishing::{
-    Bobber, BobberEvent, BobberState, FishingContext, FishingGear, MoonPhase, bait_loss_chance,
-    bait_power, can_fish, catch_item, catch_kind, fishing_power, pole_power, size_factor,
+    Bobber, BobberEvent, BobberState, FishingContext, FishingGear, MainReward, MoonPhase,
+    bait_loss_chance, bait_power, bait_reward, can_fish, catch_item, catch_kind, coin_reward,
+    fishing_power, fixed_reward, main_reward, pole_power, size_factor,
 };
+use terraria_entities::npc::town;
 
 /// A landed catch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -123,6 +125,44 @@ impl FishingSession {
     }
 }
 
+/// Items granted for a delivered quest, as `(item, count)` pairs.
+///
+/// Includes the fixed milestone, one main reward, the coin reward and bait.
+/// The unit-to-copper conversion of coins is the documented approximation.
+#[must_use]
+pub fn quest_reward_items(
+    completed: u32,
+    day: u32,
+    owned: &[u16],
+    rng: &mut SplitMix64,
+) -> Vec<(u16, u16)> {
+    let mut granted = Vec::new();
+    if let Some(fixed) = fixed_reward(completed) {
+        granted.push((fixed.item(), 1));
+    }
+    match main_reward(completed, false, owned, rng) {
+        MainReward::Item(item) => granted.push((item, 1)),
+        MainReward::Set(set) => granted.extend(set.into_iter().map(|item| (item, 1))),
+        MainReward::Potions(item, count) => granted.push((item, count)),
+    }
+    let mut copper = coin_reward(completed, day.wrapping_mul(7).wrapping_add(completed), false, false);
+    for (item, value) in [
+        (town::items::PLATINUM_COIN, 1_000_000),
+        (town::items::GOLD_COIN, 10_000),
+        (town::items::SILVER_COIN, 100),
+        (town::items::COPPER_COIN, 1),
+    ] {
+        let count = copper / value;
+        if count > 0 {
+            granted.push((item, u16::try_from(count).unwrap_or(u16::MAX)));
+            copper %= value;
+        }
+    }
+    let (bait, count) = bait_reward(rng);
+    granted.push((bait.item(), count));
+    granted
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,5 +208,19 @@ mod tests {
         assert_eq!(session.state(), BobberState::Biting, "no bite in 10000 ticks");
         let catch = session.reel().expect("no catch while biting");
         assert_ne!(catch.item, 0);
+    }
+
+    #[test]
+    fn a_delivered_quest_grants_rewards() {
+        let mut rng = SplitMix64::new(61);
+        let granted = quest_reward_items(0, 1, &[], &mut rng);
+        // Bait is always the last entry.
+        let (item, count) = *granted.last().expect("no rewards");
+        assert!((205..=207).contains(&item), "unexpected bait {item}");
+        assert!((1..=7).contains(&count));
+        // The fifth quest adds the Fuzzy Carrot.
+        let mut rng = SplitMix64::new(62);
+        let granted = quest_reward_items(5, 2, &[], &mut rng);
+        assert!(granted.iter().any(|(item, _)| *item == 208));
     }
 }
