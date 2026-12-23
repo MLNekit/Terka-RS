@@ -374,6 +374,11 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Stylist, SpriteInfo::new(353, 40, 56, 1, 23, false)),
     // Sheet 40×1600: 25 frames of 40×64 (frame boundaries verified by the research).
     (NpcType::DyeTrader, SpriteInfo::new(207, 40, 64, 1, 25, false)),
+    (NpcType::Princess, SpriteInfo::new(663, 40, 56, 1, 23, false)),
+    // Sheet 42×1400: alpha rows confirm 25 frames of 42×56.
+    (NpcType::Golfer, SpriteInfo::new(588, 42, 56, 1, 25, false)),
+    (NpcType::Cyborg, SpriteInfo::new(209, 40, 56, 1, 26, false)),
+    (NpcType::Zoologist, SpriteInfo::new(633, 42, 58, 1, 23, false)),
     (NpcType::MushiLadybug, SpriteInfo::new(258, 46, 38, 1, 6, false)),
     (NpcType::AnomuraFungus, SpriteInfo::new(257, 54, 42, 1, 5, false)),
     (NpcType::GiantFungiBulb, SpriteInfo::new(260, 46, 46, 1, 2, false)),

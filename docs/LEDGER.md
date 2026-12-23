@@ -7859,3 +7859,15 @@
 - Спрайты: `NPC_54` (23), `NPC_227` (25), `NPC_353` (23), `NPC_207` (25).
 - Спеки: docs/specs/npc_clothier.md, npc_painter.md, npc_stylist.md, npc_dye_trader.md.
 - Проверено: town-тесты (9), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.
+
+## 2026-12-23 · M4: Городские NPC, батч 5 (Princess, Golfer, Cyborg, Zoologist)
+
+- Princess (оригинальный NPC 663): `NpcType::Princess = 354`, Hardmode, 250 HP, урон 10, defense 15, KB resist 0.50.
+- Golfer (NPC 588): `NpcType::Golfer = 355`, 250 HP, урон 10, defense 15, KB resist 0.50; хитбокс 18×40 опубликован.
+- Cyborg (NPC 209): `NpcType::Cyborg = 356`, Hardmode, 500 HP и defense 30, KB resist 0.75 (значения 1.4.5+), хитбокс 18×40.
+- Zoologist (NPC 633): `NpcType::Zoologist = 357`, 250 HP, урон 15, defense 15, KB resist 0.50.
+- Сетки спрайтов проверены по альфа-каналу System.Drawing: Princess `NPC_663` 40×56 × 23, Golfer `NPC_588` 42×56 × 25 (отчёт предполагал 35 кадров по 40 px).
+- Все через `Ai::TownNpc`; список move-in расширен.
+- Спрайты: `NPC_663` (23), `NPC_588` (25), `NPC_209` (26), `NPC_633` (23).
+- Спеки: docs/specs/npc_princess.md, npc_golfer.md, npc_cyborg.md, npc_zoologist.md.
+- Проверено: town-тесты (9), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.

@@ -313,3 +313,7 @@
 - `npc_painter.md` — Painter: торговец красками.
 - `npc_stylist.md` — Stylist: парикмахер.
 - `npc_dye_trader.md` — Dye Trader: торговец красителями.
+- `npc_princess.md` — Princess: королевская торговка поздней игры.
+- `npc_golfer.md` — Golfer: торговец гольф-товарами.
+- `npc_cyborg.md` — Cyborg: торговец ракетами.
+- `npc_zoologist.md` — Zoologist: торговка животными и werefox.

@@ -309,6 +309,10 @@
 351|Painter|24x40|250|8|15|false|loot:
 352|Stylist|24x40|250|10|15|false|loot:
 353|Dye Trader|24x40|250|11|15|false|loot:
+354|Princess|24x40|250|10|15|false|loot:
+355|Golfer|18x40|250|10|15|false|loot:
+356|Cyborg|18x40|500|10|30|false|loot:
+357|Zoologist|24x40|250|15|15|false|loot:
 [contact]
 43|2
 162|8

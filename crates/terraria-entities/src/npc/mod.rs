@@ -4892,6 +4892,62 @@ impl Npc {
         trader
     }
 
+    /// Creates a Princess: the late-Hardmode royal vendor.
+    #[must_use]
+    pub fn princess(id: u16, x: f32, y: f32) -> Self {
+        let mut princess = Self::new(id, x, y, 24.0, 40.0, 250, 10);
+        princess.defense = 15;
+        princess.knockback_resist = 0.50;
+        princess.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        princess
+    }
+
+    /// Creates a Golfer: the town golf vendor.
+    #[must_use]
+    pub fn golfer(id: u16, x: f32, y: f32) -> Self {
+        let mut golfer = Self::new(id, x, y, 18.0, 40.0, 250, 10);
+        golfer.defense = 15;
+        golfer.knockback_resist = 0.50;
+        golfer.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        golfer
+    }
+
+    /// Creates a Cyborg: the town rocket vendor.
+    #[must_use]
+    pub fn cyborg(id: u16, x: f32, y: f32) -> Self {
+        let mut cyborg = Self::new(id, x, y, 18.0, 40.0, 500, 10);
+        cyborg.defense = 30;
+        cyborg.knockback_resist = 0.75;
+        cyborg.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        cyborg
+    }
+
+    /// Creates a Zoologist: the town animal vendor.
+    #[must_use]
+    pub fn zoologist(id: u16, x: f32, y: f32) -> Self {
+        let mut zoologist = Self::new(id, x, y, 24.0, 40.0, 250, 15);
+        zoologist.defense = 15;
+        zoologist.knockback_resist = 0.50;
+        zoologist.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        zoologist
+    }
+
     /// Creates a Goblin Thief: a fast goblin fighter with a dagger.
     ///
     /// The hitbox is unofficial data.

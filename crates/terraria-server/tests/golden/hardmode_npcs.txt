@@ -122,3 +122,5 @@
 336|Hoppin' Jack
 344|Wizard
 346|Steampunker
+354|Princess
+356|Cyborg

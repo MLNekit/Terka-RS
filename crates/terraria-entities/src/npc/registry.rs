@@ -683,6 +683,14 @@ npc_registry! {
     Stylist = 352, "Stylist", |id, x, y| Npc::stylist(id, x, y), false;
     /// Town dye vendor.
     DyeTrader = 353, "Dye Trader", |id, x, y| Npc::dye_trader(id, x, y), false;
+    /// Town royalty (late Hardmode).
+    Princess = 354, "Princess", |id, x, y| Npc::princess(id, x, y), true;
+    /// Town golfer.
+    Golfer = 355, "Golfer", |id, x, y| Npc::golfer(id, x, y), false;
+    /// Town rocket vendor.
+    Cyborg = 356, "Cyborg", |id, x, y| Npc::cyborg(id, x, y), true;
+    /// Town animal vendor who turns into a werefox.
+    Zoologist = 357, "Zoologist", |id, x, y| Npc::zoologist(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.
