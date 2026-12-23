@@ -7387,3 +7387,10 @@
 - `EmbeddedServer::start` принимает `hard_mode`, host вызывает `GameState::set_hardmode`, а `app.rs` передаёт значение загруженного мира.
 - Проверено: clippy зелёный, полный `cargo test --workspace` зелёный (938 тестов). Позитивный путь (реальное hardmode-сохранение) тестом не покрыт: в репозитории нет hardmode-образца `.wld`; парсинг флага покрыт тестами `terraria-saves`.
 - Дальше: Phase 3 (магазин Truffle), Phase 4 (сеть), Phase 5 (Truffle Spore).
+
+## 2026-12-23 · M4: Городские NPC, Phase 3a (данные магазина)
+
+- `npc/town.rs`: модуль `items` (монеты и товары Truffle), номиналы монет (`COPPER`/`SILVER`/`GOLD`/`PLATINUM`), `ShopCondition`, `ShopEntry`, `ShopProgress`, `ShopOffer`, `TRUFFLE_SHOP` (7 строк: 4 всегда, 2 после мех-босса, 1 после Plantera; Pylon отложен), `shop_entries`, `resolve_shop`, `pay_coins` (оплата старшими номиналами со сдачей).
+- `item.rs`: 11 новых `ItemDefinition` (id 119–129) — монеты (медь/серебро/золото/платина) и товары магазина.
+- Проверено: 8 unit-тестов town (фильтр по прогрессу, оплата со сдачей, нехватка монет), полный `cargo test --workspace` зелёный (941 тест), clippy зелёный.
+- Дальше: Phase 3b — локальный UI магазина (`shop.rs`, открытие по клику на NPC).

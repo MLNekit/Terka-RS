@@ -5,6 +5,10 @@ use terraria_world::door::{DOOR_CLOSED, DOOR_OPEN};
 use terraria_world::world::World;
 
 use crate::collision::{CollisionKind, TileRegistry, collision_kind};
+use crate::inventory::Inventory;
+use crate::item::ItemRegistry;
+
+use super::NpcType;
 
 /// Tile id of Mushroom Grass.
 pub const MUSHROOM_GRASS: u16 = 70;
@@ -231,6 +235,186 @@ fn is_entrance(world: &World, registry: &TileRegistry, x: usize, y: usize) -> bo
     matches!(collision_kind(tile, registry), CollisionKind::Platform)
 }
 
+/// Item ids used by the shops.
+pub mod items {
+    /// Copper Coin.
+    pub const COPPER_COIN: u16 = 119;
+    /// Silver Coin.
+    pub const SILVER_COIN: u16 = 120;
+    /// Gold Coin.
+    pub const GOLD_COIN: u16 = 121;
+    /// Platinum Coin.
+    pub const PLATINUM_COIN: u16 = 122;
+    /// Mushroom Cap.
+    pub const MUSHROOM_CAP: u16 = 123;
+    /// Strange Glowing Mushroom.
+    pub const STRANGE_GLOWING_MUSHROOM: u16 = 124;
+    /// My Son painting.
+    pub const MY_SON: u16 = 125;
+    /// Dark Blue Solution.
+    pub const DARK_BLUE_SOLUTION: u16 = 126;
+    /// Mushroom Spear.
+    pub const MUSHROOM_SPEAR: u16 = 127;
+    /// Hammush.
+    pub const HAMMUSH: u16 = 128;
+    /// Autohammer.
+    pub const AUTOHAMMER: u16 = 129;
+}
+
+/// Copper coin value in copper.
+pub const COPPER: u32 = 1;
+/// Silver coin value in copper.
+pub const SILVER: u32 = 100;
+/// Gold coin value in copper.
+pub const GOLD: u32 = 10_000;
+/// Platinum coin value in copper.
+pub const PLATINUM: u32 = 1_000_000;
+
+/// When a shop row is available.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShopCondition {
+    /// Always sold.
+    Always,
+    /// Sold after any mechanical boss.
+    AnyMechBoss,
+    /// Sold after Plantera.
+    Plantera,
+}
+
+/// One row of a town NPC shop.
+#[derive(Debug, Clone, Copy)]
+pub struct ShopEntry {
+    /// Item sold.
+    pub item: u16,
+    /// Price in copper.
+    pub price: u32,
+    /// When the row appears.
+    pub condition: ShopCondition,
+}
+
+/// World progress that unlocks shop rows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ShopProgress {
+    /// Any mechanical boss was defeated.
+    pub any_mech_boss: bool,
+    /// Plantera was defeated.
+    pub plantera: bool,
+}
+
+/// A shop row the player can buy now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShopOffer {
+    /// Item sold.
+    pub item: u16,
+    /// Price in copper.
+    pub price: u32,
+}
+
+/// Truffle shop rows (the pylon is deferred: it needs the pylon system).
+const TRUFFLE_SHOP: [ShopEntry; 7] = [
+    ShopEntry {
+        item: items::MUSHROOM_CAP,
+        price: 2 * GOLD,
+        condition: ShopCondition::Always,
+    },
+    ShopEntry {
+        item: items::STRANGE_GLOWING_MUSHROOM,
+        price: 45 * GOLD,
+        condition: ShopCondition::Always,
+    },
+    ShopEntry {
+        item: items::MY_SON,
+        price: GOLD,
+        condition: ShopCondition::Always,
+    },
+    ShopEntry {
+        item: items::DARK_BLUE_SOLUTION,
+        price: 15 * SILVER,
+        condition: ShopCondition::Always,
+    },
+    ShopEntry {
+        item: items::MUSHROOM_SPEAR,
+        price: 70 * GOLD,
+        condition: ShopCondition::AnyMechBoss,
+    },
+    ShopEntry {
+        item: items::HAMMUSH,
+        price: 40 * GOLD,
+        condition: ShopCondition::AnyMechBoss,
+    },
+    ShopEntry {
+        item: items::AUTOHAMMER,
+        price: PLATINUM,
+        condition: ShopCondition::Plantera,
+    },
+];
+
+/// Shop rows of a town NPC kind.
+#[must_use]
+pub fn shop_entries(kind: NpcType) -> &'static [ShopEntry] {
+    match kind {
+        NpcType::Truffle => &TRUFFLE_SHOP,
+        _ => &[],
+    }
+}
+
+/// Rows visible with the current world progress.
+#[must_use]
+pub fn resolve_shop(kind: NpcType, progress: ShopProgress) -> Vec<ShopOffer> {
+    shop_entries(kind)
+        .iter()
+        .filter(|entry| match entry.condition {
+            ShopCondition::Always => true,
+            ShopCondition::AnyMechBoss => progress.any_mech_boss,
+            ShopCondition::Plantera => progress.plantera,
+        })
+        .map(|entry| ShopOffer {
+            item: entry.item,
+            price: entry.price,
+        })
+        .collect()
+}
+
+/// Pays `price` copper from `inventory`, handing back change.
+///
+/// Returns false without touching the inventory when it cannot afford it.
+pub fn pay_coins(inventory: &mut Inventory, registry: &ItemRegistry, price: u32) -> bool {
+    let coins = [
+        (items::PLATINUM_COIN, PLATINUM),
+        (items::GOLD_COIN, GOLD),
+        (items::SILVER_COIN, SILVER),
+        (items::COPPER_COIN, COPPER),
+    ];
+    let total: u64 = coins
+        .iter()
+        .map(|(item, value)| u64::from(inventory.count(*item)) * u64::from(*value))
+        .sum();
+    if total < u64::from(price) {
+        return false;
+    }
+    let mut remaining = i64::from(price);
+    for (item, value) in coins {
+        if remaining <= 0 {
+            break;
+        }
+        let have = i64::from(inventory.count(item));
+        let value = i64::from(value);
+        let take = ((remaining + value - 1) / value).min(have);
+        inventory.remove(item, u16::try_from(take).unwrap_or(u16::MAX));
+        remaining -= take * value;
+    }
+    // Overpaid: hand the change back in the natural coins.
+    let mut change = u32::try_from(-remaining.min(0)).unwrap_or(0);
+    for (item, value) in coins {
+        let count = change / value;
+        if count > 0 {
+            let _ = inventory.add(item, u16::try_from(count).unwrap_or(u16::MAX), registry);
+        }
+        change %= value;
+    }
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -330,5 +514,35 @@ mod tests {
             );
         }
         assert_eq!(mushroom_tiles(&world, &house, 12), 16);
+    }
+
+    #[test]
+    fn the_truffle_shop_unlocks_with_progress() {
+        assert_eq!(resolve_shop(NpcType::Truffle, ShopProgress::default()).len(), 4);
+        let late = ShopProgress {
+            any_mech_boss: true,
+            plantera: true,
+        };
+        assert_eq!(resolve_shop(NpcType::Truffle, late).len(), 7);
+        assert_eq!(resolve_shop(NpcType::Slime, late).len(), 0);
+    }
+
+    #[test]
+    fn paying_coins_returns_change() {
+        let registry = ItemRegistry::prototype();
+        let mut inventory = Inventory::try_new(10).unwrap();
+        inventory.add(items::SILVER_COIN, 2, &registry);
+        assert!(pay_coins(&mut inventory, &registry, 150));
+        assert_eq!(inventory.count(items::SILVER_COIN), 0);
+        assert_eq!(inventory.count(items::COPPER_COIN), 50);
+    }
+
+    #[test]
+    fn paying_coins_fails_without_enough() {
+        let registry = ItemRegistry::prototype();
+        let mut inventory = Inventory::try_new(10).unwrap();
+        inventory.add(items::SILVER_COIN, 1, &registry);
+        assert!(!pay_coins(&mut inventory, &registry, 150));
+        assert_eq!(inventory.count(items::SILVER_COIN), 1);
     }
 }
