@@ -208,3 +208,5 @@
   самый бронированный Hell-вариант.
 - `npc_hell_armored_bones_mace.md` — Mace Hell Armored Bones: максимум defense
   в семействе при слабом ударе.
+- `npc_hell_armored_bones_sword.md` — Sword Hell Armored Bones: самый бьющий
+  Hell-вариант; закрывает семейство Armored Bones.

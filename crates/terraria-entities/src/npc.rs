@@ -1465,6 +1465,8 @@ pub enum NpcType {
     HellArmoredBonesSpikeShield = 250,
     /// Dungeon armored skeleton with a mace (Hell).
     HellArmoredBonesMace = 251,
+    /// Dungeon armored skeleton with a sword (Hell).
+    HellArmoredBonesSword = 252,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1692,6 +1694,7 @@ impl NpcType {
             Self::HellArmoredBones => "Hell Armored Bones",
             Self::HellArmoredBonesSpikeShield => "Spike Shield Hell Armored Bones",
             Self::HellArmoredBonesMace => "Mace Hell Armored Bones",
+            Self::HellArmoredBonesSword => "Sword Hell Armored Bones",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1908,6 +1911,7 @@ impl NpcType {
             249 => Self::HellArmoredBones,
             250 => Self::HellArmoredBonesSpikeShield,
             251 => Self::HellArmoredBonesMace,
+            252 => Self::HellArmoredBonesSword,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -2086,6 +2090,7 @@ impl NpcType {
             Self::HellArmoredBones => Npc::hell_armored_bones(id, x, y),
             Self::HellArmoredBonesSpikeShield => Npc::hell_armored_bones_spike_shield(id, x, y),
             Self::HellArmoredBonesMace => Npc::hell_armored_bones_mace(id, x, y),
+            Self::HellArmoredBonesSword => Npc::hell_armored_bones_sword(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4367,6 +4372,18 @@ impl Npc {
         bones
     }
 
+    /// Creates a Sword Hell Armored Bones: the hardest-hitting Hell variant.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn hell_armored_bones_sword(id: u16, x: f32, y: f32) -> Self {
+        let mut bones = Self::new(id, x, y, 18.0, 40.0, 500, 75);
+        bones.defense = 34;
+        bones.knockback_resist = 0.60;
+        bones.ai = Ai::ArmoredBones { jump_timer: 0.0 };
+        bones
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5689,7 +5706,8 @@ impl Npc {
             Some(
                 NpcType::HellArmoredBones
                 | NpcType::HellArmoredBonesSpikeShield
-                | NpcType::HellArmoredBonesMace,
+                | NpcType::HellArmoredBonesMace
+                | NpcType::HellArmoredBonesSword,
             ) => {
                 // Every Hell Armored Bones hit sets the player on fire.
                 buffs.apply(crate::buffs::BuffKind::OnFire, 10.0);

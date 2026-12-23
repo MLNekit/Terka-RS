@@ -7085,3 +7085,13 @@
 - Спека: docs/specs/npc_hell_armored_bones_mace.md.
 - Проверено: `hell_armored_bones_mace_matches_the_original`, 3 теста Hell проходят, полный `cargo test --workspace` зелёный (903 теста), clippy зелёный.
 - Семейство Armored Bones: реализованы 11 из 12 вариантов (4 Blue + 4 Rusty + 3 Hell).
+
+## 2026-12-23 · M4: Sword Hell Armored Bones
+
+- Sword Hell Armored Bones (оригинальный NPC 280): `NpcType::HellArmoredBonesSword = 252`, 18×40 (провизорно), 500 HP, урон 75 (максимум среди Hell), defense 34, KB resist 0.60.
+- AI общий: `Ai::ArmoredBones { jump_timer }`; контактный дебафф On Fire! общий с остальными Hell-вариантами.
+- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(HellArmoredBonesSword)` = true.
+- Спрайт: `NPC_280` (44×58, 15 кадров; лист 44×870, 2×2-дублирование).
+- Спека: docs/specs/npc_hell_armored_bones_sword.md.
+- Проверено: `hell_armored_bones_sword_matches_the_original`, 4 теста Hell проходят, полный `cargo test --workspace` зелёный (904 теста), clippy зелёный.
+- **Семейство Armored Bones закрыто: все 12 вариантов реализованы (4 Blue + 4 Rusty + 4 Hell).**
