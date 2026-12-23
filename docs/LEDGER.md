@@ -7579,3 +7579,14 @@
 - Клиент: connected-режим открывает магазин через SHOP_OPEN, показывает строки сервера, покупает через SHOP_BUY и закрывает через SHOP_CLOSE; локальная покупка остаётся для одиночной игры.
 - Ограничение: проверки дистанции до NPC нет (как и у сундуков), прогресс мира для строк магазина не моделируется.
 - Проверено: TCP-тест `shop_rows_are_requested_and_bought` (сервер отдаёт строки Truffle, покупка Mushroom Cap за 2 золота списывает монеты и выдаёт предмет), полный `cargo test --workspace` зелёный (973 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Goblin Archer и Frost Legion (Snowman Gangsta, Mister Stabby, Snow Balla)
+
+- Goblin Archer (оригинальный NPC 111): `NpcType::GoblinArcher = 304`, 17×36 (вторичные данные), 80 HP, урон 20, defense 6, KB resist 0.30; переиспользован `Ai::SkeletonArcher`; сервер стреляет деревянной стрелой (`ProjectileType::Arrow`, урон 22, 360 px/s).
+- Snowman Gangsta (NPC 143): `NpcType::SnowmanGangsta = 305`, 26×40 (провизорно), 200 HP, урон 50, defense 20, KB resist 0.40; пуля `ProjectileType::SnowmanBullet` (65) летит строго горизонтально, урон 50 (не публикуется), 360 px/s.
+- Mister Stabby (NPC 144): `NpcType::MisterStabby = 306`, 26×40 (провизорно), 240 HP, урон 65, defense 26, KB resist 0.40; общий `Ai::Skeleton`.
+- Snow Balla (NPC 145): `NpcType::SnowBalla = 307`, 26×40 (вторичные данные), 220 HP, урон 55, defense 22, KB resist 0.40; снежок `ProjectileType::SnowBall` (64), урон 70, 300 px/s, гравитация 720.
+- Frost Legion как событие не реализован: снеговики пока без естественного спавна (задокументировано в спеках). Goblin Archer добавлен в `GOBLIN_ENEMIES` (4 записи); тест `invasion_spawns_goblins` обобщён на любой гоблинский вид.
+- Спрайты: `NPC_111` (56×56, 21 кадр), `NPC_143` (32×58, 8), `NPC_144` (70×58, 5), `NPC_145` (28×58, 14), `Projectile_109` (14×14), `Projectile_110` (2×20).
+- Спеки: docs/specs/npc_goblin_archer.md, npc_snowman_gangsta.md, npc_mister_stabby.md, npc_snow_balla.md.
+- Проверено: полный `cargo test --workspace` зелёный (980 тестов), clippy зелёный.

@@ -352,6 +352,16 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::PumpkinHead,
         ProjectileSprite::new(SpriteKey::Projectile(1001), 26, 28, 1, 0.0, false),
     ),
+    (
+        // Snow Balla snowball, measured at 14x14.
+        ProjectileType::SnowBall,
+        ProjectileSprite::new(SpriteKey::Projectile(109), 14, 14, 1, 0.0, false),
+    ),
+    (
+        // Snowman Gangsta bullet, measured at 2x20.
+        ProjectileType::SnowmanBullet,
+        ProjectileSprite::new(SpriteKey::Projectile(110), 2, 20, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

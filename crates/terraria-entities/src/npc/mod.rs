@@ -1568,6 +1568,66 @@ impl Npc {
         archer
     }
 
+    /// Creates a Goblin Archer: a fighter that stops to shoot wooden arrows.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn goblin_archer(id: u16, x: f32, y: f32) -> Self {
+        let mut archer = Self::new(id, x, y, 17.0, 36.0, 80, 20);
+        archer.defense = 6;
+        archer.knockback_resist = 0.30;
+        archer.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        archer
+    }
+
+    /// Creates a Snowman Gangsta: a Frost Legion snowman with a gun.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn snowman_gangsta(id: u16, x: f32, y: f32) -> Self {
+        let mut snowman = Self::new(id, x, y, 26.0, 40.0, 200, 50);
+        snowman.defense = 20;
+        snowman.knockback_resist = 0.40;
+        snowman.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        snowman
+    }
+
+    /// Creates a Mister Stabby: a Frost Legion snowman with a knife.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn mister_stabby(id: u16, x: f32, y: f32) -> Self {
+        let mut snowman = Self::new(id, x, y, 26.0, 40.0, 240, 65);
+        snowman.defense = 26;
+        snowman.knockback_resist = 0.40;
+        snowman.ai = Ai::Skeleton { jump_timer: 0.0 };
+        snowman
+    }
+
+    /// Creates a Snow Balla: a Frost Legion snowman that throws snowballs.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn snow_balla(id: u16, x: f32, y: f32) -> Self {
+        let mut snowman = Self::new(id, x, y, 26.0, 40.0, 220, 55);
+        snowman.defense = 22;
+        snowman.knockback_resist = 0.40;
+        snowman.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        snowman
+    }
+
     /// Creates a dark caster: a mage that fires water spheres and blinks away
     /// after three casts.
     #[must_use]

@@ -583,6 +583,14 @@ npc_registry! {
     ToxicSludge = 302, "Toxic Sludge", |id, x, y| Npc::toxic_sludge(id, x, y), true;
     /// Rain slime carrying an umbrella.
     UmbrellaSlime = 303, "Umbrella Slime", |id, x, y| Npc::umbrella_slime(id, x, y), false;
+    /// Goblin Invasion archer.
+    GoblinArcher = 304, "Goblin Archer", |id, x, y| Npc::goblin_archer(id, x, y), false;
+    /// Frost Legion snowman with a gun.
+    SnowmanGangsta = 305, "Snowman Gangsta", |id, x, y| Npc::snowman_gangsta(id, x, y), true;
+    /// Frost Legion snowman with a knife.
+    MisterStabby = 306, "Mister Stabby", |id, x, y| Npc::mister_stabby(id, x, y), true;
+    /// Frost Legion snowman throwing snowballs.
+    SnowBalla = 307, "Snow Balla", |id, x, y| Npc::snow_balla(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

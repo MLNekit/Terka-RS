@@ -99,8 +99,12 @@ const SOLAR_ECLIPSE: [NpcType; 15] = [
     NpcType::CreatureFromTheDeep,
 ];
 /// Enemies spawned by a goblin invasion.
-const GOBLIN_ENEMIES: [NpcType; 3] =
-    [NpcType::Goblin, NpcType::GoblinSorcerer, NpcType::GoblinWarlock];
+const GOBLIN_ENEMIES: [NpcType; 4] = [
+    NpcType::Goblin,
+    NpcType::GoblinSorcerer,
+    NpcType::GoblinWarlock,
+    NpcType::GoblinArcher,
+];
 /// Enemies spawned by a Pumpkin Moon.
 const PUMPKIN_MOON_ENEMIES: [NpcType; 5] = [
     NpcType::Scarecrow,
@@ -1166,7 +1170,8 @@ impl GameState {
         let (width, height) = match kind {
             ProjectileType::SandBall
             | ProjectileType::AncientStorm
-            | ProjectileType::BloodNautilusShot => (10.0, 10.0),
+            | ProjectileType::BloodNautilusShot
+            | ProjectileType::SnowBall => (10.0, 10.0),
             ProjectileType::Rocket | ProjectileType::RuneBlast | ProjectileType::Flask => {
                 (14.0, 14.0)
             }
@@ -1179,7 +1184,8 @@ impl GameState {
             | ProjectileType::DeadeyeBullet
             | ProjectileType::ShadowBeam
             | ProjectileType::Javelin
-            | ProjectileType::DandelionSeed => (4.0, 4.0),
+            | ProjectileType::DandelionSeed
+            | ProjectileType::SnowmanBullet => (4.0, 4.0),
             ProjectileType::PaladinsHammer => (38.0, 38.0),
             ProjectileType::DesertCurse => (20.0, 20.0),
             ProjectileType::FrostBeam => (8.0, 8.0),
@@ -2295,6 +2301,40 @@ impl GameState {
                     70,
                     ProjectileType::Arrow,
                     debuff,
+                );
+            } else if kind == NpcType::GoblinArcher.id() {
+                // Wooden arrows: plain, no debuff.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 360.0,
+                    dy / length * 360.0,
+                    22,
+                    ProjectileType::Arrow,
+                    None,
+                );
+            } else if kind == NpcType::SnowBalla.id() {
+                // Snow balls are heavy and arc down under gravity.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 300.0,
+                    dy / length * 300.0,
+                    70,
+                    ProjectileType::SnowBall,
+                    None,
+                );
+            } else if kind == NpcType::SnowmanGangsta.id() {
+                // Snowman bullets fly only horizontally.
+                let direction = if dx >= 0.0 { 1.0 } else { -1.0 };
+                self.push_hazard_with(
+                    x,
+                    y,
+                    direction * 360.0,
+                    0.0,
+                    50,
+                    ProjectileType::SnowmanBullet,
+                    None,
                 );
             } else if kind == NpcType::Antlion.id() {
                 // Sand balls leave the mouth at 12 px/tick and arc down.
@@ -3803,7 +3843,8 @@ fn hazard_gravity(kind: ProjectileType) -> f32 {
         ProjectileType::SandBall
         | ProjectileType::HappyBomb
         | ProjectileType::Flask
-        | ProjectileType::GreekFire => 720.0,
+        | ProjectileType::GreekFire
+        | ProjectileType::SnowBall => 720.0,
         _ => 0.0,
     }
 }

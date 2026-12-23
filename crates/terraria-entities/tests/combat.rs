@@ -4060,3 +4060,61 @@ fn umbrella_slime_matches_the_original() {
     }
     assert!(slime.x() > start + TILE, "did not hop: {}", slime.x() - start);
 }
+
+#[test]
+fn goblin_archer_matches_the_original_and_shoots() {
+    let registry = TileRegistry::new(true);
+    let world = World::new(60, 20).unwrap();
+    let mut archer = NpcType::GoblinArcher.spawn(100.0, 100.0);
+    assert_eq!(archer.life(), 80);
+    assert_eq!(archer.defense(), 6);
+    assert_eq!(archer.contact_damage(), 20);
+    for _ in 0..60 {
+        archer.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+    }
+    assert!(archer.take_ranged_attack());
+}
+
+#[test]
+fn snowman_gangsta_matches_the_original_and_shoots() {
+    let registry = TileRegistry::new(true);
+    let world = World::new(60, 20).unwrap();
+    let mut snowman = NpcType::SnowmanGangsta.spawn(100.0, 100.0);
+    assert_eq!(snowman.life(), 200);
+    assert_eq!(snowman.defense(), 20);
+    assert_eq!(snowman.contact_damage(), 50);
+    for _ in 0..60 {
+        snowman.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+    }
+    assert!(snowman.take_ranged_attack());
+}
+
+#[test]
+fn mister_stabby_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut snowman = NpcType::MisterStabby.spawn(5.0 * TILE, 5.0 * TILE - 40.0);
+    assert_eq!(snowman.life(), 240);
+    assert_eq!(snowman.defense(), 26);
+    assert_eq!(snowman.contact_damage(), 65);
+    let start = snowman.x();
+    for _ in 0..240 {
+        snowman.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(snowman.x() > start + TILE, "did not run: {}", snowman.x() - start);
+}
+
+#[test]
+fn snow_balla_matches_the_original_and_throws() {
+    let registry = TileRegistry::new(true);
+    let world = World::new(60, 20).unwrap();
+    let mut snowman = NpcType::SnowBalla.spawn(100.0, 100.0);
+    assert_eq!(snowman.life(), 220);
+    assert_eq!(snowman.defense(), 22);
+    assert_eq!(snowman.contact_damage(), 55);
+    for _ in 0..60 {
+        snowman.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+    }
+    assert!(snowman.take_ranged_attack());
+}

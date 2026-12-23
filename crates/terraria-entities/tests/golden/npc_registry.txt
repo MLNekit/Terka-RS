@@ -259,6 +259,10 @@
 301|Crimslime|44x33|200|60|26|false|loot:3x2
 302|Toxic Sludge|37x30|150|50|18|false|loot:3x1
 303|Umbrella Slime|24x18|35|10|5|false|loot:3x2
+304|Goblin Archer|17x36|80|20|6|false|loot:
+305|Snowman Gangsta|26x40|200|50|20|false|loot:
+306|Mister Stabby|26x40|240|65|26|false|loot:
+307|Snow Balla|26x40|220|55|22|false|loot:
 [contact]
 43|2
 162|8

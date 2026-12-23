@@ -553,6 +553,69 @@ fn a_skeleton_archer_shoots_an_arrow() {
 }
 
 #[test]
+fn a_goblin_archer_shoots_a_wooden_arrow() {
+    let mut game = state();
+    game.add_player(0, Player::new(600.0, 80.0));
+    game.add_npc(NpcType::GoblinArcher.spawn(100.0, 80.0));
+    for _ in 0..45 {
+        game.tick(DT);
+    }
+    let arrow = game
+        .hazards()
+        .iter()
+        .find(|hazard| hazard.damage == 22)
+        .expect("no wooden arrow hazard");
+    assert!(arrow.vx > 0.0, "arrow flies away from the archer");
+}
+
+#[test]
+fn a_snow_balla_throws_a_snowball() {
+    let mut world = World::new(60, 30).unwrap();
+    for x in 0..world.width() {
+        world.set_tile(
+            x,
+            25,
+            Tile {
+                active: true,
+                block: 1,
+                ..Tile::default()
+            },
+        );
+    }
+    let mut game = GameState::new(world, TileRegistry::new(true));
+    game.add_player(0, Player::new(600.0, 20.0 * TILE - 42.0));
+    game.add_npc(NpcType::SnowBalla.spawn(100.0, 20.0 * TILE - 40.0));
+    let mut snowball = None;
+    for _ in 0..120 {
+        game.tick(DT);
+        // The snowball arcs down, so it can hit the ground before the end.
+        if let Some(hazard) = game.hazards().iter().find(|hazard| hazard.damage == 70) {
+            snowball = Some(hazard.vx);
+            break;
+        }
+    }
+    let vx = snowball.expect("no snowball hazard");
+    assert!(vx > 0.0, "snowball flies away from the snowman");
+}
+
+#[test]
+fn a_snowman_gangsta_shoots_horizontally() {
+    let mut game = state();
+    game.add_player(0, Player::new(600.0, 80.0));
+    game.add_npc(NpcType::SnowmanGangsta.spawn(100.0, 80.0));
+    for _ in 0..45 {
+        game.tick(DT);
+    }
+    let bullet = game
+        .hazards()
+        .iter()
+        .find(|hazard| hazard.damage == 50)
+        .expect("no snowman bullet hazard");
+    assert!(bullet.vx > 0.0, "bullet flies away from the snowman");
+    assert_eq!(bullet.vy, 0.0, "bullet is fired horizontally");
+}
+
+#[test]
 fn a_dark_caster_casts_a_water_sphere() {
     let mut game = state();
     game.add_player(0, Player::new(400.0, 60.0));
@@ -1633,9 +1696,16 @@ fn invasion_spawns_goblins() {
         game.tick(DT);
     }
     assert!(
-        game.npcs()
-            .iter()
-            .any(|npc| npc.id() == NpcType::Goblin.id())
+        game.npcs().iter().any(|npc| matches!(
+            NpcType::from_id(npc.id()),
+            Some(
+                NpcType::Goblin
+                    | NpcType::GoblinSorcerer
+                    | NpcType::GoblinWarlock
+                    | NpcType::GoblinArcher
+            )
+        )),
+        "no goblin invasion enemy spawned"
     );
 }
 

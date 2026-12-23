@@ -96,3 +96,6 @@
 300|Parrot
 301|Crimslime
 302|Toxic Sludge
+305|Snowman Gangsta
+306|Mister Stabby
+307|Snow Balla

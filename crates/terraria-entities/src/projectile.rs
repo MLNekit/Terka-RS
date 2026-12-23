@@ -152,6 +152,10 @@ pub enum ProjectileType {
     GreekFire = 62,
     /// Headless Horseman pumpkin.
     PumpkinHead = 63,
+    /// Frost Legion snowball.
+    SnowBall = 64,
+    /// Frost Legion snowman bullet.
+    SnowmanBullet = 65,
 }
 
 impl ProjectileType {
@@ -229,6 +233,8 @@ impl ProjectileType {
             61 => Self::FlamingWood,
             62 => Self::GreekFire,
             63 => Self::PumpkinHead,
+            64 => Self::SnowBall,
+            65 => Self::SnowmanBullet,
             _ => return None,
         })
     }

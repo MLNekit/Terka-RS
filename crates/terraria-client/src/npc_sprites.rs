@@ -319,6 +319,10 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::ToxicSludge, SpriteInfo::new(141, 60, 36, 1, 3, false)),
     // Sheet 48×120; the 2×4 grid is inferred by analogy, not published.
     (NpcType::UmbrellaSlime, SpriteInfo::new(225, 24, 30, 2, 8, false)),
+    (NpcType::GoblinArcher, SpriteInfo::new(111, 56, 56, 1, 21, false)),
+    (NpcType::SnowmanGangsta, SpriteInfo::new(143, 32, 58, 2, 8, false)),
+    (NpcType::MisterStabby, SpriteInfo::new(144, 70, 58, 1, 5, false)),
+    (NpcType::SnowBalla, SpriteInfo::new(145, 28, 58, 2, 14, false)),
     (NpcType::MushiLadybug, SpriteInfo::new(258, 46, 38, 1, 6, false)),
     (NpcType::AnomuraFungus, SpriteInfo::new(257, 54, 42, 1, 5, false)),
     (NpcType::GiantFungiBulb, SpriteInfo::new(260, 46, 46, 1, 2, false)),

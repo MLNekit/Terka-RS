@@ -264,3 +264,7 @@
 - `npc_crimslime.md` — Crimslime: Crimson-слизень с Darkness.
 - `npc_toxic_sludge.md` — Toxic Sludge: слизень Corruption с Poisoned.
 - `npc_umbrella_slime.md` — Umbrella Slime: слизень дождя с зонтом.
+- `npc_goblin_archer.md` — Goblin Archer: лучник гоблинского вторжения.
+- `npc_snowman_gangsta.md` — Snowman Gangsta: снеговик Frost Legion с ружьём.
+- `npc_mister_stabby.md` — Mister Stabby: снеговик Frost Legion с ножом.
+- `npc_snow_balla.md` — Snow Balla: снеговик Frost Legion, бросающий снежки.
