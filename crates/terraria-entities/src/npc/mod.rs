@@ -4740,6 +4740,54 @@ impl Npc {
         pirate
     }
 
+    /// Creates a Spiked Ice Slime: a Snow slime that shoots ice spikes.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn spiked_ice_slime(id: u16, x: f32, y: f32) -> Self {
+        let mut slime = Self::new(id, x, y, 24.0, 18.0, 60, 12);
+        slime.defense = 8;
+        slime.ai = Ai::SpikedSlime {
+            jump_timer: 0.0,
+            attack_timer: 0.0,
+            aiming: false,
+        };
+        slime
+    }
+
+    /// Creates a Wolf: a fast Snow biome night predator.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn wolf(id: u16, x: f32, y: f32) -> Self {
+        let mut wolf = Self::new(id, x, y, 60.0, 40.0, 300, 65);
+        wolf.defense = 30;
+        wolf.knockback_resist = 0.70;
+        wolf.ai = Ai::Skeleton { jump_timer: 0.0 };
+        wolf
+    }
+
+    /// Creates a Snow Flinx: a lightweight Ice biome fighter.
+    ///
+    /// The hitbox is provisional: the official size is not published. It
+    /// takes ten percent more knockback than normal.
+    #[must_use]
+    pub fn snow_flinx(id: u16, x: f32, y: f32) -> Self {
+        let mut flinx = Self::new(id, x, y, 24.0, 16.0, 70, 26);
+        flinx.defense = 12;
+        flinx.knockback_resist = -0.10;
+        flinx.ai = Ai::Skeleton { jump_timer: 0.0 };
+        flinx
+    }
+
+    /// Creates an Ice Mimic: the Snow chest disguise.
+    ///
+    /// It shares the Mimic's stats and AI; only the sheet differs.
+    #[must_use]
+    pub fn ice_mimic(id: u16, x: f32, y: f32) -> Self {
+        Self::mimic(id, x, y)
+    }
+
     /// Creates a Flying Snake: a Temple flyer on the shared Bat AI.
     ///
     /// The hitbox is provisional: the official size is not published.
@@ -6338,6 +6386,13 @@ impl Npc {
                 // Half of all hits poison.
                 if roll(&mut rng, 2) {
                     buffs.apply(crate::buffs::BuffKind::Poisoned, 10.0);
+                }
+            }
+            Some(NpcType::SpikedIceSlime) => {
+                buffs.apply(crate::buffs::BuffKind::Chilled, 20.0);
+                // The original freezes a fifteenth of hits for a second.
+                if roll(&mut rng, 15) {
+                    buffs.apply(crate::buffs::BuffKind::Frozen, 1.0);
                 }
             }
             Some(NpcType::AnglerFish | NpcType::Werewolf) => {

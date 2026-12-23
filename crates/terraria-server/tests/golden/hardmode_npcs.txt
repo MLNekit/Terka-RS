@@ -113,3 +113,5 @@
 323|Pirate's Curse
 324|Pirate Crossbower
 325|Pirate Deadeye
+327|Wolf
+329|Ice Mimic

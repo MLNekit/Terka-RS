@@ -281,6 +281,10 @@
 323|Pirate's Curse|24x40|500|75|22|true|loot:
 324|Pirate Crossbower|18x40|350|35|20|false|loot:
 325|Pirate Deadeye|18x40|225|30|14|false|loot:
+326|Spiked Ice Slime|24x18|60|12|8|false|loot:
+327|Wolf|60x40|300|65|30|false|loot:
+328|Snow Flinx|24x16|70|26|12|false|loot:
+329|Ice Mimic|24x24|500|80|30|false|loot:
 [contact]
 43|2
 162|8
@@ -302,3 +306,4 @@
 258|12
 301|12
 302|2
+326|13

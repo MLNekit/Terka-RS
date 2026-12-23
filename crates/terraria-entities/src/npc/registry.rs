@@ -627,6 +627,14 @@ npc_registry! {
     PirateCrossbower = 324, "Pirate Crossbower", |id, x, y| Npc::pirate_crossbower(id, x, y), true;
     /// Pirate Invasion musketman.
     PirateDeadeye = 325, "Pirate Deadeye", |id, x, y| Npc::pirate_deadeye(id, x, y), true;
+    /// Snow slime that shoots ice spikes.
+    SpikedIceSlime = 326, "Spiked Ice Slime", |id, x, y| Npc::spiked_ice_slime(id, x, y), false;
+    /// Snow biome night predator.
+    Wolf = 327, "Wolf", |id, x, y| Npc::wolf(id, x, y), true;
+    /// Ice cavern critter-like fighter.
+    SnowFlinx = 328, "Snow Flinx", |id, x, y| Npc::snow_flinx(id, x, y), false;
+    /// Snow chest in disguise.
+    IceMimic = 329, "Ice Mimic", |id, x, y| Npc::ice_mimic(id, x, y), true;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

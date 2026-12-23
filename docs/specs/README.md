@@ -285,3 +285,7 @@
 - `npc_pirate_crossbower.md` — Pirate Crossbower: арбалетчица вторжения.
 - `npc_pirate_deadeye.md` — Pirate Deadeye: мушкетёр вторжения.
 - `npc_pirates_curse.md` — Pirate's Curse: призрак убитого капитана.
+- `npc_spiked_ice_slime.md` — Spiked Ice Slime: снежный слизень с шипами.
+- `npc_wolf.md` — Wolf: ночной хищник Snow biome.
+- `npc_snow_flinx.md` — Snow Flinx: лёгкий обитатель ледяных пещер.
+- `npc_ice_mimic.md` — Ice Mimic: сундук-обманка Snow biome.

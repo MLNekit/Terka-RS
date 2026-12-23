@@ -4367,3 +4367,60 @@ fn pirate_deadeye_matches_the_original_and_fires() {
     }
     assert!(pirate.take_ranged_attack());
 }
+
+#[test]
+fn the_spiked_ice_slime_shoots_ice_spikes() {
+    let mut world = World::new(60, 20).unwrap();
+    floor(&mut world, 15);
+    let registry = TileRegistry::new(true);
+    let mut slime = NpcType::SpikedIceSlime.spawn(100.0, 15.0 * TILE - 18.0);
+    assert_eq!(slime.life(), 60);
+    assert_eq!(slime.defense(), 8);
+    assert_eq!(slime.contact_damage(), 12);
+    let target = (300.0, 15.0 * TILE - 20.0);
+    let mut shots = 0;
+    for _ in 0..240 {
+        slime.update_toward(DT, &world, &registry, Some(target));
+        if slime.take_ranged_attack() {
+            shots += 1;
+        }
+    }
+    assert!(shots >= 1, "never shot");
+}
+
+#[test]
+fn wolf_matches_the_original() {
+    let mut world = World::new(20, 10).unwrap();
+    floor(&mut world, 5);
+    let registry = TileRegistry::new(true);
+    let mut wolf = NpcType::Wolf.spawn(5.0 * TILE, 5.0 * TILE - 40.0);
+    assert_eq!(wolf.life(), 300);
+    assert_eq!(wolf.defense(), 30);
+    assert_eq!(wolf.contact_damage(), 65);
+    let start = wolf.x();
+    for _ in 0..240 {
+        wolf.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
+    }
+    assert!(wolf.x() > start + TILE, "did not run: {}", wolf.x() - start);
+}
+
+#[test]
+fn snow_flinx_takes_extra_knockback() {
+    let flinx = NpcType::SnowFlinx.spawn(0.0, 0.0);
+    assert_eq!(flinx.life(), 70);
+    assert_eq!(flinx.defense(), 12);
+    assert_eq!(flinx.contact_damage(), 26);
+    let mut pushed = flinx;
+    pushed.apply_knockback(100.0, 0.0, 0.2);
+    // -10% resistance means 110% of the push.
+    assert!((pushed.vx() - 110.0).abs() < 0.001);
+}
+
+#[test]
+fn ice_mimic_matches_the_mimic() {
+    let mimic = NpcType::Mimic.spawn(0.0, 0.0);
+    let ice = NpcType::IceMimic.spawn(0.0, 0.0);
+    assert_eq!(ice.life(), mimic.life());
+    assert_eq!(ice.defense(), mimic.defense());
+    assert_eq!(ice.contact_damage(), mimic.contact_damage());
+}

@@ -160,11 +160,12 @@ const DESERT_NIGHT: [NpcType; 4] = [
 const SNOW_DAY: [NpcType; 2] = [NpcType::IceSlime, NpcType::Slime];
 /// Enemies in a snow biome at night.
 // The Ice Elemental and Ice Golem are Hardmode-only in the original; Hardmode is not modelled yet.
-const SNOW_NIGHT: [NpcType; 4] = [
+const SNOW_NIGHT: [NpcType; 5] = [
     NpcType::Zombie,
     NpcType::DemonEye,
     NpcType::IceElemental,
     NpcType::IceGolem,
+    NpcType::Wolf,
 ];
 /// Enemies in a jungle during the day.
 // The Derpling is Hardmode-only in the original; Hardmode is not modelled yet.
@@ -179,7 +180,7 @@ const JUNGLE_NIGHT: [NpcType; 3] = [NpcType::Hornet, NpcType::DemonEye, NpcType:
 /// Enemies that spawn underground.
 // The Face Monster is Crimson-only in the original; Crimson is not a
 // modelled biome yet, so it joins the underground roster.
-const UNDERGROUND: [NpcType; 142] = [
+const UNDERGROUND: [NpcType; 144] = [
     NpcType::CaveBat,
     NpcType::Slime,
     NpcType::Hornet,
@@ -349,6 +350,9 @@ const UNDERGROUND: [NpcType; 142] = [
     NpcType::Crimslime,
     // Underground Corruption in the original; biome not modelled yet.
     NpcType::ToxicSludge,
+    // Underground Snow in the original; biome not modelled yet.
+    NpcType::SpikedIceSlime,
+    NpcType::SnowFlinx,
 ];
 /// Damage of a Desert Spirit's Curse burst.
 const DESERT_CURSE_DAMAGE: i32 = 60;
@@ -2819,6 +2823,17 @@ impl GameState {
                     26,
                     ProjectileType::JungleSpike,
                     debuff,
+                );
+            } else if kind == NpcType::SpikedIceSlime.id() {
+                // Ice Spike: a short, chilly shard.
+                self.push_hazard_with(
+                    x + 12.0,
+                    y,
+                    dx / length * 240.0,
+                    dy / length * 240.0,
+                    18,
+                    ProjectileType::IceSpike,
+                    None,
                 );
             } else if kind == NpcType::BloodSquid.id() {
                 // Blood Shot: a slow blob that stops on walls.

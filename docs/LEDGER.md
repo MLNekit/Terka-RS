@@ -7778,3 +7778,14 @@
 - Спрайты: `NPC_215` (60×60, 20 кадров), `NPC_214` (60×60, 20), `NPC_662` (50×58, 4).
 - Спеки: docs/specs/npc_pirate_crossbower.md, npc_pirate_deadeye.md, npc_pirates_curse.md.
 - Проверено: `pirate_crossbower_matches_the_original_and_fires`, `pirate_deadeye_matches_the_original_and_fires`, `pirates_curse_matches_the_original`, `a_dead_pirate_captain_leaves_a_curse`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1048 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Снежный батч (Spiked Ice Slime, Wolf, Snow Flinx, Ice Mimic)
+
+- Spiked Ice Slime (оригинальный NPC 184): `NpcType::SpikedIceSlime = 326`, 24×18 (провизорно), 60 HP, урон 12, defense 8, KB resist 0; общий `Ai::SpikedSlime`; шип `IceSpike` (урон 18, 240 px/s); контакт Chilled 20 с и Frozen 1 с с шансом 1/15.
+- Wolf (NPC 155): `NpcType::Wolf = 327`, 60×40 (провизорно), 300 HP, урон 65, defense 30, KB resist 0.70; общий `Ai::Skeleton` (рывок Unicorn AI не смоделирован).
+- Snow Flinx (NPC 185): `NpcType::SnowFlinx = 328`, 24×16 (провизорно), 70 HP, урон 26, defense 12, KB resist −0.10 (получает 110% отбрасывания).
+- Ice Mimic (NPC 629): `NpcType::IceMimic = 329`, использует Mimic-статы и AI (500 HP, урон 80, defense 30, KB resist 0.70), отличается только листом.
+- Спавн: Spiked Ice Slime и Snow Flinx в `UNDERGROUND` (144 записи; Snow-биом не моделируется), Wolf в `SNOW_NIGHT` (5 записей); редкий спавн Ice Mimic (1/75) не моделируется.
+- Спрайты: `NPC_184` (48×32, 2), `NPC_155` (90×52, 13), `NPC_185` (34×36, 12), `NPC_629` (32×46, 6).
+- Спеки: docs/specs/npc_spiked_ice_slime.md, npc_wolf.md, npc_snow_flinx.md, npc_ice_mimic.md.
+- Проверено: `the_spiked_ice_slime_shoots_ice_spikes`, `wolf_matches_the_original`, `snow_flinx_takes_extra_knockback`, `ice_mimic_matches_the_mimic`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1052 теста), clippy зелёный.
