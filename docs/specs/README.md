@@ -349,3 +349,7 @@
 - `npc_selenian.md` — Selenian: вращающийся воин Solar.
 - `npc_drakanian.md` — Drakanian: копейщик Solar.
 - `npc_corite.md` — Corite: таран-метеорит Solar.
+- `npc_predictor.md` — Predictor: стрелок Nebula.
+- `npc_vortexian.md` — Vortexian: солдат Vortex с посмертной молнией.
+- `npc_storm_diver.md` — Storm Diver: дробовик Vortex.
+- `npc_twinkle_popper.md` — Twinkle Popper и Twinkle: паук Stardust.

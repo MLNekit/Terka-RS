@@ -751,6 +751,16 @@ npc_registry! {
     Drakanian = 391, "Drakanian", |id, x, y| Npc::drakanian(id, x, y), true;
     /// Solar Pillar charging meteor.
     Corite = 392, "Corite", |id, x, y| Npc::corite(id, x, y), true;
+    /// Nebula Pillar soldier.
+    Predictor = 393, "Predictor", |id, x, y| Npc::predictor(id, x, y), true;
+    /// Vortex Pillar soldier whose death leaves lightning.
+    Vortexian = 394, "Vortexian", |id, x, y| Npc::vortexian(id, x, y), true;
+    /// Vortex Pillar shotgunner.
+    StormDiver = 395, "Storm Diver", |id, x, y| Npc::storm_diver(id, x, y), true;
+    /// Stardust Pillar spider that spawns Twinkles.
+    TwinklePopper = 396, "Twinkle Popper", |id, x, y| Npc::twinkle_popper(id, x, y), true;
+    /// Small explosive spider spawned by Twinkle Popper.
+    Twinkle = 397, "Twinkle", |id, x, y| Npc::twinkle(id, x, y), true;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Underworld butterfly critter.

@@ -172,6 +172,10 @@ pub enum ProjectileType {
     AlienGoop = 72,
     /// Stargazer cosmic ray.
     StardustLaser = 73,
+    /// Predictor piercer.
+    NebulaPiercer = 74,
+    /// Storm Diver laser.
+    VortexLaser = 75,
 }
 
 impl ProjectileType {
@@ -259,6 +263,8 @@ impl ProjectileType {
             71 => Self::NebulaLaser,
             72 => Self::AlienGoop,
             73 => Self::StardustLaser,
+            74 => Self::NebulaPiercer,
+            75 => Self::VortexLaser,
             _ => return None,
         })
     }

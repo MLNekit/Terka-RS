@@ -7958,3 +7958,14 @@
 - Спрайты: `NPC_411`, `NPC_419`, `NPC_518`, `NPC_418` (52×52, 8).
 - Спеки: docs/specs/npc_stargazer.md, npc_selenian.md, npc_drakanian.md, npc_corite.md.
 - Проверено: `stargazer_matches_the_original_and_fires`, `solar_warriors_match_the_original`, `corite_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1072 теста), clippy зелёный.
+
+## 2026-12-23 · M4: Lunar Events, батч 3 (Predictor, Vortexian, Storm Diver, Twinkle Popper, Twinkle)
+
+- Predictor (оригинальный NPC 424): `NpcType::Predictor = 393`, 18×40 (провизорно), 700 HP, урон 80, defense 30, KB resist 0.40; `Ai::SkeletonArcher`; снаряд `ProjectileType::NebulaPiercer` (74) по `Projectile_573` (14×26), урон 120, 480 px/s.
+- Vortexian (NPC 429): `NpcType::Vortexian = 394`, 22×56 (вторичные данные), 700 HP, урон 90, defense 34, KB resist 0.40; посмертная молния-портал не реализована.
+- Storm Diver (NPC 425): `NpcType::StormDiver = 395`, 18×40 (провизорно), 800 HP, урон 100, defense 40, KB resist 0.60; `ProjectileType::VortexLaser` (75) по `Projectile_577` (2×42), урон 150, 600 px/s.
+- Twinkle Popper (NPC 409) и Twinkle (NPC 410): `NpcType::TwinklePopper = 396` (34×42, 800 HP, урон 70, defense 40, KB 0.60) и `NpcType::Twinkle = 397` (22×22, 200 HP, урон 80, defense 10, KB 0.70); спавн потомства и взрыв с искрами не реализованы.
+- Сетки спрайтов проверены по альфа-каналу System.Drawing: `NPC_425` 52×70 × 13, `NPC_409` 46×38 × 11, `NPC_410` 26×20 × 5.
+- Спрайты: `NPC_424` (50×66, 12), `NPC_429` (46×66, 10), `NPC_425`, `NPC_409`, `NPC_410`.
+- Спеки: docs/specs/npc_predictor.md, npc_vortexian.md, npc_storm_diver.md, npc_twinkle_popper.md.
+- Проверено: `pillar_soldiers_match_the_original`, `stardust_spiders_match_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1074 теста), clippy зелёный.

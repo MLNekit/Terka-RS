@@ -3178,6 +3178,74 @@ impl Npc {
         meteor
     }
 
+    /// Creates a Predictor: a Nebula Pillar soldier that fires piercers.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn predictor(id: u16, x: f32, y: f32) -> Self {
+        let mut soldier = Self::new(id, x, y, 18.0, 40.0, 700, 80);
+        soldier.defense = 30;
+        soldier.knockback_resist = 0.40;
+        soldier.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        soldier
+    }
+
+    /// Creates a Vortexian: a Vortex Pillar soldier.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn vortexian(id: u16, x: f32, y: f32) -> Self {
+        let mut soldier = Self::new(id, x, y, 22.0, 56.0, 700, 90);
+        soldier.defense = 34;
+        soldier.knockback_resist = 0.40;
+        soldier.ai = Ai::Skeleton { jump_timer: 0.0 };
+        soldier
+    }
+
+    /// Creates a Storm Diver: a Vortex shotgunner.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn storm_diver(id: u16, x: f32, y: f32) -> Self {
+        let mut diver = Self::new(id, x, y, 18.0, 40.0, 800, 100);
+        diver.defense = 40;
+        diver.knockback_resist = 0.60;
+        diver.ai = Ai::SkeletonArcher {
+            jump_timer: 0.0,
+            attack_timer: ARCHER_FIRST_SHOT,
+            aiming: false,
+        };
+        diver
+    }
+
+    /// Creates a Twinkle Popper: a Stardust spider that spawns Twinkles.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn twinkle_popper(id: u16, x: f32, y: f32) -> Self {
+        let mut popper = Self::new(id, x, y, 34.0, 42.0, 800, 70);
+        popper.defense = 40;
+        popper.knockback_resist = 0.60;
+        popper.ai = Ai::Skeleton { jump_timer: 0.0 };
+        popper
+    }
+
+    /// Creates a Twinkle: the fast offspring of a Twinkle Popper.
+    ///
+    /// The hitbox is secondary module data.
+    #[must_use]
+    pub fn twinkle(id: u16, x: f32, y: f32) -> Self {
+        let mut twinkle = Self::new(id, x, y, 22.0, 22.0, 200, 80);
+        twinkle.defense = 10;
+        twinkle.knockback_resist = 0.70;
+        twinkle.ai = Ai::Skeleton { jump_timer: 0.0 };
+        twinkle
+    }
+
     /// Creates a Cursed Hammer: a flying weapon that charges the player.
     ///
     /// The hitbox is provisional: the official size is not published.

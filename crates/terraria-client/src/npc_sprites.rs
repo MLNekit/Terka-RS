@@ -411,6 +411,12 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     // Sheet 128×680: alpha rows confirm 10 frames of 128×68.
     (NpcType::Drakanian, SpriteInfo::new(518, 128, 68, 1, 10, false)),
     (NpcType::Corite, SpriteInfo::new(418, 52, 52, 1, 8, false)),
+    (NpcType::Predictor, SpriteInfo::new(424, 50, 66, 1, 12, false)),
+    (NpcType::Vortexian, SpriteInfo::new(429, 46, 66, 1, 10, false)),
+    // Sheet 52×910: alpha rows confirm 13 frames of 52×70.
+    (NpcType::StormDiver, SpriteInfo::new(425, 52, 70, 1, 13, false)),
+    (NpcType::TwinklePopper, SpriteInfo::new(409, 46, 38, 1, 11, false)),
+    (NpcType::Twinkle, SpriteInfo::new(410, 26, 20, 1, 5, false)),
     (NpcType::CursedHammer, SpriteInfo::new(83, 82, 82, 1, 6, false)),
     (NpcType::HellButterfly, SpriteInfo::new(653, 24, 24, 1, 3, false)),
     (NpcType::TruffleWorm, SpriteInfo::new(374, 38, 36, 1, 4, false)),

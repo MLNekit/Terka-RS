@@ -142,3 +142,8 @@
 390|Selenian
 391|Drakanian
 392|Corite
+393|Predictor
+394|Vortexian
+395|Storm Diver
+396|Twinkle Popper
+397|Twinkle

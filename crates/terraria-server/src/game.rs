@@ -2619,6 +2619,28 @@ impl GameState {
                     ProjectileType::StardustLaser,
                     None,
                 );
+            } else if kind == NpcType::Predictor.id() {
+                // Nebula Piercer: a spiky burst.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 480.0,
+                    dy / length * 480.0,
+                    120,
+                    ProjectileType::NebulaPiercer,
+                    None,
+                );
+            } else if kind == NpcType::StormDiver.id() {
+                // Vortex Laser: a narrow shotgun spread in the original.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 600.0,
+                    dy / length * 600.0,
+                    150,
+                    ProjectileType::VortexLaser,
+                    None,
+                );
             } else if kind == NpcType::Antlion.id() {
                 // Sand balls leave the mouth at 12 px/tick and arc down.
                 self.push_hazard_with(

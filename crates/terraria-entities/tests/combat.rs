@@ -4687,3 +4687,31 @@ fn corite_matches_the_original() {
     assert_eq!(corite.defense(), 26);
     assert_eq!(corite.contact_damage(), 70);
 }
+
+#[test]
+fn pillar_soldiers_match_the_original() {
+    let predictor = NpcType::Predictor.spawn(0.0, 0.0);
+    assert_eq!(predictor.life(), 700);
+    assert_eq!(predictor.defense(), 30);
+    assert_eq!(predictor.contact_damage(), 80);
+    let vortexian = NpcType::Vortexian.spawn(0.0, 0.0);
+    assert_eq!(vortexian.life(), 700);
+    assert_eq!(vortexian.defense(), 34);
+    assert_eq!(vortexian.contact_damage(), 90);
+    let diver = NpcType::StormDiver.spawn(0.0, 0.0);
+    assert_eq!(diver.life(), 800);
+    assert_eq!(diver.defense(), 40);
+    assert_eq!(diver.contact_damage(), 100);
+}
+
+#[test]
+fn stardust_spiders_match_the_original() {
+    let popper = NpcType::TwinklePopper.spawn(0.0, 0.0);
+    assert_eq!(popper.life(), 800);
+    assert_eq!(popper.defense(), 40);
+    assert_eq!(popper.contact_damage(), 70);
+    let twinkle = NpcType::Twinkle.spawn(0.0, 0.0);
+    assert_eq!(twinkle.life(), 200);
+    assert_eq!(twinkle.defense(), 10);
+    assert_eq!(twinkle.contact_damage(), 80);
+}

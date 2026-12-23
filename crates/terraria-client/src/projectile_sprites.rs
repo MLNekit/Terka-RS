@@ -402,6 +402,16 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::StardustLaser,
         ProjectileSprite::new(SpriteKey::Projectile(537), 26, 78, 1, FRAC_PI_2, true),
     ),
+    (
+        // Predictor piercer, measured at 14x26.
+        ProjectileType::NebulaPiercer,
+        ProjectileSprite::new(SpriteKey::Projectile(573), 14, 26, 1, FRAC_PI_2, true),
+    ),
+    (
+        // Storm Diver laser, measured at 2x42.
+        ProjectileType::VortexLaser,
+        ProjectileSprite::new(SpriteKey::Projectile(577), 2, 42, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.
