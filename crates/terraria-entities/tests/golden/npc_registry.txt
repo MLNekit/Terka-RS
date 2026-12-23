@@ -293,6 +293,10 @@
 335|Raven|30x24|35|12|2|false|loot:
 336|Hoppin' Jack|37x30|175|80|20|false|loot:
 337|Maggot Zombie|18x40|45|14|6|false|loot:
+338|Merchant|24x40|250|12|15|false|loot:
+339|Nurse|24x40|250|8|15|false|loot:
+340|Demolitionist|24x40|250|20|15|false|loot:
+341|Guide|24x40|250|8|30|false|loot:
 [contact]
 43|2
 162|8

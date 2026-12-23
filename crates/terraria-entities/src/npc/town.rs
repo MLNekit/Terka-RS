@@ -349,11 +349,34 @@ const TRUFFLE_SHOP: [ShopEntry; 7] = [
     },
 ];
 
+/// Goods the Merchant always sells, restricted to items the project models.
+const MERCHANT_SHOP: [ShopEntry; 3] = [
+    // Torch.
+    ShopEntry {
+        item: 2,
+        price: 50 * COPPER,
+        condition: ShopCondition::Always,
+    },
+    // Lesser Healing Potion.
+    ShopEntry {
+        item: 16,
+        price: 3 * SILVER,
+        condition: ShopCondition::Always,
+    },
+    // Copper Pickaxe.
+    ShopEntry {
+        item: 13,
+        price: 5 * SILVER,
+        condition: ShopCondition::Always,
+    },
+];
+
 /// Shop rows of a town NPC kind.
 #[must_use]
 pub fn shop_entries(kind: NpcType) -> &'static [ShopEntry] {
     match kind {
         NpcType::Truffle => &TRUFFLE_SHOP,
+        NpcType::Merchant => &MERCHANT_SHOP,
         _ => &[],
     }
 }
@@ -541,6 +564,13 @@ mod tests {
         };
         assert_eq!(resolve_shop(NpcType::Truffle, late).len(), 7);
         assert_eq!(resolve_shop(NpcType::Slime, late).len(), 0);
+    }
+
+    #[test]
+    fn the_merchant_sells_basic_goods() {
+        let offers = resolve_shop(NpcType::Merchant, ShopProgress::default());
+        assert_eq!(offers.len(), 3);
+        assert!(offers.iter().any(|offer| offer.item == 2)); // Torch
     }
 
     #[test]

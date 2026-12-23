@@ -1503,16 +1503,41 @@ impl GameState {
         if targets.is_empty() {
             return;
         }
-        let kinds: Vec<NpcType> = [NpcType::Truffle, NpcType::Angler]
-            .into_iter()
-            .filter(|kind| self.hardmode || !kind.hardmode())
-            .filter(|kind| {
-                !self
-                    .npcs
-                    .iter()
-                    .any(|npc| npc.active() && npc.id() == kind.id())
-            })
-            .collect();
+        let kinds: Vec<NpcType> = [
+            NpcType::Truffle,
+            NpcType::Angler,
+            NpcType::Merchant,
+            NpcType::Nurse,
+            NpcType::Demolitionist,
+            NpcType::Guide,
+        ]
+        .into_iter()
+        .filter(|kind| self.hardmode || !kind.hardmode())
+        .filter(|kind| {
+            !self
+                .npcs
+                .iter()
+                .any(|npc| npc.active() && npc.id() == kind.id())
+        })
+        .filter(|kind| match kind {
+            // The Nurse needs a veteran player and a Merchant.
+            NpcType::Nurse => {
+                self.players
+                    .values()
+                    .any(|entry| entry.player.max_life() > 100)
+                    && self
+                        .npcs
+                        .iter()
+                        .any(|npc| npc.active() && npc.id() == NpcType::Merchant.id())
+            }
+            // The explosive-inventory requirement is not modelled yet.
+            NpcType::Demolitionist => self
+                .npcs
+                .iter()
+                .any(|npc| npc.active() && npc.id() == NpcType::Merchant.id()),
+            _ => true,
+        })
+        .collect();
         if kinds.is_empty() {
             return;
         }

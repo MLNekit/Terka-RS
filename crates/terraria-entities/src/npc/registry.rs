@@ -651,6 +651,14 @@ npc_registry! {
     HoppinJack = 336, "Hoppin' Jack", |id, x, y| Npc::hoppin_jack(id, x, y), true;
     /// Graveyard shambler that sheds maggots.
     MaggotZombie = 337, "Maggot Zombie", |id, x, y| Npc::maggot_zombie(id, x, y), false;
+    /// Town merchant.
+    Merchant = 338, "Merchant", |id, x, y| Npc::merchant(id, x, y), false;
+    /// Town healer.
+    Nurse = 339, "Nurse", |id, x, y| Npc::nurse(id, x, y), false;
+    /// Town explosives dealer.
+    Demolitionist = 340, "Demolitionist", |id, x, y| Npc::demolitionist(id, x, y), false;
+    /// First town NPC and advisor.
+    Guide = 341, "Guide", |id, x, y| Npc::guide(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

@@ -7811,3 +7811,14 @@
 - Спрайты: `NPC_316` (40×56, 4), `NPC_301` (44×54, 5), `NPC_304` (48×40, 2), `NPC_632` (36×50, 16).
 - Спеки: docs/specs/npc_ghost.md, npc_raven.md, npc_hoppin_jack.md, npc_maggot_zombie.md.
 - Проверено: `ghost_matches_the_original`, `raven_matches_the_original`, `hoppin_jack_matches_the_original`, `maggot_zombie_matches_the_original`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1060 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Городские NPC, батч 1 (Guide, Merchant, Nurse, Demolitionist)
+
+- Guide (оригинальный NPC 22): `NpcType::Guide = 341`, 24×40 (провизорно), 250 HP, урон 8, defense 30 (1.4.5+), KB resist 0.50; без магазина.
+- Merchant (NPC 17): `NpcType::Merchant = 338`, 250 HP, урон 12, defense 15, KB resist 0.50; магазин `MERCHANT_SHOP` (Torch 50C, Lesser Healing Potion 3S, Copper Pickaxe 5S).
+- Nurse (NPC 18): `NpcType::Nurse = 339`, 250 HP, урон 8, defense 15; вселяется при max HP игрока > 100 и живом Merchant; услуга лечения не реализована.
+- Demolitionist (NPC 38): `NpcType::Demolitionist = 340`, 250 HP, урон 20, defense 15; вселяется при Merchant (взрывчатка как предмет не смоделирована).
+- Все через `Ai::TownNpc`; список move-in: `[Truffle, Angler, Merchant, Nurse, Demolitionist, Guide]`.
+- Спрайты: `NPC_22` (26 кадров), `NPC_17` (25), `NPC_18` (23), `NPC_38` (25), все 56 px по высоте.
+- Спеки: docs/specs/npc_guide.md, npc_merchant.md, npc_nurse.md, npc_demolitionist.md.
+- Проверено: `the_merchant_sells_basic_goods`, town-тесты (9), серверные тесты (131), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1061 тест), clippy зелёный.

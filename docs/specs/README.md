@@ -297,3 +297,7 @@
 - `npc_raven.md` — Raven: ворон, садящийся и пикирующий.
 - `npc_hoppin_jack.md` — Hoppin' Jack: тыквенный «слизень» Halloween.
 - `npc_maggot_zombie.md` — Maggot Zombie: кладбищенский зомби.
+- `npc_guide.md` — Guide: стартовый городской NPC.
+- `npc_merchant.md` — Merchant: первый торговец.
+- `npc_nurse.md` — Nurse: городской лекарь.
+- `npc_demolitionist.md` — Demolitionist: торговец взрывчаткой.

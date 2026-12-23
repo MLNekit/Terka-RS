@@ -4668,6 +4668,62 @@ impl Npc {
         angler
     }
 
+    /// Creates a Merchant: the first town vendor.
+    #[must_use]
+    pub fn merchant(id: u16, x: f32, y: f32) -> Self {
+        let mut merchant = Self::new(id, x, y, 24.0, 40.0, 250, 12);
+        merchant.defense = 15;
+        merchant.knockback_resist = 0.50;
+        merchant.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        merchant
+    }
+
+    /// Creates a Nurse: the town healer.
+    #[must_use]
+    pub fn nurse(id: u16, x: f32, y: f32) -> Self {
+        let mut nurse = Self::new(id, x, y, 24.0, 40.0, 250, 8);
+        nurse.defense = 15;
+        nurse.knockback_resist = 0.50;
+        nurse.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        nurse
+    }
+
+    /// Creates a Demolitionist: the town explosives dealer.
+    #[must_use]
+    pub fn demolitionist(id: u16, x: f32, y: f32) -> Self {
+        let mut dwarf = Self::new(id, x, y, 24.0, 40.0, 250, 20);
+        dwarf.defense = 15;
+        dwarf.knockback_resist = 0.50;
+        dwarf.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        dwarf
+    }
+
+    /// Creates a Guide: the first town NPC.
+    #[must_use]
+    pub fn guide(id: u16, x: f32, y: f32) -> Self {
+        let mut guide = Self::new(id, x, y, 24.0, 40.0, 250, 8);
+        guide.defense = 30;
+        guide.knockback_resist = 0.50;
+        guide.ai = Ai::TownNpc(TownState {
+            home: None,
+            wander: TOWN_WANDER,
+            attack: 0.0,
+        });
+        guide
+    }
+
     /// Creates a Goblin Thief: a fast goblin fighter with a dagger.
     ///
     /// The hitbox is unofficial data.
