@@ -7428,3 +7428,13 @@
 - Спрайт: `NPC_582` (34×36, 4 кадра; лист 34×144).
 - Спека: docs/specs/npc_antlion_larva.md.
 - Проверено: `antlion_larva_matches_the_original`, golden-снимки регенерированы (диффом только строка Antlion Larva), полный `cargo test --workspace` зелёный (948 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Angry Dandelion
+
+- Angry Dandelion (оригинальный NPC 628): `NpcType::AngryDandelion = 284`, 22×40 (вторичные данные), 50 HP, урон 15, defense 0, KB resist 1.0; неподвижен.
+- `Ai::AngryDandelion { attack_timer, aiming }`: целится в прямоугольнике 62.5×12.5 тайла при прямой видимости и стреляет раз в 0.67 с (одно семя; оригинал выпускает 1–3).
+- Снаряд: `ProjectileType::DandelionSeed` (Projectile 836, 4×4), урон 14, 240 px/s, только если ветер не против цели.
+- Спавн: добавлен в `FOREST_DAY` (Windy Day не смоделирован), allow-list дневного теста расширен.
+- Спрайты: `NPC_628` (70×46, 17 кадров), `Projectile_836` (14×20).
+- Спека: docs/specs/npc_angry_dandelion.md.
+- Проверено: `angry_dandelion_matches_the_original_and_fires_seeds`, golden-снимки регенерированы (диффом только строка Angry Dandelion), полный `cargo test --workspace` зелёный (949 тестов), clippy зелёный.

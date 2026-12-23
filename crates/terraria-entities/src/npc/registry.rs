@@ -543,6 +543,8 @@ npc_registry! {
     FlyingSnake = 282, "Flying Snake", |id, x, y| Npc::flying_snake(id, x, y), false;
     /// Small Desert larva.
     AntlionLarva = 283, "Antlion Larva", |id, x, y| Npc::antlion_larva(id, x, y), false;
+    /// Stationary Windy Day flower that spits seeds.
+    AngryDandelion = 284, "Angry Dandelion", |id, x, y| Npc::angry_dandelion(id, x, y), false;
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218, "Spiked Jungle Slime", |id, x, y| Npc::spiked_jungle_slime(id, x, y), false;
     /// Dungeon skeleton fighter.

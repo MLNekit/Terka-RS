@@ -243,3 +243,4 @@
   fishing (система; реализация не начата).
 - `npc_flying_snake.md` — Flying Snake: храмовый летун на Bat AI.
 - `npc_antlion_larva.md` — Antlion Larva: мелкий быстрый пустынный fighter.
+- `npc_angry_dandelion.md` — Angry Dandelion: стационарный цветок с семенами.

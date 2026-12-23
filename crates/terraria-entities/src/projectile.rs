@@ -138,6 +138,8 @@ pub enum ProjectileType {
     PinkLaser = 55,
     /// Truffle defensive spore.
     TruffleSpore = 56,
+    /// Angry Dandelion seed.
+    DandelionSeed = 57,
 }
 
 impl ProjectileType {
@@ -208,6 +210,7 @@ impl ProjectileType {
             54 => Self::BloodNautilusShot,
             55 => Self::PinkLaser,
             56 => Self::TruffleSpore,
+            57 => Self::DandelionSeed,
             _ => return None,
         })
     }

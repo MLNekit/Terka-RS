@@ -1141,7 +1141,8 @@ impl GameState {
             ProjectileType::SniperBullet
             | ProjectileType::DeadeyeBullet
             | ProjectileType::ShadowBeam
-            | ProjectileType::Javelin => (4.0, 4.0),
+            | ProjectileType::Javelin
+            | ProjectileType::DandelionSeed => (4.0, 4.0),
             ProjectileType::PaladinsHammer => (38.0, 38.0),
             ProjectileType::DesertCurse => (20.0, 20.0),
             ProjectileType::FrostBeam => (8.0, 8.0),
@@ -2708,6 +2709,19 @@ impl GameState {
                     ProjectileType::PinkLaser,
                     None,
                 );
+            } else if kind == NpcType::AngryDandelion.id() {
+                // Dandelion Seed: it can only spit downwind.
+                if self.weather.wind() * dx >= 0.0 {
+                    self.push_hazard_with(
+                        x + 11.0,
+                        y + 10.0,
+                        dx / length * 240.0,
+                        dy / length * 240.0,
+                        14,
+                        ProjectileType::DandelionSeed,
+                        None,
+                    );
+                }
             } else if kind == NpcType::GoblinSorcerer.id() {
                 // Chaos Balls fly straight through blocks at ~6 px/tick.
                 self.push_hazard_with(

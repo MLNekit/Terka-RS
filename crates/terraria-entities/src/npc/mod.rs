@@ -390,6 +390,13 @@ const LARVA_FIGHTER: FighterSpec = FighterSpec {
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
 
+/// Seconds between Angry Dandelion seed volleys (40 ticks).
+const DANDELION_INTERVAL: f32 = 0.67;
+/// Horizontal reach of the Angry Dandelion (half of 62.5 tiles).
+const DANDELION_RANGE_X: f32 = 31.25 * TILE;
+/// Vertical reach of the Angry Dandelion (half of 12.5 tiles).
+const DANDELION_RANGE_Y: f32 = 6.25 * TILE;
+
 /// Range at which anchored plants fire (the Giant's extended reach).
 const PLANT_SHOOT_RANGE: f32 = 28.0 * TILE;
 /// Seconds between plant shots.
@@ -950,6 +957,13 @@ enum Ai {
     /// Small Desert larva that hops quickly.
     AntlionLarva {
         jump_timer: f32,
+    },
+    /// Stationary flower that spits seeds.
+    AngryDandelion {
+        /// Seconds until the next seed.
+        attack_timer: f32,
+        /// Whether the player is in range with a clear line of sight.
+        aiming: bool,
     },
     /// Dungeon spirit that chases through blocks.
     DungeonSpirit,
@@ -3671,6 +3685,20 @@ impl Npc {
         larva
     }
 
+    /// Creates an Angry Dandelion: a rooted flower that spits seeds.
+    ///
+    /// The hitbox is secondary wiki data.
+    #[must_use]
+    pub fn angry_dandelion(id: u16, x: f32, y: f32) -> Self {
+        let mut flower = Self::new(id, x, y, 22.0, 40.0, 50, 15);
+        flower.knockback_resist = 1.0;
+        flower.ai = Ai::AngryDandelion {
+            attack_timer: DANDELION_INTERVAL,
+            aiming: false,
+        };
+        flower
+    }
+
     /// Creates a Giant Fungi Bulb: the Hardmode plant that fires spores.
     ///
     /// The hitbox is secondary wiki data.
@@ -4642,6 +4670,16 @@ impl Npc {
                 *attack_timer = GASTROPOD_INTERVAL;
                 true
             }
+            Ai::AngryDandelion {
+                attack_timer,
+                aiming,
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                *attack_timer = DANDELION_INTERVAL;
+                true
+            }
             Ai::Clown { attack_timer, .. } => {
                 if *attack_timer > 0.0 {
                     return false;
@@ -5573,6 +5611,9 @@ impl Npc {
                 let timer =
                     self.update_fighter(dt, world, registry, target, jump_timer, LARVA_FIGHTER);
                 self.ai = Ai::AntlionLarva { jump_timer: timer };
+            }
+            Ai::AngryDandelion { attack_timer, .. } => {
+                self.update_angry_dandelion(dt, world, registry, target, attack_timer);
             }
             Ai::DungeonSpirit => self.update_dungeon_spirit(dt, world, target),
             Ai::GoblinWarlock { attack_timer } => {
@@ -6711,6 +6752,31 @@ impl Npc {
                 && line_of_sight(world, registry, center, (px, py))
         });
         self.ai = Ai::Gastropod {
+            attack_timer,
+            aiming,
+        };
+    }
+
+    /// Angry Dandelion AI: rooted flower that spits seeds at the player.
+    fn update_angry_dandelion(
+        &mut self,
+        dt: f32,
+        world: &World,
+        registry: &TileRegistry,
+        target: Option<(f32, f32)>,
+        mut attack_timer: f32,
+    ) {
+        attack_timer = (attack_timer - dt).max(0.0);
+        self.vx = 0.0;
+        self.vy = 0.0;
+        let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+        let aiming = target.is_some_and(|(tx, ty)| {
+            let (dx, dy) = (tx - center.0, ty - center.1);
+            dx.abs() <= DANDELION_RANGE_X
+                && dy.abs() <= DANDELION_RANGE_Y
+                && line_of_sight(world, registry, center, (tx, ty))
+        });
+        self.ai = Ai::AngryDandelion {
             attack_timer,
             aiming,
         };

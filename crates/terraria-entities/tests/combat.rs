@@ -2486,6 +2486,25 @@ fn antlion_larva_matches_the_original() {
 }
 
 #[test]
+fn angry_dandelion_matches_the_original_and_fires_seeds() {
+    let world = World::new(80, 40).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut flower = NpcType::AngryDandelion.spawn(100.0, 300.0);
+    assert_eq!(flower.life(), 50);
+    assert_eq!(flower.contact_damage(), 15);
+    let target = (400.0, 300.0);
+    let mut fired = false;
+    for _ in 0..120 {
+        flower.update_toward(DT, &world, &registry, Some(target));
+        if flower.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "never fired");
+}
+
+#[test]
 fn truffle_is_a_friendly_town_npc() {
     let world = World::new(80, 40).unwrap();
     let registry = TileRegistry::new(true);

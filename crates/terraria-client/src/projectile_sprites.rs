@@ -317,6 +317,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::TruffleSpore,
         ProjectileSprite::new(SpriteKey::Projectile(590), 96, 20, 1, 0.0, false),
     ),
+    (
+        // Dandelion Seed, first of four 14x20 frames.
+        ProjectileType::DandelionSeed,
+        ProjectileSprite::new(SpriteKey::Projectile(836), 14, 20, 1, FRAC_PI_2, true),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.
