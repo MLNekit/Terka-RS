@@ -7936,3 +7936,14 @@
 - Спрайты: `NPC_653` (24×24, 3), `NPC_374` (38×36, 4), `NPC_655` (42×24, 6), `NPC_654` (14×16, 4).
 - Спеки: docs/specs/npc_hell_butterfly.md, npc_truffle_worm.md, npc_magma_snail.md, npc_lavafly.md.
 - Проверено: `critters_are_harmless` (расширен), golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1066 тестов), clippy зелёный.
+
+## 2026-12-23 · M4: Lunar Events (Nebula Floater, Alien Queen, Crawltipede, Star Cell)
+
+- Новый общий `Ai::FlyingShooter { attack_timer, aiming }`: полёт к игроку без своей коллизии у NPC, выстрел раз в 1 с при цели в дальности лучника и прямой видимости.
+- Nebula Floater (оригинальный NPC 420): `NpcType::NebulaFloater = 382`, 40×40 (провизорно), 1300 HP, урон 75, defense 20, KB resist 0.50, без коллизии; лазер `ProjectileType::NebulaLaser` (71) по `Projectile_576` (2×42), урон 130, 600 px/s.
+- Alien Queen (NPC 426): `NpcType::AlienQueen = 383`, 60×60 (провизорно), 1000 HP, урон 100, defense 44, KB resist 0.70; goop `ProjectileType::AlienGoop` (72) по `Projectile_581` (16×16), урон 120, 480 px/s (Distorted не заведён).
+- Crawltipede Head/Body/Tail (NPC 412–414): `NpcType::CrawltipedeHead/Body/Tail = 384–386`, 20×20, 10000 HP, урон 120/80/50, defense 1000/1000/0; хвост получает ×10 урона в `take_damage`; спавнится через `add_worm_chain`.
+- Star Cell / Mini Star Cell (NPC 405/406): `NpcType::StarCell/MiniStarCell = 387/388`, 40×40 и 20×20 (провизорно), 300 HP, урон 120/70, defense 50/0, KB resist 0.70/0.60; при смерти Star Cell сервер спавнит 2 мини-клетки (рост обратно не реализован).
+- Спрайты: `NPC_420` (44×52, 6), `NPC_426` (66×70, 15), `NPC_412/413/414` (44×60, 1), `NPC_405` (52×54, 4), `NPC_406` (30×30, 2).
+- Спеки: docs/specs/npc_nebula_floater.md, npc_alien_queen.md, npc_crawltipede.md, npc_star_cell.md.
+- Проверено: `nebula_floater_matches_the_original_and_fires`, `the_crawltipede_tail_takes_tenfold_damage`, `a_star_cell_splits_into_minis`, golden-снимки регенерированы, полный `cargo test --workspace` зелёный (1069 тестов), clippy зелёный.

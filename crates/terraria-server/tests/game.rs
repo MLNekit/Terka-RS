@@ -750,6 +750,26 @@ fn a_dead_pirate_captain_leaves_a_curse() {
 }
 
 #[test]
+fn a_star_cell_splits_into_minis() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 5.0 * TILE - 42.0));
+    let cell = NpcType::StarCell.spawn(300.0, 5.0 * TILE - 40.0);
+    let (x, y) = (
+        cell.x() + cell.width() / 2.0,
+        cell.y() + cell.height() / 2.0,
+    );
+    game.add_npc(cell);
+    game.add_projectile(Projectile::new(x, y, 0.0, 0.0, 100_000));
+    game.tick(DT);
+    assert!(
+        game.npcs()
+            .iter()
+            .any(|npc| npc.id() == NpcType::MiniStarCell.id()),
+        "no mini star cell"
+    );
+}
+
+#[test]
 fn a_dark_caster_casts_a_water_sphere() {
     let mut game = state();
     game.add_player(0, Player::new(400.0, 60.0));

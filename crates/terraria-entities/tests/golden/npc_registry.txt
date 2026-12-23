@@ -337,6 +337,13 @@
 379|Truffle Worm|24x12|5|0|0|true|loot:
 380|Magma Snail|20x14|5|0|0|false|loot:
 381|Lavafly|14x14|5|0|0|false|loot:
+382|Nebula Floater|40x40|1300|75|20|true|loot:
+383|Alien Queen|60x60|1000|100|44|true|loot:
+384|Crawltipede Head|20x20|10000|120|1000|true|loot:
+385|Crawltipede Body|20x20|10000|80|1000|true|loot:
+386|Crawltipede Tail|20x20|10000|50|0|true|loot:
+387|Star Cell|40x40|300|120|50|true|loot:
+388|Mini Star Cell|20x20|300|70|0|true|loot:
 [contact]
 43|2
 162|8

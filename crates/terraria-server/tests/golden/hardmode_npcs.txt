@@ -131,3 +131,10 @@
 376|Crimson Axe
 377|Cursed Hammer
 379|Truffle Worm
+382|Nebula Floater
+383|Alien Queen
+384|Crawltipede Head
+385|Crawltipede Body
+386|Crawltipede Tail
+387|Star Cell
+388|Mini Star Cell

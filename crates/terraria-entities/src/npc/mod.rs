@@ -1226,6 +1226,13 @@ enum Ai {
         /// Seconds until the next teleport attempt.
         teleport_timer: f32,
     },
+    /// Flying enemy with a ranged attack.
+    FlyingShooter {
+        /// Seconds until the next shot.
+        attack_timer: f32,
+        /// Whether the player is in range with a clear line of sight.
+        aiming: bool,
+    },
     /// Martian engineer that builds Tesla Turrets.
     MartianEngineer {
         jump_timer: f32,
@@ -3020,6 +3027,102 @@ impl Npc {
         axe.no_collision = true;
         axe.ai = Ai::Flying;
         axe
+    }
+
+    /// Creates a Nebula Floater: a laser-firing brain of the Nebula Pillar.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn nebula_floater(id: u16, x: f32, y: f32) -> Self {
+        let mut floater = Self::new(id, x, y, 40.0, 40.0, 1300, 75);
+        floater.defense = 20;
+        floater.knockback_resist = 0.50;
+        floater.no_collision = true;
+        floater.ai = Ai::FlyingShooter {
+            attack_timer: 1.0,
+            aiming: false,
+        };
+        floater
+    }
+
+    /// Creates an Alien Queen: a flying insect of the Vortex Pillar.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn alien_queen(id: u16, x: f32, y: f32) -> Self {
+        let mut queen = Self::new(id, x, y, 60.0, 60.0, 1000, 100);
+        queen.defense = 44;
+        queen.knockback_resist = 0.70;
+        queen.no_collision = true;
+        queen.ai = Ai::FlyingShooter {
+            attack_timer: 1.0,
+            aiming: false,
+        };
+        queen
+    }
+
+    /// Creates a Crawltipede head: nearly invulnerable.
+    ///
+    /// The hitbox is secondary module data. Segments are driven by the
+    /// server worm state.
+    #[must_use]
+    pub fn crawltipede_head(id: u16, x: f32, y: f32) -> Self {
+        let mut head = Self::new(id, x, y, 20.0, 20.0, 10_000, 120);
+        head.defense = 1000;
+        head.knockback_resist = 1.0;
+        head.no_collision = true;
+        head.ai = Ai::Flying;
+        head
+    }
+
+    /// Creates a Crawltipede body segment.
+    #[must_use]
+    pub fn crawltipede_body(id: u16, x: f32, y: f32) -> Self {
+        let mut body = Self::new(id, x, y, 20.0, 20.0, 10_000, 80);
+        body.defense = 1000;
+        body.knockback_resist = 1.0;
+        body.no_collision = true;
+        body.ai = Ai::WormSegment;
+        body
+    }
+
+    /// Creates a Crawltipede tail: the only weak point, taking tenfold damage.
+    #[must_use]
+    pub fn crawltipede_tail(id: u16, x: f32, y: f32) -> Self {
+        let mut tail = Self::new(id, x, y, 20.0, 20.0, 10_000, 50);
+        tail.knockback_resist = 1.0;
+        tail.no_collision = true;
+        tail.ai = Ai::WormSegment;
+        tail
+    }
+
+    /// Creates a Star Cell: a flying Stardust Pillar enemy.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn star_cell(id: u16, x: f32, y: f32) -> Self {
+        let mut cell = Self::new(id, x, y, 40.0, 40.0, 300, 120);
+        cell.defense = 50;
+        cell.knockback_resist = 0.70;
+        cell.no_collision = true;
+        cell.ai = Ai::FlyingShooter {
+            attack_timer: 1.0,
+            aiming: false,
+        };
+        cell
+    }
+
+    /// Creates a Mini Star Cell: the piece a Star Cell splits into.
+    ///
+    /// The hitbox is provisional: the official size is not published. The
+    /// original regrows it into a full Star Cell after a few seconds.
+    #[must_use]
+    pub fn mini_star_cell(id: u16, x: f32, y: f32) -> Self {
+        let mut cell = Self::new(id, x, y, 20.0, 20.0, 300, 70);
+        cell.knockback_resist = 0.60;
+        cell.no_collision = true;
+        cell.ai = Ai::Critter { timer: 0.0 };
+        cell
     }
 
     /// Creates a Cursed Hammer: a flying weapon that charges the player.
@@ -5839,6 +5942,17 @@ impl Npc {
                 *attack_timer = SCUTLIX_INTERVAL;
                 true
             }
+            Ai::FlyingShooter {
+                attack_timer,
+                aiming,
+            } => {
+                if !*aiming || *attack_timer > 0.0 {
+                    return false;
+                }
+                // With eyes up the original fires about once a second.
+                *attack_timer = 1.0;
+                true
+            }
             Ai::TeslaTurret {
                 attack_timer,
                 deploy_timer,
@@ -6751,6 +6865,12 @@ impl Npc {
         if !self.active || amount <= 0 {
             return false;
         }
+        // The Crawltipede tail is the only weak point and takes tenfold.
+        let amount = if self.id == NpcType::CrawltipedeTail.id() {
+            amount.saturating_mul(10)
+        } else {
+            amount
+        };
         // A shielded Granite Golem ignores damage outright.
         if matches!(self.ai, Ai::GraniteGolem { shielded: true, .. }) {
             return false;
@@ -7650,6 +7770,20 @@ impl Npc {
                 self.ai = Ai::ChaosElemental {
                     jump_timer: timer,
                     teleport_timer,
+                };
+            }
+            Ai::FlyingShooter { attack_timer, .. } => {
+                let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
+                let aiming = target.is_some_and(|(tx, ty)| {
+                    let dx = tx - center.0;
+                    let dy = ty - center.1;
+                    dx * dx + dy * dy <= ARCHER_RANGE * ARCHER_RANGE
+                        && line_of_sight(world, registry, center, (tx, ty))
+                });
+                self.update_flying(dt, world, registry, target);
+                self.ai = Ai::FlyingShooter {
+                    attack_timer: (attack_timer - dt).max(0.0),
+                    aiming,
                 };
             }
             Ai::FaceMonster { jump_timer } => {

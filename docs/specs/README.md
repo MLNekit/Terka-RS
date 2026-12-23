@@ -341,3 +341,7 @@
 - `npc_truffle_worm.md` — Truffle Worm: приманка Duke Fishron.
 - `npc_magma_snail.md` — Magma Snail: улитка Ада.
 - `npc_lavafly.md` — Lavafly: светлячок Ада.
+- `npc_nebula_floater.md` — Nebula Floater: мозг Nebula Pillar.
+- `npc_alien_queen.md` — Alien Queen: летающая оса Vortex.
+- `npc_crawltipede.md` — Crawltipede: червь Solar с уязвимым хвостом.
+- `npc_star_cell.md` — Star Cell: делящаяся клетка Stardust.

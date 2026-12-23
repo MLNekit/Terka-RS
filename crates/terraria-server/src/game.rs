@@ -2586,6 +2586,28 @@ impl GameState {
                     ProjectileType::DeadeyeBullet,
                     None,
                 );
+            } else if kind == NpcType::NebulaFloater.id() {
+                // Nebula Laser: fast and hard-hitting.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 600.0,
+                    dy / length * 600.0,
+                    130,
+                    ProjectileType::NebulaLaser,
+                    None,
+                );
+            } else if kind == NpcType::AlienQueen.id() {
+                // Alien Goop: a slow blob.
+                self.push_hazard_with(
+                    x,
+                    y,
+                    dx / length * 480.0,
+                    dy / length * 480.0,
+                    120,
+                    ProjectileType::AlienGoop,
+                    None,
+                );
             } else if kind == NpcType::Antlion.id() {
                 // Sand balls leave the mouth at 12 px/tick and arc down.
                 self.push_hazard_with(
@@ -4020,6 +4042,11 @@ impl GameState {
             // A dead Pirate Captain leaves a Pirate's Curse behind.
             if npc.id() == NpcType::PirateCaptain.id() {
                 babies.push((NpcType::PiratesCurse, x, y));
+            }
+            // A Star Cell breaks into two Mini Star Cells.
+            if npc.id() == NpcType::StarCell.id() {
+                babies.push((NpcType::MiniStarCell, x - 8.0, y));
+                babies.push((NpcType::MiniStarCell, x + 8.0, y));
             }
             // Defeating the Wall of Flesh enters Hardmode.
             if npc.id() == NpcType::WallOfFlesh.id() {

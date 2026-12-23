@@ -166,6 +166,10 @@ pub enum ProjectileType {
     ElectricBolt = 69,
     /// Brain Scrambler bolt.
     BrainScramblingBolt = 70,
+    /// Nebula Floater laser.
+    NebulaLaser = 71,
+    /// Alien Queen goop.
+    AlienGoop = 72,
 }
 
 impl ProjectileType {
@@ -250,6 +254,8 @@ impl ProjectileType {
             68 => Self::ScutlixLaser,
             69 => Self::ElectricBolt,
             70 => Self::BrainScramblingBolt,
+            71 => Self::NebulaLaser,
+            72 => Self::AlienGoop,
             _ => return None,
         })
     }

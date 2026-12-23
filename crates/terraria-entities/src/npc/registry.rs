@@ -729,6 +729,20 @@ npc_registry! {
     BlazingWheel = 375, "Blazing Wheel", |id, x, y| Npc::blazing_wheel(id, x, y), true;
     /// Underground Crimson flying axe.
     CrimsonAxe = 376, "Crimson Axe", |id, x, y| Npc::crimson_axe(id, x, y), true;
+    /// Nebula Pillar floating brain.
+    NebulaFloater = 382, "Nebula Floater", |id, x, y| Npc::nebula_floater(id, x, y), true;
+    /// Vortex Pillar flying insect.
+    AlienQueen = 383, "Alien Queen", |id, x, y| Npc::alien_queen(id, x, y), true;
+    /// Crawltipede head (Solar Pillar).
+    CrawltipedeHead = 384, "Crawltipede Head", |id, x, y| Npc::crawltipede_head(id, x, y), true;
+    /// Crawltipede body.
+    CrawltipedeBody = 385, "Crawltipede Body", |id, x, y| Npc::crawltipede_body(id, x, y), true;
+    /// Crawltipede tail, its only weak point.
+    CrawltipedeTail = 386, "Crawltipede Tail", |id, x, y| Npc::crawltipede_tail(id, x, y), true;
+    /// Stardust Pillar cell.
+    StarCell = 387, "Star Cell", |id, x, y| Npc::star_cell(id, x, y), true;
+    /// Small Star Cell.
+    MiniStarCell = 388, "Mini Star Cell", |id, x, y| Npc::mini_star_cell(id, x, y), true;
     /// Underground Corruption flying hammer.
     CursedHammer = 377, "Cursed Hammer", |id, x, y| Npc::cursed_hammer(id, x, y), true;
     /// Underworld butterfly critter.

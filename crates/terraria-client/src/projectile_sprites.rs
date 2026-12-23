@@ -387,6 +387,16 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::BrainScramblingBolt,
         ProjectileSprite::new(SpriteKey::Projectile(436), 26, 56, 1, FRAC_PI_2, true),
     ),
+    (
+        // Nebula Floater laser, measured at 2x42.
+        ProjectileType::NebulaLaser,
+        ProjectileSprite::new(SpriteKey::Projectile(576), 2, 42, 1, FRAC_PI_2, true),
+    ),
+    (
+        // Alien Queen goop, measured at 16x16.
+        ProjectileType::AlienGoop,
+        ProjectileSprite::new(SpriteKey::Projectile(581), 16, 16, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.

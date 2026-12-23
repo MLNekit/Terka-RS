@@ -4617,3 +4617,34 @@ fn hallow_and_dungeon_weapons_match_the_original() {
     assert_eq!(hammer.defense(), 18);
     assert_eq!(hammer.contact_damage(), 80);
 }
+
+#[test]
+fn nebula_floater_matches_the_original_and_fires() {
+    let registry = TileRegistry::new(true);
+    let world = World::new(60, 20).unwrap();
+    let mut floater = NpcType::NebulaFloater.spawn(100.0, 100.0);
+    assert_eq!(floater.life(), 1300);
+    assert_eq!(floater.defense(), 20);
+    assert_eq!(floater.contact_damage(), 75);
+    let mut fired = false;
+    for _ in 0..240 {
+        floater.update_toward(DT, &world, &registry, Some((300.0, 100.0)));
+        if floater.take_ranged_attack() {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "no nebula laser");
+}
+
+#[test]
+fn the_crawltipede_tail_takes_tenfold_damage() {
+    let mut tail = NpcType::CrawltipedeTail.spawn(0.0, 0.0);
+    let mut head = NpcType::CrawltipedeHead.spawn(0.0, 0.0);
+    let tail_life = tail.life();
+    let head_life = head.life();
+    tail.take_damage(10);
+    head.take_damage(10);
+    assert_eq!(tail_life - tail.life(), 100);
+    assert_eq!(head_life - head.life(), 1);
+}
