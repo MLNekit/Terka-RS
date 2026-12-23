@@ -1918,6 +1918,25 @@ fn hardmode_enemies_match_the_golden_list() {
 }
 
 #[test]
+fn the_truffle_defends_itself_with_spores() {
+    let mut game = state();
+    game.add_player(0, Player::new(200.0, 20.0 * TILE - 42.0));
+    game.add_npc(NpcType::Truffle.spawn(200.0, 300.0));
+    game.add_npc(NpcType::Slime.spawn(400.0, 300.0));
+    for _ in 0..(5 * 60) {
+        game.tick(DT);
+    }
+    let slime = game
+        .npcs()
+        .iter()
+        .find(|npc| npc.id() == NpcType::Slime.id());
+    assert!(
+        slime.is_none_or(|slime| slime.life() < slime.max_life()),
+        "slime unhurt"
+    );
+}
+
+#[test]
 fn a_truffle_moves_into_a_mushroom_house() {
     use terraria_world::door::DOOR_CLOSED;
     let mut world = World::new(40, 30).unwrap();

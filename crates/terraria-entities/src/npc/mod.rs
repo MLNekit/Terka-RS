@@ -469,6 +469,8 @@ const TOWN_WALK_SPEED: f32 = 32.0;
 const TOWN_WANDER: f32 = 3.0;
 /// Town NPC hop speed over a step.
 const TOWN_JUMP: f32 = 240.0;
+/// Seconds between town NPC defensive attacks.
+const TOWN_ATTACK_INTERVAL: f32 = 2.5;
 
 /// Gastropod hover speed.
 const GASTROPOD_SPEED: f32 = 90.0;
@@ -4884,6 +4886,17 @@ impl Npc {
             Ai::TownNpc(state) => state.home,
             _ => None,
         }
+    }
+
+    /// Consumes a town NPC's defensive attack when its cooldown elapsed.
+    pub fn take_town_attack(&mut self) -> bool {
+        if let Ai::TownNpc(state) = &mut self.ai
+            && state.attack <= 0.0
+        {
+            state.attack = TOWN_ATTACK_INTERVAL;
+            return true;
+        }
+        false
     }
 
     /// Sprite rotation in radians (clockwise on screen).

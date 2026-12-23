@@ -527,6 +527,10 @@ pub struct Hazard {
     pub gravity: f32,
     /// Remaining lifetime.
     pub life: f32,
+    /// Whether the hazard hurts enemies instead of players.
+    pub friendly: bool,
+    /// Net id of the NPC that owns a friendly hazard.
+    pub owner_npc: Option<u16>,
 }
 
 impl Hazard {
@@ -1157,6 +1161,39 @@ impl GameState {
             debuff,
             gravity: hazard_gravity(kind),
             life: hazard_life(kind),
+            friendly: false,
+            owner_npc: None,
+        });
+    }
+
+    /// Spawns a friendly hazard that hurts hostile NPCs.
+    fn push_friendly_hazard(
+        &mut self,
+        kind: ProjectileType,
+        position: (f32, f32),
+        velocity: (f32, f32),
+        damage: i32,
+        owner_npc: u16,
+    ) {
+        let (x, y) = position;
+        let (vx, vy) = velocity;
+        let net_id = -self.next_hazard_id;
+        self.next_hazard_id = self.next_hazard_id.wrapping_add(1).max(1);
+        self.hazards.push(Hazard {
+            net_id,
+            x,
+            y,
+            vx,
+            vy,
+            width: 96.0,
+            height: 20.0,
+            damage,
+            kind,
+            debuff: None,
+            gravity: 0.0,
+            life: 3.0,
+            friendly: true,
+            owner_npc: Some(owner_npc),
         });
     }
 
@@ -1390,6 +1427,33 @@ impl GameState {
                 self.add_npc(npc);
                 break;
             }
+        }
+    }
+
+    /// Town NPCs fire at nearby hostile NPCs.
+    fn update_town_attacks(&mut self) {
+        let shots: Vec<(u16, f32, f32)> = self
+            .npcs
+            .iter_mut()
+            .filter(|npc| npc.id() == NpcType::Truffle.id())
+            .filter_map(|npc| {
+                npc.take_town_attack()
+                    .then(|| (npc.net_id(), npc.x(), npc.y()))
+            })
+            .collect();
+        for (owner, x, y) in shots {
+            let Some((tx, ty)) = nearest_enemy(&self.npcs, x, y) else {
+                continue;
+            };
+            let (dx, dy) = (tx - x, ty - y);
+            let length = (dx * dx + dy * dy).sqrt().max(1.0);
+            self.push_friendly_hazard(
+                ProjectileType::TruffleSpore,
+                (x, y),
+                (dx / length * 240.0, dy / length * 240.0),
+                20,
+                owner,
+            );
         }
     }
 
@@ -2106,6 +2170,7 @@ impl GameState {
         self.spawn_enemies(dt);
         self.update_invasion(dt);
         self.update_town_npcs(dt);
+        self.update_town_attacks();
         let targets: Vec<(f32, f32)> = self
             .players
             .values()
@@ -3353,6 +3418,23 @@ impl GameState {
                 hazard.x = next_x;
                 hazard.y = next_y;
             }
+            if hazard.friendly {
+                // Friendly hazards only hit hostile NPCs.
+                for npc in &mut self.npcs {
+                    if !npc.active()
+                        || npc.is_town_npc()
+                        || Some(npc.net_id()) == hazard.owner_npc
+                    {
+                        continue;
+                    }
+                    if hazard.bounds().intersects(&npc.bounds()) {
+                        npc.take_damage(hazard.damage);
+                        hazard.life = 0.0;
+                        break;
+                    }
+                }
+                continue;
+            }
             for player in self.players.values_mut() {
                 if !hazard.bounds().intersects(&player.player.bounds()) {
                     continue;
@@ -3600,6 +3682,21 @@ fn scan_around(x: f32, y: f32) -> (usize, usize, usize, usize) {
     let left = ((x / TILE) - 50.0).max(0.0) as usize;
     let top = ((y / TILE) - 35.0).max(0.0) as usize;
     (left, top, 100, 70)
+}
+
+/// Nearest hostile NPC center to a point, within forty tiles.
+fn nearest_enemy(npcs: &[Npc], x: f32, y: f32) -> Option<(f32, f32)> {
+    const RANGE: f32 = 40.0 * TILE;
+    npcs.iter()
+        .filter(|npc| npc.active() && !npc.is_town_npc())
+        .map(|npc| {
+            let center = (npc.x() + npc.width() / 2.0, npc.y() + npc.height() / 2.0);
+            let distance = (center.0 - x).powi(2) + (center.1 - y).powi(2);
+            (distance, center)
+        })
+        .filter(|(distance, _)| *distance <= RANGE * RANGE)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, center)| center)
 }
 
 fn nearest(npc: &Npc, targets: &[(f32, f32)]) -> Option<(f32, f32)> {

@@ -312,6 +312,11 @@ static SPRITES: &[(ProjectileType, ProjectileSprite)] = &[
         ProjectileType::PinkLaser,
         ProjectileSprite::new(SpriteKey::Projectile(84), 2, 42, 1, FRAC_PI_2, true),
     ),
+    (
+        // Truffle Spore cloud, measured at 96x20.
+        ProjectileType::TruffleSpore,
+        ProjectileSprite::new(SpriteKey::Projectile(590), 96, 20, 1, 0.0, false),
+    ),
 ];
 
 /// Sheet mapping for `kind`, if the spec has one.
