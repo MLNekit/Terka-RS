@@ -344,6 +344,14 @@ const DR_MAN_FLY_FIGHTER: FighterSpec = FighterSpec {
     jump_speed: SKELETON_JUMP_SPEED,
     low_jump_speed: SKELETON_LOW_JUMP_SPEED,
 };
+
+/// The Possessed ground movement (about 17 mph, derived from the wiki).
+const POSSESSED_FIGHTER: FighterSpec = FighterSpec {
+    max_speed: 200.0,
+    accel: 300.0,
+    jump_speed: SKELETON_JUMP_SPEED,
+    low_jump_speed: SKELETON_LOW_JUMP_SPEED,
+};
 /// Terraria item id of the Hook (the grappling hook accessory).
 const ITEM_HOOK: u16 = 118;
 /// Skeleton Archer shooting range (the original's 43.75 tiles).
@@ -1378,6 +1386,8 @@ pub enum NpcType {
     DeadlySphere = 234,
     /// Solar Eclipse mad doctor that lobs flasks.
     DrManFly = 235,
+    /// Solar Eclipse possessed girl.
+    Possessed = 236,
     /// Jungle slime that shoots spikes.
     SpikedJungleSlime = 218,
     /// Dungeon skeleton fighter.
@@ -1589,6 +1599,7 @@ impl NpcType {
             Self::Butcher => "Butcher",
             Self::DeadlySphere => "Deadly Sphere",
             Self::DrManFly => "Dr. Man Fly",
+            Self::Possessed => "The Possessed",
             Self::SpikedJungleSlime => "Spiked Jungle Slime",
             Self::AngryBones => "Angry Bones",
             Self::BigAngryBones => "Big Angry Bones",
@@ -1789,6 +1800,7 @@ impl NpcType {
             233 => Self::Butcher,
             234 => Self::DeadlySphere,
             235 => Self::DrManFly,
+            236 => Self::Possessed,
             218 => Self::SpikedJungleSlime,
             154 => Self::AngryBones,
             155 => Self::BigAngryBones,
@@ -1951,6 +1963,7 @@ impl NpcType {
             Self::Butcher => Npc::butcher(id, x, y),
             Self::DeadlySphere => Npc::deadly_sphere(id, x, y),
             Self::DrManFly => Npc::dr_man_fly(id, x, y),
+            Self::Possessed => Npc::possessed(id, x, y),
             Self::SpikedJungleSlime => Npc::spiked_jungle_slime(id, x, y),
             Self::AngryBones => Npc::angry_bones(id, x, y),
             Self::BigAngryBones => Npc::big_angry_bones(id, x, y),
@@ -4031,6 +4044,18 @@ impl Npc {
         doctor
     }
 
+    /// Creates The Possessed: a girl who walks and climbs walls like a spider.
+    ///
+    /// The hitbox is provisional: the official size is not published.
+    #[must_use]
+    pub fn possessed(id: u16, x: f32, y: f32) -> Self {
+        let mut girl = Self::new(id, x, y, 18.0, 40.0, 600, 68);
+        girl.defense = 28;
+        girl.knockback_resist = 0.55;
+        girl.ai = Ai::Climber { jump_timer: 0.0 };
+        girl
+    }
+
     /// Creates a Spiked Jungle Slime: a slime that shoots spikes.
     ///
     /// The hitbox is the documented 24x18.
@@ -5752,8 +5777,13 @@ impl Npc {
                 self.update_antlion(dt, world, registry, target, attack_timer);
             }
             Ai::Climber { jump_timer } => {
-                let timer =
-                    self.update_climber(dt, world, registry, target, jump_timer, CLIMBER_FIGHTER);
+                // The Possessed moves faster on the ground than the spiders.
+                let spec = if NpcType::from_id(self.id) == Some(NpcType::Possessed) {
+                    POSSESSED_FIGHTER
+                } else {
+                    CLIMBER_FIGHTER
+                };
+                let timer = self.update_climber(dt, world, registry, target, jump_timer, spec);
                 self.ai = Ai::Climber { jump_timer: timer };
             }
             Ai::Critter { timer } => {

@@ -6918,3 +6918,13 @@
 - Спека: docs/specs/npc_dr_man_fly.md.
 - Проверено: `dr_man_fly_lobs_a_flask_and_plants_while_aiming`, полный `cargo test --workspace` зелёный, clippy зелёный.
 - Ограничения: тайминги, скорость снаряда и урон газа не публикуются (проектные значения), id облака и дебафф не подтверждены.
+
+## 2026-12-23 · M4: The Possessed
+
+- The Possessed (оригинальный NPC 469): `NpcType::Possessed = 236`, 18×40 (провизорно, хитбокс не публикуется), 600 HP, урон 68, defense 28, KB resist 0.55.
+- AI: общий `Ai::Climber` (Fighter AI на земле, лазание по фоновым стенам, как у пауков); для неё используется `POSSESSED_FIGHTER` (200 px/s), остальные climber'ы сохраняют `CLIMBER_FIGHTER`.
+- Спавн: добавлена в `SOLAR_ECLIPSE`, `requires_hardmode(Possessed)` = true; гейт по mechanical bosses не смоделирован.
+- Спрайт: `NPC_469` (52×60, 12 кадров; лист 52×720, 2×2-дублирование пикселей).
+- Спека: docs/specs/npc_the_possessed.md.
+- Проверено: `the_possessed_matches_the_original_and_climbs_walls`, полный `cargo test --workspace` зелёный (888 тестов), clippy зелёный.
+- Ограничения: хитбокс не публикуется, скорости вторичны, семантика кадров не подтверждена, иммунитет к knockback на стене не реализован.

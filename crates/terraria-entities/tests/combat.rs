@@ -1721,6 +1721,36 @@ fn dr_man_fly_lobs_a_flask_and_plants_while_aiming() {
 }
 
 #[test]
+fn the_possessed_matches_the_original_and_climbs_walls() {
+    let mut world = World::new(40, 20).unwrap();
+    let registry = TileRegistry::new(true);
+    let mut girl = NpcType::Possessed.spawn(100.0, 200.0);
+    assert_eq!(girl.life(), 600);
+    assert_eq!(girl.defense(), 28);
+    assert_eq!(girl.contact_damage(), 68);
+    // Without a wall it behaves like a fighter and chases sideways.
+    for _ in 0..60 {
+        girl.update_toward(DT, &world, &registry, Some((400.0, 200.0)));
+    }
+    assert!(girl.x() > 100.0, "did not walk: {}", girl.x());
+    // A background wall makes it climb toward a target above.
+    for x in 0..40 {
+        for y in 0..20 {
+            let mut tile = *world.tile(x, y).unwrap();
+            tile.wall = 1;
+            world.set_tile(x, y, tile);
+        }
+    }
+    let start_y = girl.y();
+    for _ in 0..60 {
+        let x = girl.x();
+        girl.update_toward(DT, &world, &registry, Some((x, 0.0)));
+    }
+    assert!(girl.y() < start_y, "did not climb: {}", girl.y());
+    assert!(girl.climbing());
+}
+
+#[test]
 fn the_slow_debuff_halves_move_speed() {
     let mut world = World::new(60, 20).unwrap();
     floor(&mut world, 15);

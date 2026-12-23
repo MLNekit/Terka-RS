@@ -180,3 +180,4 @@
   с коллизией.
 - `npc_dr_man_fly.md` — Dr. Man Fly: медленный fighter Solar Eclipse, бросок
   флакона с облаком газа.
+- `npc_the_possessed.md` — The Possessed: fighter с лазанием по фоновым стенам.

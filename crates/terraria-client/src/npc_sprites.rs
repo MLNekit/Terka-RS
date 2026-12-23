@@ -249,6 +249,7 @@ static LAYOUTS: &[(NpcType, SpriteInfo)] = &[
     (NpcType::Butcher, SpriteInfo::new(460, 48, 52, 1, 16, false)),
     (NpcType::DeadlySphere, SpriteInfo::new(467, 46, 46, 1, 13, false)),
     (NpcType::DrManFly, SpriteInfo::new(468, 40, 52, 1, 20, false)),
+    (NpcType::Possessed, SpriteInfo::new(469, 52, 60, 1, 12, false)),
     (NpcType::SpikedJungleSlime, SpriteInfo::new(204, 40, 32, 1, 2, false)),
 ];
 
