@@ -7,7 +7,7 @@ Statuses: `[ ]` not started, `[~]` in progress, `[x]` done and verified.
 - [x] git repository, workspace, unified lints
 - [x] documentation: goal, architecture, roadmap, legal policy, development, ADR
 - [x] CLI skeleton `terka-tools`
-- [x] mini launcher (`terka-launcher`): Steam discovery, ownership evidence check, local asset
+- [x] mini launcher (`terka-launcher`): Steam discovery, structural installation layout check (not ownership verification), local asset
   extraction, release build of the client and game launch from one window
 - [x] English documentation, GitHub Actions CI/release workflows, issue templates and repository
   hygiene check (no game assets, binaries, saves or C# sources)

@@ -1,5 +1,5 @@
-//! `terka-launcher`: locate Terraria, verify ownership, extract assets,
-//! build the client and launch it from a small window.
+//! `terka-launcher`: locate a Terraria installation, check layout markers,
+//! extract assets locally, build the client and launch it from a small window.
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
@@ -57,21 +57,21 @@ fn main() -> ExitCode {
 fn run_headless(args: &Args) -> ExitCode {
     let mut lines: Vec<String> = Vec::new();
     let mut ok = true;
-    let verified = if let Some(path) = &args.install {
-        match detect::verify_install(path) {
-            Ok(verified) => {
-                lines.extend(verified.report.lines());
-                Some(verified)
+    let detected = if let Some(path) = &args.install {
+        match detect::check_install(path) {
+            Ok(detected) => {
+                lines.extend(detected.report.lines());
+                Some(detected)
             }
             Err(err) => {
-                lines.push(format!("license check failed: {err}"));
+                lines.push(format!("installation check failed: {err}"));
                 ok = false;
                 None
             }
         }
-    } else if let Some(verified) = detect::auto_detect() {
-        lines.extend(verified.report.lines());
-        Some(verified)
+    } else if let Some(detected) = detect::auto_detect() {
+        lines.extend(detected.report.lines());
+        Some(detected)
     } else {
         lines.push("no Terraria installation found".to_owned());
         ok = false;
@@ -82,9 +82,9 @@ fn run_headless(args: &Args) -> ExitCode {
         .source
         .clone()
         .or_else(|| build::find_source_root(None));
-    if let (Some(verified), Some(out_dir)) = (&verified, &args.extract_to) {
+    if let (Some(detected), Some(out_dir)) = (&detected, &args.extract_to) {
         let cancel = std::sync::atomic::AtomicBool::new(false);
-        match extract::extract_assets(&verified.install, out_dir, &cancel, &mut |_| {}) {
+        match extract::extract_assets(&detected.install, out_dir, &cancel, &mut |_| {}) {
             Ok(report) => lines.push(report.summary()),
             Err(err) => {
                 lines.push(format!("extract failed: {err}"));
@@ -109,7 +109,7 @@ fn run_headless(args: &Args) -> ExitCode {
             ok = false;
         }
     }
-    if let (Some(verified), Some(root)) = (&verified, &source_root) {
+    if let (Some(detected), Some(root)) = (&detected, &source_root) {
         let exe = client_exe.unwrap_or_else(|| build::client_executable(root));
         let selection = if let Some(world) = &args.launch_world {
             Some(launch::WorldSelection::World(world.clone()))
@@ -117,7 +117,7 @@ fn run_headless(args: &Args) -> ExitCode {
             args.launch_seed.map(launch::WorldSelection::Generate)
         };
         if let Some(selection) = selection {
-            match launch::launch_client(&exe, verified.install.root(), &selection) {
+            match launch::launch_client(&exe, detected.install.root(), &selection) {
                 Ok(launched) => lines.push(format!(
                     "launched client pid {} (log {})",
                     launched.pid,
@@ -131,7 +131,7 @@ fn run_headless(args: &Args) -> ExitCode {
         }
     }
     if args.check && ok {
-        lines.push("license evidence: OK".to_owned());
+        lines.push("installation detected; ownership not independently verified".to_owned());
     }
     if let Some(report) = &args.report {
         let _ = std::fs::write(report, lines.join("\n"));

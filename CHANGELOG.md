@@ -9,7 +9,7 @@ All notable changes to Terka-RS are documented in this file. The format follows
 ### Added
 
 - Windows mini launcher (`terka-launcher`): auto-detects a Steam Terraria installation, verifies
-  structural ownership evidence (app id, manifest, executable, content), extracts original assets
+  structural installation layout markers (app id, manifest, executable, content; not ownership verification), extracts original assets
   to a local ignored folder, builds `terka-client` in release mode and launches it with a
   selected world or generated seed.
 - English release documentation: rewritten README, launcher guide, release guide, contributing,
@@ -27,6 +27,11 @@ All notable changes to Terka-RS are documented in this file. The format follows
   `terka-tools.exe`, settings `%APPDATA%\Terka\launcher.json`, log `terka-client.log`, archive
   `terka-windows-x64.zip`, and source env var `TERKA_ROOT`. Added `TRADEMARK.md`; the word
   Terraria is now used only referentially for compatibility with the original game.
+- Removed misleading "license verified/OK" wording: the launcher and tools now report
+  "installation detected; ownership not independently verified" because the checks are structural
+  layout markers only (no Steamworks or account-entitlement check). Added source-backed
+  `docs/legal/LEGAL_REVIEW.md` and explicit trademark-name clearance flag (Terka-RS name not
+  cleared; see review).
 
 ## [0.1.0] - 2026-12-24
 

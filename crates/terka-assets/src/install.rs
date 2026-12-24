@@ -1,10 +1,10 @@
-//! Detection and license evidence for a Terraria installation.
+//! Structural detection of a Terraria installation.
 //!
-//! Assets are never bundled: the engine reads them from a copy of the game the
-//! user legally owns. [`TerrariaInstall::open`] checks structural ownership
-//! evidence (Steam app id, app manifest, executable, content folder). A
-//! distributed build additionally verifies ownership through Steamworks; see
-//! `docs/LEGAL.md`.
+//! Assets are never bundled: the engine reads them from a user-supplied copy of
+//! the game. [`TerrariaInstall::open`] checks installation layout markers
+//! (Steam app id file or app manifest, executable, `Content` folder). It does
+//! **not** verify ownership, Steam account entitlement or a license, and no
+//! Steamworks check is performed. Files can be forged; see `docs/LEGAL.md`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -32,11 +32,11 @@ pub enum InstallError {
         /// Expected entry.
         missing: &'static str,
     },
-    /// Neither `steam_appid.txt` nor the Steam app manifest proves ownership.
+    /// Neither `steam_appid.txt` nor the Steam app manifest is present.
     #[error(
-        "no Steam ownership evidence in {0}: expected {1} = {TERRARIA_APP_ID} or appmanifest_{TERRARIA_APP_ID}.acf"
+        "no Steam installation marker in {0}: expected {1} = {TERRARIA_APP_ID} or appmanifest_{TERRARIA_APP_ID}.acf"
     )]
-    MissingLicenseEvidence(PathBuf, &'static str),
+    MissingInstallMarker(PathBuf, &'static str),
     /// The recorded app id belongs to another game.
     #[error("Steam app id mismatch in {path}: expected {TERRARIA_APP_ID}, found {found}")]
     AppIdMismatch {
@@ -55,9 +55,12 @@ pub enum InstallError {
     },
 }
 
-/// Evidence that the directory holds a Terraria installation the user owns.
+/// Structural markers found in a Terraria installation directory.
+///
+/// These markers only indicate the layout of a game installation; they are not
+/// proof of ownership or license entitlement.
 #[derive(Debug, Clone)]
-pub struct LicenseEvidence {
+pub struct InstallEvidence {
     /// Installation root.
     pub install_dir: PathBuf,
     /// `Terraria.exe`.
@@ -74,12 +77,12 @@ pub struct LicenseEvidence {
     pub content_entries: usize,
 }
 
-/// A verified Terraria installation.
+/// A detected Terraria installation (structural layout markers only).
 #[derive(Debug, Clone)]
 pub struct TerrariaInstall {
     root: PathBuf,
     content: PathBuf,
-    evidence: LicenseEvidence,
+    evidence: InstallEvidence,
 }
 
 impl TerrariaInstall {
@@ -147,7 +150,7 @@ impl TerrariaInstall {
         });
 
         if steam_app_id_file.is_none() && app_manifest.is_none() {
-            return Err(InstallError::MissingLicenseEvidence(
+            return Err(InstallError::MissingInstallMarker(
                 root.to_path_buf(),
                 STEAM_APP_ID_FILE,
             ));
@@ -168,7 +171,7 @@ impl TerrariaInstall {
             .flatten()
             .count();
 
-        let evidence = LicenseEvidence {
+        let evidence = InstallEvidence {
             install_dir: root.to_path_buf(),
             executable,
             steam_app_id: TERRARIA_APP_ID,
@@ -196,9 +199,9 @@ impl TerrariaInstall {
         &self.content
     }
 
-    /// Collected ownership evidence.
+    /// Structural installation markers (not proof of ownership).
     #[must_use]
-    pub fn evidence(&self) -> &LicenseEvidence {
+    pub fn evidence(&self) -> &InstallEvidence {
         &self.evidence
     }
 }
@@ -242,10 +245,10 @@ mod tests {
     }
 
     #[test]
-    fn rejects_missing_evidence() {
+    fn rejects_missing_installation_marker() {
         let dir = fake_install(None, true, true);
         let err = TerrariaInstall::open(dir.path()).unwrap_err();
-        assert!(matches!(err, InstallError::MissingLicenseEvidence(..)));
+        assert!(matches!(err, InstallError::MissingInstallMarker(..)));
     }
 
     #[test]

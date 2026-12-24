@@ -1,5 +1,5 @@
-//! Launcher support library: discovery, license checks, asset extraction,
-//! building the client and launching it.
+//! Launcher support library: installation discovery and structural checks,
+//! local asset extraction, building the client and launching it.
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]

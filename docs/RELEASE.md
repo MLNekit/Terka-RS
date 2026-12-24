@@ -10,7 +10,8 @@ Before every release:
       Run `pwsh -File scripts/check_repo_hygiene.ps1`.
 - [ ] The repository license is MIT (`LICENSE`) and third-party notices are current
       (`THIRD_PARTY_NOTICES.md`).
-- [ ] `docs/LEGAL.md` and the README disclaimer are present in the release notes.
+- [ ] `docs/LEGAL.md`, `docs/legal/LEGAL_REVIEW.md` and the README disclaimer are present in the
+      release notes. Name/trademark clearance status must be checked before publishing.
 - [ ] No secrets, API keys, tokens, personal save paths or crash logs are tracked.
 - [ ] Every dependency license is permissive or permissively dual-licensed. Validate with:
 
@@ -53,7 +54,7 @@ With a legal Terraria installation:
 $launcher = ".\target\release\terka-launcher.exe"
 $install = "D:\SteamLibrary\steamapps\common\Terraria"
 
-# Structural license evidence
+# Structural installation check (not ownership verification)
 Start-Process $launcher -ArgumentList @('--install', "`"$install`"", '--check', '--report', 'check.txt') -Wait
 Get-Content check.txt
 
@@ -66,9 +67,9 @@ Start-Process $launcher -ArgumentList @('--source', '.', '--build', '--report', 
 Get-Content build.txt
 ```
 
-Verify the reports contain `license evidence: OK`, the extracted summary/counts, and
-`built ...\terka-client.exe`. Delete any temporary extraction output before publishing; it is
-ignored by git but must not be attached to a release.
+Verify the reports contain `installation detected; ownership not independently verified`, the
+extracted summary/counts, and `built ...\terka-client.exe`. Delete any temporary extraction
+output before publishing; it is ignored by git but must not be attached to a release.
 
 ## GitHub release workflow
 
@@ -79,7 +80,7 @@ The repository ships two workflows:
 - `.github/workflows/release.yml` builds `terka-launcher.exe`, `terka-client.exe` and
   `terka-tools.exe` for a pushed tag (`v*`) and attaches a zip with the executables plus
   `LICENSE`, `README.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, `TRADEMARK.md`, `docs/`
-  (`LAUNCHER.md`, `LEGAL.md`, release notes) and `licenses/`.
+  (`LAUNCHER.md`, `LEGAL.md`, `legal/LEGAL_REVIEW.md`, release notes) and `licenses/`.
 
 Manual release steps:
 

@@ -1,25 +1,29 @@
-//! Locating a Terraria installation and verifying the ownership evidence.
+//! Locating a Terraria installation and collecting structural layout markers.
+//!
+//! The launcher only checks that the directory looks like a Steam-installed
+//! Terraria copy. It does not verify Steam account entitlement or ownership.
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use terka_assets::{InstallError, LicenseEvidence, TerrariaInstall};
+use terka_assets::{InstallError, InstallEvidence, TerrariaInstall};
 
-/// A Terraria installation that passed both the structural license gate and
-/// the launcher's additional content checks.
+/// A Terraria installation that passed the launcher's structural layout checks.
+///
+/// This is not ownership or license verification.
 #[derive(Debug, Clone)]
-pub struct VerifiedInstall {
-    /// The verified installation.
+pub struct DetectedInstall {
+    /// The detected installation.
     pub install: TerrariaInstall,
-    /// Human-readable ownership evidence lines.
-    pub report: LicenseReport,
+    /// Human-readable structural check lines (not proof of ownership).
+    pub report: InstallationReport,
 }
 
-/// Evidence collected by the launcher for display.
+/// Structural installation details collected by the launcher for display.
 #[derive(Debug, Clone)]
-pub struct LicenseReport {
+pub struct InstallationReport {
     /// Installation root.
     pub install_dir: PathBuf,
     /// Steam app id, always 105600 for a valid install.
@@ -36,7 +40,7 @@ pub struct LicenseReport {
     pub manifest_checked: bool,
 }
 
-impl LicenseReport {
+impl InstallationReport {
     /// Formats the report for logs and the launcher UI.
     #[must_use]
     pub fn lines(&self) -> Vec<String> {
@@ -51,7 +55,7 @@ impl LicenseReport {
         }
         if let Some(manifest) = &self.app_manifest {
             lines.push(format!(
-                "appmanifest_105600.acf: {} (app id verified: {})",
+                "appmanifest_105600.acf: {} (manifest app id checked: {})",
                 manifest.display(),
                 self.manifest_checked
             ));
@@ -60,10 +64,10 @@ impl LicenseReport {
     }
 }
 
-/// Errors produced while verifying an installation.
+/// Errors produced while checking an installation.
 #[derive(Debug, thiserror::Error)]
-pub enum VerifyError {
-    /// The structural license check failed.
+pub enum DetectionError {
+    /// The structural installation check failed.
     #[error(transparent)]
     Install(#[from] InstallError),
     /// The installation is missing a required content entry.
@@ -79,19 +83,23 @@ pub enum VerifyError {
     },
 }
 
-/// Verifies an installation and collects license evidence for display.
-pub fn verify_install(root: impl AsRef<Path>) -> Result<VerifiedInstall, VerifyError> {
+/// Checks installation layout markers and collects details for display.
+///
+/// This does not verify ownership or Steam entitlement.
+pub fn check_install(root: impl AsRef<Path>) -> Result<DetectedInstall, DetectionError> {
     let install = TerrariaInstall::open(root)?;
     let evidence = install.evidence();
     if !evidence.content_dir.join("Images").is_dir()
         || !evidence.content_dir.join("Images/NPC_1.xnb").is_file()
     {
-        return Err(VerifyError::IncompleteContent(
+        return Err(DetectionError::IncompleteContent(
             "Content/Images/NPC_1.xnb".to_owned(),
         ));
     }
     if !evidence.content_dir.join("Sounds").is_dir() {
-        return Err(VerifyError::IncompleteContent("Content/Sounds".to_owned()));
+        return Err(DetectionError::IncompleteContent(
+            "Content/Sounds".to_owned(),
+        ));
     }
     let mut manifest_checked = false;
     if let Some(manifest) = &evidence.app_manifest {
@@ -99,7 +107,7 @@ pub fn verify_install(root: impl AsRef<Path>) -> Result<VerifiedInstall, VerifyE
         let app_id_ok =
             find_vdf_value(&text, "appid").is_some_and(|value| value.trim() == "105600");
         if !text.is_empty() && !app_id_ok {
-            return Err(VerifyError::ManifestMismatch {
+            return Err(DetectionError::ManifestMismatch {
                 path: manifest.clone(),
             });
         }
@@ -107,7 +115,7 @@ pub fn verify_install(root: impl AsRef<Path>) -> Result<VerifiedInstall, VerifyE
     }
     let executable_bytes = fs::metadata(&evidence.executable).map_or(0, |meta| meta.len());
     let content_files = count_files(&evidence.content_dir);
-    let report = LicenseReport {
+    let report = InstallationReport {
         install_dir: evidence.install_dir.clone(),
         steam_app_id: evidence.steam_app_id,
         app_id_file: evidence.steam_app_id_file.clone(),
@@ -116,7 +124,7 @@ pub fn verify_install(root: impl AsRef<Path>) -> Result<VerifiedInstall, VerifyE
         executable_bytes,
         manifest_checked,
     };
-    Ok(VerifiedInstall { install, report })
+    Ok(DetectedInstall { install, report })
 }
 
 /// Returns the Steam library root configured in the registry, when available.
@@ -246,10 +254,10 @@ pub fn find_candidates() -> Vec<PathBuf> {
 }
 
 /// Finds the first valid Terraria installation among the detected candidates.
-pub fn auto_detect() -> Option<VerifiedInstall> {
+pub fn auto_detect() -> Option<DetectedInstall> {
     for candidate in find_candidates() {
-        if let Ok(verified) = verify_install(&candidate) {
-            return Some(verified);
+        if let Ok(detected) = check_install(&candidate) {
+            return Some(detected);
         }
     }
     None
@@ -286,10 +294,11 @@ fn find_vdf_value(text: &str, key: &str) -> Option<String> {
     None
 }
 
-/// Returns the evidence from a verified install for callers that only need the
-/// structural license check.
+/// Returns structural layout markers from a detected install.
+///
+/// These markers are not ownership verification.
 #[must_use]
-pub fn evidence(install: &TerrariaInstall) -> &LicenseEvidence {
+pub fn evidence(install: &TerrariaInstall) -> &InstallEvidence {
     install.evidence()
 }
 
@@ -308,13 +317,13 @@ mod tests {
     }
 
     #[test]
-    fn verifies_a_complete_fake_install() {
+    fn accepts_a_complete_fake_install() {
         let dir = fake_install();
-        let verified = verify_install(dir.path()).unwrap();
-        assert_eq!(verified.report.steam_app_id, 105_600);
-        assert_eq!(verified.report.content_files, 1);
+        let detected = check_install(dir.path()).unwrap();
+        assert_eq!(detected.report.steam_app_id, 105_600);
+        assert_eq!(detected.report.content_files, 1);
         assert!(
-            verified
+            detected
                 .report
                 .lines()
                 .iter()
@@ -326,8 +335,8 @@ mod tests {
     fn rejects_incomplete_content() {
         let dir = fake_install();
         fs::remove_file(dir.path().join("Content/Images/NPC_1.xnb")).unwrap();
-        let err = verify_install(dir.path()).unwrap_err();
-        assert!(matches!(err, VerifyError::IncompleteContent(_)));
+        let err = check_install(dir.path()).unwrap_err();
+        assert!(matches!(err, DetectionError::IncompleteContent(_)));
     }
 
     #[test]
@@ -341,8 +350,8 @@ mod tests {
         fs::write(dir.join("Content/Images/NPC_1.xnb"), b"x").unwrap();
         let manifest = steamapps.join("appmanifest_105600.acf");
         fs::write(&manifest, "\"AppState\"\n{\n\t\"appid\"\t\"440\"\n}\n").unwrap();
-        let err = verify_install(&dir).unwrap_err();
-        assert!(matches!(err, VerifyError::ManifestMismatch { .. }));
+        let err = check_install(&dir).unwrap_err();
+        assert!(matches!(err, DetectionError::ManifestMismatch { .. }));
     }
 
     #[test]

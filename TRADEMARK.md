@@ -14,7 +14,10 @@ The name of this project is **Terka-RS**:
 - release archive: `terka-windows-x64.zip`
 
 The Terka-RS name is intended to identify this independent project only. It does not include
-the Terraria name or logo.
+the Terraria name or logo. **Name clearance is not established:** a live exact `TERKA` trademark
+exists in Nice class 9 in China (TMview record CN500006186511809) and third-party `terka`
+software/app uses exist. See `docs/legal/LEGAL_REVIEW.md`. Do not treat this name as cleared or
+approved for publication; consult an IP lawyer before publishing or commercial use.
 
 ## Terraria trademark
 

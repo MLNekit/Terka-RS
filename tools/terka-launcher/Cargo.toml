@@ -1,6 +1,6 @@
 [package]
 name = "terka-launcher"
-description = "Mini launcher for Terka-RS: locate the original game, verify ownership, extract assets, build and launch"
+description = "Mini launcher for Terka-RS: locate the original game, check installation layout, extract assets locally, build and launch"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,8 +1,10 @@
 # Third-Party Notices
 
-Terka-RS is licensed under the MIT License (see `LICENSE`). This file summarizes third-party
-components used by the project. It does not list game assets: no Terraria assets are included in
-this repository or its release archives.
+Terka-RS original source code and documentation are licensed under the MIT License (see
+`LICENSE`). The MIT License does not grant rights to Terraria, its assets, music, fonts, code,
+trademarks or other third-party material. This file summarizes third-party components used by
+the project. It does not list game assets: no Terraria assets are included in this repository or
+its release archives.
 
 ## Rust dependencies
 

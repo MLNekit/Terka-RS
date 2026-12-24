@@ -1,18 +1,23 @@
 # Clean-Room Process
 
-Goal: the implementation is written from a behavioral specification, not from decompiled
-code. This strengthens both the legal position (see `docs/LEGAL.md`) and quality:
-the specification is first verified against data, then implemented.
+Goal: the implementation is written from a behavioral specification derived from public
+documentation, observational testing, and read-only inspection of data/assets — not from
+decompiled or original source code. This strengthens the clean-room position (see
+`docs/LEGAL.md` and `docs/legal/LEGAL_REVIEW.md`) and quality: the specification is first verified
+against data, then implemented.
 
 ## Roles
 
-- **Researcher (RE)** reads the behavior of the original (decompiled reference,
-  save and asset data, frame captures) and writes only specifications in
-  `docs/specs/`. Does not write project code.
-- **Implementer** reads the specification and tests. Decompiled code is not
-  passed to them and does not enter their context.
+- **Researcher (RE)** studies public documentation, observable behaviour, save/asset data and
+  frame captures, and writes only specifications in `docs/specs/`. Does not write project code
+  and must not use decompiled assemblies, original C# code or copied assets as a source.
+  Historical specs that cite a decompiled reference are flagged in
+  `docs/legal/LEGAL_REVIEW.md` for human review/re-derivation, not silently rewritten.
+- **Implementer** reads the specification and tests. Decompiled code and original source are not
+  passed to them and do not enter their context.
 - **Critic** checks that every item of the specification is confirmed by data or
-  marked as a hypothesis, and that the implementation does not go beyond it.
+  marked as a hypothesis, that sources comply with this policy, and that the implementation does
+  not go beyond the specification.
 
 ## Firewall
 
@@ -21,7 +26,8 @@ the specification is first verified against data, then implemented.
 - The specification describes **observable behavior**: inputs, outputs, formulas,
   constants, order, edge cases. No C# fragments and no line-by-line
   translation; names of the original's internal methods are not carried over.
-- The "Source" section refers to data or a reference version, but does not quote code.
+- The "Source" section refers to public documentation, data, measurements or an observed
+  reference version, but does not quote code or cite decompiled source as a basis.
 - If an implementation already exists, the specification describes the required behavior and
   discrepancies from it, rather than a patch to the code.
 

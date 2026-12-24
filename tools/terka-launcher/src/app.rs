@@ -17,7 +17,7 @@ use egui::Color32;
 
 use terka_launcher::build::{self, find_source_root, is_source_root};
 use terka_launcher::config::{self, LauncherConfig};
-use terka_launcher::detect::{self, VerifiedInstall};
+use terka_launcher::detect::{self, DetectedInstall};
 use terka_launcher::extract;
 use terka_launcher::launch::{self, WorldSelection};
 
@@ -47,7 +47,7 @@ pub struct LauncherApp {
     source_root: String,
     extract_dir: String,
     seed: String,
-    verified: Option<VerifiedInstall>,
+    detected: Option<DetectedInstall>,
     status: String,
     status_ok: bool,
     worlds: Vec<launch::WorldEntry>,
@@ -88,7 +88,7 @@ impl LauncherApp {
             } else {
                 config.seed
             },
-            verified: None,
+            detected: None,
             status: "Choose the original Terraria installation folder to begin.".to_owned(),
             status_ok: true,
             worlds: Vec::new(),
@@ -109,12 +109,14 @@ impl LauncherApp {
         if app.install_path.is_empty() {
             if let Some(found) = detect::auto_detect() {
                 app.install_path = found.report.install_dir.display().to_string();
-                app.verified = Some(found);
-                app.status = "Terraria installation found and verified.".to_owned();
+                app.detected = Some(found);
+                app.status =
+                    "Terraria installation detected. Ownership not independently verified."
+                        .to_owned();
                 app.status_ok = true;
             }
         } else {
-            app.verify_path();
+            app.check_path();
         }
         if let Some(exe) = build_client_if_present(&app.source_root) {
             app.client_exe = Some(exe);
@@ -131,7 +133,7 @@ impl LauncherApp {
         }
         if let Some(install) = install {
             self.install_path = install.display().to_string();
-            self.verify_path();
+            self.check_path();
         }
     }
 
@@ -170,41 +172,41 @@ impl LauncherApp {
         }
     }
 
-    fn verify_path(&mut self) {
+    fn check_path(&mut self) {
         let trimmed = self.install_path.trim();
         if trimmed.is_empty() {
-            self.verified = None;
+            self.detected = None;
             self.status = "Choose the original Terraria installation folder.".to_owned();
             self.status_ok = false;
             return;
         }
-        match detect::verify_install(Path::new(trimmed)) {
-            Ok(verified) => {
-                for line in verified.report.lines() {
+        match detect::check_install(Path::new(trimmed)) {
+            Ok(detected) => {
+                for line in detected.report.lines() {
                     self.log(line);
                 }
                 self.status = format!(
-                    "License verified: {} ({} content files).",
-                    verified.report.install_dir.display(),
-                    verified.report.content_files
+                    "Installation detected: {} ({} content files). Ownership not independently verified.",
+                    detected.report.install_dir.display(),
+                    detected.report.content_files
                 );
                 self.status_ok = true;
-                self.verified = Some(verified);
+                self.detected = Some(detected);
                 config::save(&self.config());
             }
             Err(err) => {
-                self.verified = None;
-                self.status = format!("License check failed: {err}");
+                self.detected = None;
+                self.status = format!("Installation check failed: {err}");
                 self.status_ok = false;
             }
         }
     }
 
-    fn ensure_verified(&mut self) -> Option<VerifiedInstall> {
-        if self.verified.is_none() {
-            self.verify_path();
+    fn ensure_detected(&mut self) -> Option<DetectedInstall> {
+        if self.detected.is_none() {
+            self.check_path();
         }
-        self.verified.clone()
+        self.detected.clone()
     }
 
     fn output_dir(&mut self) -> PathBuf {
@@ -221,7 +223,7 @@ impl LauncherApp {
         if self.busy {
             return;
         }
-        let Some(verified) = self.ensure_verified() else {
+        let Some(detected) = self.ensure_detected() else {
             return;
         };
         let output_dir = self.output_dir();
@@ -256,7 +258,7 @@ impl LauncherApp {
             match kind {
                 TaskKind::Extract => {
                     let cancel = AtomicBool::new(false);
-                    let result = run_extract(&verified, &output_dir, &cancel, &thread_sender);
+                    let result = run_extract(&detected, &output_dir, &cancel, &thread_sender);
                     match result {
                         Ok(summary) => done(TaskKind::Extract, Ok(summary), None),
                         Err(err) => done(TaskKind::Extract, Err(err), None),
@@ -271,7 +273,7 @@ impl LauncherApp {
                 }
                 TaskKind::Prepare => {
                     let cancel = AtomicBool::new(false);
-                    match run_extract(&verified, &output_dir, &cancel, &thread_sender) {
+                    match run_extract(&detected, &output_dir, &cancel, &thread_sender) {
                         Ok(extract_summary) => {
                             let _ = thread_sender.send(TaskEvent::Log(extract_summary));
                             match run_build(&source_root, &thread_sender) {
@@ -298,7 +300,7 @@ impl LauncherApp {
         if self.busy {
             return;
         }
-        let Some(verified) = self.ensure_verified() else {
+        let Some(detected) = self.ensure_detected() else {
             return;
         };
         let source_root = PathBuf::from(self.source_root.trim());
@@ -332,7 +334,7 @@ impl LauncherApp {
             WorldSelection::World(world.path.clone())
         };
         config::save(&self.config());
-        match launch::launch_client(&client_exe, verified.install.root(), &selection) {
+        match launch::launch_client(&client_exe, detected.install.root(), &selection) {
             Ok(launched) => {
                 let message = format!(
                     "Game launched (pid {}). Log: {}",
@@ -405,7 +407,7 @@ impl LauncherApp {
         ui.heading("Terka-RS Launcher");
         ui.label(
             egui::RichText::new(
-                "Unofficial clean-room reimplementation. Assets are read from your own Terraria installation and never redistributed.",
+                "Unofficial clean-room reimplementation; not affiliated with or endorsed by Re-Logic. Assets are read from your own Terraria installation and never redistributed.",
             )
             .small()
             .weak(),
@@ -425,13 +427,13 @@ impl LauncherApp {
                     && let Some(dir) = rfd::FileDialog::new().pick_folder()
                 {
                     self.install_path = dir.display().to_string();
-                    self.verify_path();
+                    self.check_path();
                 }
                 if ui.button("Auto-detect").clicked() {
                     if let Some(found) = detect::auto_detect() {
                         self.install_path = found.report.install_dir.display().to_string();
-                        self.verified = Some(found);
-                        self.verify_path();
+                        self.detected = Some(found);
+                        self.check_path();
                     } else {
                         self.status =
                             "Terraria installation was not found automatically. Use Browse."
@@ -439,12 +441,12 @@ impl LauncherApp {
                         self.status_ok = false;
                     }
                 }
-                if ui.button("Verify license").clicked() {
-                    self.verify_path();
+                if ui.button("Check installation").clicked() {
+                    self.check_path();
                 }
             });
-            if let Some(verified) = &self.verified {
-                for line in verified.report.lines() {
+            if let Some(detected) = &self.detected {
+                for line in detected.report.lines() {
                     ui.label(egui::RichText::new(line).monospace().small());
                 }
             }
@@ -472,6 +474,13 @@ impl LauncherApp {
                     self.client_exe = build_client_if_present(&self.source_root);
                 }
             });
+            ui.label(
+                egui::RichText::new(
+                    "Extracted files stay in this local folder (ignored by git). Do not redistribute them.",
+                )
+                .small()
+                .weak(),
+            );
             ui.horizontal(|ui| {
                 if ui
                     .add_enabled(!self.busy, egui::Button::new("Extract assets"))
@@ -588,12 +597,12 @@ fn build_client_if_present(source_root: &str) -> Option<PathBuf> {
 }
 
 fn run_extract(
-    verified: &VerifiedInstall,
+    detected: &DetectedInstall,
     output_dir: &Path,
     cancel: &AtomicBool,
     sender: &mpsc::Sender<TaskEvent>,
 ) -> Result<String, String> {
-    let result = extract::extract_assets(&verified.install, output_dir, cancel, &mut |progress| {
+    let result = extract::extract_assets(&detected.install, output_dir, cancel, &mut |progress| {
         let fraction = if progress.total == 0 {
             0.0
         } else {

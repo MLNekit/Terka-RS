@@ -55,7 +55,7 @@ enum ParityCommand {
 
 #[derive(Debug, Subcommand)]
 enum AssetsCommand {
-    /// Verify the installation and report license evidence.
+    /// Check the installation layout and report structural markers (does not verify ownership).
     Verify {
         /// Path to the Terraria installation.
         #[arg(long)]
@@ -190,7 +190,7 @@ fn verify(path: &Path) -> Result<()> {
         evidence.content_dir.display(),
         evidence.content_entries
     );
-    println!("license evidence: OK");
+    println!("installation detected; ownership not independently verified");
     Ok(())
 }
 

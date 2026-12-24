@@ -1,7 +1,8 @@
 # Mini Launcher
 
 `terka-launcher` is a small Windows desktop application (eframe/egui) that prepares and starts
-Terka-RS from a legal installation of the original game.
+Terka-RS from a user-supplied installation of the original game. It is an independent, unofficial
+project, not affiliated with or endorsed by Re-Logic.
 
 ## What it does
 
@@ -14,15 +15,17 @@ Terka-RS from a legal installation of the original game.
      (modern `"path" "..."` and legacy `"1" "D:\\..."` formats).
    You can also use **Browse...** to pick the folder containing `Terraria.exe`.
 
-2. **Verifies ownership evidence.** The launcher uses `terka-assets::TerrariaInstall::open`
-   and additionally checks that:
+2. **Checks installation layout (not ownership).** The launcher uses
+   `terka-assets::TerrariaInstall::open` and additionally checks that:
    - `steam_appid.txt` contains `105600`, or a nearby `appmanifest_105600.acf` is present;
    - when the Steam manifest exists, its `"appid"` field is `105600`;
    - `Terraria.exe` exists;
    - `Content/Images/NPC_1.xnb` and `Content/Sounds` exist and the `Content` tree is present.
 
-   This is structural evidence that the directory is a Steam-installed Terraria copy. It is not
-   cryptographic proof of ownership; no Steamworks SDK is bundled. See `docs/LEGAL.md`.
+   These are structural layout markers that the directory resembles a Steam-installed Terraria
+   copy. The launcher does **not** verify Steam account entitlement or ownership; files can be
+   forged and no Steamworks SDK is bundled. The displayed status is "installation detected;
+   ownership not independently verified". See `docs/LEGAL.md` and `docs/legal/LEGAL_REVIEW.md`.
 
 3. **Extracts assets.** **Extract assets** decodes every file under `Content` into a local
    output folder (default: `<source checkout>/extracted`, ignored by git):
@@ -33,8 +36,8 @@ Terka-RS from a legal installation of the original game.
    - non-XNB files (XACT banks/settings) -> copied unchanged;
    - a summary is written to `extraction-manifest.json`.
 
-   Extracted files are for local use only. Never commit or redistribute them. The client still
-   reads the original installation directly (including XACT banks); extraction produces a
+   Extracted files are for local use only. Never commit, upload or redistribute them. The client
+   still reads the original installation directly (including XACT banks); extraction produces a
    human-inspectable local asset tree and checks that decoding succeeds.
 
 4. **Builds the game.** **Build game** runs
@@ -62,10 +65,10 @@ extraction folder, last world and seed). Deleting the file resets the launcher.
 
 ## Troubleshooting
 
-- **"License check failed"**: make sure you selected the Terraria folder that directly contains
-  `Terraria.exe` and `Content` (usually `...\steamapps\common\Terraria`). If your copy was
-  installed outside Steam without `steam_appid.txt` or a Steam manifest, the structural check
-  cannot verify it.
+- **"Installation check failed"**: make sure you selected the Terraria folder that directly
+  contains `Terraria.exe` and `Content` (usually `...\steamapps\common\Terraria`). If your copy
+  was installed outside Steam without `steam_appid.txt` or a Steam manifest, the structural
+  check will not find the expected markers. Passing the check does not prove ownership.
 - **"Terka-RS source checkout not found"**: click **Browse...** next to **Source** and select
   the repository root (the folder containing the workspace `Cargo.toml` and `crates/`).
 - **Cargo build fails with "rustc not found"**: install Rust from <https://rustup.rs> or run the

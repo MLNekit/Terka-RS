@@ -48,8 +48,9 @@ jobs:
           Copy-Item target/release/terka-client.exe $stage/
           Copy-Item target/release/terka-tools.exe $stage/
           Copy-Item LICENSE, README.md, THIRD_PARTY_NOTICES.md, TRADEMARK.md, CHANGELOG.md $stage/
-          New-Item -ItemType Directory -Path "$stage/docs" -Force | Out-Null
+          New-Item -ItemType Directory -Path "$stage/docs/legal" -Force | Out-Null
           Copy-Item docs/LAUNCHER.md, docs/LEGAL.md, docs/RELEASE_NOTES_TEMPLATE.md "$stage/docs/"
+          Copy-Item docs/legal/LEGAL_REVIEW.md "$stage/docs/legal/"
           New-Item -ItemType Directory -Path "$stage/licenses" -Force | Out-Null
           Copy-Item licenses/fonts "$stage/licenses/fonts" -Recurse
           $archive = "dist/terka-windows-x64.zip"

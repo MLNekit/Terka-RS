@@ -10,7 +10,9 @@ game assets are distributed with this repository.
 > affiliated with, sponsored by or endorsed by Re-Logic. The word Terraria is used only to
 > describe compatibility with the original game. This repository does not contain or distribute
 > any game assets or original game code; the engine reads assets from a legally installed copy
-> of the game at runtime after a structural license check. See
+> of the game at runtime after a structural installation check. Ownership and Steam
+> entitlement are not independently verified. Trademark clearance for the Terka-RS name has
+> not been established; see [docs/legal/LEGAL_REVIEW.md](docs/legal/LEGAL_REVIEW.md),
 > [docs/LEGAL.md](docs/LEGAL.md) and [TRADEMARK.md](TRADEMARK.md).
 
 ## Project status
@@ -20,9 +22,10 @@ it is **not** a finished drop-in replacement for the original game yet.
 
 Implemented so far:
 
-- **Asset pipeline** (`terka-assets`, `terka-tools`): installation and ownership-evidence
-  checks, XNB container/LZX decompression, `Texture2D`, `DynamicSpriteFont`, `SoundEffect` and
-  `Effect` decoding, XACT banks, PNG/WAV extraction and installation verification.
+- **Asset pipeline** (`terka-assets`, `terka-tools`): structural installation layout checks
+  (ownership is not independently verified), XNB container/LZX decompression, `Texture2D`,
+  `DynamicSpriteFont`, `SoundEffect` and `Effect` decoding, XACT banks and local PNG/WAV
+  extraction.
 - **Saves** (`terka-saves`): `.wld` world files (v329), `.map` explored-map files, and `.plr`
   player files (parse and write, AES-128-CBC encrypted).
 - **World** (`terka-world`): chunked tile storage, lighting, liquids, deterministic world
@@ -36,9 +39,9 @@ Implemented so far:
 - **Client** (`terka-client`): winit + wgpu window, world rendering, sky, camera, mini-map,
   HUD, inventory, NPC/projectile sprites and audio playback.
 - **Audio** (`terka-audio`): XNB sound decoding, XACT music/sound banks and `cpal` output.
-- **Mini launcher** (`terka-launcher`): finds the original Terraria installation, verifies
-  ownership evidence, extracts assets locally, builds the client and launches it from one small
-  Windows window. See [docs/LAUNCHER.md](docs/LAUNCHER.md).
+- **Mini launcher** (`terka-launcher`): finds the original Terraria installation, checks its
+  structural layout markers (not ownership), extracts assets locally, builds the client and
+  launches it from one small Windows window. See [docs/LAUNCHER.md](docs/LAUNCHER.md).
 
 Known gaps and limitations are tracked in [docs/LEDGER.md](docs/LEDGER.md) and
 [docs/ROADMAP.md](docs/ROADMAP.md). Full parity with the original game has not been proven yet.
@@ -53,8 +56,9 @@ The launcher is the easiest way to prepare and start the game on Windows.
    - build it from source (see below): `target/release/terka-launcher.exe`.
 3. Start `terka-launcher.exe`. The launcher automatically looks for Terraria in your Steam
    libraries, or use **Browse...** to select the folder containing `Terraria.exe`.
-4. Click **Verify license**. The launcher checks the Steam app id, the Steam manifest (when
-   present), `Terraria.exe` and the `Content` folder.
+4. Click **Check installation**. The launcher checks the Steam app id, the Steam manifest (when
+   present), `Terraria.exe` and the `Content` folder. This is a structural layout check only; it
+   does not verify ownership or Steam entitlement.
 5. Click **Prepare (extract + build)**. This decodes the original assets into the local
    `extracted/` folder (ignored by git) and runs
    `cargo build --release -p terka-client`. A Rust toolchain (stable 1.95 or newer) and the
@@ -66,9 +70,10 @@ The launcher is the easiest way to prepare and start the game on Windows.
 The launcher remembers paths and the last world in `%APPDATA%\Terka\launcher.json`.
 Client stdout/stderr are written to `%TEMP%\terka-client.log`.
 
-The launcher's license check is **structural evidence**, not cryptographic proof of ownership.
-There is no Steamworks integration in the repository. Details and limitations are in
-[docs/LEGAL.md](docs/LEGAL.md).
+The launcher only detects installation layout markers; it does **not** independently verify
+ownership or Steam entitlement, and files can be forged. There is no Steamworks integration in
+the repository. Details and limitations are in [docs/LEGAL.md](docs/LEGAL.md) and
+[docs/legal/LEGAL_REVIEW.md](docs/legal/LEGAL_REVIEW.md).
 
 ## Building from source
 
@@ -118,7 +123,7 @@ for the full list.
 ### Tools and verification
 
 ```powershell
-# Verify the installation and report license evidence
+# Check installation layout markers (ownership is not independently verified)
 cargo run -p terka-tools -- assets verify --install $env:TERRARIA_DIR
 
 # Deep-parse every XNB file in the installation
@@ -142,7 +147,7 @@ Headerless launcher commands are also available for automation (for example
 ```
 crates/
   terka-core/       shared types: tiles, liquids, RNG, time
-  terka-assets/     license-gated installation access, XNB decoding, asset catalog/cache
+  terka-assets/     structural installation checks, XNB decoding, asset catalog/cache
   terka-saves/      .wld, .map and .plr save formats
   terka-world/      chunked world model, lighting, liquids, world generation
   terka-entities/   player, NPCs, AI, combat, projectiles, inventory, fishing, town NPCs
@@ -174,7 +179,8 @@ licenses/              third-party license texts for bundled launcher fonts
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, crates and invariants |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones M0-M9 and exit criteria |
 | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Save formats, multiplayer and tModLoader plans |
-| [docs/LEGAL.md](docs/LEGAL.md) | Asset policy, license checks, clean-room rules |
+| [docs/LEGAL.md](docs/LEGAL.md) | Asset policy, installation checks, clean-room rules |
+| [docs/legal/LEGAL_REVIEW.md](docs/legal/LEGAL_REVIEW.md) | Source-backed legal and trademark research audit (not legal advice) |
 | [TRADEMARK.md](TRADEMARK.md) | Terka-RS naming and Terraria trademark reference policy |
 | [docs/CLEANROOM.md](docs/CLEANROOM.md) | Clean-room research and implementation workflow |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Build, tests, code rules and contribution workflow |
@@ -202,6 +208,8 @@ clean-room rules and keep all documentation in English.
 
 ## License
 
-Project code is licensed under the MIT License; see [LICENSE](LICENSE). Terraria assets are not
-included in this repository and are not covered by this license. Third-party dependencies and
-bundled default launcher fonts are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Project code and original documentation are licensed under the MIT License; see [LICENSE](LICENSE).
+The MIT License does **not** cover Terraria, its assets, music, fonts, code, trademarks or other
+third-party material; no Terraria assets are included in this repository. Third-party
+dependencies and bundled default launcher fonts are described in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
