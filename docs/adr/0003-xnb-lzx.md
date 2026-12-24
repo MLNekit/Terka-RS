@@ -10,7 +10,7 @@ are compressed with LZX (XMemCompress). We need our own container parser and rel
 
 ## Decision
 
-- We implement the container and readers (Texture2D, etc.) ourselves in `terraria-assets`: byte-by-byte
+- We implement the container and readers (Texture2D, etc.) ourselves in `terka-assets`: byte-by-byte
   size checks, no panics on corrupted data.
 - We take LZX decompression from the `lzxd` crate (MIT/Apache-2.0): it has been verified on XNB,
   supports 32 KiB frames and a 64 KiB window. We do not write our own LZX decoder

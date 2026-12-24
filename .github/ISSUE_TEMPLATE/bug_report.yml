@@ -20,7 +20,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Run `cargo run -p terraria-client -- ...`
+        1. Run `cargo run -p terka-client -- ...`
         2. ...
     validations:
       required: true
@@ -36,15 +36,15 @@ body:
     attributes:
       label: Component
       options:
-        - terraria-launcher
-        - terraria-client
-        - terraria-server
-        - terraria-assets / terraria-tools
-        - terraria-saves
-        - terraria-world
-        - terraria-entities
-        - terraria-net
-        - terraria-audio
+        - terka-launcher
+        - terka-client
+        - terka-server
+        - terka-assets / terka-tools
+        - terka-saves
+        - terka-world
+        - terka-entities
+        - terka-net
+        - terka-audio
         - documentation
         - other
     validations:
@@ -60,7 +60,7 @@ body:
     id: logs
     attributes:
       label: Relevant output
-      description: Errors, test output or `%TEMP%\terraria-rs-client.log` excerpt. Remove personal paths/secrets.
+      description: Errors, test output or `%TEMP%\terka-client.log` excerpt. Remove personal paths/secrets.
       render: text
   - type: checkboxes
     id: checks

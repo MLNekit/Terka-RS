@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Terraria-RS is licensed under the MIT License (see `LICENSE`). This file summarizes third-party
+Terka-RS is licensed under the MIT License (see `LICENSE`). This file summarizes third-party
 components used by the project. It does not list game assets: no Terraria assets are included in
 this repository or its release archives.
 

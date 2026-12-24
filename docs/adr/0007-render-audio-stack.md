@@ -15,7 +15,7 @@ music and effects from XACT banks.
 - Window/input: `winit` 0.30 (stable branch), `pollster` for synchronous
   GPU initialization, `bytemuck` for vertex data.
 - First vertical slice: textured quads of tiles and walls with an orthographic
-  camera; atlas batching and lighting are added in `terraria-render`
+  camera; atlas batching and lighting are added in `terka-render`
   as the next step.
 - Audio: `cpal` for output; our own mixing (or `kira` for music) after parsing
   XACT banks.
@@ -23,7 +23,7 @@ music and effects from XACT banks.
 
 ## Verified
 
-- `terraria-client --world <RustTest.wld> --install <game> --frames 2` creates
+- `terka-client --world <RustTest.wld> --install <game> --frames 2` creates
   a window, initializes the GPU, loads the world and atlases, draws 2 frames:
   `10 textures loaded, 0 missing, 10 draw calls`.
 

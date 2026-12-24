@@ -1,0 +1,17 @@
+[package]
+name = "terka-server"
+description = "Authoritative Terka-RS server simulation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+terka-core.workspace = true
+terka-entities.workspace = true
+terka-net.workspace = true
+terka-world.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

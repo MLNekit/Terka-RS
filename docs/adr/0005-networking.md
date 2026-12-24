@@ -10,7 +10,7 @@ tModLoader extends the protocol. Our own "better" protocol would break compatibi
 
 ## Decision
 
-- `terraria-net` implements the original messages and handshake order; the goal is
+- `terka-net` implements the original messages and handshake order; the goal is
   to connect to vanilla and tML servers and accept their clients.
 - Packet parsers: checked reads, size limits, fuzz tests.
 - Our own optimizations (prediction, compression) only behind a feature flag and only between

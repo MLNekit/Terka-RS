@@ -17,5 +17,5 @@ players, as well as return to the original game.
 
 ## Consequences
 
-- Complexity is concentrated in `terraria-saves`; the other crates see a clean model.
+- Complexity is concentrated in `terka-saves`; the other crates see a clean model.
 - Reference files from the user are needed (locally only, not in the repository).

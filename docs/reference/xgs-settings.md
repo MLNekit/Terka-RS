@@ -66,7 +66,7 @@ For `0xB4`, gain ≈ 1.001 (effectively 0 dB).
 
 ## Implemented
 
-- `terraria-audio::xgs::XgsSettings` parses the header, categories, and names.
+- `terka-audio::xgs::XgsSettings` parses the header, categories, and names.
 - The client applies the `Music` volume to the music voice.
 - Unit tests: synthetic XGS, bad magic/version/offset; real XGS (3 categories).
 

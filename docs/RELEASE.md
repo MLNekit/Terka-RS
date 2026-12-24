@@ -1,6 +1,6 @@
 # Release Guide
 
-This document describes how to prepare, verify and publish a Terraria-RS release.
+This document describes how to prepare, verify and publish a Terka-RS release.
 
 ## Release policy and legal checklist
 
@@ -35,14 +35,14 @@ Before every release:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cargo build --release -p terraria-launcher -p terraria-client
+cargo build --release -p terka-launcher -p terka-client
 ```
 
 Expected outputs:
 
-- `target/release/terraria-launcher.exe`
-- `target/release/terraria-client.exe`
-- `target/release/terraria-tools.exe`
+- `target/release/terka-launcher.exe`
+- `target/release/terka-client.exe`
+- `target/release/terka-tools.exe`
 
 ## Smoke checks for the launcher
 
@@ -50,7 +50,7 @@ With a legal Terraria installation:
 
 ```powershell
 # The release executable is a GUI-subsystem binary: wait for it explicitly and read the report.
-$launcher = ".\target\release\terraria-launcher.exe"
+$launcher = ".\target\release\terka-launcher.exe"
 $install = "D:\SteamLibrary\steamapps\common\Terraria"
 
 # Structural license evidence
@@ -67,7 +67,7 @@ Get-Content build.txt
 ```
 
 Verify the reports contain `license evidence: OK`, the extracted summary/counts, and
-`built ...\terraria-client.exe`. Delete any temporary extraction output before publishing; it is
+`built ...\terka-client.exe`. Delete any temporary extraction output before publishing; it is
 ignored by git but must not be attached to a release.
 
 ## GitHub release workflow
@@ -76,10 +76,10 @@ The repository ships two workflows:
 
 - `.github/workflows/ci.yml` runs formatting, clippy, tests, the hygiene check and a release
   build on pushes and pull requests.
-- `.github/workflows/release.yml` builds `terraria-launcher.exe`, `terraria-client.exe` and
-  `terraria-tools.exe` for a pushed tag (`v*`) and attaches a zip with the executables plus
-  `LICENSE`, `README.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, `docs/` (`LAUNCHER.md`,
-  `LEGAL.md`, release notes) and `licenses/`.
+- `.github/workflows/release.yml` builds `terka-launcher.exe`, `terka-client.exe` and
+  `terka-tools.exe` for a pushed tag (`v*`) and attaches a zip with the executables plus
+  `LICENSE`, `README.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, `TRADEMARK.md`, `docs/`
+  (`LAUNCHER.md`, `LEGAL.md`, release notes) and `licenses/`.
 
 Manual release steps:
 
@@ -91,5 +91,5 @@ Manual release steps:
 
 The release zip contains prebuilt executables only. The launcher's **Build game** step still
 requires a source checkout and a Rust toolchain; users who only want to launch can use the
-prebuilt `terraria-client.exe` placed next to the launcher in `target/release` (or select the
+prebuilt `terka-client.exe` placed next to the launcher in `target/release` (or select the
 source folder that contains a built client).

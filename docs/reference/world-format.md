@@ -104,6 +104,6 @@ because the run-splitting heuristics are not identical.
 - Implemented: chests, signs, footer, NPCs, pressure plates, town manager,
   bestiary and journey powers.
 - Not yet: tile entities, arbitrary tile editing API, `.plr` players.
-- `.map` minimap saves: implemented in `terraria_saves::map` from the public
+- `.map` minimap saves: implemented in `terka_saves::map` from the public
   `terraria-map-dump` format documentation; verified on synthetic files only,
   no real 1.4.6.2 sample yet.

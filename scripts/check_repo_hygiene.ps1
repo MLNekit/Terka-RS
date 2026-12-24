@@ -45,7 +45,7 @@ try {
             $issues += 'LICENSE does not contain the expected MIT License text'
         }
     }
-    foreach ($required in @('README.md','CONTRIBUTING.md','SECURITY.md','THIRD_PARTY_NOTICES.md','docs/LEGAL.md','docs/LAUNCHER.md','docs/RELEASE.md')) {
+    foreach ($required in @('README.md','CONTRIBUTING.md','SECURITY.md','THIRD_PARTY_NOTICES.md','TRADEMARK.md','docs/LEGAL.md','docs/LAUNCHER.md','docs/RELEASE.md')) {
         if (-not (Test-Path (Join-Path $root $required))) {
             $issues += "Required project file is missing: $required"
         }

@@ -9,7 +9,7 @@ is not caught by the compiler.
 
 ## Decision
 
-- `macro_rules! npc_registry` in `crates/terraria-entities/src/npc/registry.rs`
+- `macro_rules! npc_registry` in `crates/terka-entities/src/npc/registry.rs`
   as the single source of truth: one entry per NPC (`Variant = id,
   "Name", |id, x, y| Npc::constructor(id, x, y);` with a doc comment).
 - The macro generates `NtpType`, `id`, `name`, `from_id`, `spawn`.

@@ -33,13 +33,13 @@ cargo fmt --all --check
 cargo doc --workspace --no-deps
 
 # Release launcher and client
-cargo build --release -p terraria-launcher -p terraria-client
+cargo build --release -p terka-launcher -p terka-client
 
 # Launcher GUI (with an explicit installation and source checkout)
-cargo run -p terraria-launcher -- --install $env:TERRARIA_DIR --source .
+cargo run -p terka-launcher -- --install $env:TERRARIA_DIR --source .
 
 # Headless launcher checks (debug build prints to the terminal)
-cargo run -p terraria-launcher -- --install $env:TERRARIA_DIR --check
+cargo run -p terka-launcher -- --install $env:TERRARIA_DIR --check
 ```
 
 Run `pwsh -File scripts/check_repo_hygiene.ps1` before committing to verify that no game assets,
@@ -51,9 +51,9 @@ saves, binaries or C# sources are tracked.
    launcher tests with temporary installations).
 2. **Real-data** — enabled by `TERRARIA_DIR`; without it the test prints `skipping ...` and
    passes. They read installation files read-only.
-3. **Heavy check** — `terraria-tools assets check --install <dir> --all`: parse all files of the
+3. **Heavy check** — `terka-tools assets check --install <dir> --all`: parse all files of the
    installation and report errors.
-4. **Launcher check** — `terraria-launcher --install <dir> --check --report report.txt` and a
+4. **Launcher check** — `terka-launcher --install <dir> --check --report report.txt` and a
    headless extraction into an ignored folder.
 
 ## Code rules
@@ -81,7 +81,7 @@ multi-file edits), `oracle` (architecture, complex decisions), `designer` (UI/UX
 
 ## Launcher development
 
-- The launcher lives in `tools/terraria-launcher` as a library plus a GUI binary
+- The launcher lives in `tools/terka-launcher` as a library plus a GUI binary
   (`src/app.rs` uses eframe/egui).
 - Library modules: `detect` (Steam discovery and ownership evidence), `extract` (XNB decoding to
   PNG/WAV/FX), `build` (Cargo discovery and release build), `launch` (world discovery and child

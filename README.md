@@ -1,37 +1,42 @@
-# Terraria-RS
+# Terka-RS
 
-An unofficial, clean-room reimplementation of Terraria in Rust: game engine, client,
-dedicated server, save-format support, asset pipeline and Windows mini launcher.
+Unofficial community Rust reimplementation of Terraria.
 
-> **Not affiliated with Re-Logic.** Terraria, its assets and its trademarks belong to Re-Logic.
-> This repository does not contain or distribute any game assets or original game code. The
-> engine reads assets from a legally installed copy of the game at runtime after a structural
-> license check. See [docs/LEGAL.md](docs/LEGAL.md).
+Terka-RS is an independent, non-commercial, clean-room reimplementation of Terraria written in
+Rust. It requires a legally acquired copy of Terraria to obtain game assets locally. No original
+game assets are distributed with this repository.
+
+> **Trademark notice.** Terraria and its logo are trademarks of Re-Logic, Inc. Terka-RS is not
+> affiliated with, sponsored by or endorsed by Re-Logic. The word Terraria is used only to
+> describe compatibility with the original game. This repository does not contain or distribute
+> any game assets or original game code; the engine reads assets from a legally installed copy
+> of the game at runtime after a structural license check. See
+> [docs/LEGAL.md](docs/LEGAL.md) and [TRADEMARK.md](TRADEMARK.md).
 
 ## Project status
 
-Terraria-RS is an early-stage work in progress. It is a real, buildable and testable engine, but
+Terka-RS is an early-stage work in progress. It is a real, buildable and testable engine, but
 it is **not** a finished drop-in replacement for the original game yet.
 
 Implemented so far:
 
-- **Asset pipeline** (`terraria-assets`, `terraria-tools`): installation and ownership-evidence
+- **Asset pipeline** (`terka-assets`, `terka-tools`): installation and ownership-evidence
   checks, XNB container/LZX decompression, `Texture2D`, `DynamicSpriteFont`, `SoundEffect` and
   `Effect` decoding, XACT banks, PNG/WAV extraction and installation verification.
-- **Saves** (`terraria-saves`): `.wld` world files (v329), `.map` explored-map files, and `.plr`
+- **Saves** (`terka-saves`): `.wld` world files (v329), `.map` explored-map files, and `.plr`
   player files (parse and write, AES-128-CBC encrypted).
-- **World** (`terraria-world`): chunked tile storage, lighting, liquids, deterministic world
+- **World** (`terka-world`): chunked tile storage, lighting, liquids, deterministic world
   generation, weather and time.
-- **Entities** (`terraria-entities`): player physics, NPC registry with several hundred enemy and
+- **Entities** (`terka-entities`): player physics, NPC registry with several hundred enemy and
   town-NPC definitions, combat, bosses, critters, projectiles, inventory, crafting, fishing, town
   NPC shops and AI families.
-- **Networking and server** (`terraria-net`, `terraria-server`): framing, handshake, TCP transport,
+- **Networking and server** (`terka-net`, `terka-server`): framing, handshake, TCP transport,
   authoritative world/entity simulation and synchronization for players, NPCs, projectiles, items,
   tiles, shops and fishing.
-- **Client** (`terraria-client`): winit + wgpu window, world rendering, sky, camera, mini-map,
+- **Client** (`terka-client`): winit + wgpu window, world rendering, sky, camera, mini-map,
   HUD, inventory, NPC/projectile sprites and audio playback.
-- **Audio** (`terraria-audio`): XNB sound decoding, XACT music/sound banks and `cpal` output.
-- **Mini launcher** (`terraria-launcher`): finds the original Terraria installation, verifies
+- **Audio** (`terka-audio`): XNB sound decoding, XACT music/sound banks and `cpal` output.
+- **Mini launcher** (`terka-launcher`): finds the original Terraria installation, verifies
   ownership evidence, extracts assets locally, builds the client and launches it from one small
   Windows window. See [docs/LAUNCHER.md](docs/LAUNCHER.md).
 
@@ -44,22 +49,22 @@ The launcher is the easiest way to prepare and start the game on Windows.
 
 1. Install the original **Terraria** from Steam (app id `105600`).
 2. Get the launcher executable:
-   - download `terraria-launcher.exe` from the GitHub Releases page, or
-   - build it from source (see below): `target/release/terraria-launcher.exe`.
-3. Start `terraria-launcher.exe`. The launcher automatically looks for Terraria in your Steam
+   - download `terka-launcher.exe` from the GitHub Releases page, or
+   - build it from source (see below): `target/release/terka-launcher.exe`.
+3. Start `terka-launcher.exe`. The launcher automatically looks for Terraria in your Steam
    libraries, or use **Browse...** to select the folder containing `Terraria.exe`.
 4. Click **Verify license**. The launcher checks the Steam app id, the Steam manifest (when
    present), `Terraria.exe` and the `Content` folder.
 5. Click **Prepare (extract + build)**. This decodes the original assets into the local
    `extracted/` folder (ignored by git) and runs
-   `cargo build --release -p terraria-client`. A Rust toolchain (stable 1.95 or newer) and the
+   `cargo build --release -p terka-client`. A Rust toolchain (stable 1.95 or newer) and the
    source checkout are required for the build step. Use the **Source** field to point at your
    clone of this repository if it is not found automatically.
 6. Choose a saved world from your Terraria `Worlds` folder or enter a numeric seed to generate a
    new world, then click **Launch game**.
 
-The launcher remembers paths and the last world in `%APPDATA%\Terraria-RS\launcher.json`.
-Client stdout/stderr are written to `%TEMP%\terraria-rs-client.log`.
+The launcher remembers paths and the last world in `%APPDATA%\Terka\launcher.json`.
+Client stdout/stderr are written to `%TEMP%\terka-client.log`.
 
 The launcher's license check is **structural evidence**, not cryptographic proof of ownership.
 There is no Steamworks integration in the repository. Details and limitations are in
@@ -84,7 +89,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
 
 # Build the launcher and the client in release mode
-cargo build --release -p terraria-launcher -p terraria-client
+cargo build --release -p terka-launcher -p terka-client
 ```
 
 If `cargo` is not on your `PATH`, add the Rust toolchain bin directory first (for example
@@ -96,59 +101,59 @@ If `cargo` is not on your `PATH`, add the Rust toolchain bin directory first (fo
 $env:TERRARIA_DIR = "D:\SteamLibrary\steamapps\common\Terraria"
 
 # Load a saved world
-cargo run -p terraria-client -- --world "E:\path\to\world.wld" --install $env:TERRARIA_DIR
+cargo run -p terka-client -- --world "E:\path\to\world.wld" --install $env:TERRARIA_DIR
 
 # Generate a world from a seed instead
-cargo run -p terraria-client -- --generate 123 --install $env:TERRARIA_DIR
+cargo run -p terka-client -- --generate 123 --install $env:TERRARIA_DIR
 
 # Render one offscreen frame to PNG (smoke test / parity capture)
-cargo run -p terraria-client -- --world "E:\path\to\world.wld" --install $env:TERRARIA_DIR --screenshot shot.png
+cargo run -p terka-client -- --world "E:\path\to\world.wld" --install $env:TERRARIA_DIR --screenshot shot.png
 ```
 
 The client accepts `--host`, `--connect host:port`, `--save-edits <file>`, `--map-in`,
 `--map-out`, `--frames`, `--ticks`, `--zoom`, `--time`, `--rain`, `--spawn-npc`,
-`--spawn-projectile` and other testing switches. Run `cargo run -p terraria-client -- --help`
+`--spawn-projectile` and other testing switches. Run `cargo run -p terka-client -- --help`
 for the full list.
 
 ### Tools and verification
 
 ```powershell
 # Verify the installation and report license evidence
-cargo run -p terraria-tools -- assets verify --install $env:TERRARIA_DIR
+cargo run -p terka-tools -- assets verify --install $env:TERRARIA_DIR
 
 # Deep-parse every XNB file in the installation
-cargo run -p terraria-tools -- assets check --install $env:TERRARIA_DIR --all
+cargo run -p terka-tools -- assets check --install $env:TERRARIA_DIR --all
 
 # Extract one texture or sound
-cargo run -p terraria-tools -- assets texture --out NPC_1.png "$env:TERRARIA_DIR\Content\Images\NPC_1.xnb"
-cargo run -p terraria-tools -- assets sound --out sound.wav "$env:TERRARIA_DIR\Content\Sounds\Player_Hurt.xnb"
+cargo run -p terka-tools -- assets texture --out NPC_1.png "$env:TERRARIA_DIR\Content\Images\NPC_1.xnb"
+cargo run -p terka-tools -- assets sound --out sound.wav "$env:TERRARIA_DIR\Content\Sounds\Player_Hurt.xnb"
 
 # Compare two screenshots pixel by pixel
-cargo run -p terraria-tools -- parity image expected.png actual.png --diff diff.png
+cargo run -p terka-tools -- parity image expected.png actual.png --diff diff.png
 ```
 
 Headerless launcher commands are also available for automation (for example
-`terraria-launcher --check --install <dir> --report report.txt`,
-`terraria-launcher --extract <dir>`, `terraria-launcher --build --source <repo>`, or
-`terraria-launcher --launch-seed 123`). See [docs/LAUNCHER.md](docs/LAUNCHER.md).
+`terka-launcher --check --install <dir> --report report.txt`,
+`terka-launcher --extract <dir>`, `terka-launcher --build --source <repo>`, or
+`terka-launcher --launch-seed 123`). See [docs/LAUNCHER.md](docs/LAUNCHER.md).
 
 ## Repository layout
 
 ```
 crates/
-  terraria-core/       shared types: tiles, liquids, RNG, time
-  terraria-assets/     license-gated installation access, XNB decoding, asset catalog/cache
-  terraria-saves/      .wld, .map and .plr save formats
-  terraria-world/      chunked world model, lighting, liquids, world generation
-  terraria-entities/   player, NPCs, AI, combat, projectiles, inventory, fishing, town NPCs
-  terraria-audio/      XNB sound decoding, XACT banks, audio mixer and cpal output
-  terraria-net/        network framing, packets, handshake, sync messages
-  terraria-server/     authoritative server simulation and spawn logic
-  terraria-client/     winit + wgpu client, renderer, HUD, controls, audio
+  terka-core/       shared types: tiles, liquids, RNG, time
+  terka-assets/     license-gated installation access, XNB decoding, asset catalog/cache
+  terka-saves/      .wld, .map and .plr save formats
+  terka-world/      chunked world model, lighting, liquids, world generation
+  terka-entities/   player, NPCs, AI, combat, projectiles, inventory, fishing, town NPCs
+  terka-audio/      XNB sound decoding, XACT banks, audio mixer and cpal output
+  terka-net/        network framing, packets, handshake, sync messages
+  terka-server/     authoritative server simulation and spawn logic
+  terka-client/     winit + wgpu client, renderer, HUD, controls, audio
 tools/
-  terraria-tools/      CLI for asset verification, decoding, extraction and parity checks
-  terraria-launcher/   Windows mini launcher (eframe/egui)
-  terraria-parity/     parity helper crate
+  terka-tools/      CLI for asset verification, decoding, extraction and parity checks
+  terka-launcher/   Windows mini launcher (eframe/egui)
+  terka-parity/     parity helper crate
 docs/
   adr/                 architecture decision records
   specs/               clean-room behavioural specifications
@@ -170,6 +175,7 @@ licenses/              third-party license texts for bundled launcher fonts
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones M0-M9 and exit criteria |
 | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Save formats, multiplayer and tModLoader plans |
 | [docs/LEGAL.md](docs/LEGAL.md) | Asset policy, license checks, clean-room rules |
+| [TRADEMARK.md](TRADEMARK.md) | Terka-RS naming and Terraria trademark reference policy |
 | [docs/CLEANROOM.md](docs/CLEANROOM.md) | Clean-room research and implementation workflow |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Build, tests, code rules and contribution workflow |
 | [docs/RELEASE.md](docs/RELEASE.md) | Release checklist, artifact contents and audit steps |

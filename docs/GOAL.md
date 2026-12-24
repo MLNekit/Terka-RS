@@ -16,7 +16,7 @@ Each criterion has a "how we verify" and a status. Status: `not started`, `in pr
 | 3 | Modern extensible architecture | [ARCHITECTURE.md](ARCHITECTURE.md) + ADR; crate boundaries and ban on dependency cycles | in progress |
 | 4 | Fast operation and hardware utilization | per-frame/tick benchmarks, profiling, multithreaded subsystems | not started (late stages) |
 | 5 | Full preservation of the game's feel (visuals, sound, mechanics) | byte-by-byte behavioral comparison with the original, playtests, constant verification | not started (late stages) |
-| 6 | Do not violate the license; do not publish own code and assets | [LEGAL.md](LEGAL.md); license check in `terraria-assets`; assets in `.gitignore` | in progress: license check present |
+| 6 | Do not violate the license; do not publish own code and assets | [LEGAL.md](LEGAL.md); license check in `terka-assets`; assets in `.gitignore` | in progress: license check present |
 | 7 | Compatibility of world and character saves, migration | round-trip tests on real saves, comparison with the original | in progress (M2; synthetic round-trips done, real-file validation pending) |
 | 8 | High-quality multiplayer | protocol tests, packet fuzzing, load tests, no desyncs | in progress (M6) |
 | 9 | tModLoader compatibility preserved | loading `.tmod`, bridge for C# mods | not started (M9, depends on M7) |

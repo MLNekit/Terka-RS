@@ -2,7 +2,7 @@
 
 Status: research + first implementation. The 1.4.6.2 reference is not found on disk, so
 behavioral details are marked as hypotheses where necessary.
-Implementation: `crates/terraria-client/src/map.rs`, rendering in `minimap.rs` and `app.rs`.
+Implementation: `crates/terka-client/src/map.rs`, rendering in `minimap.rs` and `app.rs`.
 
 ## Data model
 
@@ -32,7 +32,7 @@ Implementation: `crates/terraria-client/src/map.rs`, rendering in `minimap.rs` a
 
 ## Relation to `.map`
 
-The codec `crates/terraria-saves/src/map.rs` already reads/writes the header with 6 palette
+The codec `crates/terka-saves/src/map.rs` already reads/writes the header with 6 palette
 counters, variant bitsets and RLE cell data (classification, type, paint, light).
 The client's live map repeats this model; saving the live map to `.map` is not
 connected yet. A real `.map` sample from 1.4.6.2 is absent, so the format version

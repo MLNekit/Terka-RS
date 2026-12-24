@@ -1,7 +1,7 @@
 # Fishing
 
 Status: research (public wiki). Implementation: **partial**.
-`terraria-entities::fishing`: Fishing Power, catch counter, bite, bait,
+`terka-entities::fishing`: Fishing Power, catch counter, bite, bait,
 line break, water body size, bobber state machine, catch categories, biome crates,
 Blood Moon substitution, biome catch tables, Angler quests (41 fish,
 daily pick, state, rewards).
@@ -180,7 +180,7 @@ Tin Can equally.
   - Bait: chance `51 / floor(100 * multiplier)`, 1–7 pieces; Master Bait 1/15,
     else Journeyman 1/5, else Apprentice.
 - 41 quest fish in total; the catch-location table is `QuestFish`/`QuestPlace`
-  in `terraria-entities::fishing`.
+  in `terka-entities::fishing`.
 
 ## State to track
 
@@ -210,8 +210,8 @@ quest fish / Angler / Duke Fishron / Surly Slime; line break chance.
   `fixed_reward`, `coin_reward`, `bait_reward`, `MainReward`/`main_reward`,
   `ACCESSORY_POOL`), `CatchEntry`/`CatchLayer`/`catch_table`/`pick_catch`
   with Pure, Snow, Jungle, Ocean, Corruption, Crimson, Hallow,
-  Honey, and Dungeon tables in `terraria-entities::fishing`;
-  `terraria-client::fishing::FishingSession` (cast at the cursor into water,
+  Honey, and Dungeon tables in `terka-entities::fishing`;
+  `terka-client::fishing::FishingSession` (cast at the cursor into water,
   bite, reeling the catch into inventory, bait consumption) in single player,
   Angler quest panel and networked fishing `FISHING_SYNC` (cast/reel/bite/
   caught/lost; the server owns the bobber, checks inventory and water, and awards

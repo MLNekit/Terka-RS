@@ -6,8 +6,8 @@ Statuses: `[ ]` not started, `[~]` in progress, `[x]` done and verified.
 
 - [x] git repository, workspace, unified lints
 - [x] documentation: goal, architecture, roadmap, legal policy, development, ADR
-- [x] CLI skeleton `terraria-tools`
-- [x] mini launcher (`terraria-launcher`): Steam discovery, ownership evidence check, local asset
+- [x] CLI skeleton `terka-tools`
+- [x] mini launcher (`terka-launcher`): Steam discovery, ownership evidence check, local asset
   extraction, release build of the client and game launch from one window
 - [x] English documentation, GitHub Actions CI/release workflows, issue templates and repository
   hygiene check (no game assets, binaries, saves or C# sources)
@@ -20,12 +20,12 @@ Statuses: `[ ]` not started, `[~]` in progress, `[x]` done and verified.
 - [x] `Texture2D`: Color, Bgr565, Bgra5551, Bgra4444, DXT1/3/5, Alpha8 → RGBA8
 - [x] `DynamicSpriteFont` (Terraria), `SoundEffect`, `Effect` readers
 - [x] XACT: `TerrariaMusic.xgs`, `Sound Bank.xsb`, `Wave Bank.xwb` (music and sounds)
-  — verified by `cargo test -p terraria-audio` on an installation: 22 unit + integration
+  — verified by `cargo test -p terka-audio` on an installation: 22 unit + integration
   tests, including reading all three banks
 - [x] asset catalog with lazy loading and cache (`AssetCatalog`, `AssetCache`)
 - [x] extraction to PNG/WAV as a tool (`assets texture|font|sound|effect`)
 - Exit criterion: all XNBs of the installation decode without errors
-  (`terraria-tools assets check --all`), extracted textures open.
+  (`terka-tools assets check --all`), extracted textures open.
   XNB part complete: 16 005 of 16 005 files, 0 errors.
 
 ## M2. Save Compatibility
@@ -45,11 +45,11 @@ Statuses: `[ ]` not started, `[~]` in progress, `[x]` done and verified.
   - [x] chests, signs, footer
   - [x] NPCs, pressure plates, town manager, bestiary, journey powers
   - [~] tile entities, tile/chest editing API and saving edits on exit (`--save-edits`), old versions
-- [~] `.map` (exploration map): reading/writing in `terraria-saves::map` and RGBA pixel rendering in `terraria-client::minimap`; verified on synthetic data, no real 1.4.6.2 sample
+- [~] `.map` (exploration map): reading/writing in `terka-saves::map` and RGBA pixel rendering in `terka-client::minimap`; verified on synthetic data, no real 1.4.6.2 sample
 - [ ] migration: old versions → current, with backups
 - [x] round-trip and fuzz tests on real saves
   - [x] byte-for-byte round-trip of a real world
-  - [x] deterministic mutations (32 rounds) decode/re-encode without panics; truncations are rejected during full decoding (`crates/terraria-saves/tests/robustness.rs`)
+  - [x] deterministic mutations (32 rounds) decode/re-encode without panics; truncations are rejected during full decoding (`crates/terka-saves/tests/robustness.rs`)
   - [ ] cargo-fuzz with coverage
 - Exit criterion: a world saved by the original opens and is re-saved without
   data loss; backward compatibility is confirmed by the original game.

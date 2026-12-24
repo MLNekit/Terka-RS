@@ -1,7 +1,7 @@
 # Player save (.plr)
 
 Status: research (public wiki and community documentation).
-Implementation: **partial** — `terraria-saves::plr` (AES-128-CBC, header,
+Implementation: **partial** — `terka-saves::plr` (AES-128-CBC, header,
 metadata).
 
 ## Container

@@ -3,7 +3,7 @@
 Goal: our own client/server in Rust with the Terraria protocol and safe handling of
 untrusted data.
 
-## Implemented (`terraria-net`)
+## Implemented (`terka-net`)
 
 ### Frame
 
@@ -76,7 +76,7 @@ byte-for-byte.
 ### World synchronization
 
 The server encodes its world into `WorldInfo` + `TileSection` frames
-(`terraria-server::world_sync`):
+(`terka-server::world_sync`):
 
 - sections of 200×150 tiles, row-major;
 - chest records transmit position and name; chest contents go separately;
@@ -212,7 +212,7 @@ via normal projectiles/world edits.
 `u16 head, u16 chest, u16 legs, u16 accessory1, u16 accessory2` — ids of equipped
 items, zero for an empty slot. The client sends the state after equipping;
 the server validates each id against the shared armor and accessory tables
-(`terraria_entities::armor`/`accessory`) and applies it to its player (an item
+(`terka_entities::armor`/`accessory`) and applies it to its player (an item
 foreign to the slot is ignored). Defense reduces incoming damage in
 `Player::take_damage`; accessories provide defense, speed, and regeneration.
 
@@ -230,7 +230,7 @@ shows the wave and progress in the HUD.
 
 `u16 item` (not zero). The client asks to use a consumable item; the server itself
 looks it up in the slot's authoritative inventory, deducts one copy, and applies the
-shared effect from `terraria_entities::item::consumable_effect` (healing and buff),
+shared effect from `terka_entities::item::consumable_effect` (healing and buff),
 so the client cannot dictate the effect. HP and buff changes go to
 clients through the existing `Player HP` and `Buff Sync`.
 
@@ -238,7 +238,7 @@ clients through the existing `Player HP` and `Buff Sync`.
 
 `f32 time` — seconds since the start of the cycle; the value must be finite and
 non-negative. The server sends the message once per second of simulation
-(shared `terraria_core::time`: day length 120 s, night is the second half).
+(shared `terka_core::time`: day length 120 s, night is the second half).
 The client applies the time to the sky color and HUD clock.
 - The parser rejects an unknown kind, slot overflow, and a stack without an item.
 

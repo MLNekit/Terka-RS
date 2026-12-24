@@ -2,6 +2,9 @@
 resolver = "3"
 members = ["crates/*", "tools/*"]
 
+[workspace.metadata]
+name = "terka"
+
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
@@ -9,14 +12,14 @@ rust-version = "1.95"
 license = "MIT"
 
 [workspace.dependencies]
-terraria-assets = { path = "crates/terraria-assets" }
-terraria-audio = { path = "crates/terraria-audio" }
-terraria-core = { path = "crates/terraria-core" }
-terraria-entities = { path = "crates/terraria-entities" }
-terraria-net = { path = "crates/terraria-net" }
-terraria-saves = { path = "crates/terraria-saves" }
-terraria-server = { path = "crates/terraria-server" }
-terraria-world = { path = "crates/terraria-world" }
+terka-assets = { path = "crates/terka-assets" }
+terka-audio = { path = "crates/terka-audio" }
+terka-core = { path = "crates/terka-core" }
+terka-entities = { path = "crates/terka-entities" }
+terka-net = { path = "crates/terka-net" }
+terka-saves = { path = "crates/terka-saves" }
+terka-server = { path = "crates/terka-server" }
+terka-world = { path = "crates/terka-world" }
 aes = "0.8"
 bytemuck = { version = "1", features = ["derive"] }
 cbc = "0.1"

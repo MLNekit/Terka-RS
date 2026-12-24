@@ -1,0 +1,29 @@
+[package]
+name = "terka-launcher"
+description = "Mini launcher for Terka-RS: locate the original game, verify ownership, extract assets, build and launch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "terka_launcher"
+path = "src/lib.rs"
+
+[[bin]]
+name = "terka-launcher"
+path = "src/main.rs"
+
+[dependencies]
+terka-assets.workspace = true
+eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow"] }
+png.workspace = true
+rfd = "0.18"
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

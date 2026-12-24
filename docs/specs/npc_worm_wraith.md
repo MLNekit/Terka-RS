@@ -1,7 +1,7 @@
 # Giant Worm and Wraith
 
 Status: research (public wiki + 1.4.6.2 installation, read-only).
-Implementation: Wraith — `terraria-entities` (`Npc::wraith`, `Ai::Wraith`);
+Implementation: Wraith — `terka-entities` (`Npc::wraith`, `Ai::Wraith`);
 Giant Worm — server segment system (`GameState::add_giant_worm`,
 `NpcType::GiantWormHead/Body/Tail`).
 

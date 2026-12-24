@@ -1,7 +1,7 @@
 # Mini Launcher
 
-`terraria-launcher` is a small Windows desktop application (eframe/egui) that prepares and starts
-Terraria-RS from a legal installation of the original game.
+`terka-launcher` is a small Windows desktop application (eframe/egui) that prepares and starts
+Terka-RS from a legal installation of the original game.
 
 ## What it does
 
@@ -14,7 +14,7 @@ Terraria-RS from a legal installation of the original game.
      (modern `"path" "..."` and legacy `"1" "D:\\..."` formats).
    You can also use **Browse...** to pick the folder containing `Terraria.exe`.
 
-2. **Verifies ownership evidence.** The launcher uses `terraria-assets::TerrariaInstall::open`
+2. **Verifies ownership evidence.** The launcher uses `terka-assets::TerrariaInstall::open`
    and additionally checks that:
    - `steam_appid.txt` contains `105600`, or a nearby `appmanifest_105600.acf` is present;
    - when the Steam manifest exists, its `"appid"` field is `105600`;
@@ -38,7 +38,7 @@ Terraria-RS from a legal installation of the original game.
    human-inspectable local asset tree and checks that decoding succeeds.
 
 4. **Builds the game.** **Build game** runs
-   `cargo build --release -p terraria-client` in the selected source checkout and streams Cargo
+   `cargo build --release -p terka-client` in the selected source checkout and streams Cargo
    output into the launcher log. **Prepare (extract + build)** runs both steps in order.
 
    Requirements for this step:
@@ -50,14 +50,14 @@ Terraria-RS from a legal installation of the original game.
 5. **Launches the game.** Choose an existing `.wld` world from
    `Documents\My Games\Terraria\Worlds` (or the OneDrive equivalent), or choose
    **Generate new world from seed** and enter a numeric seed. **Launch game** starts
-   `terraria-client.exe --install <dir> --world <file>` or `--generate <seed>`.
+   `terka-client.exe --install <dir> --world <file>` or `--generate <seed>`.
 
-   Client stdout/stderr go to `%TEMP%\terraria-rs-client.log`. The launcher stays open so you
+   Client stdout/stderr go to `%TEMP%\terka-client.log`. The launcher stays open so you
    can launch again or rebuild.
 
 ## Settings
 
-Settings are stored in `%APPDATA%\Terraria-RS\launcher.json` (install folder, source checkout,
+Settings are stored in `%APPDATA%\Terka\launcher.json` (install folder, source checkout,
 extraction folder, last world and seed). Deleting the file resets the launcher.
 
 ## Troubleshooting
@@ -66,12 +66,12 @@ extraction folder, last world and seed). Deleting the file resets the launcher.
   `Terraria.exe` and `Content` (usually `...\steamapps\common\Terraria`). If your copy was
   installed outside Steam without `steam_appid.txt` or a Steam manifest, the structural check
   cannot verify it.
-- **"Terraria-RS source checkout not found"**: click **Browse...** next to **Source** and select
+- **"Terka-RS source checkout not found"**: click **Browse...** next to **Source** and select
   the repository root (the folder containing the workspace `Cargo.toml` and `crates/`).
 - **Cargo build fails with "rustc not found"**: install Rust from <https://rustup.rs> or run the
   launcher with the toolchain `bin` directory on `PATH`.
 - **"The game is not built yet"**: run **Build game** or **Prepare** first.
-- **Client starts and closes**: inspect `%TEMP%\terraria-rs-client.log` and confirm the world file
+- **Client starts and closes**: inspect `%TEMP%\terka-client.log` and confirm the world file
   exists and the installation path is correct.
 - **Extraction fails on one file**: check the failure count and the log; re-run **Extract
   assets**. All 16,005 XNB files of a standard 1.4.6.2 installation are expected to decode.
@@ -81,22 +81,22 @@ extraction folder, last world and seed). Deleting the file resets the launcher.
 The same binary supports headless actions for scripts and CI:
 
 ```
-terraria-launcher --install <TerrariaDir> --check --report report.txt
-terraria-launcher --install <TerrariaDir> --extract <OutDir> --report report.txt
-terraria-launcher --source <repo> --build --report report.txt
-terraria-launcher --install <TerrariaDir> --launch-world <world.wld>
-terraria-launcher --install <TerrariaDir> --launch-seed 123
+terka-launcher --install <TerrariaDir> --check --report report.txt
+terka-launcher --install <TerrariaDir> --extract <OutDir> --report report.txt
+terka-launcher --source <repo> --build --report report.txt
+terka-launcher --install <TerrariaDir> --launch-world <world.wld>
+terka-launcher --install <TerrariaDir> --launch-seed 123
 ```
 
 Add `--source <repo>` if the checkout is not detected automatically. The release executable is
 built as a Windows GUI application, so stdout is not attached to a console by default and
 PowerShell does not wait for it unless you use `Start-Process -Wait`; use `--report <file>` to
 capture the headless report (for example
-`Start-Process .\terraria-launcher.exe -ArgumentList @('--install', '"D:\SteamLibrary\steamapps\common\Terraria"', '--check', '--report', 'check.txt') -Wait`).
-Debug builds (`cargo run -p terraria-launcher -- ...`) print to the terminal and wait normally.
+`Start-Process .\terka-launcher.exe -ArgumentList @('--install', '"D:\SteamLibrary\steamapps\common\Terraria"', '--check', '--report', 'check.txt') -Wait`).
+Debug builds (`cargo run -p terka-launcher -- ...`) print to the terminal and wait normally.
 
 The GUI can be started with a preselected installation or source folder:
 
 ```powershell
-cargo run -p terraria-launcher -- --install "D:\SteamLibrary\steamapps\common\Terraria" --source .
+cargo run -p terka-launcher -- --install "D:\SteamLibrary\steamapps\common\Terraria" --source .
 ```

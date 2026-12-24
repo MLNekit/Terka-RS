@@ -1,7 +1,7 @@
 # NPC sprites: id mapping and frame grids
 
 Status: research (public sources + read-only game installation).
-Implementation: `crates/terraria-client/src/npc_sprites.rs`.
+Implementation: `crates/terka-client/src/npc_sprites.rs`.
 
 Internal `NpcType` ids (e.g. `Slime = 2`, `Zombie = 41`, `CaveBat = 7`)
 do not match Terraria ids (`Blue Slime = 1`, `Zombie = 3`, `Cave Bat = 49`),

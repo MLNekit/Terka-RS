@@ -1,6 +1,6 @@
 # Rendering Parity
 
-Original: Terraria 1.4.6.2. Implementation: `terraria-client` on `wgpu` 31 and `winit` 0.30.
+Original: Terraria 1.4.6.2. Implementation: `terka-client` on `wgpu` 31 and `winit` 0.30.
 
 ## What has already been reproduced
 
@@ -25,7 +25,7 @@ Original: Terraria 1.4.6.2. Implementation: `terraria-client` on `wgpu` 31 and `
   a capture of the original; sky light in lighting is scaled by time
   (`Lighting::compute_with_sky`).
 - Parallax background from `Background_*`; the set of layers and offsets are being refined via
-  `terraria-parity locate` (bg_7 confirmed at `(581,13)` at spawn).
+  `terka-parity locate` (bg_7 confirmed at `(581,13)` at spawn).
 - Trees from save data: crown style from tree-top variations, crown variant
   from `frameY`, branches from `frameX 44/66`, trunk 20×20 in biome group `Tiles_5`.
 - Star field at night: deterministic by cell hash, brightness in the measured
@@ -51,20 +51,20 @@ Original: Terraria 1.4.6.2. Implementation: `terraria-client` on `wgpu` 31 and `
 
 ## How it is verified
 
-- `cargo test -p terraria-client` — camera, UV, layer order, world loading.
-- `cargo run -p terraria-client -- --world <world> --install <game> --frames 2`
+- `cargo test -p terka-client` — camera, UV, layer order, world loading.
+- `cargo run -p terka-client -- --world <world> --install <game> --frames 2`
   prints the number of loaded/missing textures and draw calls.
-- `terraria-tools assets check --all` verifies asset decoding.
-- `terraria-client --screenshot <out.png>` renders one frame into an offscreen
+- `terka-tools assets check --all` verifies asset decoding.
+- `terka-client --screenshot <out.png>` renders one frame into an offscreen
   texture, reads it back, and saves a PNG without showing a window.
-- `terraria-parity image <expected.png> <actual.png> [--diff out.png]
+- `terka-parity image <expected.png> <actual.png> [--diff out.png]
   [--bands N] [--regions N] [--ignore x,y,w,h]` compares screenshots: dimensions,
   number of differing pixels, mean/max deltas, bounding box, average
   delta by band, and the largest connected regions of difference with colors and
   signed offset; returns a non-zero code when differences exist.
-- `terraria-parity locate <reference.png> <template.png>` finds the position of
+- `terka-parity locate <reference.png> <template.png>` finds the position of
   a texture in the reference by normalized correlation.
-- `terraria-parity world <expected.wld> <actual.wld>` compares worlds by
+- `terka-parity world <expected.wld> <actual.wld>` compares worlds by
   tiles and prints coordinates and fields of discrepancies.
 
 ## How the parity run works
@@ -72,7 +72,7 @@ Original: Terraria 1.4.6.2. Implementation: `terraria-client` on `wgpu` 31 and `
 The original is launched only to capture the reference (isolated `-savedirectory`,
 fixed resolution, copy of the world). After that, comparison proceeds against static
 PNGs: our client renders a frame without a window and without entities, player, or physics
-(`--screenshot --no-hud --no-entities --ticks 0`), and `terraria-parity` measures
+(`--screenshot --no-hud --no-entities --ticks 0`), and `terka-parity` measures
 discrepancies. Details and protocol: `docs/PARITY_TESTING.md`.
 
 ## Next steps

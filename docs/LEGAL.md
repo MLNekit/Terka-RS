@@ -15,7 +15,7 @@ written from scratch in Rust. The original game is not modified or distributed.
 
 ## License Verification
 
-The implementation (`terraria-assets::TerrariaInstall`) checks structural signs of a legal
+The implementation (`terka-assets::TerrariaInstall`) checks structural signs of a legal
 installation:
 
 1. `steam_appid.txt` contains `105600`, or `appmanifest_105600.acf` is present in the Steam
@@ -23,7 +23,7 @@ installation:
 2. the game executable (`Terraria.exe`) exists;
 3. the `Content` folder with assets exists.
 
-The mini launcher (`terraria-launcher`) adds further checks: the Steam manifest's `appid`
+The mini launcher (`terka-launcher`) adds further checks: the Steam manifest's `appid`
 field must be `105600` when the manifest is present, and `Content/Images/NPC_1.xnb` plus
 `Content/Sounds` must exist.
 
@@ -92,5 +92,14 @@ bundled in `licenses/fonts/` and summarized in `THIRD_PARTY_NOTICES.md`.
 
 ## Trademark
 
-The project is named "Terraria-RS" only as a descriptive indication of compatibility.
-The README and releases state: an unofficial project not affiliated with Re-Logic.
+- The project's own name is **Terka-RS** (repository `terka-rs`, Cargo crates `terka-*`). The name
+  does not include the Terraria trademark.
+- Terraria and the Terraria logo are registered trademarks of Re-Logic, Inc. Terka-RS is an
+  independent, unofficial project and is not affiliated with, sponsored by or endorsed by
+  Re-Logic.
+- The word "Terraria" is used only referentially to identify the original game, describe
+  compatibility ("compatible with Terraria") or explain required files (`Terraria.exe`,
+  `Content`, save formats). It is not used in the project name, repository name, crate names,
+  executable names, window titles, domains or social handles.
+- Do not use Terraria logos, official artwork, fonts or trade dress in project branding. See
+  `TRADEMARK.md` for the naming rules.

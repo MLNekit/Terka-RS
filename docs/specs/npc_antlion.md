@@ -1,7 +1,7 @@
 # Antlion
 
 Status: research (public wiki + 1.4.6.2 installation read-only).
-Implementation: `Npc::antlion`, `Ai::Antlion` in `terraria-entities`; spawns on
+Implementation: `Npc::antlion`, `Ai::Antlion` in `terka-entities`; spawns on
 the desert surface during the day.
 
 ## Stats

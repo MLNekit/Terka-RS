@@ -1,4 +1,4 @@
-# Terraria-RS release
+# Terka-RS release
 
 > **Unofficial project — not affiliated with Re-Logic.** Terraria, its assets and its trademarks
 > belong to Re-Logic. This archive contains **no game assets, saves or original game code**.
@@ -6,21 +6,21 @@
 
 ## What is in this archive
 
-- `terraria-launcher.exe` — Windows mini launcher: finds your Terraria installation, verifies
+- `terka-launcher.exe` — Windows mini launcher: finds your Terraria installation, verifies
   structural ownership evidence, extracts assets locally, builds the client from a source
   checkout and launches it.
-- `terraria-client.exe` — game client from this build.
-- `terraria-tools.exe` — asset verification, XNB decoding and parity comparison CLI.
-- `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/fonts/`, `README.md`, `docs/LAUNCHER.md` and
-  `CHANGELOG.md`.
+- `terka-client.exe` — game client from this build.
+- `terka-tools.exe` - asset verification, XNB decoding and parity comparison CLI.
+- `LICENSE`, `THIRD_PARTY_NOTICES.md`, `TRADEMARK.md`, `licenses/fonts/`, `README.md`,
+  `docs/LAUNCHER.md`, `docs/LEGAL.md` and `CHANGELOG.md`.
 
 ## Quick start
 
 1. Install Terraria from Steam (app id `105600`).
-2. Run `terraria-launcher.exe`; confirm the Terraria folder with **Verify license**.
+2. Run `terka-launcher.exe`; confirm the Terraria folder with **Verify license**.
 3. To rebuild from source, point **Source** at a clone of the repository and click
    **Prepare (extract + build)** (requires Rust 1.95+). Otherwise use **Extract assets** and
-   place/use the prebuilt `terraria-client.exe`.
+   place/use the prebuilt `terka-client.exe`.
 4. Pick a world or a seed and click **Launch game**.
 
 ## Verification and checksums
@@ -28,8 +28,8 @@
 Verify the archive with the attached `.sha256` file:
 
 ```powershell
-Get-FileHash .\terraria-rs-windows-x64.zip -Algorithm SHA256
-Get-Content .\terraria-rs-windows-x64.zip.sha256
+Get-FileHash .\terka-windows-x64.zip -Algorithm SHA256
+Get-Content .\terka-windows-x64.zip.sha256
 ```
 
 ## Notes

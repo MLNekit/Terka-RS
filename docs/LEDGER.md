@@ -6,13 +6,13 @@
 
 - Initialized the git repository, Cargo workspace (edition 2024, Rust 1.100).
 - Documentation: GOAL, ARCHITECTURE, ROADMAP, COMPATIBILITY, LEGAL, DEVELOPMENT, ADR.
-- Crate `terraria-assets`: install/license verification, XNB container (LZX), Texture2D.
-- CLI `terraria-tools`: verify, scan, check, decompress, texture.
+- Crate `terka-assets`: install/license verification, XNB container (LZX), Texture2D.
+- CLI `terka-tools`: verify, scan, check, decompress, texture.
 
 **Verified**
 
 - `cargo test --workspace` (unit + real-data with `TERRARIA_DIR`).
-- `terraria-tools assets check --install ... --all` on all XNB files in the install.
+- `terka-tools assets check --install ... --all` on all XNB files in the install.
 - Install: Terraria 1.4.6.2, Steam app id 105600, 15 134 files in Content.
 
 **Next**
@@ -29,14 +29,14 @@
 - `SoundEffectReader`: WAVEFORMATEX, samples, loop points, duration.
 - `EffectReader`: compiled shader as opaque bytecode.
 - `Texture2D` is read from a nested object graph, not only as a root asset.
-- `terraria-tools assets check` decodes all four types and prints statistics.
+- `terka-tools assets check` decodes all four types and prints statistics.
 - Fixed two incorrect synthetic tests (BC3 alpha, mip-level chain).
 
 **Verified**
 
 - `cargo test --workspace` with `TERRARIA_DIR`: 30 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
-- `terraria-tools assets check --all`: 16 005 of 16 005 XNB, 0 errors;
+- `terka-tools assets check --all`: 16 005 of 16 005 XNB, 0 errors;
   15 134 textures, 5 fonts (797 pages), 863 sounds, 3 effects.
 - The font format is parsed to the exact end of payload on all 5 files.
 
@@ -73,7 +73,7 @@
 
 **Done**
 
-- New crate `terraria-saves`: bounds-checked reader/writer, versioned errors.
+- New crate `terka-saves`: bounds-checked reader/writer, versioned errors.
 - File header `.wld`: version 329, `relogic`, file type, revision, favorite,
   section table, bitset of frame-important blocks.
 - World header section: name, seed, generator version, GUID, id, bounds,
@@ -87,7 +87,7 @@
 - Reference world 1.4.6.2 (`RustTest`, seed 12345, 4200×1200) created by
   `TerrariaServer.exe`; all paths directed into `.cache`, the game install
   was not modified.
-- `cargo test -p terraria-saves` with `TERRARIA_WORLD`: 9 tests, 0 failures.
+- `cargo test -p terka-saves` with `TERRARIA_WORLD`: 9 tests, 0 failures.
 - Tile grid: exactly 5 040 000 tiles, 2 409 226 non-empty; the cursor ends
   exactly at the section boundary.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -114,7 +114,7 @@
   loaded by the original `TerrariaServer.exe` 1.4.6.2 and started the server.
 - Byte-for-byte match was not achieved: the original's run-splitting heuristics
   differ. This does not affect loading or tile data.
-- `cargo test -p terraria-saves` with `TERRARIA_WORLD`: 13 tests, 0 failures.
+- `cargo test -p terka-saves` with `TERRARIA_WORLD`: 13 tests, 0 failures.
 
 **Next**
 
@@ -156,7 +156,7 @@
 **Verified**
 
 - Real world 1.4.6.2: `chests=174 signs=0 footer=(true, "RustTest", …)`.
-- `cargo test -p terraria-saves` with `TERRARIA_WORLD`: all tests green.
+- `cargo test -p terka-saves` with `TERRARIA_WORLD`: all tests green.
 
 **Next**
 
@@ -178,11 +178,11 @@
 
 - Real world 1.4.6.2: `npcs=2 shimmered=0 pillars=0 plates=0 rooms=0
   bestiary=0 powers=default`.
-- `cargo test -p terraria-saves` with `TERRARIA_WORLD`: all tests green.
+- `cargo test -p terka-saves` with `TERRARIA_WORLD`: all tests green.
 
 **Next**
 
-- Game world model (`terraria-core`/`terraria-world`).
+- Game world model (`terka-core`/`terka-world`).
 - First client with a world fragment renderer.
 - `.plr`/`.map` after reference files or a documented format appear.
 
@@ -190,17 +190,17 @@
 
 **Done**
 
-- `terraria-core`: shared `Tile` and `LiquidKind`, with no dependency on engine/IO.
-- `terraria-saves` switched to the core types; saves still pass
+- `terka-core`: shared `Tile` and `LiquidKind`, with no dependency on engine/IO.
+- `terka-saves` switched to the core types; saves still pass
   all tests on the real world.
-- `terraria-world`: 64×64 chunk storage with coordinate access,
+- `terka-world`: 64×64 chunk storage with coordinate access,
   chunk boundaries and out-of-world checks.
 
 **Verified**
 
-- `cargo test -p terraria-core -p terraria-saves`: 18 tests, 0 failures,
+- `cargo test -p terka-core -p terka-saves`: 18 tests, 0 failures,
   the real 1.4.6.2 world reads.
-- `cargo test -p terraria-world`: 6 tests, 0 failures (chunk boundaries,
+- `cargo test -p terka-world`: 6 tests, 0 failures (chunk boundaries,
   no shared memory, liquids, invalid sizes).
 
 **Next**
@@ -215,8 +215,8 @@
 
 **Done**
 
-- `terraria-client`: `winit` 0.30 + `wgpu` 31, ApplicationHandler loop.
-- `loader`: real `.wld` → `terraria-world::World`.
+- `terka-client`: `winit` 0.30 + `wgpu` 31, ApplicationHandler loop.
+- `loader`: real `.wld` → `terka-world::World`.
 - Camera centered on spawn, with panning, zoom and clipping of the
   visible range.
 - wgpu pipeline: dynamic vertex buffer, camera uniform, WGSL shader,
@@ -226,7 +226,7 @@
 
 **Verified**
 
-- `cargo run -p terraria-client -- --world <RustTest.wld> --frames 2`:
+- `cargo run -p terka-client -- --world <RustTest.wld> --frames 2`:
   `loaded RustTest (4200x1200), spawn (2095, 232)` and `rendered 2 frames`.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 72 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -253,7 +253,7 @@
 
 **Verified**
 
-- `cargo run -p terraria-client -- --world RustTest.wld --install <game> --frames 2`:
+- `cargo run -p terka-client -- --world RustTest.wld --install <game> --frames 2`:
   `rendered 2 frames (10 textures loaded, 0 missing, 10 draw calls)`.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 74 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -275,18 +275,18 @@
 
 **Done**
 
-- New crate `terraria-entities`: `Player` with an AABB hitbox, gravity,
+- New crate `terka-entities`: `Player` with an AABB hitbox, gravity,
   acceleration/friction, jump with latch, fall-speed cap.
 - Axis-separated tile collision resolution and substeps (at most 8 px per step),
   tunneling protection at high speed.
 - `on_ground` determined by a separate probe below the hitbox.
 - Client: fixed 60 Hz step with accumulator, A/D + Space/W controls,
   camera follows the player, player is drawn on top of the world.
-- `terraria-client` depends on `terraria-entities`.
+- `terka-client` depends on `terka-entities`.
 
 **Verified**
 
-- `cargo test -p terraria-entities`: 6 tests (falling, walking, wall,
+- `cargo test -p terka-entities`: 6 tests (falling, walking, wall,
   jump only from the ground, ceiling, tunneling).
 - `cargo test --workspace` with `TERRARIA_WORLD`: 80 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -314,11 +314,11 @@
 - AABB vs. slope triangle collision via SAT.
 - One-way platforms: landing only from above when moving down; `down`
   drops through.
-- `terraria-client` builds the registry from the world header and passes it to physics.
+- `terka-client` builds the registry from the world header and passes it to physics.
 
 **Verified**
 
-- `cargo test -p terraria-entities`: 13 tests (physics + properties/slopes).
+- `cargo test -p terka-entities`: 13 tests (physics + properties/slopes).
 - `cargo test --workspace` with `TERRARIA_WORLD`: 81 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (10 textures loaded, 0 missing, 11 draw calls)`.
@@ -343,7 +343,7 @@
   solid tile; walls remain impassable.
 - Shared AABB collision query moved into `collision`.
 - Platforms supplemented with a public ID set: 19, 427, 435–439.
-- `terraria-core::Rect` for hitboxes and intersections.
+- `terka-core::Rect` for hitboxes and intersections.
 - Walker NPC: gravity, patrol, turning at walls, health, contact damage.
 - Projectile: movement, lifetime, stopping on solid, hitting an NPC.
 - Player: health, damage, i-frames 0.5 s.
@@ -352,7 +352,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities`: 23 tests (physics, properties, slopes,
+- `cargo test -p terka-entities`: 23 tests (physics, properties, slopes,
   platforms, NPCs, projectiles, damage).
 - `cargo test --workspace` with `TERRARIA_WORLD`: 94 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -381,7 +381,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities`: 25 tests, including two slime tests
+- `cargo test -p terka-entities`: 25 tests, including two slime tests
   (moving toward the target and not passing through a wall).
 - `cargo test --workspace` with `TERRARIA_WORLD`: 96 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -411,7 +411,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities`: 33 tests, including stacking,
+- `cargo test -p terka-entities`: 33 tests, including stacking,
   overflow, selection, cooldown, and non-weapon.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 104 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -431,7 +431,7 @@
 
 **Done**
 
-- `terraria-entities::drop::ItemDrop`: gravity and collisions, pickup delay,
+- `terka-entities::drop::ItemDrop`: gravity and collisions, pickup delay,
   partial pickup keeping the remainder, deactivation after full pickup.
 - Client updates drops, picks them up into the inventory, and draws an overlay.
 - HUD: separate screen-space camera uniform and a pass on top of the world; hotbar
@@ -440,7 +440,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test drop`: 4 tests (falling, delay,
+- `cargo test -p terka-entities --test drop`: 4 tests (falling, delay,
   overlap, partial pickup).
 - `cargo test --workspace` with `TERRARIA_WORLD`: 121 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -468,7 +468,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities`: 39 tests, including loot, flying AI,
+- `cargo test -p terka-entities`: 39 tests, including loot, flying AI,
   contact damage, and projectile.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (10 textures loaded, 0 missing, 12 draw calls)`.
@@ -496,7 +496,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-client`: 17 tests, including kerning, newline,
+- `cargo test -p terka-client`: 17 tests, including kerning, newline,
   spaces, and UV.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 126 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -516,11 +516,11 @@
 
 **Done**
 
-- `terraria-client --screenshot <png>`: render to an offscreen texture, readback
+- `terka-client --screenshot <png>`: render to an offscreen texture, readback
   via `copy_texture_to_buffer`, unpad rows with padding 256, and write PNG.
 - Shared `draw` for the windowed and offscreen paths.
 - `--zoom` for reproducible frames.
-- Pipeline check: own frames → `terraria-tools parity image`.
+- Pipeline check: own frames → `terka-tools parity image`.
 
 **Verified**
 
@@ -573,11 +573,11 @@
 - Full item registry with icons and stacks.
 - Atlas batching for UI and exact framing after reference frames.
 
-## 2026-12-20 · M6: terraria-net framing and handshake
+## 2026-12-20 · M6: terka-net framing and handshake
 
 **Done**
 
-- New crate `terraria-net`.
+- New crate `terka-net`.
 - Terraria frame: `u16` total frame length, `u8` message id, payload;
   bounds 3..=65535, clean EOF, rejection on overflow.
 - Payload primitives: little-endian numbers, `.NET 7BitEncodedInt`, UTF-8 strings
@@ -588,7 +588,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-net`: 12 tests, including round-trip, all truncations
+- `cargo test -p terka-net`: 12 tests, including round-trip, all truncations
   of a valid frame, short lengths, overflow, wrong version/id, trailing
   bytes, and a real TCP handshake on `127.0.0.1:0`.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 139 tests, 0 failures.
@@ -618,7 +618,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-net`: 20 tests, including World Info round-trip,
+- `cargo test -p terka-net`: 20 tests, including World Info round-trip,
   truncated name, tile-section uncompressed/compressed round-trip, broken zlib,
   truncated header, and invalid sizes.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 147 tests, 0 failures.
@@ -642,7 +642,7 @@
 - Full decoder of the network tile stream: row-wise RLE, 1–3 flag bytes,
   block/wall id, frame-important coordinates, paint, liquids, wires,
   slope/half-block, actuator/inactive.
-- `SectionTile` with network-format fields and conversion to `terraria_core::Tile`.
+- `SectionTile` with network-format fields and conversion to `terka_core::Tile`.
 - Chests and signs are parsed into typed records; the tile-entity count
   is read, data is preserved raw.
 - `TileSection::parse(frame, frame_important)` accounts for the bitset
@@ -651,7 +651,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-net`: 24 tests, including uncompressed/compressed
+- `cargo test -p terka-net`: 24 tests, including uncompressed/compressed
   section round-trip, frame-important frame, RLE overflow, truncated tile stream,
   negative chest count, broken zlib, truncated header, and invalid sizes.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 151 tests, 0 failures.
@@ -683,7 +683,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-net`: 34 tests, including rebuild parity,
+- `cargo test -p terka-net`: 34 tests, including rebuild parity,
   two-byte RLE on a long run, mutations, and token bucket.
 - An unchanged uncompressed section after rebuild matches byte-for-byte.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 161 tests, 0 failures.
@@ -712,7 +712,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-net`: 43 tests, including round-trip of all entity types,
+- `cargo test -p terka-net`: 43 tests, including round-trip of all entity types,
   DisplayDoll/HatRack, unknown/truncated entity, connection burst, packet limit
   in handshake, and a successful handshake through `Server` on localhost.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 170 tests, 0 failures.
@@ -740,7 +740,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-net`: 54 tests, including PlayerSync round-trip,
+- `cargo test -p terka-net`: 54 tests, including PlayerSync round-trip,
   truncated payload, reconnect before/after grace, slot exhaustion, and TCP sync+
   reconnect.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 181 tests, 0 failures.
@@ -772,7 +772,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-net`: 58 tests, including token mismatch,
+- `cargo test -p terka-net`: 58 tests, including token mismatch,
   reservation, session message round-trip, and multi-client TCP sync/reconnect.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 185 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -800,7 +800,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-net`: 65 tests, including NPC/item round-trip,
+- `cargo test -p terka-net`: 65 tests, including NPC/item round-trip,
   truncated payloads, wrong life width, wrong ids, and TCP transmission of both
   messages.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 192 tests, 0 failures.
@@ -828,7 +828,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-net`: 66 tests, including a TCP test: client A sends
+- `cargo test -p terka-net`: 66 tests, including a TCP test: client A sends
   NPC and item sync, client B receives and parses both messages.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 193 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -857,7 +857,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-net`: 67 tests, including late-join snapshot over TCP.
+- `cargo test -p terka-net`: 67 tests, including late-join snapshot over TCP.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 194 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 
@@ -885,7 +885,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-net`: 69 tests, including a TCP test where client B
+- `cargo test -p terka-net`: 69 tests, including a TCP test where client B
   receives, after a tick, the NPC/item changed by the server rather than A's original data.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 196 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -914,7 +914,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities`: 42 tests, including hover, phase transition,
+- `cargo test -p terka-entities`: 42 tests, including hover, phase transition,
   and a dash speed check.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 199 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -935,7 +935,7 @@
 
 **Done**
 
-- `terraria-audio`: decoding of XNB `SoundEffect` into f32 (PCM 8/16/24/32,
+- `terka-audio`: decoding of XNB `SoundEffect` into f32 (PCM 8/16/24/32,
   float32).
 - Voice mixer: volume, sum, stop, linear resampling,
   mono→stereo.
@@ -946,7 +946,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-audio` with `TERRARIA_DIR`: 12 tests, 0 failures.
+- `cargo test -p terka-audio` with `TERRARIA_DIR`: 12 tests, 0 failures.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: 211 tests,
   0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1001,10 +1001,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-audio` with `TERRARIA_DIR`: 19 tests.
+- `cargo test -p terka-audio` with `TERRARIA_DIR`: 19 tests.
 - Real `Wave Bank.xwb`: 104 entries, entry 0 is ADPCM 44.1 kHz stereo,
   the first block decodes into 256 PCM samples.
-- `cargo run -p terraria-audio --example play_music`: exit 0.
+- `cargo run -p terka-audio --example play_music`: exit 0.
 - `cargo test --workspace`: 218 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 
@@ -1030,9 +1030,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-audio` with `TERRARIA_DIR`: 25 tests, including
+- `cargo test -p terka-audio` with `TERRARIA_DIR`: 25 tests, including
   synthetic XSB, the real 104 cues, and loop-wrap.
-- `cargo run -p terraria-audio --example play_music`: exit 0.
+- `cargo run -p terka-audio --example play_music`: exit 0.
 - `cargo test --workspace`: 224 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 
@@ -1079,7 +1079,7 @@
 
 **Done**
 
-- `terraria-audio::xgs::XgsSettings`: header, category entries (10 bytes),
+- `terka-audio::xgs::XgsSettings`: header, category entries (10 bytes),
   names via a name-index table, parent/visibility/fade/instance limit.
 - Volume byte → dB → linear amplitude using the XACT formula.
 - The client applies the `Music` category volume to the music voice.
@@ -1087,7 +1087,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-audio` with `TERRARIA_DIR`: 30 tests, including
+- `cargo test -p terka-audio` with `TERRARIA_DIR`: 30 tests, including
   synthetic XGS, bad magic/version/offset, and the real XGS.
 - Client smoke: `music: Music_1 (wave 2) (category volume 1.001)`.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: 229 tests,
@@ -1117,7 +1117,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-audio` with `TERRARIA_DIR`: 35 tests, including
+- `cargo test -p terka-audio` with `TERRARIA_DIR`: 35 tests, including
   synthetic XGS variables/RPC, real XGS (8 variables, 1 RPC), variation waves,
   variation→sound, complex cue→sound, unsupported variation, and a large count.
 - `cargo test --workspace`: 234 tests, 0 failures.
@@ -1147,7 +1147,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-audio` with `TERRARIA_DIR`: 35 tests, including
+- `cargo test -p terka-audio` with `TERRARIA_DIR`: 35 tests, including
   synthetic DSP, RPC interpolation, and the real `Volume` curve.
 - Client smoke: `RPC gain 1.995` at music volume 1.0.
 - `cargo test --workspace`: 234 tests, 0 failures.
@@ -1168,7 +1168,7 @@
 
 **Done**
 
-- New crate `terraria-server`: ownership of the world, tile registry, player
+- New crate `terka-server`: ownership of the world, tile registry, player
   slots, NPCs, and projectiles.
 - `GameState::tick`: player physics, steering NPCs toward the nearest player,
   contact damage, projectile movement and hits, removal of inactive entities.
@@ -1177,7 +1177,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server`: 6 tests (slime movement toward the player,
+- `cargo test -p terka-server`: 6 tests (slime movement toward the player,
   contact damage, NPC death from a projectile, player landing, snapshot
   round-trip, player removal).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: 240 tests,
@@ -1199,14 +1199,14 @@
 
 **Done**
 
-- `terraria-net::SessionServer::broadcast_npc`: stores the NPC in the server snapshot state and broadcasts it to clients.
-- `terraria-server::GameServer`: owns `SessionServer` and `GameState`, delegates the accept-loop, and publishes NPC snapshots after every tick.
+- `terka-net::SessionServer::broadcast_npc`: stores the NPC in the server snapshot state and broadcasts it to clients.
+- `terka-server::GameServer`: owns `SessionServer` and `GameState`, delegates the accept-loop, and publishes NPC snapshots after every tick.
 - `GameServer::tick`: simulation step → `npc_snapshots` → broadcast.
 - TCP test: a client connects, the server ticks the world, the client receives the authoritative NPC state over the network.
 
 **Verified**
 
-- `cargo test -p terraria-server`: 7 tests, including TCP publication.
+- `cargo test -p terka-server`: 7 tests, including TCP publication.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: 241 tests,
   0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1233,7 +1233,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server`: 8 tests.
+- `cargo test -p terka-server`: 8 tests.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: 242 tests,
   0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1262,7 +1262,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server`: 11 tests (8 game + 3 TCP).
+- `cargo test -p terka-server`: 11 tests (8 game + 3 TCP).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: 245 tests,
   0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1292,7 +1292,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server`: 14 tests (11 game + 3 TCP).
+- `cargo test -p terka-server`: 14 tests (11 game + 3 TCP).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: 249 tests,
   0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1341,8 +1341,8 @@
 
 **Done**
 
-- `SplitMix64` in `terraria-core` for reproducible sequences.
-- `terraria-world::generation`: config `width/height/seed/dirtDepth/caveThreshold`.
+- `SplitMix64` in `terka-core` for reproducible sequences.
+- `terka-world::generation`: config `width/height/seed/dirtDepth/caveThreshold`.
 - Generation: fBm terrain, grass/dirt/stone layers, caves from 2D noise,
   a bedrock strip, and a cleared spawn pocket.
 - Returns `GeneratedWorld { world, spawnX, spawnY }`.
@@ -1372,17 +1372,17 @@
 **Done**
 
 - `LoadedWorld` no longer depends on `WorldInfo`: it stores name/spawn directly.
-- `terraria-client --generate <seed>` creates a world with the generator, builds the tile registry,
+- `terka-client --generate <seed>` creates a world with the generator, builds the tile registry,
   lighting, and launches the regular client.
 - `--world` and `--generate` are mutually exclusive; exactly one source is required.
 - Added a test for loading a generated world.
 
 **Verified**
 
-- `cargo run -p terraria-client -- --generate 123 --install <game> --frames 5`:
+- `cargo run -p terka-client -- --generate 123 --install <game> --frames 5`:
   `loaded Generated 123 (4200x1200), spawn (2100, 493)`, 5 frames rendered,
   3 world textures, 0 missing.
-- `cargo test -p terraria-client`: 19 tests, 0 failures.
+- `cargo test -p terka-client`: 19 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 
 **Limitations**
@@ -1408,9 +1408,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-world --test generation`: 8 tests, including
+- `cargo test -p terka-world --test generation`: 8 tests, including
   desert edges, presence of ores and a torch in ruins.
-- `cargo run -p terraria-client -- --generate 123 ... --frames 5`:
+- `cargo run -p terka-client -- --generate 123 ... --frames 5`:
   4 world textures, 0 missing, 9 draw calls.
 - `cargo test --workspace`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1438,10 +1438,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-world --test generation`: 10 tests, including trees
+- `cargo test -p terka-world --test generation`: 10 tests, including trees
   and water.
-- `cargo test -p terraria-client`: 20 tests, including the Wall→Block→Liquid order.
-- `cargo run -p terraria-client -- --generate 123 ...`: 5 world textures,
+- `cargo test -p terka-client`: 20 tests, including the Wall→Block→Liquid order.
+- `cargo run -p terka-client -- --generate 123 ...`: 5 world textures,
   11 draw calls, 0 missing.
 - `cargo test --workspace`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1461,7 +1461,7 @@
 
 **Done**
 
-- `terraria-audio::dsp`: one-pole low-pass and feedback echo, an ordered
+- `terka-audio::dsp`: one-pole low-pass and feedback echo, an ordered
   `DspChain`.
 - `Mixer` applies the DSP chain to the final mix; API `dsp_mut`/`set_dsp`.
 - XGS DSP parameters remain parsed data: their type→effect mapping
@@ -1471,9 +1471,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-audio`: 40 tests, including low-pass, echo, effect
+- `cargo test -p terka-audio`: 40 tests, including low-pass, echo, effect
   ordering and DSP application in the mixer.
-- `cargo test -p terraria-server`: 15 tests, including servant spawning.
+- `cargo test -p terka-server`: 15 tests, including servant spawning.
 - `cargo test --workspace`: 255 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 
@@ -1501,9 +1501,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities`: 46 tests, including King Slime jumps,
+- `cargo test -p terka-entities`: 46 tests, including King Slime jumps,
   phase 2, teleport and open sky.
-- `cargo test -p terraria-server`: a TCP test publishes King Slime and its
+- `cargo test -p terka-server`: a TCP test publishes King Slime and its
   phase 2 to the client.
 - `cargo test --workspace`: 260 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1529,7 +1529,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server`: 18 tests (13 game + 5 TCP).
+- `cargo test -p terka-server`: 18 tests (13 game + 5 TCP).
 - `cargo test --workspace`: 262 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 
@@ -1557,7 +1557,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server`: 20 tests (14 game + 6 TCP).
+- `cargo test -p terka-server`: 20 tests (14 game + 6 TCP).
 - `cargo test --workspace`: 267 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 
@@ -1583,7 +1583,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server`: 23 tests (16 game + 7 TCP).
+- `cargo test -p terka-server`: 23 tests (16 game + 7 TCP).
 - `cargo test --workspace`: 270 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 
@@ -1602,17 +1602,17 @@
 
 **Done**
 
-- `terraria-world::Lighting`: per-tile RGB, sky light down to the first
+- `terka-world::Lighting`: per-tile RGB, sky light down to the first
   opaque block, BFS propagation, different attenuation for blocks,
   walls and air, light sources (torches, lava).
 - The client computes light on load and multiplies it by the tile/wall color
   in the vertex tint.
-- `terraria-tools parity image`: PNG comparison, metrics (differing, mean,
+- `terka-tools parity image`: PNG comparison, metrics (differing, mean,
   max), diff map, non-zero exit code on mismatches.
 
 **Verified**
 
-- `cargo test -p terraria-world`: 9 tests, including lighting.
+- `cargo test -p terka-world`: 9 tests, including lighting.
 - `cargo test --workspace` with `TERRARIA_WORLD`: 116 tests, 0 failures.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Parity CLI: identical PNGs → `0/77760` differences; different ones →
@@ -1644,7 +1644,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-client`: 14 tests, including UV for a block and a wall.
+- `cargo test -p terka-client`: 14 tests, including UV for a block and a wall.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (10 textures loaded, 0 missing, 11 draw calls)`.
 
@@ -1661,7 +1661,7 @@
 
 **Done**
 
-- `terraria-world::liquids`: deterministic `step`/`settle` over a
+- `terka-world::liquids`: deterministic `step`/`settle` over a
   rectangular `TileRegion`.
 - Water flows down into free tiles, then levels out horizontally
   with neighbors of the same type; solid blocks are impassable.
@@ -1670,7 +1670,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-world` (library + generation + lighting + world):
+- `cargo test -p terka-world` (library + generation + lighting + world):
   23 tests, 0 failures.
 - Falling down, horizontal spreading, retention in a basin with
   the sum preserved (255 at the bottom), blocking by a solid floor.
@@ -1694,7 +1694,7 @@
 
 **Done**
 
-- `terraria-world::edits`: `mine` removes a block while preserving the wall, liquid, paint
+- `terka-world::edits`: `mine` removes a block while preserving the wall, liquid, paint
   and flags; `place` places a block only in a dry free tile.
 - `Lighting::update_columns`: recomputes full columns after an edit, extending by
   `MAX_LIGHT_RADIUS` to the sides; the result matches a full `compute`.
@@ -1710,11 +1710,11 @@
 
 **Verified**
 
-- `terraria-world::lighting` test: after mining, placing and moving a torch,
+- `terka-world::lighting` test: after mining, placing and moving a torch,
   the incremental light matches a full recomputation byte-for-byte on an 80×60 world.
-- `terraria-world::edits`: 4 tests (preserving liquid/wall, air,
+- `terka-world::edits`: 4 tests (preserving liquid/wall, air,
   placing, occupied and wet tiles rejected).
-- `terraria-client::interaction`: 5 tests, including the full cycle
+- `terka-client::interaction`: 5 tests, including the full cycle
   "water above a block → block mined → water leaked down, mass 255 preserved".
 - `loads_a_real_world_when_available`: light at the spawn point > 100 (after the fix).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
@@ -1746,7 +1746,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test player`: 12 tests, including
+- `cargo test -p terka-entities --test player`: 12 tests, including
   heal clamping, death at zero health and respawn with invulnerability.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1767,7 +1767,7 @@
 
 **Done**
 
-- `terraria-world::chest`: `Chest` with a name and fixed slots,
+- `terka-world::chest`: `Chest` with a name and fixed slots,
   `ChestItem`, operations `add`/`take`/`drain`/`is_empty`.
 - `World` stores chests by tile position: `chest`/`chest_mut`/`set_chest`/
   `remove_chest`/`chests`/`chest_count`, with world bounds checking.
@@ -1783,10 +1783,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-world`: 37 tests (14 lib + 11 generation +
+- `cargo test -p terka-world`: 37 tests (14 lib + 11 generation +
   4 lighting + 8 world), including chest storage/removal, loot on digging
   and chests present in generated ruins.
-- `cargo test -p terraria-client`: 32 tests, including deterministic loot,
+- `cargo test -p terka-client`: 32 tests, including deterministic loot,
   preserving existing loot, skipping unknown ids, stack transfer,
   empty slot and panel geometry.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
@@ -1812,7 +1812,7 @@
 
 **Done**
 
-- `terraria-entities::crafting`: `Recipe` (output, ingredients, optional
+- `terka-entities::crafting`: `Recipe` (output, ingredients, optional
   station tile), `CraftingRegistry::available` filtered by inventory and
   reachable stations, `can_craft` and atomic `craft`.
 - `craft` does not consume ingredients if the result does not fit entirely.
@@ -1827,10 +1827,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --lib`: 13 tests, including recipe
+- `cargo test -p terka-entities --lib`: 13 tests, including recipe
   availability, missing ingredient, station requirement, output order,
   ingredient consumption and atomic failure on overflow.
-- `cargo test -p terraria-client`: 36 tests, including station search,
+- `cargo test -p terka-client`: 36 tests, including station search,
   world bounds and panel geometry.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1864,9 +1864,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 21 tests, including
+- `cargo test -p terka-entities --test combat`: 21 tests, including
   zombie chasing, bat closing in, phase 2 and Queen Bee dash speed.
-- `cargo test -p terraria-server`: 18 game + 7 TCP tests, including
+- `cargo test -p terka-server`: 18 game + 7 TCP tests, including
   the fan of 5 projectiles and summoning bats.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1888,11 +1888,11 @@
 
 **Done**
 
-- `terraria-net::client`: `NetClient` performs the TCP handshake and requests
+- `terka-net::client`: `NetClient` performs the TCP handshake and requests
   a session, `recv`/`send_player`/`send_npc`/`send_item`, `into_split` with a background
   reader thread and `NetSender` for writing; `ServerMessage` parses
   NPC/item/HP/player messages.
-- `terraria-client::multiplayer`: a `Multiplayer` session (connect/poll/send),
+- `terka-client::multiplayer`: a `Multiplayer` session (connect/poll/send),
   merging authoritative NPC snapshots by server slot id without duplicates,
   updating item drops by net id, applying HP only to its own slot.
 - The client gained `--connect host:port`: it sends PlayerSync every
@@ -1903,10 +1903,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --test client`: 2 in-process TCP tests
+- `cargo test -p terka-net --test client`: 2 in-process TCP tests
   (an NPC snapshot arrives at the client, PlayerSync reaches SessionRegistry;
   the split client receives messages via a channel).
-- `cargo test -p terraria-client --lib`: 41 tests, including NPC/item merging,
+- `cargo test -p terka-client --lib`: 41 tests, including NPC/item merging,
   HP only for its own slot and a full TCP session with `SessionServer`.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1932,7 +1932,7 @@
 
 - `WorldInfo::new` and `TileSection::new` build messages from the model;
   `TileSection::new` validates dimensions and tile count.
-- `terraria-server::world_sync`: the world is encoded into World Info + Tile Sections
+- `terka-server::world_sync`: the world is encoded into World Info + Tile Sections
   of 200×150 (row-major), with chest entries and `section_count`.
 - `SessionServer::set_initial_frames`: initial frames are sent to each new
   client right after the session response, before the entity snapshot.
@@ -1945,12 +1945,12 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib`: 17 tests, including round-trip
+- `cargo test -p terka-net --lib`: 17 tests, including round-trip
   of a built section through a frame and failure on a wrong tile count.
-- `cargo test -p terraria-server --test world_sync`: the client connects to
+- `cargo test -p terka-server --test world_sync`: the client connects to
   `GameServer`, receives World Info and 4 sections for a 260×160 world and
   restores blocks, walls, liquids and a chest.
-- `cargo test -p terraria-client --lib`: 44 tests, including applying
+- `cargo test -p terka-client --lib`: 44 tests, including applying
   a section, clipping beyond the world boundary and a TCP session with a world snapshot.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -1992,11 +1992,11 @@
 
 **Verified**
 
-- `cargo test -p terraria-client --lib multiplayer`: 12 tests, including
+- `cargo test -p terka-client --lib multiplayer`: 12 tests, including
   replaying unconfirmed inputs until they match continuous prediction,
   ignoring stale acks, sequence round-trip and a TCP test: after the echo of seq 0
   the position converges with the predicted one after 5 frames.
-- `cargo test -p terraria-net --test session_tcp`: 4 tests, including
+- `cargo test -p terka-net --test session_tcp`: 4 tests, including
   a reconnect scenario with a player frame echo and a snapshot for a late client.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2020,7 +2020,7 @@
 **Done**
 
 - `Input::to_control_bits`/`from_control_bits` (left/right/up/down/jump)
-  in `terraria-entities`, with a test for all 32 combinations.
+  in `terka-entities`, with a test for all 32 combinations.
 - `PlayerState` stores the `sequence` and `control` from the last `PlayerSync`;
   `SessionRegistry::players()` returns connected slots.
 - The session layer no longer broadcasts raw client frames: it only
@@ -2038,13 +2038,13 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test player`: 13 tests, including
+- `cargo test -p terka-entities --test player`: 13 tests, including
   control bit round-trip.
-- `cargo test -p terraria-net --test player_sync`: 6 tests, including
+- `cargo test -p terka-net --test player_sync`: 6 tests, including
   the sequence extension through a frame.
-- `cargo test -p terraria-server --test game`: 19 tests, including
+- `cargo test -p terka-server --test game`: 19 tests, including
   server player movement from input.
-- `cargo test -p terraria-client --lib multiplayer`: 13 tests, including
+- `cargo test -p terka-client --lib multiplayer`: 13 tests, including
   a TCP test with `GameServer`: the client sends input, the server ticks, the client
   receives the authoritative position and converges to it; interpolation without overshoot.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
@@ -2069,7 +2069,7 @@
 
 **Done**
 
-- `terraria-net::projectile_sync`: extended `PROJECTILE_SPAWN (252)` with
+- `terka-net::projectile_sync`: extended `PROJECTILE_SPAWN (252)` with
   owner, position, velocity and damage; the parser rejects NaN/inf and
   negative damage.
 - `SessionServer` holds bounded queues (1024 each) of projectile spawns and
@@ -2085,11 +2085,11 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib projectile_sync`: 4 tests (round-trip,
+- `cargo test -p terka-net --lib projectile_sync`: 4 tests (round-trip,
   foreign id, invalid values, truncated payload).
-- `cargo test -p terraria-server --test projectile_sync`: client fires →
+- `cargo test -p terka-server --test projectile_sync`: client fires →
   server kills a slime → client receives `ItemSync` with Gel.
-- `cargo test -p terraria-server --test pickup_sync`: client receives a drop,
+- `cargo test -p terka-server --test pickup_sync`: client receives a drop,
   sends pickup → server removes it and broadcasts the removal.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2112,7 +2112,7 @@
 
 **Done**
 
-- `terraria-net::chest_sync`: extended `CHEST_SYNC (254)` with kind
+- `terka-net::chest_sync`: extended `CHEST_SYNC (254)` with kind
   (request/contents), position and slots `(item, stack)`; limit of 64 slots,
   rejection for unknown kind, overflow and a stack without an item.
 - `Chest::from_items`: restores the exact set of slots.
@@ -2126,13 +2126,13 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib chest_sync`: 6 tests (round-trip,
+- `cargo test -p terka-net --lib chest_sync`: 6 tests (round-trip,
   request without slots, unknown kind, stack without an item, slot limit,
   truncated payload).
-- `cargo test -p terraria-server --test chest_sync`: client requests a
+- `cargo test -p terka-server --test chest_sync`: client requests a
   chest, receives slots, sends modified contents, the server world is
   updated.
-- `cargo test -p terraria-client --lib chest`: 10 tests, including wire
+- `cargo test -p terka-client --lib chest`: 10 tests, including wire
   round-trip of contents and rejection of requests/positions outside the world.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2157,7 +2157,7 @@
 
 **Done**
 
-- `terraria-saves::map`: `MapFile` (version, revision, favorite, world name,
+- `terka-saves::map`: `MapFile` (version, revision, favorite, world name,
   world id, width/height, palette, tiles), `MapTile` (classification, type,
   paint, light), `MapPalette` (counters and multi-variant bitsets).
 - Header per the documented format: magic `relogic`, file type 1,
@@ -2173,7 +2173,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-saves --lib map`: 11 tests (map round-trip,
+- `cargo test -p terka-saves --lib map`: 11 tests (map round-trip,
   preservation of header fields including a UTF-8 name, RLE with per-tile
   light, truncated data, tile count overflow, wrong magic/type,
   zero dimensions, palette padding bits, inconsistent palette, wrong
@@ -2203,17 +2203,17 @@
   at it; in phase 2 (half health) it is faster and attacks more often.
 - Server: Skeletron (id 8) fires a fan of 3 skulls; summoning minions is
   limited by an explicit boss table, so Skeletron summons nobody.
-- `terraria-client::minimap::render`: one RGBA pixel per `.map` tile,
+- `terka-client::minimap::render`: one RGBA pixel per `.map` tile,
   fixed colors by classification, brightness by light level, sky and hell
   distinguished by row.
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 23 tests, including phase 2
+- `cargo test -p terka-entities --test combat`: 23 tests, including phase 2
   and Skeletron's dash speed.
-- `cargo test -p terraria-server --test game`: 21 tests, including the skull
+- `cargo test -p terka-server --test game`: 21 tests, including the skull
   fan and Skeletron having no minions.
-- `cargo test -p terraria-client --lib minimap`: 3 tests (pixels,
+- `cargo test -p terka-client --lib minimap`: 3 tests (pixels,
   darkening by light, sky/hell).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2249,9 +2249,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 25 tests, including the
+- `cargo test -p terka-entities --test combat`: 25 tests, including the
   head passing through a wall and the segment having no AI.
-- `cargo test -p terraria-server --test game`: 24 tests, including the
+- `cargo test -p terka-server --test game`: 24 tests, including the
   chain of segments with a 20 px step, the radial fan and segments dying along
   with the head.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
@@ -2288,7 +2288,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game`: 27 tests, including the
+- `cargo test -p terka-server --test game`: 27 tests, including the
   pool decreasing from segment damage, `worm_count == 2` after splitting,
   two living heads and the worm dying when the pool is empty.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
@@ -2311,7 +2311,7 @@
 
 **Done**
 
-- `terraria-net::tile_edit`: extended `TILE_EDIT (249)` with the resulting
+- `terka-net::tile_edit`: extended `TILE_EDIT (249)` with the resulting
   tile state (coordinates, active, block, wall, liquid, liquid kind);
   the parser rejects negative coordinates, an unknown liquid type and
   a block without active.
@@ -2324,12 +2324,12 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib tile_edit`: 6 tests (round-trip, all
+- `cargo test -p terka-net --lib tile_edit`: 6 tests (round-trip, all
   liquid types, negative coordinates, block without active, unknown
   liquid, truncated payload).
-- `cargo test -p terraria-server --test tile_edit_sync`: client A edits a
+- `cargo test -p terka-server --test tile_edit_sync`: client A edits a
   tile, the server applies it, client B receives the edit over TCP.
-- `cargo test -p terraria-client --lib multiplayer`: applying an edit to
+- `cargo test -p terka-client --lib multiplayer`: applying an edit to
   the world and rejection outside the bounds.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2362,7 +2362,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test projectile_broadcast`: client A
+- `cargo test -p terka-server --test projectile_broadcast`: client A
   fires, the server applies the projectile, client B receives it over TCP with
   the original coordinates/velocity/damage and owner = slot A.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
@@ -2385,7 +2385,7 @@
 
 **Done**
 
-- `terraria-net::inventory_sync`: extended `INVENTORY_SYNC (248)` with player
+- `terka-net::inventory_sync`: extended `INVENTORY_SYNC (248)` with player
   slot, selected slot and all slots `(item, stack)`; limit of 100 slots,
   rejection for an empty/invalid selected and a stack without an item.
 - `Inventory::replace`: replaces all slots and the selected slot with clamping.
@@ -2396,13 +2396,13 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib inventory_sync`: 5 tests (round-trip,
+- `cargo test -p terka-net --lib inventory_sync`: 5 tests (round-trip,
   invalid selected, stack without an item, slot limit, truncated payload).
-- `cargo test -p terraria-entities --test inventory`: `replace` changes slots
+- `cargo test -p terka-entities --test inventory`: `replace` changes slots
   and clamps selected.
-- `cargo test -p terraria-server --test inventory_sync`: client connects,
+- `cargo test -p terka-server --test inventory_sync`: client connects,
   creates a server player, sends inventory; `GameState` stores it.
-- `cargo test -p terraria-client --lib multiplayer`: inventory conversion
+- `cargo test -p terka-client --lib multiplayer`: inventory conversion
   into a network message and wire round-trip.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2441,12 +2441,12 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test inventory_reconnect`: the client
+- `cargo test -p terka-server --test inventory_reconnect`: the client
   receives its stored inventory after reconnecting with a token.
-- `cargo test -p terraria-net --test client_messages`: 3 regression tests
+- `cargo test -p terka-net --test client_messages`: 3 regression tests
   (a player frame parses as Player, inventory as Inventory, an unknown
   id is stored as Other).
-- `cargo test -p terraria-client --lib multiplayer`: applying the server
+- `cargo test -p terka-client --lib multiplayer`: applying the server
   inventory to the local copy.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2485,15 +2485,15 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib inventory_sync`: 5 tests, including
+- `cargo test -p terka-net --lib inventory_sync`: 5 tests, including
   sequence round-trip.
-- `cargo test -p terraria-server --test inventory_reconnect`: the client
+- `cargo test -p terka-server --test inventory_reconnect`: the client
   receives a copy with sequence 1 after reconnecting.
-- `cargo test -p terraria-client --lib multiplayer`: rejection of a stale copy
+- `cargo test -p terka-client --lib multiplayer`: rejection of a stale copy
   (`inventory_is_current`).
-- `cargo test -p terraria-entities --test combat`: 27 tests, including phase 2
+- `cargo test -p terka-entities --test combat`: 27 tests, including phase 2
   and the Brain's dash speed.
-- `cargo test -p terraria-server --test game`: 29 tests, including the cross of
+- `cargo test -p terka-server --test game`: 29 tests, including the cross of
   4 projectiles and summoning creepers.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2527,7 +2527,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game`: 31 tests, including
+- `cargo test -p terka-server --test game`: 31 tests, including
   "damage to a creeper reduces the Brain's health" and "creepers die with the Brain".
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2549,7 +2549,7 @@
 
 **Done**
 
-- `terraria-net::tile_frames`: extended `TILE_FRAMES (247)` with
+- `terka-net::tile_frames`: extended `TILE_FRAMES (247)` with
   `u16 count` + bitset, an 8192-byte limit and `is_frame_important`.
 - The client reader (`NetClient::recv` and the background thread `into_split`)
   consumes the bitset and applies it to subsequent Tile Section messages;
@@ -2560,9 +2560,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib tile_frames`: 3 tests (round-trip,
+- `cargo test -p terka-net --lib tile_frames`: 3 tests (round-trip,
   is_frame_important, limit, truncated payload).
-- `cargo test -p terraria-server --test world_sync`: 2 tests; a chest with frame
+- `cargo test -p terka-server --test world_sync`: 2 tests; a chest with frame
   (36, 18) is restored by the client after the bitset transfer.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2597,12 +2597,12 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib projectile_sync`: 4 tests, including
+- `cargo test -p terka-net --lib projectile_sync`: 4 tests, including
   round-trip with an id.
-- `cargo test -p terraria-server --test projectile_broadcast`: the initial frame
+- `cargo test -p terka-server --test projectile_broadcast`: the initial frame
   with the assigned id and owner, then a snapshot with the same id and a shifted
   position.
-- `cargo test -p terraria-client --lib multiplayer`: a snapshot updates the
+- `cargo test -p terka-client --lib multiplayer`: a snapshot updates the
   existing projectile instead of creating a second one.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2635,11 +2635,11 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 29 tests, including
+- `cargo test -p terka-entities --test combat`: 29 tests, including
   Harpy closing in and the attack cooldown.
-- `cargo test -p terraria-server --test game`: 32 tests, including shooting
+- `cargo test -p terka-server --test game`: 32 tests, including shooting
   a feather.
-- `cargo test -p terraria-client --lib loader` with `TERRARIA_WORLD`: a real
+- `cargo test -p terka-client --lib loader` with `TERRARIA_WORLD`: a real
   world keeps a non-empty bitset, a generated one keeps an empty bitset.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2661,7 +2661,7 @@
 
 **Done**
 
-- Integration test `terraria-client/tests/host_world.rs` spins up
+- Integration test `terka-client/tests/host_world.rs` spins up
   `GameServer` from a loaded world: the bitset from `LoadedWorld` is passed to
   `GameState::set_frame_important`, the world is published, the client connects
   and restores tiles.
@@ -2672,7 +2672,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-client --test host_world` with `TERRARIA_WORLD`:
+- `cargo test -p terka-client --test host_world` with `TERRARIA_WORLD`:
   the client receives World Info and the section, the chest keeps frame (36, 18).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2695,7 +2695,7 @@
 
 **Done**
 
-- `terraria-client::host::EmbeddedServer`: binds `127.0.0.1:0`, publishes the world
+- `terka-client::host::EmbeddedServer`: binds `127.0.0.1:0`, publishes the world
   (loader bitset → `GameState::set_frame_important`), accepts the
   local client and ticks the simulation in a background thread every 15 ms;
   `Drop` stops the loop.
@@ -2703,13 +2703,13 @@
   to the embedded server via the same `Multiplayer` path.
 - Launch parameters are grouped into `ClientOptions`, the HUD shows the hosting
   address.
-- `terraria-server` became a regular dependency of the client (embedded server).
+- `terka-server` became a regular dependency of the client (embedded server).
 
 **Verified**
 
-- `cargo test -p terraria-client --lib host`: the embedded server serves the world
+- `cargo test -p terka-client --lib host`: the embedded server serves the world
   with frame (36, 18) and publishes PlayerSync after client input.
-- `cargo run -p terraria-client -- --generate 123 --host --frames 5`:
+- `cargo run -p terka-client -- --generate 123 --host --frames 5`:
   `connected to 127.0.0.1:<port> as slot 0`, `multiplayer: world 'Generated 123'`,
   `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
@@ -2740,9 +2740,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test npc_removal`: a slime is killed on the server,
+- `cargo test -p terka-server --test npc_removal`: a slime is killed on the server,
   the client receives a removal frame with `npc_id = 2`.
-- `cargo test -p terraria-client --lib multiplayer`: the removal snapshot clears the
+- `cargo test -p terka-client --lib multiplayer`: the removal snapshot clears the
   NPC list.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2775,13 +2775,13 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game`: 33 tests, including unique
+- `cargo test -p terka-server --test game`: 33 tests, including unique
   `npc_id` for two slimes with the same `net_id = 2`.
-- `cargo test -p terraria-server --test npc_removal`: the removal frame matches
+- `cargo test -p terka-server --test npc_removal`: the removal frame matches
   the id of the previously received NPC.
-- `cargo test -p terraria-server --test server_tcp`: 7 tests (type checks
+- `cargo test -p terka-server --test server_tcp`: 7 tests (type checks
   switched to `net_id`).
-- `cargo test -p terraria-client --lib multiplayer`: removal by identity
+- `cargo test -p terka-client --lib multiplayer`: removal by identity
   removes only the matching NPC.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2803,7 +2803,7 @@
 
 **Done**
 
-- `NpcType` in `terraria-entities`: an enum of known types with `id()`,
+- `NpcType` in `terka-entities`: an enum of known types with `id()`,
   `from_id()` and `spawn(x, y)`; the client type mapping uses the registry
   instead of a manual match.
 - `Npc::wall_of_flesh`: a 60×400 wall boss that moves horizontally toward the target,
@@ -2814,11 +2814,11 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 32 tests, including
+- `cargo test -p terka-entities --test combat`: 32 tests, including
   Wall of Flesh movement, phase 2 and `NpcType` round-trip.
-- `cargo test -p terraria-server --test game`: 34 tests, including a fan
+- `cargo test -p terka-server --test game`: 34 tests, including a fan
   of 3 projectiles.
-- `cargo test -p terraria-client --lib multiplayer`: 20 tests (the type registry
+- `cargo test -p terka-client --lib multiplayer`: 20 tests (the type registry
   sets the entity type, identity comes from the network).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2841,7 +2841,7 @@
 
 **Done**
 
-- `terraria-net::projectile_sync`: `PROJECTILE_REMOVE (246)` with `i16 id`,
+- `terka-net::projectile_sync`: `PROJECTILE_REMOVE (246)` with `i16 id`,
   a parser and a round-trip test.
 - `NetClient` parses removal into `ServerMessage::ProjectileRemove`.
 - `GameServer::publish_projectiles` tracks published ids
@@ -2852,11 +2852,11 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib projectile_sync`: 5 tests, including
+- `cargo test -p terka-net --lib projectile_sync`: 5 tests, including
   removal round-trip.
-- `cargo test -p terraria-server --test projectile_broadcast`: after spawn and
+- `cargo test -p terka-server --test projectile_broadcast`: after spawn and
   snapshot, client B receives a removal with the same id.
-- `cargo test -p terraria-client --lib multiplayer`: removal removes the projectile
+- `cargo test -p terka-client --lib multiplayer`: removal removes the projectile
   by net id.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2888,15 +2888,15 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib chest_sync`: 7 tests, including
+- `cargo test -p terka-net --lib chest_sync`: 7 tests, including
   removal round-trip.
-- `cargo test -p terraria-server --test tile_edit_sync`: client A removes the
+- `cargo test -p terka-server --test tile_edit_sync`: client A removes the
   chest block, client B receives `CHEST_REMOVE` and the record disappears from the world.
-- `cargo test -p terraria-client --lib chest`: removal deletes the local
+- `cargo test -p terka-client --lib chest`: removal deletes the local
   chest, a repeated removal returns false.
-- `cargo test -p terraria-entities --test combat`: 34 tests, including
+- `cargo test -p terka-entities --test combat`: 34 tests, including
   Duke Fishron and registry round-trip.
-- `cargo test -p terraria-server --test game`: 35 tests, including a fan
+- `cargo test -p terka-server --test game`: 35 tests, including a fan
   of 5 Duke Fishron projectiles.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -2927,7 +2927,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test tile_edit_sync`: client A removes the
+- `cargo test -p terka-server --test tile_edit_sync`: client A removes the
   chest block with an item (2 × 5), client B receives `CHEST_REMOVE` and then
   `Item Drop` with `net_id = 2`, `stack = 5`.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
@@ -2964,10 +2964,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game`: 35 tests, including unique
+- `cargo test -p terka-server --test game`: 35 tests, including unique
   `npc_id` for two slimes, the chain of segments by network identity,
   worm splitting and creepers dying together with the Brain.
-- `cargo test -p terraria-client --lib multiplayer`: 20 tests.
+- `cargo test -p terka-client --lib multiplayer`: 20 tests.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -2998,10 +2998,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game`: 38 tests, including
+- `cargo test -p terka-server --test game`: 38 tests, including
   "does not spawn by default", "spawns enemies near the player" and
   "does not exceed the NPC limit".
-- `cargo test -p terraria-client --lib host`: the built-in server ticks.
+- `cargo test -p terka-client --lib host`: the built-in server ticks.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3034,7 +3034,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game`: 43 tests, including
+- `cargo test -p terka-server --test game`: 43 tests, including
   "no ground — no spawn", "spawn is not inside blocks", the underground table,
   and the night and day tables.
 
@@ -3067,9 +3067,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 35 tests, including
+- `cargo test -p terka-entities --test combat`: 35 tests, including
   Vulture diving and registry round-trip.
-- `cargo test -p terraria-server --test game`: 46 tests, including
+- `cargo test -p terka-server --test game`: 46 tests, including
   desert detection by sand, the desert spawn table and depth priority
   over desert.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
@@ -3102,7 +3102,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test server_tcp`: 8 tests, including
+- `cargo test -p terka-server --test server_tcp`: 8 tests, including
   publishing a hazard as a server projectile with a negative id and owner 255.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -3133,11 +3133,11 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 36 tests, including
+- `cargo test -p terka-entities --test combat`: 36 tests, including
   Hornet pursuit and attack cooldown.
-- `cargo test -p terraria-server --test game`: 46 tests, including the underground
+- `cargo test -p terka-server --test game`: 46 tests, including the underground
   table with Hornet.
-- `cargo test -p terraria-client --lib multiplayer`: 21 tests, including
+- `cargo test -p terka-client --lib multiplayer`: 21 tests, including
   "only local projectiles are simulated locally".
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -3160,7 +3160,7 @@
 
 - `NpcType::from_summon_item`: a central "item id → boss" table
   (Slime Crown, item 15 → King Slime).
-- `terraria-net::boss_summon`: `BOSS_SUMMON (245)` extension with item and
+- `terka-net::boss_summon`: `BOSS_SUMMON (245)` extension with item and
   position; the parser rejects zero item and non-finite coordinates.
 - `GameState::try_add_npc` respects the NPC limit when summoning.
 - `SessionServer` keeps a bounded queue (64) of requests tagged with the slot;
@@ -3171,11 +3171,11 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib boss_summon`: 4 tests (round-trip,
+- `cargo test -p terka-net --lib boss_summon`: 4 tests (round-trip,
   zero item, non-finite coordinates, truncated payload).
-- `cargo test -p terraria-entities --test combat`: 37 tests, including the
+- `cargo test -p terka-entities --test combat`: 37 tests, including the
   summon table.
-- `cargo test -p terraria-server --test boss_summon`: the client sends a
+- `cargo test -p terka-server --test boss_summon`: the client sends a
   request, the server spawns King Slime and publishes the NPC over TCP.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -3200,7 +3200,7 @@
   `Chest::items_mut`.
 - `WorldFile::set_chests` writes the chests section in the same format as
   the parser.
-- `terraria-client::loader`: `apply_world_to_save` transfers the runtime world
+- `terka-client::loader`: `apply_world_to_save` transfers the runtime world
   (tiles + chests) into the parsed `WorldFile`, `save_edited_world`
   re-reads the source, applies the edits and writes to a separate file
   (the original is not touched).
@@ -3209,12 +3209,12 @@
 
 **Verified**
 
-- `cargo test -p terraria-saves --test world edits_tiles`: a real world,
+- `cargo test -p terka-saves --test world edits_tiles`: a real world,
   a modified tile and a chest slot survive `to_bytes` → `parse`.
-- `cargo test -p terraria-client --lib loader`: `save_edited_world` writes
+- `cargo test -p terka-client --lib loader`: `save_edited_world` writes
   a copy with a modified tile and a chest item, then re-reads it.
 - CLI: `--world RustTest.wld --save-edits ... --frames 5` → the file is written
-  (magic `relogic`, type 2), and the `terraria-saves` test on it passes
+  (magic `relogic`, type 2), and the `terka-saves` test on it passes
   a byte-identical round-trip.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -3245,7 +3245,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game`: 48 tests, including
+- `cargo test -p terka-server --test game`: 48 tests, including
   "dead player does not move" and "respawns at the spawn point".
 - `cargo test --workspace` three times in a row with `TERRARIA_DIR`/`TERRARIA_WORLD`:
   exit 0 (the flaky reset test no longer fails).
@@ -3272,8 +3272,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 39 tests, including phase 2 and Queen Slime's dive speed.
-- `cargo test -p terraria-server --test game`: 50 tests, including the fan of 5 projectiles and slime summoning.
+- `cargo test -p terka-entities --test combat`: 39 tests, including phase 2 and Queen Slime's dive speed.
+- `cargo test -p terka-server --test game`: 50 tests, including the fan of 5 projectiles and slime summoning.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 
@@ -3292,10 +3292,10 @@
 
 **Done**
 
-- `terraria_core::time`: `DAY_LENGTH = 120 s`, `day_fraction`, `is_night`
+- `terka_core::time`: `DAY_LENGTH = 120 s`, `day_fraction`, `is_night`
   with handling of negative and non-finite time.
 - The server uses the shared time instead of a local constant.
-- `terraria-net::time_sync`: `TIME_SYNC (244)` extension with `f32 time`;
+- `terka-net::time_sync`: `TIME_SYNC (244)` extension with `f32 time`;
   the parser rejects negative and non-finite time.
 - `GameServer` publishes time once per second of simulation.
 - The client applies time: the scene background color transitions smoothly from day to night
@@ -3303,13 +3303,13 @@
 
 **Verified**
 
-- `cargo test -p terraria-core --lib time`: 3 tests (phases, night, negative
+- `cargo test -p terka-core --lib time`: 3 tests (phases, night, negative
   and non-finite time).
-- `cargo test -p terraria-net --lib time_sync`: 3 tests (round-trip,
+- `cargo test -p terka-net --lib time_sync`: 3 tests (round-trip,
   invalid values, truncated payload).
-- `cargo test -p terraria-client --lib sky`: 3 tests (noon is brighter than midnight,
+- `cargo test -p terka-client --lib sky`: 3 tests (noon is brighter than midnight,
   channel range, cycle wrap).
-- `cargo test -p terraria-server --test server_tcp`: time is published to the client.
+- `cargo test -p terka-server --test server_tcp`: time is published to the client.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3337,7 +3337,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game`: 52 tests, including "The Destroyer splits into a second head of the same type" and "ring of 8 lasers".
+- `cargo test -p terka-server --test game`: 52 tests, including "The Destroyer splits into a second head of the same type" and "ring of 8 lasers".
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3362,8 +3362,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 41 tests, including phase 2 and Plantera's pursuit speed.
-- `cargo test -p terraria-server --test game`: 53 tests, including the ring of 10 projectiles.
+- `cargo test -p terka-entities --test combat`: 41 tests, including phase 2 and Plantera's pursuit speed.
+- `cargo test -p terka-server --test game`: 53 tests, including the ring of 10 projectiles.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3388,9 +3388,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 44 tests, including Golem walking, phase 2 and applying the network phase.
-- `cargo test -p terraria-server --test game`: 54 tests, including Golem's two projectiles.
-- `cargo test -p terraria-client --lib multiplayer`: 22 tests, including applying the phase from the snapshot.
+- `cargo test -p terka-entities --test combat`: 44 tests, including Golem walking, phase 2 and applying the network phase.
+- `cargo test -p terka-server --test game`: 54 tests, including Golem's two projectiles.
+- `cargo test -p terka-client --lib multiplayer`: 22 tests, including applying the phase from the snapshot.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3415,8 +3415,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 46 tests, including phase 2 and Moon Lord's dash speed.
-- `cargo test -p terraria-server --test game`: 56 tests, including the ring of 12 projectiles and the eye summon.
+- `cargo test -p terka-entities --test combat`: 46 tests, including phase 2 and Moon Lord's dash speed.
+- `cargo test -p terka-server --test game`: 56 tests, including the ring of 12 projectiles and the eye summon.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3441,8 +3441,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat`: 48 tests, including phase 2 and Empress's dash speed.
-- `cargo test -p terraria-server --test game`: 57 tests, including 6 beams at night and 12 during the day.
+- `cargo test -p terka-entities --test combat`: 48 tests, including phase 2 and Empress's dash speed.
+- `cargo test -p terka-server --test game`: 57 tests, including 6 beams at night and 12 during the day.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3461,7 +3461,7 @@
 
 **Done**
 
-- `terraria-entities::buffs`: `BuffKind` (OnFire, Poisoned, Regeneration), `Buffs` with timers, refresh to the longer duration, a 60 s cap, and fractional damage accumulation between ticks.
+- `terka-entities::buffs`: `BuffKind` (OnFire, Poisoned, Regeneration), `Buffs` with timers, refresh to the longer duration, a 60 s cap, and fractional damage accumulation between ticks.
 - Debuff damage/healing goes directly to health, bypassing i-frames.
 - `Player` owns `Buffs`: ticks it in `update`, clears it on `respawn`; `Player` is no longer `Copy` (only `Clone`).
 - Sources: touching lava on the server and in the client applies On Fire (5 s), Hornet contact applies Poisoned (5 s).
@@ -3469,10 +3469,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --lib buffs`: 5 tests (duration refresh, expiry, damage accumulation, regeneration, cap).
-- `cargo test -p terraria-entities --test player`: poison damage, regeneration healing, clearing on respawn.
-- `cargo test -p terraria-entities --test combat`: Hornet applies poison on contact.
-- `cargo test -p terraria-server --test game`: lava applies On Fire.
+- `cargo test -p terka-entities --lib buffs`: 5 tests (duration refresh, expiry, damage accumulation, regeneration, cap).
+- `cargo test -p terka-entities --test player`: poison damage, regeneration healing, clearing on respawn.
+- `cargo test -p terka-entities --test combat`: Hornet applies poison on contact.
+- `cargo test -p terka-server --test game`: lava applies On Fire.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3498,8 +3498,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib state_tests`: round-trip of flags via `from_tile`/`as_tile`, half-block shape.
-- `cargo test -p terraria-server --test world_sync`: a tile with a wire and a slope keeps `flags` after TCP transfer.
+- `cargo test -p terka-net --lib state_tests`: round-trip of flags via `from_tile`/`as_tile`, half-block shape.
+- `cargo test -p terka-server --test world_sync`: a tile with a wire and a slope keeps `flags` after TCP transfer.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3527,10 +3527,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib buff_sync`: round-trip, empty list, rejection of NaN/infinity/negative/over 60 s, unknown id, and truncated payload.
-- `cargo test -p terraria-client --lib buff_sync`: applied only to the own slot, replaces the local list, ignores unknown id.
-- `cargo test -p terraria-server --test server_tcp player_buffs`: the On Fire buff is published as a Buff Sync frame over TCP.
-- `cargo test -p terraria-entities --lib buffs`: 7 tests, including wire-id round-trip and `clear`.
+- `cargo test -p terka-net --lib buff_sync`: round-trip, empty list, rejection of NaN/infinity/negative/over 60 s, unknown id, and truncated payload.
+- `cargo test -p terka-client --lib buff_sync`: applied only to the own slot, replaces the local list, ignores unknown id.
+- `cargo test -p terka-server --test server_tcp player_buffs`: the On Fire buff is published as a Buff Sync frame over TCP.
+- `cargo test -p terka-entities --lib buffs`: 7 tests, including wire-id round-trip and `clear`.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3557,8 +3557,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib tile_section`: 5 tests, including a codec round-trip with paint+coating and mapping of all four coating bits via `from_tile`/`as_tile`.
-- `cargo test -p terraria-server --test world_sync`: TCP transfer preserves the flags of a tile with a wire, a slope, and coating.
+- `cargo test -p terka-net --lib tile_section`: 5 tests, including a codec round-trip with paint+coating and mapping of all four coating bits via `from_tile`/`as_tile`.
+- `cargo test -p terka-server --test world_sync`: TCP transfer preserves the flags of a tile with a wire, a slope, and coating.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3584,8 +3584,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib tile_section`: 6 tests, including mapping of an extended wall (low 200 + high 7) both ways and a codec round-trip of a tile with wall 700.
-- `cargo test -p terraria-server --test world_sync`: TCP transfer preserves the wall id, wall high byte, and flags of a tile with a wire, a slope, coating, and an extended wall.
+- `cargo test -p terka-net --lib tile_section`: 6 tests, including mapping of an extended wall (low 200 + high 7) both ways and a codec round-trip of a tile with wall 700.
+- `cargo test -p terka-server --test world_sync`: TCP transfer preserves the wall id, wall high byte, and flags of a tile with a wire, a slope, coating, and an extended wall.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3612,8 +3612,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat skeletron_prime`: transition to the second phase at half health and observable orbital spin.
-- `cargo test -p terraria-server --test game skeletron_prime`: the radial volley yields exactly 8 hazard projectiles.
+- `cargo test -p terka-entities --test combat skeletron_prime`: transition to the second phase at half health and observable orbital spin.
+- `cargo test -p terka-server --test game skeletron_prime`: the radial volley yields exactly 8 hazard projectiles.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3641,10 +3641,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat twins`: both entities enter the second phase at half health.
-- `cargo test -p terraria-entities --test combat spazmatism`: Spazmatism's maximum speed is higher than Retinazer's.
-- `cargo test -p terraria-server --test game retinazer`: exactly 2 hazard projectiles.
-- `cargo test -p terraria-server --test game spazmatism`: exactly 5 hazard projectiles.
+- `cargo test -p terka-entities --test combat twins`: both entities enter the second phase at half health.
+- `cargo test -p terka-entities --test combat spazmatism`: Spazmatism's maximum speed is higher than Retinazer's.
+- `cargo test -p terka-server --test game retinazer`: exactly 2 hazard projectiles.
+- `cargo test -p terka-server --test game spazmatism`: exactly 5 hazard projectiles.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3671,8 +3671,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat lunatic`: transition to the second phase at half health and an observable teleport (position jump > 50 px per step).
-- `cargo test -p terraria-server --test game lunatic`: exactly 4 hazard projectiles.
+- `cargo test -p terka-entities --test combat lunatic`: transition to the second phase at half health and an observable teleport (position jump > 50 px per step).
+- `cargo test -p terka-server --test game lunatic`: exactly 4 hazard projectiles.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3699,8 +3699,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat deerclops`: transition to the second phase at half health; the boss advances > 50 px and performs a jump (vy < -100).
-- `cargo test -p terraria-server --test game deerclops`: exactly 6 hazard projectiles.
+- `cargo test -p terka-entities --test combat deerclops`: transition to the second phase at half health; the boss advances > 50 px and performs a jump (vy < -100).
+- `cargo test -p terka-server --test game deerclops`: exactly 6 hazard projectiles.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3727,8 +3727,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat martian`: transition to the second phase at half health; over 10 s the speed changes sign in both directions (strafe).
-- `cargo test -p terraria-server --test game martian`: exactly 3 hazard projectiles.
+- `cargo test -p terka-entities --test combat martian`: transition to the second phase at half health; over 10 s the speed changes sign in both directions (strafe).
+- `cargo test -p terka-server --test game martian`: exactly 3 hazard projectiles.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3747,7 +3747,7 @@
 
 **Done**
 
-- `terraria_entities::item`: `Consumable::Potion { heal, buff, seconds }` with `apply(&mut Player)` and a shared table `consumable_effect(item)` (16 Lesser Healing Potion: +50 HP and Regeneration 5 s; 17 Healing Potion: +100 HP and Regeneration 8 s). The table is used by both client and server.
+- `terka_entities::item`: `Consumable::Potion { heal, buff, seconds }` with `apply(&mut Player)` and a shared table `consumable_effect(item)` (16 Lesser Healing Potion: +50 HP and Regeneration 5 s; 17 Healing Potion: +100 HP and Regeneration 8 s). The table is used by both client and server.
 - `Player::heal` already existed; it is covered by a clamp test.
 - New protocol extension `Consumable Use (242)`: `u16 item`, zero is rejected; a codec with tests and a queue limit on the server.
 - Client: items 16/17 in the registry, recipes (gel + gold / gel + demonite), use on LMB before shooting: the effect is applied locally, the item is deducted, and the request is sent to the server.
@@ -3756,10 +3756,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --lib item`: the potion effect heals and applies Regeneration; unknown ids have no effect.
-- `cargo test -p terraria-entities --test player healing`: healing is clamped to the maximum.
-- `cargo test -p terraria-net --lib consumable`: round-trip, rejection of a zero item, unknown id, truncated payload.
-- `cargo test -p terraria-server --test consumable`: over TCP the client requests a potion, the server player is healed (40 → 90), Player HP and Buff Sync are published, and one instance remains in the inventory.
+- `cargo test -p terka-entities --lib item`: the potion effect heals and applies Regeneration; unknown ids have no effect.
+- `cargo test -p terka-entities --test player healing`: healing is clamped to the maximum.
+- `cargo test -p terka-net --lib consumable`: round-trip, rejection of a zero item, unknown id, truncated payload.
+- `cargo test -p terka-server --test consumable`: over TCP the client requests a potion, the server player is healed (40 → 90), Player HP and Buff Sync are published, and one instance remains in the inventory.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3786,8 +3786,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game prime`: 4 arms after the head spawns, their positions change per tick (orbit), and no arms remain after the head dies.
-- `cargo test -p terraria-server --test game skeletron_prime`: the head's radial volley is still 8 projectiles.
+- `cargo test -p terka-server --test game prime`: 4 arms after the head spawns, their positions change per tick (orbit), and no arms remain after the head dies.
+- `cargo test -p terka-server --test game skeletron_prime`: the head's radial volley is still 8 projectiles.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3812,7 +3812,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game skeletron_prime`: exactly 12 hazard projectiles (8 from the head + 4 from the arms), the arms stay in orbit.
+- `cargo test -p terka-server --test game skeletron_prime`: exactly 12 hazard projectiles (8 from the head + 4 from the arms), the arms stay in orbit.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3838,9 +3838,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib event_status`: round-trip none/invasion, rejection of inconsistent fields, unknown id, and truncated payload.
-- `cargo test -p terraria-server --test game invasion`: a goblin appears within 2 s; waves complete by kills and the event ends.
-- `cargo test -p terraria-server --test server_tcp invasion`: the first wave's status reaches the client over TCP.
+- `cargo test -p terka-net --lib event_status`: round-trip none/invasion, rejection of inconsistent fields, unknown id, and truncated payload.
+- `cargo test -p terka-server --test game invasion`: a goblin appears within 2 s; waves complete by kills and the event ends.
+- `cargo test -p terka-server --test server_tcp invasion`: the first wave's status reaches the client over TCP.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3865,9 +3865,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --lib item`: the banner does not change the player's health/buffs; the table effect is known.
-- `cargo test -p terraria-server --test consumable`: over TCP, sending the banner starts the invasion (wave 1) and deducts the item from the authoritative inventory; the potion still heals.
-- `cargo test -p terraria-server --test game invasion`: waves complete by kills and a reward appears (gold ore).
+- `cargo test -p terka-entities --lib item`: the banner does not change the player's health/buffs; the table effect is known.
+- `cargo test -p terka-server --test consumable`: over TCP, sending the banner starts the invasion (wave 1) and deducts the item from the authoritative inventory; the potion still heals.
+- `cargo test -p terka-server --test game invasion`: waves complete by kills and a reward appears (gold ore).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3893,9 +3893,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib event_status`: round-trip Blood Moon and rejection of a status with a non-zero wave.
-- `cargo test -p terraria-server --test game blood_moon`: the event lives through the night and is removed at dawn; over 9 s more enemies spawn with the event than without it.
-- `cargo test -p terraria-server --test server_tcp blood_moon`: the Blood Moon status reaches the client over TCP.
+- `cargo test -p terka-net --lib event_status`: round-trip Blood Moon and rejection of a status with a non-zero wave.
+- `cargo test -p terka-server --test game blood_moon`: the event lives through the night and is removed at dawn; over 9 s more enemies spawn with the event than without it.
+- `cargo test -p terka-server --test server_tcp blood_moon`: the Blood Moon status reaches the client over TCP.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3920,8 +3920,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat blood_moon`: Blood Zombie walks toward the target and carries gold ore in its loot, Drippler flies toward the target.
-- `cargo test -p terraria-server --test game blood_moon`: the event ends at dawn, spawns more enemies, and all spawned NPCs belong to the Blood Moon table, including the new types.
+- `cargo test -p terka-entities --test combat blood_moon`: Blood Zombie walks toward the target and carries gold ore in its loot, Drippler flies toward the target.
+- `cargo test -p terka-server --test game blood_moon`: the event ends at dawn, spawns more enemies, and all spawned NPCs belong to the Blood Moon table, including the new types.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3946,8 +3946,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat summon_items`: all 5 items map to their bosses, unknown ids are rejected.
-- `cargo test -p terraria-server --test boss_summon`: summoning Slime Crown over TCP publishes King Slime; summoning Mechanical Skull over TCP spawns Skeletron Prime together with 4 arms.
+- `cargo test -p terka-entities --test combat summon_items`: all 5 items map to their bosses, unknown ids are rejected.
+- `cargo test -p terka-server --test boss_summon`: summoning Slime Crown over TCP publishes King Slime; summoning Mechanical Skull over TCP spawns Skeletron Prime together with 4 arms.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -3973,9 +3973,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib event_status`: round-trip Solar Eclipse and rejection of inconsistent fields.
-- `cargo test -p terraria-server --test game solar`: the event lives through the day and is removed at sunset; over 12 s all spawned NPCs are from the event table (Mothron/Vampire).
-- `cargo test -p terraria-server --test server_tcp solar`: the Solar Eclipse status reaches the client over TCP.
+- `cargo test -p terka-net --lib event_status`: round-trip Solar Eclipse and rejection of inconsistent fields.
+- `cargo test -p terka-server --test game solar`: the event lives through the day and is removed at sunset; over 12 s all spawned NPCs are from the event table (Mothron/Vampire).
+- `cargo test -p terka-server --test server_tcp solar`: the Solar Eclipse status reaches the client over TCP.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4001,8 +4001,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat pumpking`: transition to the second phase at half health.
-- `cargo test -p terraria-server --test game pumpking`: the first volley yields 10 hazard projectiles, the second is offset in angle (spiral).
+- `cargo test -p terka-entities --test combat pumpking`: transition to the second phase at half health.
+- `cargo test -p terka-server --test game pumpking`: the first volley yields 10 hazard projectiles, the second is offset in angle (spiral).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4029,9 +4029,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib event_status`: round-trip Pumpkin Moon and validations.
-- `cargo test -p terraria-server --test game pumpkin`: waves advance by Scarecrow kills, Pumpking appears on wave 3; Pumpking's spiral volley shifts between volleys.
-- `cargo test -p terraria-server --test server_tcp pumpkin`: the Pumpkin Moon status (wave 1) reaches the client over TCP.
+- `cargo test -p terka-net --lib event_status`: round-trip Pumpkin Moon and validations.
+- `cargo test -p terka-server --test game pumpkin`: waves advance by Scarecrow kills, Pumpking appears on wave 3; Pumpking's spiral volley shifts between volleys.
+- `cargo test -p terka-server --test server_tcp pumpkin`: the Pumpkin Moon status (wave 1) reaches the client over TCP.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4056,8 +4056,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --lib item`: event items do not change the player's health/buffs.
-- `cargo test -p terraria-server --test consumable`: over TCP the medallion starts `InvasionKind::PumpkinMoon` (wave 1) and is deducted from the authoritative inventory; the potion and banner work as before.
+- `cargo test -p terka-entities --lib item`: event items do not change the player's health/buffs.
+- `cargo test -p terka-server --test consumable`: over TCP the medallion starts `InvasionKind::PumpkinMoon` (wave 1) and is deducted from the authoritative inventory; the potion and banner work as before.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4081,7 +4081,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game pumpkin`: all spawned NPCs belong to the Pumpkin Moon set; waves still advance, Pumpking appears on wave 3; the spiral volley is offset.
+- `cargo test -p terka-server --test game pumpkin`: all spawned NPCs belong to the Pumpkin Moon set; waves still advance, Pumpking appears on wave 3; the spiral volley is offset.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4106,9 +4106,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-saves` with `TERRARIA_WORLD`: the real world decodes and writes back byte-for-byte; edits round-trip.
-- `cargo test -p terraria-net --lib tile_section`: 6 tests, including the extended wall 0x07c8 both ways.
-- `cargo test -p terraria-server --test world_sync`: the TCP transfer preserves wall id 0x07c8, flags, wire, slope and coating.
+- `cargo test -p terka-saves` with `TERRARIA_WORLD`: the real world decodes and writes back byte-for-byte; edits round-trip.
+- `cargo test -p terka-net --lib tile_section`: 6 tests, including the extended wall 0x07c8 both ways.
+- `cargo test -p terka-server --test world_sync`: the TCP transfer preserves wall id 0x07c8, flags, wire, slope and coating.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4136,9 +4136,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib event_status`: Frost Moon round-trip and validations.
-- `cargo test -p terraria-server --test game frost`: waves advance by killing Gingerbread Man, and Ice Queen appears on wave 3.
-- `cargo test -p terraria-server --test server_tcp frost`: Frost Moon status (wave 1) is sent to the client over TCP.
+- `cargo test -p terka-net --lib event_status`: Frost Moon round-trip and validations.
+- `cargo test -p terka-server --test game frost`: waves advance by killing Gingerbread Man, and Ice Queen appears on wave 3.
+- `cargo test -p terka-server --test server_tcp frost`: Frost Moon status (wave 1) is sent to the client over TCP.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4163,8 +4163,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --lib item`: event items do not change the player's life/buffs.
-- `cargo test -p terraria-server --test consumable`: over TCP the present starts `InvasionKind::FrostMoon` (wave 1) and is deducted from the authoritative inventory; potions, banner and medallion work as before.
+- `cargo test -p terka-entities --lib item`: event items do not change the player's life/buffs.
+- `cargo test -p terka-server --test consumable`: over TCP the present starts `InvasionKind::FrostMoon` (wave 1) and is deducted from the authoritative inventory; potions, banner and medallion work as before.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4191,9 +4191,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib event_status`: Pirate Invasion round-trip and validations.
-- `cargo test -p terraria-server --test game pirate`: waves advance by kills, and Flying Dutchman appears on wave 3.
-- `cargo test -p terraria-server --test server_tcp pirate`: Pirate Invasion status (wave 1) is sent to the client over TCP.
+- `cargo test -p terka-net --lib event_status`: Pirate Invasion round-trip and validations.
+- `cargo test -p terka-server --test game pirate`: waves advance by kills, and Flying Dutchman appears on wave 3.
+- `cargo test -p terka-server --test server_tcp pirate`: Pirate Invasion status (wave 1) is sent to the client over TCP.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4218,8 +4218,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --lib item`: event items do not change the player's life/buffs.
-- `cargo test -p terraria-server --test consumable`: over TCP the map starts `InvasionKind::Pirate` (wave 1) and is deducted from the authoritative inventory; the other potions/event items work as before.
+- `cargo test -p terka-entities --lib item`: event items do not change the player's life/buffs.
+- `cargo test -p terka-server --test consumable`: over TCP the map starts `InvasionKind::Pirate` (wave 1) and is deducted from the authoritative inventory; the other potions/event items work as before.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4238,16 +4238,16 @@
 
 **Done**
 
-- `terraria_entities::armor`: `ArmorSlot { Head, Chest, Legs }`, `ArmorStats`, the `armor_stats` table (26-28 — iron helmet/chainmail/greaves) and `set_defense`.
+- `terka_entities::armor`: `ArmorSlot { Head, Chest, Legs }`, `ArmorStats`, the `armor_stats` table (26-28 — iron helmet/chainmail/greaves) and `set_defense`.
 - `Player` got armor slots and `defense`: `equip` puts on/removes an item (a wrong-slot item is ignored) and returns the previous one, while `take_damage` reduces damage by `defense / 2` (minimum 1).
 - New protocol extension `Equip Sync (240)`: `u16 head, chest, legs`; the server validates the ids against the shared table and applies them to the authoritative player.
 - Client: 3 iron armor items in the registry, recipes at the workbench (iron 15/25/20), LMB equips the selected armor (returning the old piece to the inventory or dropping it), and the HUD shows `DEF`.
 
 **Verified**
 
-- `cargo test -p terraria-entities --test player armor`: a full set gives 7 defense and reduces 30 damage to 27; a wrong-slot item is ignored.
-- `cargo test -p terraria-net --lib equip_sync`: round-trip and rejection of a foreign id/truncated payload.
-- `cargo test -p terraria-server --test server_tcp equipped_armor`: over TCP the server applies the set (defense 7) and ignores an item in the wrong slot.
+- `cargo test -p terka-entities --test player armor`: a full set gives 7 defense and reduces 30 damage to 27; a wrong-slot item is ignored.
+- `cargo test -p terka-net --lib equip_sync`: round-trip and rejection of a foreign id/truncated payload.
+- `cargo test -p terka-server --test server_tcp equipped_armor`: over TCP the server applies the set (defense 7) and ignores an item in the wrong slot.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4274,9 +4274,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --lib armor`: a full iron set = 7 + 2, copper is weaker than iron, a mixed set gets no bonus.
-- `cargo test -p terraria-entities --test player armor`: defense 9 reduces 30 damage to 26.
-- `cargo test -p terraria-server --test server_tcp equipped_armor`: the server applies the set over TCP and sees defense 9.
+- `cargo test -p terka-entities --lib armor`: a full iron set = 7 + 2, copper is weaker than iron, a mixed set gets no bonus.
+- `cargo test -p terka-entities --test player armor`: defense 9 reduces 30 damage to 26.
+- `cargo test -p terka-server --test server_tcp equipped_armor`: the server applies the set over TCP and sees defense 9.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4304,7 +4304,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-client --lib equipment`: rows stay inside the panel and go top to bottom; on a tiny viewport the geometry stays positive.
+- `cargo test -p terka-client --lib equipment`: rows stay inside the panel and go top to bottom; on a tiny viewport the geometry stays positive.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4331,8 +4331,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-client --lib boss_bar`: only bosses with a phase get a bar, bars are centered and go downward, fraction/fill are clamped, the count limit works.
-- `cargo test -p terraria-client --lib npc_snapshot_applies_life`: life from the snapshot is applied to an existing NPC.
+- `cargo test -p terka-client --lib boss_bar`: only bosses with a phase get a bar, bars are centered and go downward, fraction/fill are clamped, the count limit works.
+- `cargo test -p terka-client --lib npc_snapshot_applies_life`: life from the snapshot is applied to an existing NPC.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4351,17 +4351,17 @@
 
 **Done**
 
-- `terraria_entities::accessory`: `ACCESSORY_SLOTS = 2`, `AccessoryStats { defense, move_speed, regen_per_second }` and the table (35 Shackle +1 defense, 36 Band of Regeneration 0.5 HP/s, 37 Hermes Boots +40 px/s).
+- `terka_entities::accessory`: `ACCESSORY_SLOTS = 2`, `AccessoryStats { defense, move_speed, regen_per_second }` and the table (35 Shackle +1 defense, 36 Band of Regeneration 0.5 HP/s, 37 Hermes Boots +40 px/s).
 - `Player` got 2 accessory slots and `equip_accessory`; the shared `recompute_equipment` sums armor and accessory defense, speed and regeneration. Regeneration ticks in `update`, and speed raises the movement cap.
 - `Equip Sync (240)` was extended with two accessory fields (5 slots total); the server validates them against the table.
 - Client: 3 accessories in the registry and recipes, the equipment panel shows 5 rows, clicking unequips an accessory the same way as armor; LMB equips an accessory into the first free slot.
 
 **Verified**
 
-- `cargo test -p terraria-entities --lib accessory`: known accessories give effects, an unknown id gives nothing.
-- `cargo test -p terraria-entities --test player`: 22 tests, including equipping/removing an accessory, Band of Regeneration regeneration and the movement cap increase with Hermes Boots.
-- `cargo test -p terraria-net --lib equip_sync`: round-trip of five slots and rejection of a foreign id/truncated payload.
-- `cargo test -p terraria-server --test server_tcp equipped_armor`: over TCP the server applies armor and an accessory and ignores an item in the wrong slot.
+- `cargo test -p terka-entities --lib accessory`: known accessories give effects, an unknown id gives nothing.
+- `cargo test -p terka-entities --test player`: 22 tests, including equipping/removing an accessory, Band of Regeneration regeneration and the movement cap increase with Hermes Boots.
+- `cargo test -p terka-net --lib equip_sync`: round-trip of five slots and rejection of a foreign id/truncated payload.
+- `cargo test -p terka-server --test server_tcp equipped_armor`: over TCP the server applies armor and an accessory and ignores an item in the wrong slot.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4381,15 +4381,15 @@
 
 **Done**
 
-- A new module `terraria_world::wiring`: `is_wired` based on the documented wire bits, `signal_component` (BFS over 4-neighborhood among wired tiles), and constants `PRESSURE_PLATE = 135` and `DART_TRAP = 137` (confirmed by the wiki).
+- A new module `terka_world::wiring`: `is_wired` based on the documented wire bits, `signal_component` (BFS over 4-neighborhood among wired tiles), and constants `PRESSURE_PLATE = 135` and `DART_TRAP = 137` (confirmed by the wiki).
 - Server: each player has a plate cooldown; if a player crosses a pressure plate tile, dart traps are searched for over the wire component, and each fires a dart projectile toward the player (300 px/s, 20 damage) through the existing hazard channel.
 - The signal does not cross a gap or run diagonally; a plate without wires does nothing.
 
 **Verified**
 
-- `cargo test -p terraria-world --lib wiring`: a wire line is one component, a gap stops the signal, a diagonal does not connect, and a component without wire is empty.
-- `cargo test -p terraria-server --test game wired`: a plate wired to a trap fires exactly one dart toward the player and does not repeat it on the next tick (cooldown).
-- `cargo test -p terraria-server --test game unwired`: a plate without wires does not fire.
+- `cargo test -p terka-world --lib wiring`: a wire line is one component, a gap stops the signal, a diagonal does not connect, and a component without wire is empty.
+- `cargo test -p terka-server --test game wired`: a plate wired to a trap fires exactly one dart toward the player and does not repeat it on the next tick (cooldown).
+- `cargo test -p terka-server --test game unwired`: a plate without wires does not fire.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4416,10 +4416,10 @@
 
 **Verified**
 
-- `cargo test -p terraria-core --lib wire`: round-trip of wire bits.
-- `cargo test -p terraria-net --lib tile_edit`: 7 tests, including wire propagation and rejection of unknown bits.
-- `cargo test -p terraria-server --test tile_edit_sync`: an edit with wire is applied to the server world and relayed to the second client.
-- `cargo test -p terraria-server --test game wired`: a wire from a plate still causes the trap to fire.
+- `cargo test -p terka-core --lib wire`: round-trip of wire bits.
+- `cargo test -p terka-net --lib tile_edit`: 7 tests, including wire propagation and rejection of unknown bits.
+- `cargo test -p terka-server --test tile_edit_sync`: an edit with wire is applied to the server world and relayed to the second client.
+- `cargo test -p terka-server --test game wired`: a wire from a plate still causes the trap to fire.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4439,14 +4439,14 @@
 
 **Done**
 
-- `terraria_world::wiring::timer_period`: tiles 144/145/146 = 1/3/5 second timers.
+- `terka_world::wiring::timer_period`: tiles 144/145/146 = 1/3/5 second timers.
 - On world load `GameState` scans timers once (`scan_wire_timers`) and stores their countdowns; on each tick every timer pulses with its own period.
 - The shared `fire_wire_component` fires all dart traps in a component; the plate uses it with the player as target, the timer with the first player's center (or to the right if there are no players).
 
 **Verified**
 
-- `cargo test -p terraria-world --lib wiring`: timer periods and the previous component tests.
-- `cargo test -p terraria-server --test game wired`: a 1-second timer wired to a trap yields one projectile per second (two over two intervals); the plate still fires.
+- `cargo test -p terka-world --lib wiring`: timer periods and the previous component tests.
+- `cargo test -p terka-server --test game wired`: a 1-second timer wired to a trap yields one projectile per second (two over two intervals); the plate still fires.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4466,7 +4466,7 @@
 
 **Done**
 
-- `terraria_world::wiring::LEVER = 132` (confirmed by the wiki: toggling a lever always sends a signal).
+- `terka_world::wiring::LEVER = 132` (confirmed by the wiki: toggling a lever always sends a signal).
 - New extension `Wire Toggle (239)`: `u16 x, u16 y`; codec with validation, a queue on the server, and `send_wire_toggle` on the client.
 - Client: right-clicking a lever under the cursor sends the request.
 - Server: `GameState::toggle_wire` checks the tile is a lever and runs `fire_wire_component` (target: the nearest player), so traps in the circuit fire.
@@ -4474,9 +4474,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib wire_toggle`: round-trip and rejection of a foreign id/truncated payload.
-- `cargo test -p terraria-server --test game lever`: a lever wired to a trap fires a dart; a non-lever returns false.
-- `cargo test -p terraria-server --test wire_toggle`: over TCP a client request triggers a trap on the server.
+- `cargo test -p terka-net --lib wire_toggle`: round-trip and rejection of a foreign id/truncated payload.
+- `cargo test -p terka-server --test game lever`: a lever wired to a trap fires a dart; a non-lever returns false.
+- `cargo test -p terka-server --test wire_toggle`: over TCP a client request triggers a trap on the server.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4502,8 +4502,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-client --lib rules_cover`: mechanism items round-trip through their tiles.
-- `cargo test -p terraria-server --test wire_toggle`: over TCP a client-placed 1-second timer with wire results in a trap firing; toggling a lever still works.
+- `cargo test -p terka-client --lib rules_cover`: mechanism items round-trip through their tiles.
+- `cargo test -p terka-server --test wire_toggle`: over TCP a client-placed 1-second timer with wire results in a trap firing; toggling a lever still works.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4530,7 +4530,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat knock`: knockback overrides chasing and ends by timer; a projectile hit pushes the NPC; a boss ignores the push.
+- `cargo test -p terka-entities --test combat knock`: knockback overrides chasing and ends by timer; a projectile hit pushes the NPC; a boss ignores the push.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0 (all previous boss tests pass again).
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4555,8 +4555,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-world --lib wiring`: 7 tests, including "red and blue do not connect" and "a multi-color tile does not bridge colors"; the previous line/gap/diagonal tests pass.
-- `cargo test -p terraria-client --lib wrenches`: each wrench toggles its own bit, a non-wrench toggles nothing.
+- `cargo test -p terka-world --lib wiring`: 7 tests, including "red and blue do not connect" and "a multi-color tile does not bridge colors"; the previous line/gap/diagonal tests pass.
+- `cargo test -p terka-client --lib wrenches`: each wrench toggles its own bit, a non-wrench toggles nothing.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4583,9 +4583,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib event_status`: Martian Madness round-trip and validations.
-- `cargo test -p terraria-server --test game martian_madness`: waves advance by killing Martian Drone, and Martian Saucer appears on wave 3.
-- `cargo test -p terraria-server --test server_tcp martian`: Martian Madness status (wave 1) is sent to the client over TCP.
+- `cargo test -p terka-net --lib event_status`: Martian Madness round-trip and validations.
+- `cargo test -p terka-server --test game martian_madness`: waves advance by killing Martian Drone, and Martian Saucer appears on wave 3.
+- `cargo test -p terka-server --test server_tcp martian`: Martian Madness status (wave 1) is sent to the client over TCP.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4611,8 +4611,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --lib item`: event items do not change the player's life/buffs.
-- `cargo test -p terraria-server --test consumable`: over TCP the beacon starts `InvasionKind::MartianMadness` (wave 1) and is deducted from the authoritative inventory; the other potions/event items work as before.
+- `cargo test -p terka-entities --lib item`: event items do not change the player's life/buffs.
+- `cargo test -p terka-server --test consumable`: over TCP the beacon starts `InvasionKind::MartianMadness` (wave 1) and is deducted from the authoritative inventory; the other potions/event items work as before.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4638,7 +4638,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-client --lib remote_buff`: color priority (a debuff outranks a buff) and the label with known effects; unknown ids are ignored.
+- `cargo test -p terka-client --lib remote_buff`: color priority (a debuff outranks a buff) and the label with known effects; unknown ids are ignored.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4663,8 +4663,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-net --lib remote_equip`: round-trip, rejection of a foreign id and a truncated payload, `is_empty`/`item`.
-- `cargo test -p terraria-server --test server_tcp equipment_is_relayed`: the first client's equipment arrives at the second with slot 0 and the same ids.
+- `cargo test -p terka-net --lib remote_equip`: round-trip, rejection of a foreign id and a truncated payload, `is_empty`/`item`.
+- `cargo test -p terka-server --test server_tcp equipment_is_relayed`: the first client's equipment arrives at the second with slot 0 and the same ids.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4690,8 +4690,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-entities --test combat everscream`: transition to the second phase at half health.
-- `cargo test -p terraria-server --test game everscream`: the first volley gives 8 projectiles, the second adds 3 (alternation).
+- `cargo test -p terka-entities --test combat everscream`: transition to the second phase at half health.
+- `cargo test -p terka-server --test game everscream`: the first volley gives 8 projectiles, the second adds 3 (alternation).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (5 world textures, 3 item icons, 0 missing, 12 draw calls)`.
@@ -4741,7 +4741,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-client --lib tree_frames`: tree offset (46,22) and regular block (36,18).
+- `cargo test -p terka-client --lib tree_frames`: tree offset (46,22) and regular block (36,18).
 - Real world screenshot: trunks without breaks (`.cache/screens/real_tree2.png`).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -4767,7 +4767,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-client --lib only_trunk`: the canopy is anchored only on top of a trunk, not on middle or lower tiles.
+- `cargo test -p terka-client --lib only_trunk`: the canopy is anchored only on top of a trunk, not on middle or lower tiles.
 - Screenshot of the real world: the trees now have green canopies (`.cache/screens/real_tree3.png`).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -4786,17 +4786,17 @@
 
 **Done**
 
-- New crate `tools/terraria-parity`:
+- New crate `tools/terka-parity`:
   - image-diff of two PNGs: number and fraction of differing pixels, maximum and mean channel delta, bounding box, heatmap diff; strict tolerance by default (0 differences).
   - world-diff of two `.wld` files: comparison of all tiles by fields (block/wall/frame/liquid/paint/flags) with coordinates of the first divergences.
-  - CLI `terraria-parity image|world` with return codes 0/1/2.
+  - CLI `terka-parity image|world` with return codes 0/1/2.
 - Client: option `--ticks N` runs exactly N fixed steps without input or randomness before the screenshot; the body of a fixed step is moved into `App::step`, and `advance_ticks` is used by the screenshot path.
 - `docs/PARITY_TESTING.md`: strict protocol (fixed variables, reference capture by the user from the original, `--ticks` checkpoints, determinism rules, save comparison, tolerance policy, what is not covered).
-- `docs/RENDERING_PARITY.md` updated for the real tool (`terraria-parity`).
+- `docs/RENDERING_PARITY.md` updated for the real tool (`terka-parity`).
 
 **Verified**
 
-- `cargo test -p terraria-parity`: 6 tests (identical frames pass the strict tolerance, a single pixel is localized, different sizes are rejected, heatmap, PNG round-trip, real world vs. an edited copy).
+- `cargo test -p terka-parity`: 6 tests (identical frames pass the strict tolerance, a single pixel is localized, different sizes are rejected, heatmap, PNG round-trip, real world vs. an edited copy).
 - Checkpoint determinism: two independent runs of `--ticks 120` gave `0/921600 pixels differ, PASS`.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
@@ -4822,9 +4822,9 @@
 
 **Verified**
 
-- `cargo test -p terraria-server --test game biome`: desert, snow and jungle are detected by their tiles; depth overrides the biome.
-- `cargo test -p terraria-server --test game snow`: snow spawning yields only Ice Slime/Slime.
-- `cargo test -p terraria-server --test server_tcp equipment_is_relayed`: equipment relay is stable.
+- `cargo test -p terka-server --test game biome`: desert, snow and jungle are detected by their tiles; depth overrides the biome.
+- `cargo test -p terka-server --test game snow`: snow spawning yields only Ice Slime/Slime.
+- `cargo test -p terka-server --test server_tcp equipment_is_relayed`: equipment relay is stable.
 - `cargo test --workspace` (2 runs): exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (6 world textures, 3 item icons, 0 missing, 13 draw calls)`.
@@ -4844,7 +4844,7 @@
 
 - With a one-off permission from the user, the original 1.4.6.2 client was launched with `-savedirectory` pointing to the temporary directory `.cache/parity/game` (the real environment was not modified; the test world was copied there as RustTest).
 - Captured a frame in the RustTest world at the spawn point during the day (1920×1080), saved to `.cache/parity/reference/real_spawn_1920.png`; the game was closed without saving (the process was terminated, the user's world and character were not written).
-- Cut the central 1280×720 frame out of the reference and compared it with our offscreen frame of the same world (`--ticks 0`) via `terraria-parity image`.
+- Cut the central 1280×720 frame out of the reference and compared it with our offscreen frame of the same world (`--ticks 0`) via `terka-parity image`.
 
 **Result**
 
@@ -4865,7 +4865,7 @@
 **Done**
 
 - Client got `--no-hud`: screenshot without HUD, overlay markers, icons and text.
-- `terraria-parity image --bands N`: breakdown of differences by horizontal bands (`BandDiff` with a fraction), plus a test.
+- `terka-parity image --bands N`: breakdown of differences by horizontal bands (`BandDiff` with a fraction), plus a test.
 - Repeated comparison of the captured original reference (central crop 1280×720) with our frame `--ticks 0 --no-hud`.
 
 **Result**
@@ -4909,7 +4909,7 @@
 **Done**
 
 - `WorldInfo` parses the saved `time` (f64, ticks) and `day` (bool) with getters; the raw section is still written byte-exact.
-- `terraria_core::time::from_save(ticks, day)` converts Terraria ticks into our cycle seconds: day 54000 ticks and night 32400 ticks map onto halves of our symmetric cycle. With tests.
+- `terka_core::time::from_save(ticks, day)` converts Terraria ticks into our cycle seconds: day 54000 ticks and night 32400 ticks map onto halves of our symmetric cycle. With tests.
 - `LoadedWorld.time` initializes the client's `world_time` from the save (previously always 0).
 - Sky model: colors are defined in display space and converted to linear (gamma 2.2) before being sent to the frame; the day constant is calibrated against the measured reference [0.42, 0.50, 0.72]. The day holds full brightness, dusk/dawn is a short transition.
 
@@ -4938,7 +4938,7 @@
 
 **Result**
 
-- `terraria-parity image --bands`: 69.61% differing pixels (was 70.65% without parallax), mean delta 14.320 (11.220 for the flat sky). Visually the layers are correct, but the parallax coefficients, anchors and tinting are still heuristic.
+- `terka-parity image --bands`: 69.61% differing pixels (was 70.65% without parallax), mean delta 14.320 (11.220 for the flat sky). Visually the layers are correct, but the parallax coefficients, anchors and tinting are still heuristic.
 
 **Verified**
 
@@ -4960,14 +4960,14 @@
 
 **Done**
 
-- `terraria-parity align <ref> <actual> --region x,y,w,h --max-shift-x/y`: searches for an integer shift at which the frames match best (a coarse pass of 4 px, then refinement to 1 px); the metric is the mean absolute channel delta.
+- `terka-parity align <ref> <actual> --region x,y,w,h --max-shift-x/y`: searches for an integer shift at which the frames match best (a coarse pass of 4 px, then refinement to 1 px); the metric is the mean absolute channel delta.
 - Documented semantics: `expected(x, y) ~ actual(x + dx, y + dy)`.
 - First measurement over the sky area (0..470) at spawn: `dx = 8, dy = -3`, mean 20.640.
 
 **Verified**
 
-- `cargo test -p terraria-parity --lib alignment`: a shifted copy of the image is recovered exactly ((6, 2)), the metric is small.
-- `cargo run -p terraria-parity -- align ...`: outputs the shift and metric on the real reference.
+- `cargo test -p terka-parity --lib alignment`: a shifted copy of the image is recovered exactly ((6, 2)), the metric is small.
+- `cargo run -p terka-parity -- align ...`: outputs the shift and metric on the real reference.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 
@@ -4984,12 +4984,12 @@
 
 **Done**
 
-- Per-layer `terraria-parity align`: mountains (region 0..200) gave `dx=129, dy=-48` (mean 15.222), the conifer line (240..380) — `dx=130, dy=-99` (mean 25.464). Both results hit the search bounds, i.e. the layers are not aligned by a global shift: scale, tinting and the original's positioning formulas diverge. The parallax coefficients are left heuristic, and the method is recorded as insufficient.
+- Per-layer `terka-parity align`: mountains (region 0..200) gave `dx=129, dy=-48` (mean 15.222), the conifer line (240..380) — `dx=130, dy=-99` (mean 25.464). Both results hit the search bounds, i.e. the layers are not aligned by a global shift: scale, tinting and the original's positioning formulas diverge. The parallax coefficients are left heuristic, and the method is recorded as insufficient.
 - Solar Eclipse extended with enemies `NpcType::Frankenstein = 92` (220 HP, 18 damage, gold ore) and `NpcType::SwampThing = 93` (200 HP, 16 damage, gel); the event table now has 5 entries.
 
 **Verified**
 
-- `cargo test -p terraria-server --test game solar_eclipse_spawns`: all spawned NPCs belong to the event set.
+- `cargo test -p terka-server --test game solar_eclipse_spawns`: all spawned NPCs belong to the event set.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (8 world textures, 3 item icons, 0 missing, 16 draw calls)`.
@@ -5012,7 +5012,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-client --lib remote_health`: the fill is clamped (half, negative, above maximum, zero maximum).
+- `cargo test -p terka-client --lib remote_health`: the fill is clamped (half, negative, above maximum, zero maximum).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (8 world textures, 3 item icons, 0 missing, 16 draw calls)`.
@@ -5031,7 +5031,7 @@
 **Done**
 
 - `best_alignment` got an optional mask: only pixels opaque in the mask are compared (in the actual frame's coordinates); the mask size must match the frame.
-- CLI `terraria-parity align --mask <png>`.
+- CLI `terka-parity align --mask <png>`.
 - The mountain layer mask is built from `Background_7` with the same tiling rollout and anchor as in the renderer (phase shift from the camera center, bottom at the horizon).
 
 **Measurements**
@@ -5041,7 +5041,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-parity --lib`: 8 tests, including masked search and an empty mask (mean = MAX).
+- `cargo test -p terka-parity --lib`: 8 tests, including masked search and an empty mask (mean = MAX).
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 
@@ -5063,7 +5063,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-saves time_can_be`: the real RustTest is moved to night (16200 ticks), re-parsed with the expected time/day, then restoring the original time gives the original file bytes.
+- `cargo test -p terka-saves time_can_be`: the real RustTest is moved to night (16200 ticks), re-parsed with the expected time/day, then restoring the original time gives the original file bytes.
 - `cargo test --workspace` with `TERRARIA_DIR`/`TERRARIA_WORLD`: exit 0.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Smoke: `rendered 5 frames (8 world textures, 3 item icons, 0 missing, 16 draw calls)`.
@@ -5088,8 +5088,8 @@
 
 **Verified**
 
-- `cargo test -p terraria-client sky`: 6 passed.
-- `cargo clippy -p terraria-client --all-targets -- -D warnings`: clean.
+- `cargo test -p terka-client sky`: 6 passed.
+- `cargo clippy -p terka-client --all-targets -- -D warnings`: clean.
 
 **Limitations**
 
@@ -5107,7 +5107,7 @@
 - `--no-entities` on the client: the frame contains only the world, without player, NPCs, drops and projectiles; HUD is disabled separately via `--no-hud`.
 - Lighting accepts the sky light color: `Lighting::compute_with_sky`. Night ambient `[0.075, 0.10, 0.11]` was measured from the day value over the surface away from light sources.
 - The parallax background is tinted by time of day: the linear night tint `[0.0045, 0.0045, 0.0041]` was measured as the night/day ratio of identical reference regions.
-- `terraria-parity image --bands` prints the mean channel delta for each band.
+- `terka-parity image --bands` prints the mean channel delta for each band.
 
 **Measured** (night, RustTest, spawn, 1280x720, ticks 0, no entities and HUD)
 
@@ -5128,7 +5128,7 @@
 
 **Addendum**
 
-- `terraria-parity image --regions N` describes the largest connected difference regions: bounding box, fill fraction, mean colors of the reference and our frame, mean delta. This is a numerical replacement for visual inspection.
+- `terka-parity image --regions N` describes the largest connected difference regions: bounding box, fill fraction, mean colors of the reference and our frame, mean delta. This is a numerical replacement for visual inspection.
 - Night frame, largest region: `0,0 1280x525`, 91.2% filled, reference `[11,16,16]`, ours `[2,5,6]`, mean 10.78 — it is now clear that after tinting the background became on average darker than the original; this is the next parameter to calibrate.
 - Regions also print the signed `bias` (reference minus our frame): positive means we are darker than the original. Testing a tint of 0.02 gave a worse overall delta (5.526 vs. 5.380), so the measured 0.0045 was kept.
 
@@ -5136,7 +5136,7 @@
 
 **Done**
 
-- `terraria-parity image --ignore x,y,w,h`: explicit exclusion of regions from the comparison (for not-yet-implemented entities); each region is printed.
+- `terka-parity image --ignore x,y,w,h`: explicit exclusion of regions from the comparison (for not-yet-implemented entities); each region is printed.
 - Difference regions are supplemented with the signed `bias` (reference minus our frame).
 
 **Measured** (night, RustTest, spawn, 1280x720, ticks 0, no entities and HUD, player excluded by region `560,300 180x180`)
@@ -5153,12 +5153,12 @@
 
 **Done**
 
-- `terraria-client --time <fraction>`: overrides the time of day without a world copy; affects both the sky and lighting (`loader::load_with_time`).
+- `terka-client --time <fraction>`: overrides the time of day without a world copy; affects both the sky and lighting (`loader::load_with_time`).
 
 **Verified**
 
 - A day-world with `--time 0.75` vs. the night copy of the world: `0/921600` differing pixels, PASS — the frame depends only on time, not on other save fields.
-- `cargo test -p terraria-client`: 88 passed; clippy: clean.
+- `cargo test -p terka-client`: 88 passed; clippy: clean.
 
 **Day baseline and shift experiment**
 
@@ -5170,15 +5170,15 @@
 
 **Done**
 
-- `terraria-parity image`: bands print the mean delta; the largest connected difference regions print bounding box, fill, mean colors of both sides, signed `bias` (reference minus our frame) and the mean delta.
-- `terraria-parity image --ignore x,y,w,h` (repeatable): explicit exclusion of regions (e.g. the not-yet-implemented player); each region is printed.
-- `terraria-parity locate <reference> <template>`: finds the most contrasting patch of the texture in the reference by normalized cross-correlation (invariant to brightness/tinting), a coarse pass with a step and refinement to 1 px, prints the top matches.
+- `terka-parity image`: bands print the mean delta; the largest connected difference regions print bounding box, fill, mean colors of both sides, signed `bias` (reference minus our frame) and the mean delta.
+- `terka-parity image --ignore x,y,w,h` (repeatable): explicit exclusion of regions (e.g. the not-yet-implemented player); each region is printed.
+- `terka-parity locate <reference> <template>`: finds the most contrasting patch of the texture in the reference by normalized cross-correlation (invariant to brightness/tinting), a coarse pass with a step and refinement to 1 px, prints the top matches.
 
 **Verified**
 
 - bg_7 (mountains) in the day reference: `(581,13)`, score 0.895 — the vertical anchor of our layer (`top ≈ 13`) is correct.
 - bg_11 (conifer) in the day reference: `(110,221)`, score 0.773 (occluded by the foreground, below the confidence threshold 0.8).
-- `cargo test -p terraria-parity`: 11 passed; clippy: clean.
+- `cargo test -p terka-parity`: 11 passed; clippy: clean.
 
 **Next**
 
@@ -5199,7 +5199,7 @@
 - Sheet layout measured: `Tree_Tops_0` 246×82 (3×1 frames 82×82), `Tree_Branches_*` 84×126 (2×3 frames 42×42), `Tiles_5` 1408×264 (64×12 cells 22×22, 8 biome groups of 176).
 - RustTest: `treeX=[2858,4200,4200]`, variations `[2,4,0,0,1,5,0,2,3,2,5,2,0]`; for x=2089 → area 0 → variation 2 → style 7.
 - Day: mean 13.287 (was 13.338); night: 4.192 (was 4.195); the canopy in the render is now palm-like, as in the reference.
-- `cargo test -p terraria-client`: 88 passed; clippy: clean.
+- `cargo test -p terka-client`: 88 passed; clippy: clean.
 
 **Limitations**
 
@@ -5216,7 +5216,7 @@
 
 - In the reference, a clean sky area (500×300) has no pixels brighter than 60; stars are dimmed into this range.
 - Night frame: mean 4.194 (4.192 without stars) — the impact on the metric is minimal, the layer is displayed.
-- `cargo test -p terraria-client`: 89 passed; clippy: clean.
+- `cargo test -p terka-client`: 89 passed; clippy: clean.
 
 **Background styles**
 
@@ -5232,18 +5232,18 @@
 
 **Verified**
 
-- `cargo test -p terraria-parity --lib`: 12 passed (exact placement > 0.99, shifted < 0.5, outside the world 0).
-- `cargo check -p terraria-parity --all-targets` and clippy for lib/tests are clean. The CLI run is deferred: the background sweeps hold the old exe.
+- `cargo test -p terka-parity --lib`: 12 passed (exact placement > 0.99, shifted < 0.5, outside the world 0).
+- `cargo check -p terka-parity --all-targets` and clippy for lib/tests are clean. The CLI run is deferred: the background sweeps hold the old exe.
 
 ## 2026-12-21 · M2: fuzz robustness of the world parser
 
 **Done**
 
-- `crates/terraria-saves/tests/robustness.rs`: 32 rounds of deterministic mutations of the real RustTest (1–8 bit flips) fully decode, read the footer and re-encode without a panic; truncations (0, 10, 100, 1000, half, −1 byte) are rejected during full decoding.
+- `crates/terka-saves/tests/robustness.rs`: 32 rounds of deterministic mutations of the real RustTest (1–8 bit flips) fully decode, read the footer and re-encode without a panic; truncations (0, 10, 100, 1000, half, −1 byte) are rejected during full decoding.
 
 **Verified**
 
-- `cargo test -p terraria-saves --test robustness`: 2 passed (10.76 s); clippy clean.
+- `cargo test -p terka-saves --test robustness`: 2 passed (10.76 s); clippy clean.
 - The M2 item is marked in ROADMAP; cargo-fuzz remains a separate item.
 
 **Note**
@@ -5254,7 +5254,7 @@
 
 **Done**
 
-- `terraria-parity score <reference> <template> --at x,y [--patch N]`: computes correlation over the entire opaque part of the texture at the already found `locate` offset (fast, without re-searching).
+- `terka-parity score <reference> <template> --at x,y [--patch N]`: computes correlation over the entire opaque part of the texture at the already found `locate` offset (fast, without re-searching).
 - `locate` in the CLI prints `full score` and requires `patch > 0.8 && full > 0.5`.
 
 **Measured** (full 1920×1080 reference, crop offsets +320/+180)
@@ -5270,7 +5270,7 @@
 **Weather from the save**
 
 - `WorldInfo` reads the saved rain state (`raining`, `rain_time`, `max_rain`) and sandstorm state (`sandstorm`, timers and severity) instead of skipping the fields. RustTest: no rain or sandstorm.
-- `cargo test -p terraria-saves` and clippy are clean.
+- `cargo test -p terka-saves` and clippy are clean.
 
 **Confirmed layer bg_17**
 
@@ -5336,7 +5336,7 @@
 
 - Unit test: at intensity 0 there are no vertices, the frame at 0.25 is smaller than the frame at 1.0, and when time shifts the drops move.
 - Visual capture with `--rain 0.6`: 2.86% of pixels differ from the dry frame, regions show 4×18 strokes.
-- `cargo test -p terraria-client`: 90 passed; clippy clean.
+- `cargo test -p terka-client`: 90 passed; clippy clean.
 
 **Limitations**
 
@@ -5368,13 +5368,13 @@
 
 **Done**
 
-- `Weather` in `terraria-server`: a deterministic cycle from the seed (`SplitMix64`): dry 120–600 s, rain 60–300 s, intensity smoothly moves toward a target of 0.3–1.0 and back to zero. `GameState::tick` advances the weather, `weather()` returns the state.
+- `Weather` in `terka-server`: a deterministic cycle from the seed (`SplitMix64`): dry 120–600 s, rain 60–300 s, intensity smoothly moves toward a target of 0.3–1.0 and back to zero. `GameState::tick` advances the weather, `weather()` returns the state.
 - `TimeSync` (extension id 244) carries `rain` in `0..=1` with validation and `InvalidRain`; the server publishes the intensity once per second, the client applies it to the rain layer.
 
 **Verified**
 
-- `cargo test -p terraria-net`: 72 unit + all integration tests (including TimeSync dispatch) passed.
-- `cargo test -p terraria-server weather`: 2 passed (the cycle is deterministic and repeats from the seed; GameState advances the weather).
+- `cargo test -p terka-net`: 72 unit + all integration tests (including TimeSync dispatch) passed.
+- `cargo test -p terka-server weather`: 2 passed (the cycle is deterministic and repeats from the seed; GameState advances the weather).
 - clippy for net/server/client is clean.
 
 **Note**
@@ -5392,7 +5392,7 @@
 **Verified**
 
 - Test `walls_go_behind_existing_blocks`: a wall is placed behind a block, an occupied one is not overwritten.
-- `cargo test -p terraria-world -p terraria-client`: 96 client + all world suites passed; clippy clean.
+- `cargo test -p terka-world -p terka-client`: 96 client + all world suites passed; clippy clean.
 
 **Multi-tile foundation**
 
@@ -5421,7 +5421,7 @@
 **Verified**
 
 - `doors_convert_between_their_states` (style/hinge, columns, reverse conversion, invalid hinge) and `closed_doors_block_and_open_doors_do_not`.
-- `cargo test -p terraria-client`: 97 passed; clippy clean.
+- `cargo test -p terka-client`: 97 passed; clippy clean.
 
 **Limitations**
 
@@ -5430,7 +5430,7 @@
 **Door drop by style**
 
 - `interaction::door_drop`: for a closed and an open door the style is extracted from the frames; style 0 (wooden door) drops item 25, the other styles are not mapped yet. Door harvesting uses it before the general drop table.
-- Test `wooden_doors_drop_their_item`; `cargo test -p terraria-client`: 98 passed, clippy clean.
+- Test `wooden_doors_drop_their_item`; `cargo test -p terka-client`: 98 passed, clippy clean.
 
 **Full workspace check**
 
@@ -5449,7 +5449,7 @@
 
 **Verified**
 
-- Core/entities/client tests: half-blocks block only the bottom half, slopes are parsed correctly, the quad starts at the middle of the tile; `cargo test -p terraria-client` 99 passed; clippy clean.
+- Core/entities/client tests: half-blocks block only the bottom half, slopes are parsed correctly, the quad starts at the middle of the tile; `cargo test -p terka-client` 99 passed; clippy clean.
 
 **Limitations**
 
@@ -5467,18 +5467,18 @@
 
 - `TimeSync` roundtrip with negative wind; invalid wind is rejected.
 - A rain frame with wind differs in X from one without wind.
-- `cargo test -p terraria-net -p terraria-server -p terraria-client -p terraria-saves`: all suites passed; clippy clean.
+- `cargo test -p terka-net -p terka-server -p terka-client -p terka-saves`: all suites passed; clippy clean.
 
 ## 2026-12-21 · M3: falling sand
 
 **Done**
 
-- `terraria-world::falling`: `step` moves unsupported falling tiles down by 1 per pass (bottom-up, the stack moves as a whole, without duplicates), `settle` repeats until stabilized. Placement preserves wall/paint/liquid, liquid does not hold the tile.
+- `terka-world::falling`: `step` moves unsupported falling tiles down by 1 per pass (bottom-up, the stack moves as a whole, without duplicates), `settle` repeats until stabilized. Placement preserves wall/paint/liquid, liquid does not hold the tile.
 - The client calls `settle` around the edit before settling liquids.
 
 **Verified**
 
-- 5 tests: fall by 1, support, stack as a unit, wall preservation, column falling to the floor; `cargo test -p terraria-client -p terraria-world` passed; clippy clean.
+- 5 tests: fall by 1, support, stack as a unit, wall preservation, column falling to the floor; `cargo test -p terka-client -p terka-world` passed; clippy clean.
 
 **Limitations**
 
@@ -5497,7 +5497,7 @@
 **Falling-block damage**
 
 - `falling::DAMAGE = 10` per spec (coin piles 0, not distinguished here). `settle_landing` reports the landing point of each moved tile; the client deals damage to players and NPCs overlapping that cell (player i-frames limit the frequency).
-- Test `landings_are_reported`; 8 falling tests passed; `cargo test -p terraria-world -p terraria-client` passed; clippy clean.
+- Test `landings_are_reported`; 8 falling tests passed; `cargo test -p terka-world -p terka-client` passed; clippy clean.
 
 **Limitations**
 
@@ -5507,7 +5507,7 @@
 
 - `interaction::hammer_shape`: full → half → slope 1 → 2 → 3 → 4 → full (shape field 0..5); `hammer_power` for item 46 (Copper Hammer).
 - Client: left click with the hammer on a solid tile changes the shape field, syncs the edit and recalculates lighting; the item is added to the starting inventory.
-- Test `the_hammer_cycles_through_every_shape`; `cargo test -p terraria-client` 100 passed; clippy clean.
+- Test `the_hammer_cycles_through_every_shape`; `cargo test -p terka-client` 100 passed; clippy clean.
 
 **Limitation**
 
@@ -5524,7 +5524,7 @@
 **Verified**
 
 - `skeleton_chases_and_jumps_over_a_wall` (jumps over a 2-tile wall), `skeleton_defense_halves_damage` (10 damage → 6), `skeleton_types_roundtrip` (id 94, name, spawn).
-- `cargo test -p terraria-entities`: all suites passed; clippy clean.
+- `cargo test -p terka-entities`: all suites passed; clippy clean.
 
 **Limitations**
 
@@ -5533,7 +5533,7 @@
 **Skeleton in spawn**
 
 - Underground spawn table: CaveBat, Slime, Hornet, Skeleton.
-- `cargo test -p terraria-server`: all suites passed; clippy clean.
+- `cargo test -p terka-server`: all suites passed; clippy clean.
 
 **Limitation**
 
@@ -5541,7 +5541,7 @@
 
 **Probabilistic loot**
 
-- `terraria-entities::loot`: `LootEntry` (item, stack, chance) and `LootTable` with a fallback chain (first success wins, like the original's rare drops) and independent extras. Deterministic via `SplitMix64`.
+- `terka-entities::loot`: `LootEntry` (item, stack, chance) and `LootTable` with a fallback chain (first success wins, like the original's rare drops) and independent extras. Deterministic via `SplitMix64`.
 - Tests: guaranteed/impossible drop, at most one from the chain, determinism by seed; clippy clean.
 - Next: the table field on NPC (skeleton: Hook 1/25 and rare drops) and a roll on death in the server.
 
@@ -5578,7 +5578,7 @@
 
 **Done**
 
-- Door rules moved to `terraria-world::door` (shared by client, entities and server); the client re-exports them, behavior unchanged.
+- Door rules moved to `terka-world::door` (shared by client, entities and server); the client re-exports them, behavior unchanged.
 - When a skeleton bumps into a closed door it files a request `(tile, top, side)` via `Npc::take_door_request`; the server opens the door in the authoritative world and queues the changed tiles for publication.
 - `TileEdit` on the network now carries `frame_x`/`frame_y`: doors and furniture sync correctly between clients (frames used to be lost).
 - `GameServer` sends clients tiles changed by the simulation (NPC), not only player edits.
@@ -5596,7 +5596,7 @@
 
 **Done**
 
-- The table moved to `terraria_entities::item`: `ItemRegistry::prototype()` is the single source for client and server.
+- The table moved to `terka_entities::item`: `ItemRegistry::prototype()` is the single source for client and server.
 - The client uses `ItemRegistry::prototype()`; the embedded server (`EmbeddedServer::start`) gets the same registry via `GameState::set_item_registry`.
 
 **Verified**
@@ -5641,10 +5641,10 @@
 
 **Parity measurements** (without the player ignore region)
 
-- `terraria-parity image .cache/parity/reference/real_spawn_1280.png .cache/parity/actual/day_1280.png --bands 8`: 69.63% differing pixels, mean 15.060.
+- `terka-parity image .cache/parity/reference/real_spawn_1280.png .cache/parity/actual/day_1280.png --bands 8`: 69.63% differing pixels, mean 15.060.
   - Sky (rows 0..450): mean 14.6–32.8, all pixels differ; ground (540..720): mean ≈0.4 — matches.
   - Maximum in the middle of the sky (270..360: mean 32.8) — where the parallax layers are drawn.
-- `terraria-parity image ... real_spawn_night_1280.png night_1280.png`: 66.71%, mean 5.256.
+- `terka-parity image ... real_spawn_night_1280.png night_1280.png`: 66.71%, mean 5.256.
   - The night sky is on average darker than the original by (+9,+10,+9); the ground matches (mean 0.005).
 - Conclusion: the mismatches are concentrated in the sky, especially in the middle rows during the day; this runs up against unconfirmed background layer positions (see docs/specs/backgrounds.md). Heatmap: `.cache/parity/reports/day_regions_diff.png`.
 
@@ -5716,7 +5716,7 @@
 
 **Verified**
 
-- `cargo test -p terraria-client`: 104 + 1 passed; `cargo clippy --workspace --all-targets -- -D warnings` clean.
+- `cargo test -p terka-client`: 104 + 1 passed; `cargo clippy --workspace --all-targets -- -D warnings` clean.
 - Screenshot with NPCs: 28 draw calls vs 24 with `--no-entities` (3 sheets + overlay); region diff at the NPC shows texture colors instead of flat red.
 
 **Limitations**
@@ -5788,7 +5788,7 @@
 
 - `player_sprites::sprites_for(bounds, facing, on_ground, vx, x, lighting)` extracted for any player-like entity; the local player calls it via `player_sprites`.
 - Other players are drawn with the same part set with buff tints; the body rectangle is removed (the health bar remains). Remote players' direction is not synced yet, so they face right.
-- `cargo test -p terraria-client` and clippy are green.
+- `cargo test -p terka-client` and clippy are green.
 
 ## 2026-12-21 · M5: the player's held item
 
@@ -5800,7 +5800,7 @@
 **Despawn of enemies outside the radius**
 
 - Regular NPCs farther than 100 tiles from all players are removed on the server before rolling loot; bosses (`boss_phase`) stay. Despawn does not work without players (test worlds without a player keep NPCs).
-- Test `far_enemies_despawn_but_bosses_stay`; `cargo test -p terraria-server` and clippy are green.
+- Test `far_enemies_despawn_but_bosses_stay`; `cargo test -p terka-server` and clippy are green.
 
 ## 2026-12-21 · M5: NPC animation states
 
@@ -6187,7 +6187,7 @@
 - `try_teleport` rewritten according to the confirmed model: iterate over a 41×41 tile square around the target in deterministically shuffled order (SplitMix64 from NPC state), minimum 4 tiles from the target, free 3×4 platform above a solid support, lava ban directly above the support, requirement of a Dungeon wall (id 7–9/17–19).
 - The fixed 12-tile teleport constant was removed.
 - Tests: `the_dark_caster_casts_three_times_then_blinks` rewritten for a Dungeon world (floor + walls) with square, distance, and support checks; new `the_dark_caster_does_not_blink_outside_the_dungeon`.
-- Verified: terraria-entities 106+36+… tests green; workspace tests without the client and client library tests green; clippy green. The full workspace run is still blocked by the running game (exe busy).
+- Verified: terka-entities 106+36+… tests green; workspace tests without the client and client library tests green; clippy green. The full workspace run is still blocked by the running game (exe busy).
 - Limitations: no 20-tick player position prediction, no actuator check, wall variant unconfirmed.
 
 ## 2026-12-22 · M4: Necromancer and Shadow Beam
@@ -7164,7 +7164,7 @@
 
 - Oracle designed a data-driven NPC registry: `macro_rules` as the single source of truth (id, name, constructor, hardmode, contact debuff) plus splitting `npc.rs` by family; build.rs and proc-macro rejected (Rust expressions are needed in entries, extra build steps and higher migration risk).
 - Key finding: `from_id` and `requires_hardmode` end with `_ =>`, so the compiler does not catch a missing NPC there.
-- Phase 0 completed: golden snapshot of the registry (216 types: id, name, dimensions, stats, loot, no_collision) and contact debuffs (19 types) — `crates/terraria-entities/tests/golden/npc_registry.txt`; golden list of 70 Hardmode enemies — `crates/terraria-server/tests/golden/hardmode_npcs.txt`.
+- Phase 0 completed: golden snapshot of the registry (216 types: id, name, dimensions, stats, loot, no_collision) and contact debuffs (19 types) — `crates/terka-entities/tests/golden/npc_registry.txt`; golden list of 70 Hardmode enemies — `crates/terka-server/tests/golden/hardmode_npcs.txt`.
 - Regeneration: `UPDATE_GOLDEN=1 cargo test`.
 - Verified: clippy green, full `cargo test --workspace` green (913 tests).
 - Next: Phase 1 — move `npc.rs` into `npc/mod.rs` and a registry of all entries with differential tests.
@@ -7384,7 +7384,7 @@
 
 - `LoadedWorld` got `hard_mode` from `.wld` (`info.hard_mode()`), for generated worlds — `false`.
 - `EmbeddedServer::start` accepts `hard_mode`, the host calls `GameState::set_hardmode`, and `app.rs` passes the loaded world's value.
-- Verified: clippy green, full `cargo test --workspace` green (938 tests). The positive path (a real hardmode save) is not covered by a test: there is no hardmode `.wld` sample in the repository; flag parsing is covered by `terraria-saves` tests.
+- Verified: clippy green, full `cargo test --workspace` green (938 tests). The positive path (a real hardmode save) is not covered by a test: there is no hardmode `.wld` sample in the repository; flag parsing is covered by `terka-saves` tests.
 - Next: Phase 3 (Truffle shop), Phase 4 (network), Phase 5 (Truffle Spore).
 
 ## 2026-12-23 · M4: Town NPCs, Phase 3a (shop data)
@@ -7396,7 +7396,7 @@
 
 ## 2026-12-23 · M4: Town NPCs, Phase 3b (shop UI)
 
-- New `crates/terraria-client/src/shop.rs`: panel layout, atomic purchase (inventory clone → payment → grant), price formatting; 4 unit tests.
+- New `crates/terka-client/src/shop.rs`: panel layout, atomic purchase (inventory clone → payment → grant), price formatting; 4 unit tests.
 - `app.rs`: `open_shop` state (NPC net_id), opening by right-clicking a town NPC with a non-empty shop, auto-closing when the NPC leaves (30 tiles), Escape, clicking rows, panel and "Shop" text with names and prices; the text was moved into `shop_text` so that `hud_text` stays under the complexity limit.
 - World progress for shop rows is not tracked by the client yet: only always-available rows are shown (`ShopProgress::default()`).
 - Incidental: found the cause of hanging background builds: accumulated cargo/rustc processes competed for the target directory lock; the processes were stopped.
@@ -7554,9 +7554,9 @@
 
 ## 2026-12-23 · M4: Town NPCs, Phase 4a (shop protocol)
 
-- New `crates/terraria-net/src/shop_sync.rs`: extension message `SHOP_SYNC` (id 255; 254 is taken by chests) with kinds OPEN/CONTENTS/BUY/CLOSE, `ShopRow { item, price }` (price in copper, `u32`), limit of 64 rows, validation of kind and of rows with a price but no item; 7 unit tests.
-- Registered in `terraria-net/src/lib.rs`.
-- Verified: `cargo test -p terraria-net shop_sync` (7 tests), full `cargo test --workspace` green (969 tests), clippy green.
+- New `crates/terka-net/src/shop_sync.rs`: extension message `SHOP_SYNC` (id 255; 254 is taken by chests) with kinds OPEN/CONTENTS/BUY/CLOSE, `ShopRow { item, price }` (price in copper, `u32`), limit of 64 rows, validation of kind and of rows with a price but no item; 7 unit tests.
+- Registered in `terka-net/src/lib.rs`.
+- Verified: `cargo test -p terka-net shop_sync` (7 tests), full `cargo test --workspace` green (969 tests), clippy green.
 - Next: server-side handling of SHOP_OPEN/BUY and the client shop in connected mode.
 
 ## 2026-12-23 · M4: Crimslime, Toxic Sludge and Umbrella Slime
@@ -7572,9 +7572,9 @@
 
 ## 2026-12-23 · M4: Town NPCs, Phase 4b (server shop)
 
-- `terraria-net`: queue of `SHOP_SYNC` from clients (`take_pending_shops`, limit 1024), `ServerMessage::Shop`, `send_shop` on the client and split sender.
-- `terraria-entities`: shared `town::buy` (atomic purchase via an inventory clone); client `shop::buy` delegates to it.
-- `terraria-server`: `apply_shop_sync` — SHOP_OPEN responds with SHOP_CONTENTS rows from the server table `shop_entries`/`resolve_shop`; SHOP_BUY validates the NPC by net_id, takes the price only from the server, deducts coins and grants the item, then sends the client the updated inventory with a new sequence.
+- `terka-net`: queue of `SHOP_SYNC` from clients (`take_pending_shops`, limit 1024), `ServerMessage::Shop`, `send_shop` on the client and split sender.
+- `terka-entities`: shared `town::buy` (atomic purchase via an inventory clone); client `shop::buy` delegates to it.
+- `terka-server`: `apply_shop_sync` — SHOP_OPEN responds with SHOP_CONTENTS rows from the server table `shop_entries`/`resolve_shop`; SHOP_BUY validates the NPC by net_id, takes the price only from the server, deducts coins and grants the item, then sends the client the updated inventory with a new sequence.
 - Client: connected mode opens the shop via SHOP_OPEN, shows the server rows, buys via SHOP_BUY and closes via SHOP_CLOSE; local purchase remains for single-player.
 - Limitation: there is no distance check to the NPC (same as for chests), and world progression for shop rows is not modeled.
 - Verified: TCP test `shop_rows_are_requested_and_bought` (server returns Truffle rows, buying Mushroom Cap for 2 gold deducts coins and grants the item), full `cargo test --workspace` green (973 tests), clippy green.
@@ -7653,17 +7653,17 @@
 
 ## 2026-12-23 · M4: Fishing, foundation (Fishing Power and bite math)
 
-- New `terraria-entities::fishing`: `FishingGear { rod, bait, item_bonus, chum }`, `FishingContext { time, raining, cloudy, moon, blood_moon, water_tiles, liquid }`, `MoonPhase` (8-night cycle, multipliers ×1.1/×1.05/×1.0/×0.95/×0.9).
+- New `terka-entities::fishing`: `FishingGear { rod, bait, item_bonus, chum }`, `FishingContext { time, raining, cloudy, moon, blood_moon, water_tiles, liquid }`, `MoonPhase` (8-night cycle, multipliers ×1.1/×1.05/×1.0/×0.95/×0.9).
 - `clock_hour` maps the project's compressed cycle onto the original's hours (day 4:30–19:30, night 19:30–4:30); `time_multiplier` reproduces the wiki windows (×1.3 morning/evening, ×0.8 daytime and deep night).
 - `weather_multiplier` (Cloudy ×1.1, Rain ×1.2 are additive), `size_factor` (linear penalty: 75 tiles → 0.25, 300+ → 1.0 for water; 50/200 for honey), `can_fish` (minimum 75/50; Shimmer and lava cancel).
 - `fishing_power` = gear × time × weather × moon (Blood Moon replaces the phase) × size + Chum Bucket × size.
 - `catch_counter_gain`, `bite_chance` (clamp 100), `reel_time`, `bait_loss_chance` (Tackle Box), `line_break_chance` (High Test Fishing Line), `water_body_tiles` (flood fill of connected liquid, cap 4096).
 - 10 unit tests; `docs/specs/fishing.md` moved to "partial" status.
-- Verified: `cargo test -p terraria-entities fishing` (10 tests), full `cargo test --workspace` green (1005 tests), clippy green.
+- Verified: `cargo test -p terka-entities fishing` (10 tests), full `cargo test --workspace` green (1005 tests), clippy green.
 
 ## 2026-12-23 · M4: Fishing, bobber state machine and catch categories
 
-- `Bobber` (power, high_test_line, seed) in `terraria-entities::fishing`: states Idle/Waiting/Biting/Caught/Lost; the counter grows by `2.5 + 23·FP/600`, at >660 a `(75+FP)/2 %` check is performed with the counter reset.
+- `Bobber` (power, high_test_line, seed) in `terka-entities::fishing`: states Idle/Waiting/Biting/Caught/Lost; the counter grows by `2.5 + 23·FP/600`, at >660 a `(75+FP)/2 %` check is performed with the counter reset.
 - Bite: 2–3 "tugs", window `reel_timer = FP + 91..240`, decreases by 1–3 per tick; missing the window → Lost. `reel()` during a bite → Caught, but without High Test Fishing Line there is a 1/7 chance of snapping.
 - `CatchQuality` (Ord) and `CatchKind { Junk, Crate, Fish(quality) }`; `junk_chance` = ((49−FP)/50)² only with a size penalty and FP < 49; `quality_denominator` (150/300/1050/2250/4500, divided by FP), `crate_denominator` (10 or 4 with Crate Potion); `catch_kind` checks junk → crate → qualities from rarest to common.
 - 7 new unit tests (17 in the module).
@@ -7680,15 +7680,15 @@
 ## 2026-12-23 · M4: Fishing, client slice (items and session)
 
 - Item space: `Wood Fishing Pole` (130), `Worm` (131), fish Bass/Trout/Salmon/Neon Tetra/Ebonkoi/Princess Fish (132–137), `Wooden Crate` (138), `Old Shoe` (139) in the shared `ItemRegistry::prototype`.
-- `terraria-entities::fishing`: `pole_power` (Wood 5), `bait_power` (Worm 25), `catch_item` (quality → fish, crate/junk).
-- New `terraria-client::fishing::FishingSession`: power from rod/bait/time/water body size, `can_cast_at`, bobber advancement, `reel` → `Catch { item, bait_consumed }`.
+- `terka-entities::fishing`: `pole_power` (Wood 5), `bait_power` (Worm 25), `catch_item` (quality → fish, crate/junk).
+- New `terka-client::fishing::FishingSession`: power from rod/bait/time/water body size, `can_cast_at`, bobber advancement, `reel` → `Catch { item, bait_consumed }`.
 - `app.rs`: `fishing` state; RMB with a rod near water casts a bobber into the cursor's tile (requires ≥75 connected tiles), a second RMB during a bite pulls the catch into the inventory and consumes bait with a chance; the bobber is drawn as an overlay (red during a bite); a rod and 20 worms are added to the starting inventory; fishing is currently disabled in connected mode (no network protocol).
 - `docs/specs/fishing.md`: added tackle (11 rods, baits, accessories) and a fish-by-biome table.
 - Verified: `a_cast_in_water_builds_power`, `small_water_cannot_be_fished`, `a_bite_can_be_reeled_into_a_catch`, `fishing_items_are_known`, full `cargo test --workspace` green (1018 tests), clippy green.
 
 ## 2026-12-23 · M4: Fishing, Angler quests (data)
 
-- `terraria-entities::fishing`: `QuestPlace` (18 fishing spots), `QuestFish { name, place }`, `QUEST_FISH` (all 41 quest fish in the original table order) and `daily_quest(rng, corruption)` — selects the quest of the day, never assigning fish from an absent "evil" biome (Corruption ↔ Crimson).
+- `terka-entities::fishing`: `QuestPlace` (18 fishing spots), `QuestFish { name, place }`, `QUEST_FISH` (all 41 quest fish in the original table order) and `daily_quest(rng, corruption)` — selects the quest of the day, never assigning fish from an absent "evil" biome (Corruption ↔ Crimson).
 - `docs/specs/fishing.md`: Angler section (rescue and move-in, daily quest at 4:30, fish holding limit, fixed and random rewards, accessories, coin formula, bait).
 - 2 new unit tests (22 in the fishing module).
 - Verified: `every_quest_fish_is_listed`, `daily_quests_skip_the_absent_evil_biome`, full `cargo test --workspace` green (1020 tests), clippy green.
@@ -7726,8 +7726,8 @@
 ## 2026-12-23 · M4: Fishing, quest fish and quest delivery
 
 - Item space: 48 new entries 164–211 (41 quest fish, Apprentice/Journeyman/Master Bait, Fuzzy Carrot and three Angler armor pieces) via the `simple` helper.
-- `terraria-entities::fishing`: `QUEST_FISH_ITEMS` (parallel to `QUEST_FISH`) and `quest_fish_item`; `bait_power` for the three Angler baits; `QuestBait::item`, `FixedReward::item`; `QuestState::can_catch`/`deliver` now work by item id.
-- `terraria-client::fishing::quest_reward_items`: milestone `fixed_reward`, main reward `main_reward`, coins `coin_reward` as coin items and bait `bait_reward`.
+- `terka-entities::fishing`: `QUEST_FISH_ITEMS` (parallel to `QUEST_FISH`) and `quest_fish_item`; `bait_power` for the three Angler baits; `QuestBait::item`, `FixedReward::item`; `QuestState::can_catch`/`deliver` now work by item id.
+- `terka-client::fishing::quest_reward_items`: milestone `fixed_reward`, main reward `main_reward`, coins `coin_reward` as coin items and bait `bait_reward`.
 - `app.rs`: the Angler panel delivers fish from the inventory strictly through `QuestState`, counts completed quests and grants rewards into the inventory; the panel shows the turn-in status for today.
 - 2 new unit tests in entities (31 in the fishing module) and 1 in the client (149 in the client library).
 - Verified: `quest_items_and_rewards_are_mapped`, `a_delivered_quest_grants_rewards`, full `cargo test --workspace` green (1031 tests), clippy green.
@@ -7750,8 +7750,8 @@
 
 ## 2026-12-23 · M4: Fishing, network synchronization
 
-- New `terraria-net::fishing_sync`: extension message `FISHING_SYNC` (id 237) with kinds CAST/REEL/BITE/CAUGHT/LOST and validation of kind, finite position and rod on cast; 5 unit tests.
-- Plumbing: client message queue in `terraria-net::server` (`take_pending_fishing`), `ServerMessage::Fishing`, `send_fishing` on the client and split sender, wrapper in `Multiplayer`.
+- New `terka-net::fishing_sync`: extension message `FISHING_SYNC` (id 237) with kinds CAST/REEL/BITE/CAUGHT/LOST and validation of kind, finite position and rod on cast; 5 unit tests.
+- Plumbing: client message queue in `terka-net::server` (`take_pending_fishing`), `ServerMessage::Fishing`, `send_fishing` on the client and split sender, wrapper in `Multiplayer`.
 - Server is authoritative: `ServerFishing` per slot (Bobber, position, power, bait); `cast_fishing` checks the rod and bait in the inventory, water at the cast point and computes Fishing Power from time/weather/moon/water body size; `reel_fishing` picks the catch itself, grants the item, consumes bait with a chance and sends the updated inventory; `tick_fishing` broadcasts BITE/LOST. High Test Fishing Line in the inventory disables snapping.
 - Client in connected mode sends CAST/REEL and displays the remote bobber from server events.
 - TCP test `a_cast_bites_and_reels_a_catch` (cast into a 300-tile water body, bite, reel in the item).
@@ -8074,7 +8074,7 @@
 - Drakomire Rider (NPC 416): `NpcType::DrakomireRider = 422`, 60×40 (provisional), 800 HP, damage 80, defense 28, KB resist 0.80; the rider link and Drakanian healing are not implemented.
 - Sprites: `NPC_417` (56×72, 15), `NPC_415` (102×56, 10), `NPC_416` (138×80, 10).
 - Spec: docs/specs/npc_solar_riders.md.
-- Also completed a clean-room study of `.plr`: AES-128-CBC format with the publicly known key `h3y_gUyZ` (UTF-16LE), no official specification exists; this is the basis for the next step in `terraria-saves`.
+- Also completed a clean-room study of `.plr`: AES-128-CBC format with the publicly known key `h3y_gUyZ` (UTF-16LE), no official specification exists; this is the basis for the next step in `terka-saves`.
 - Verified: `solar_riders_match_the_original`, golden snapshots regenerated, full `cargo test --workspace` green (1082 tests), clippy green.
 
 ## 2026-12-23 · M4: Jungle (Snatcher, Jungle Slime, Dragonfly)
@@ -8088,13 +8088,13 @@
 
 ## 2026-12-23 · M2: .plr, header and metadata
 
-- New `terraria-saves::plr`: public key/IV `h3y_gUyZ` in UTF-16 LE, `decrypt`/`encrypt` on AES-128-CBC with PKCS7, `parse` → `PlrHeader { version, file_type, revision, favorite }`.
+- New `terka-saves::plr`: public key/IV `h3y_gUyZ` in UTF-16 LE, `decrypt`/`encrypt` on AES-128-CBC with PKCS7, `parse` → `PlrHeader { version, file_type, revision, favorite }`.
 - For `version >= 135` a metadata block is read: magic `relogic` (validated), file type (3 for player, validated), `revision` u32, `favorite` bool; for older versions there is no metadata.
 - Added dependencies `aes` and `cbc` (`Cargo.lock` updated).
 - `SaveError`: `BadPlayerMagic`, `BadPlayerFileType`, `BadPadding`.
 - 4 unit tests: roundtrip of the modern header, old format, non-player, garbage.
 - Spec: docs/specs/player_save.md; ROADMAP: `.plr` moved to partial status (header done, character sections and writing not yet).
-- Verified: `cargo test -p terraria-saves plr` (4 tests), full `cargo test --workspace` green (1088 tests), clippy green.
+- Verified: `cargo test -p terka-saves plr` (4 tests), full `cargo test --workspace` green (1088 tests), clippy green.
 
 ## 2026-12-23 · M2: .plr, character core
 
@@ -8102,7 +8102,7 @@
 - Layout verified against the public community parser TEdit (`PlayerFile.cs`, `PlayerConstants.cs`): padding is zero (`NoPadding`), and `favorite` is bit 0 of the u64 flags; the previous PKCS7 implementation was replaced.
 - Tests: `character_core_roundtrips` (synthetic v326 payload checking all fields), non-player, garbage and old v40 format.
 - Spec docs/specs/player_save.md and ROADMAP updated.
-- Verified: `cargo test -p terraria-saves plr` (4 tests), full `cargo test --workspace` green (1088 tests), clippy green.
+- Verified: `cargo test -p terka-saves plr` (4 tests), full `cargo test --workspace` green (1088 tests), clippy green.
 
 ## 2026-12-23 · M2: .plr, banks, buffs, spawn points
 
@@ -8111,7 +8111,7 @@
 - Layout verified against the public TEdit parser (`PlayerFile.cs`, `PlayerConstants.cs`); `PlrSpawnPoint` added.
 - Tests: v326 payload extended with banks/buffs/spawn points/misc, the old v40 format supplemented with buffs and terminators.
 - Limitation: Journey powers, super cart, loadouts, voice, crafting refunds and one-time dialogues are not parsed (Journey encoding is not publicly confirmed).
-- Verified: `cargo test -p terraria-saves plr` (4 tests), full `cargo test --workspace` green (1088 tests), clippy green.
+- Verified: `cargo test -p terka-saves plr` (4 tests), full `cargo test --workspace` green (1088 tests), clippy green.
 
 ## 2026-12-23 · M2: .plr, Journey powers, loadouts and file tail
 
@@ -8120,7 +8120,7 @@
 - After Journey, the reader reads super cart (v≥253), current and three loadouts (v≥262), voice variant/pitch (v≥280/281, skipped), crafting refunds (v≥300) and one-time dialogues (v≥310).
 - `PlrFile` is now `PartialEq` without `Eq` (Journey powers contain f32). The test payload is extended with the corresponding sections and checks.
 - Limitation: writing (round-trip) is not implemented yet; reading covers the entire documented file.
-- Verified: `cargo test -p terraria-saves plr` (4 tests), full `cargo test --workspace` green (1088 tests), clippy green.
+- Verified: `cargo test -p terka-saves plr` (4 tests), full `cargo test --workspace` green (1088 tests), clippy green.
 
 ## 2026-12-23 · M2: .plr, round-trip writing
 
@@ -8129,19 +8129,31 @@
 - Test `character_core_roundtrips` additionally verifies byte-for-byte equality `write(parse(x)) == x` for a v326 payload.
 - `PlrFile` is now `PartialEq` without `Eq` (f32 in Journey powers); `#[allow(clippy::struct_excessive_bools)]` added for the bool cluster.
 - Limitation: writing is fully supported for v≥124 (old layouts are not parsed); verification against a real save file has not been performed yet.
-- Verified: `cargo test -p terraria-saves plr` (4 tests), full `cargo test --workspace` green (1088 tests), clippy green.
+- Verified: `cargo test -p terka-saves plr` (4 tests), full `cargo test --workspace` green (1088 tests), clippy green.
 
 ## 2026-12-24 · Release preparation: clean-room docs, GitHub packaging, Windows mini launcher
 
 - **Documentation:** all 318 Markdown files under `docs/` translated to English (main docs, ADRs, references, specs, full 8132-line checkpoint log); README rewritten for onboarding; added `docs/LAUNCHER.md`, `docs/RELEASE.md`, `docs/RELEASE_NOTES_TEMPLATE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md` and bundled font license texts in `licenses/fonts/`. Workspace `rust-version` raised to 1.95 (required by eframe 0.37).
-- **Mini launcher (`tools/terraria-launcher`, 9 tests):** eframe/egui Windows GUI plus library modules `detect`, `extract`, `build`, `launch`, `config`.
+- **Mini launcher (`tools/terka-launcher`, 9 tests):** eframe/egui Windows GUI plus library modules `detect`, `extract`, `build`, `launch`, `config`.
   - Discovery: `TERRARIA_DIR`, Windows registry Steam path, common Steam roots and all `steamapps/libraryfolders.vdf` libraries (modern `"path"` and legacy numeric formats).
   - License gate: `TerrariaInstall::open` plus manifest `appid` check, `Terraria.exe`, `Content/Images/NPC_1.xnb` and `Content/Sounds`; fixed `TerrariaInstall::open` to find `steamapps/appmanifest_105600.acf` in the standard `steamapps/common/Terraria` layout.
   - Extraction: decodes all `Content` files to local `extracted/` (ignored by git). Verified on the installed 1.4.6.2 copy: 16008 files processed, 15134 textures, 797 font pages, 863 sounds, 3 effects, 3 XACT files copied, 0 failed, 0 unsupported, 383.9 s; manifest written (16,801 output files, 1.15 GB).
-  - Build: finds Cargo (`CARGO`, `PATH`, `~/.cargo/bin`, rustup toolchains) and runs `cargo build --release -p terraria-client` with streamed logs. Verified through the launcher: exit 0, built `target/release/terraria-client.exe`.
-  - Launch: discovers `Documents/My Games/Terraria/Worlds/*.wld`, supports a numeric seed, starts the client with `--install` and `--world` or `--generate`, redirects client output to `%TEMP%\terraria-rs-client.log`. Verified: client process and window `Terraria-RS` stay alive on seed 123; log reports the generated world and loaded audio.
-  - Headless CLI (`--check`, `--extract`, `--build`, `--launch-world`, `--launch-seed`, `--report`) and JSON settings in `%APPDATA%\Terraria-RS\launcher.json`.
+  - Build: finds Cargo (`CARGO`, `PATH`, `~/.cargo/bin`, rustup toolchains) and runs `cargo build --release -p terka-client` with streamed logs. Verified through the launcher: exit 0, built `target/release/terka-client.exe`.
+  - Launch: discovers `Documents/My Games/Terraria/Worlds/*.wld`, supports a numeric seed, starts the client with `--install` and `--world` or `--generate`, redirects client output to `%TEMP%\terka-client.log`. Verified: client process and window `Terka-RS` stay alive on seed 123; log reports the generated world and loaded audio.
+  - Headless CLI (`--check`, `--extract`, `--build`, `--launch-world`, `--launch-seed`, `--report`) and JSON settings in `%APPDATA%\Terka\launcher.json`.
 - **Release hygiene:** `scripts/check_repo_hygiene.ps1` passes; no game assets, binaries, saves or C# sources are tracked now or in git history; MIT LICENSE verified; dependency audit over 350 crates found permissive licenses only (dual-licensed `r-efi` and `self_cell` used under MIT/Apache-2.0; OFL/UFL font texts bundled). Added `.gitattributes`, expanded `.gitignore`, GitHub Actions CI and tag release workflows, issue/PR templates.
-- **Artifacts:** release binaries built in `target/release/` (`terraria-launcher.exe` 6,823,936 bytes, `terraria-client.exe` 9,958,400 bytes, `terraria-tools.exe` 1,198,592 bytes); local bundle `dist/terraria-rs-windows-x64.zip` (7,426,815 bytes) with SHA-256 `6B568B60D13BA79314999EF3DFFEE667F601D446075C1DA54B74A0CCC6680F94`.
-- **Verified:** `cargo fmt --all --check` exit 0; `cargo clippy --workspace --all-targets --locked -- -D warnings` exit 0; `cargo test --workspace --locked` exit 0 with **1106 tests** (including 9 launcher tests); launcher GUI opens window `Terraria-RS Launcher`; headless `--check` auto-detected the real Steam installation with manifest app id verified (`license evidence: OK`).
+- **Artifacts:** release binaries built in `target/release/` (`terka-launcher.exe` 6,823,936 bytes, `terka-client.exe` 9,958,400 bytes, `terka-tools.exe` 1,198,592 bytes); local bundle `dist/terka-windows-x64.zip` (7,426,815 bytes) with SHA-256 `6B568B60D13BA79314999EF3DFFEE667F601D446075C1DA54B74A0CCC6680F94`.
+- **Verified:** `cargo fmt --all --check` exit 0; `cargo clippy --workspace --all-targets --locked -- -D warnings` exit 0; `cargo test --workspace --locked` exit 0 with **1106 tests** (including 9 launcher tests); launcher GUI opens window `Terka-RS Launcher`; headless `--check` auto-detected the real Steam installation with manifest app id verified (`license evidence: OK`).
 - **Limitations:** launcher license check is structural evidence, not cryptographic proof; no Steamworks SDK is bundled; extraction is single-threaded (~6.4 min for the full installation); full game parity remains unproven.
+
+## 2026-12-24 · Renamed the project to Terka-RS
+
+- Renamed the project brand from the working name Terraria-RS to **Terka-RS** to avoid using the TERRARIA trademark as a product/repository name:
+  - GitHub repository target: `terka-rs` (the local checkout has no git remote; rename the repository on GitHub separately);
+  - Cargo workspace `terka` (`[workspace.metadata] name = "terka"`), packages and crate directories `terka-core`, `terka-assets`, `terka-saves`, `terka-world`, `terka-entities`, `terka-audio`, `terka-net`, `terka-server`, `terka-client`, `terka-tools`, `terka-parity`, `terka-launcher`; Rust imports `terka_*`;
+  - binaries `terka-client.exe`, `terka-launcher.exe`, `terka-tools.exe`; client window `Terka-RS`; launcher window `Terka-RS Launcher`;
+  - launcher settings `%APPDATA%\Terka\launcher.json`, client log `%TEMP%\terka-client.log`, source-checkout env var `TERKA_ROOT`, output archive `terka-windows-x64.zip`.
+- README now opens with the exact project description: "Terka-RS is an independent, non-commercial, clean-room reimplementation of Terraria written in Rust. It requires a legally acquired copy of Terraria to obtain game assets locally. No original game assets are distributed with this repository."
+- Added `TRADEMARK.md` and expanded `docs/LEGAL.md` Trademark section: Terraria is a trademark of Re-Logic, Inc.; Terka-RS is unaffiliated; Terraria is referenced only nominatively for compatibility/original files. Functional references (`TERRARIA_DIR`, `TERRARIA_WORLD`, `Terraria.exe`, `TerrariaInstall`, `Content/...`) intentionally remain.
+- Updated `LICENSE`, `CHANGELOG.md`, contributing/security/conduct docs, launcher/release docs, release-notes template, CI/release workflows, issue templates, scripts and all documentation. Previous checkpoint artifact sizes/hash describe the pre-rename build and were superseded by this entry.
+- **Verified:** `cargo fmt --all --check` exit 0; `cargo clippy --workspace --all-targets --locked -- -D warnings` exit 0; `cargo test --workspace --locked` exit 0 with **1106 tests**; release build `terka-launcher.exe` 6,823,936 bytes, `terka-client.exe` 9,978,880 bytes, `terka-tools.exe` 1,198,592 bytes; launcher `--check` reports `license evidence: OK`; launcher `--build` rebuilds and reports `built ...\terka-client.exe`; launcher launch with seed 123 starts client window `Terka-RS` and writes `%TEMP%\terka-client.log`; GUI opens window `Terka-RS Launcher` and writes `%APPDATA%\Terka\launcher.json`; local bundle `dist/terka-windows-x64.zip` (7,442,325 bytes), SHA-256 `F1B3C17A2BD35FDE8A750FA2D0EC2D81B97BCD13F8D63E31D10D8925E2AA189C`.

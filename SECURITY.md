@@ -1,6 +1,6 @@
 # Security Policy
 
-Terraria-RS is an early-stage project and receives best-effort security maintenance.
+Terka-RS is an early-stage project and receives best-effort security maintenance.
 
 ## Reporting a vulnerability
 
@@ -22,7 +22,7 @@ Security-relevant areas include:
 
 - parsing untrusted `.wld`, `.map`, `.plr` and XNB files (bounds checks, allocation limits);
 - the launcher's filesystem operations, path handling, asset extraction and process spawning;
-- the network protocol implementation (`terraria-net`, `terraria-server`);
+- the network protocol implementation (`terka-net`, `terka-server`);
 - handling of malformed multiplayer packets.
 
 The launcher's license check is structural evidence, not a security boundary; bypassing it is not

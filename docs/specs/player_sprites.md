@@ -1,7 +1,7 @@
 # Player sprite: composition and layout
 
 Status: research (public wiki + install 1.4.6.2 read-only).
-Implementation: `crates/terraria-client/src/player_sprites.rs` (frame 0 for now).
+Implementation: `crates/terka-client/src/player_sprites.rs` (frame 0 for now).
 
 ## Texture names
 

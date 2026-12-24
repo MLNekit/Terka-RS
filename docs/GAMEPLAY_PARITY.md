@@ -70,7 +70,7 @@ Original: Terraria 1.4.6.2. Current focus: player and collisions.
 
 ## Verification
 
-- `cargo test -p terraria-entities` covers falling, walking, wall,
+- `cargo test -p terka-entities` covers falling, walking, wall,
   ceiling, jumping, tunneling, platforms, slopes and step-up, NPCs, projectiles,
   contact damage and i-frames.
 - The client launches on a real world and draws the player, NPCs, and projectiles on top of

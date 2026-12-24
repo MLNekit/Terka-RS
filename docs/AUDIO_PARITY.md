@@ -18,11 +18,11 @@ Original: Terraria 1.4.6.2.
   - software mixing in the callback;
   - stream errors are stored and available via `take_error`.
 - Real data: `Sounds/Coin_0.xnb` → 44,100 Hz, 1 channel, 30,737 frames.
-- Manual smoke: `cargo run -p terraria-audio --example play_coin` opened a stream,
+- Manual smoke: `cargo run -p terka-audio --example play_coin` opened a stream,
   played the sound, and exited without errors.
 - The client loads `Coin_0`/`Coin_1` and plays them on a shot and item pickup
   (smoke: `audio: 2 sounds loaded`).
-- XWB reader (`terraria-audio::xwb`): lazy reading of header/bankdata/entry
+- XWB reader (`terka-audio::xwb`): lazy reading of header/bankdata/entry
   metadata, access to waves by index.
 - MS ADPCM: grouped header, predictors/deltas/sample1/sample2, nibble stream,
   adaptation table.
@@ -62,7 +62,7 @@ Original: Terraria 1.4.6.2.
 ## Verification
 
 ```text
-cargo test -p terraria-audio  -> 30 tests
+cargo test -p terka-audio  -> 30 tests
 ```
 
 Covered: PCM normalization, float, format/alignment errors, mixing,

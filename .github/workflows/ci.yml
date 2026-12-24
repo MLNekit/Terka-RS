@@ -40,4 +40,4 @@ jobs:
         run: cargo test --workspace --locked
 
       - name: Build release launcher and client
-        run: cargo build --release --locked -p terraria-launcher -p terraria-client
+        run: cargo build --release --locked -p terka-launcher -p terka-client

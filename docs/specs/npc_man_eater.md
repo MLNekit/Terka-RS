@@ -56,7 +56,7 @@ install). Implementation: none yet.
 ## Implementation
 
 - `Npc::man_eater`, `Ai::Plant { anchor_x, anchor_y, timer }` in
-  `terraria-entities`: 110 HP, damage 34, defense 10, KB resist 1.0, hitbox 30×30,
+  `terka-entities`: 110 HP, damage 34, defense 10, KB resist 1.0, hitbox 30×30,
   no tile collision.
 - Client: NPC_43 sheet (52×36, 3 frames, ping-pong at 6 ticks) and a stem of
   `Chain4` segments from the head to the anchor.

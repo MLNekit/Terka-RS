@@ -7,7 +7,7 @@ documentation.
 
 ## Inventory
 
-`terraria-tools assets check --install <dir> --all` decoded every XNB file:
+`terka-tools assets check --install <dir> --all` decoded every XNB file:
 
 | Reader | Files | Result |
 |---|---:|---|

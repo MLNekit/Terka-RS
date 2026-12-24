@@ -33,7 +33,7 @@ after death. Prefers Ocean, dislikes Desert.
   house is immediately added to `occupied` so that two NPCs do not take one house.
 - Sprite: `NPC_369` (40×58, 23 frames).
 - Quests: table of 41 quest fish, daily selection and `QuestState` in
-  `terraria-entities::fishing`; the reward mechanics are described in
+  `terka-entities::fishing`; the reward mechanics are described in
   docs/specs/fishing.md.
 
 ## Limitations and open questions

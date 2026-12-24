@@ -1,7 +1,7 @@
 # Face Monster
 
 Status: research (public wiki + 1.4.6.2 installation read-only).
-Implementation: `Npc::face_monster` and the shared `Ai::FaceMonster` in `terraria-entities`.
+Implementation: `Npc::face_monster` and the shared `Ai::FaceMonster` in `terka-entities`.
 
 ## Stats
 

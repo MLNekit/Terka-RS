@@ -1,7 +1,7 @@
 # Strict Parity Testing System
 
 Original: Terraria 1.4.6.2 (installed copy). Implementation:
-`terraria-client`/`terraria-server`. Comparison tool: `terraria-parity`.
+`terka-client`/`terka-server`. Comparison tool: `terka-parity`.
 
 ## Principles
 
@@ -24,7 +24,7 @@ scenario. After that, all work proceeds against static PNGs:
 1. The reference is stored at `.cache/parity/reference/<scenario>.png` (not committed).
 2. Our client renders a frame without a window and without the game environment:
    `--screenshot --no-hud --no-entities --ticks 0` (world rendering only).
-3. `terraria-parity image` prints the fraction of differing pixels and the **average
+3. `terka-parity image` prints the fraction of differing pixels and the **average
    channel delta per band** (`--bands N`) — it shows which layer
    (sky, background, surface, underground) still diverges.
 4. Parameters (sky color, background tint, parallax, lighting) are changed in code and
@@ -59,7 +59,7 @@ All frame variables are fixed:
 ### Our frame
 
 ```powershell
-cargo run -q -p terraria-client -- --world <copy.wld> --install <game> `
+cargo run -q -p terka-client -- --world <copy.wld> --install <game> `
   --zoom 1.0 --ticks <N> --screenshot .cache\parity\actual\<scenario>.png
 ```
 
@@ -79,7 +79,7 @@ Determinism rules:
 - If the scenario needs randomness, its seed is fixed and recorded in the
   scenario name; without this, the scenario is not considered parity.
 - The same `N` yields the same frame on a repeated run (verified by
-  recapturing and `terraria-parity image` with zero tolerance).
+  recapturing and `terka-parity image` with zero tolerance).
 
 Comparison by world seed will become meaningful only after worldgen parity:
 until our generator reproduces the original algorithm, the common input must
@@ -88,7 +88,7 @@ be the same world file.
 ### Comparison
 
 ```powershell
-cargo run -q -p terraria-parity -- image `
+cargo run -q -p terka-parity -- image `
   .cache\parity\reference\<scenario>.png `
   .cache\parity\actual\<scenario>.png `
   --bands 6 --regions 8 `
@@ -108,7 +108,7 @@ entities; each region is printed in the report. Return codes: `0` — match,
 ### Shift calibration
 
 ```powershell
-cargo run -q -p terraria-parity -- align `
+cargo run -q -p terka-parity -- align `
   .cache\parity\reference\<scenario>.png `
   .cache\parity\actual\<scenario>.png `
   --region 0,0,1280,470 --max-shift-x 128 --max-shift-y 96
@@ -134,7 +134,7 @@ a **save** is captured instead of a frame:
 3. Comparison:
 
 ```powershell
-cargo run -q -p terraria-parity -- world `
+cargo run -q -p terka-parity -- world `
   .cache\parity\reference\<scenario>.wld `
   .cache\parity\actual\<scenario>.wld `
   --samples 50
@@ -157,7 +157,7 @@ the original game; the tolerance must not hide a behavioral difference.
 ```powershell
 cargo test --workspace                     # our own tests
 cargo clippy --workspace --all-targets -- -D warnings
-cargo run -q -p terraria-client -- --generate 123 --install <game> --frames 5
+cargo run -q -p terka-client -- --generate 123 --install <game> --frames 5
 # for each scenario: the image/world comparison above
 ```
 
@@ -167,7 +167,7 @@ World RustTest, spawn point, day. The reference was captured from the original 1
 and the central 1280×720 frame was cropped from it; our frame is `--ticks 0 --no-hud`.
 
 ```text
-terraria-parity image --bands 6
+terka-parity image --bands 6
   rows   0..120: 100.00%
   rows 120..240:  99.66%
   rows 240..360:  99.84%

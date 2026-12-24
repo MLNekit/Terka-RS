@@ -76,6 +76,6 @@ Staged strategy:
 
 ## Versioning
 
-`terraria-assets` reads the game version from the installation (`changelog.txt`/`Terraria.exe`) and
+`terka-assets` reads the game version from the installation (`changelog.txt`/`Terraria.exe`) and
 stores it in reports; parsers are not tied hard to a single version, but accept it as a
 parameter when needed.
