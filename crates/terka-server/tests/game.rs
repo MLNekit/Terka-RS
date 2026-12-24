@@ -2294,8 +2294,9 @@ fn hardmode_enemies_match_the_golden_list() {
         std::fs::write(path, &current).unwrap();
         return;
     }
-    let golden =
-        std::fs::read_to_string(path).expect("missing golden list; run with UPDATE_GOLDEN=1 once");
+    let golden = std::fs::read_to_string(path)
+        .expect("missing golden list; run with UPDATE_GOLDEN=1 once")
+        .replace("\r\n", "\n");
     assert_eq!(
         current, golden,
         "hardmode roster changed; review the diff and rerun with UPDATE_GOLDEN=1"

@@ -22,5 +22,8 @@
 *.map binary
 *.tmod binary
 
+# Golden snapshots are compared as text; keep LF on every checkout platform.
+crates/*/tests/golden/*.txt text eol=lf
+
 # GitHub language statistics: documentation is not application source.
 docs/** linguist-documentation

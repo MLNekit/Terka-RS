@@ -74,7 +74,8 @@ fn npc_registry_matches_the_golden_snapshot() {
         return;
     }
     let golden = std::fs::read_to_string(path)
-        .expect("missing golden snapshot; run with UPDATE_GOLDEN=1 once");
+        .expect("missing golden snapshot; run with UPDATE_GOLDEN=1 once")
+        .replace("\r\n", "\n");
     assert_eq!(
         current, golden,
         "npc registry changed; review the diff and rerun with UPDATE_GOLDEN=1"
