@@ -1,61 +1,61 @@
 # Possessed Armor
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::PossessedArmor` (внутренний id 225), общий
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::PossessedArmor` (internal id 225), shared
 `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 140, Classic)
+## Characteristics (Terraria NPC 140, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 260 | высокая |
-| Контактный урон | 55 | высокая |
-| Defense | 28 | высокая |
-| KB resist | 60% | высокая |
-| Иммунитеты | Poisoned, On Fire!, Hellfire, Bleeding, Hemorrhage | высокая |
-| Дебафф | нет | высокая |
-| Хитбокс | не опубликован (в реализации 32×48) | не подтверждено |
-| Монеты | 4S | средняя |
+| Type | Enemy, Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 260 | high |
+| Contact damage | 55 | high |
+| Defense | 28 | high |
+| KB resist | 60% | high |
+| Immunities | Poisoned, On Fire!, Hellfire, Bleeding, Hemorrhage | high |
+| Debuff | none | high |
+| Hitbox | not published (32×48 in the implementation) | unconfirmed |
+| Coins | 4S | medium |
 
-Уникальных дропов нет, кроме баннера; Armor Polish **не** дропает.
+No unique drops besides the banner; it does **not** drop Armor Polish.
 
 ## AI
 
-- Fighter AI: ходит по земле под гравитацией, коллизия с тайлами,
-  перепрыгивает препятствия, идёт по платформам.
-- Не летает и не проходит сквозь блоки.
-- Открывает двери и Tall Gates всегда (не требует Blood Moon).
-- Максимальная скорость 1.5 px/тик.
-- Ускорение, тайминги прыжка и выпада не опубликованы.
-- Снарядов нет; визуальный шлейф-размытие при движении.
+- Fighter AI: walks on the ground under gravity, collides with tiles,
+  jumps over obstacles, walks along platforms.
+- Does not fly and does not pass through blocks.
+- Opens doors and Tall Gates always (does not require a Blood Moon).
+- Maximum speed 1.5 px/tick.
+- Acceleration, jump and fall timings are not published.
+- No projectiles; a visual blur trail when moving.
 
-## Спавн
+## Spawn
 
 - Hardmode.
-- Поверхность: только ночью (включая Forest).
-- Underground: в любое время.
-- Веса и лимиты не опубликованы.
+- Surface: at night only (including Forest).
+- Underground: at any time.
+- Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_140`: лист **40×840**, **15 кадров 40×56** (1 колонка).
-- Полезная область x 4–35, y 10–53 (32×44 максимум).
-- Семантика по общему правилу Fighter: 0 покой, 1 воздух, 2–14 ходьба.
+- `NPC_140`: sheet **40×840**, **15 frames of 40×56** (1 column).
+- Useful area x 4–35, y 10–53 (32×44 maximum).
+- Semantics by the general Fighter rule: 0 idle, 1 air, 2–14 walking.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::possessed_armor`: 32×48, 260 HP, урон 55, defense 28, KB resist 0.60.
-- AI: общий `Ai::Skeleton { jump_timer }` (fighter с дверями).
-- Спавн: добавлен в `FOREST_NIGHT` и в подземный ростер;
+- `Npc::possessed_armor`: 32×48, 260 HP, damage 55, defense 28, KB resist 0.60.
+- AI: shared `Ai::Skeleton { jump_timer }` (fighter with doors).
+- Spawn: added to `FOREST_NIGHT` and to the underground roster;
   `requires_hardmode(PossessedArmor)` = true.
-- Спрайт: `NPC_140`, кадр 40×56, 15 кадров.
+- Sprite: `NPC_140`, frame 40×56, 15 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован.
-- Ускорение, тайминги прыжка и дверей для этого NPC отдельно не измерены.
-- Веса спавна и взаимодействие с Blood Moon не опубликованы.
-- Значение монет в Master не подтверждено.
-- Семантика 13 кадров ходьбы выведена из общего правила Fighter.
+- Hitbox is not published.
+- Acceleration and jump and door timings have not been measured separately for this NPC.
+- Spawn weights and interaction with the Blood Moon are not published.
+- The coin value in Master is unconfirmed.
+- Semantics of the 13 walking frames are inferred from the general Fighter rule.

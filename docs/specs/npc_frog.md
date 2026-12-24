@@ -1,37 +1,37 @@
 # Frog
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Frog` (внутренний id 365), общий `Ai::Critter`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Frog` (internal id 365), shared `Ai::Critter`.
 
-## Характеристики (Terraria NPC 361, Classic)
+## Stats (Terraria NPC 361, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, Jungle | высокая |
-| AI | Passive AI (прыгает, плавает) | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | Critter, Jungle | high |
+| AI | Passive AI (jumps, swims) | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-Варианты: Gold Frog (445, 1/400), Mystic Frog (687, 1/30).
-Ловится Bug Net; клетка Frog Cage; приманкой не служит.
+Variants: Gold Frog (445, 1/400), Mystic Frog (687, 1/30).
+Caught with Bug Net; cage Frog Cage; not used as bait.
 
-## Спавн
+## Spawn
 
-- Jungle в любое время (шанс ×3 ночью); в городе на Jungle grass чаще.
-  Не спавнится в воде, хотя плавает.
+- Jungle at any time (×3 chance at night); more common in a town on Jungle grass.
+  Does not spawn in water, although it swims.
 
-## Текстура
+## Texture
 
-- `NPC_361`: лист **26×286**, **13 кадров 26×22** (по альфа-каналу).
+- `NPC_361`: sheet **26×286**, **13 frames 26×22** (by alpha channel).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::frog`: 20×16 (провизорно), 5 HP, урон 0, defense 0.
-- AI: общий `Ai::Critter`.
-- Спрайт: `NPC_361` (26×22, 13 кадров).
+- `Npc::frog`: 20×16 (provisional), 5 HP, damage 0, defense 0.
+- AI: shared `Ai::Critter`.
+- Sprite: `NPC_361` (26×22, 13 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн, поимка и варианты не реализованы; плавание не моделируется.
+- Spawning, catching and variants are not implemented; swimming is not modeled.

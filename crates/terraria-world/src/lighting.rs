@@ -51,12 +51,7 @@ impl Lighting {
     ///
     /// Dimming `sky` is how night darkens the world while emissive tiles keep
     /// their own brightness.
-    pub fn compute_with_sky<O, E>(
-        world: &World,
-        sky: [u8; 3],
-        is_opaque: O,
-        emission: E,
-    ) -> Self
+    pub fn compute_with_sky<O, E>(world: &World, sky: [u8; 3], is_opaque: O, emission: E) -> Self
     where
         O: Fn(&Tile) -> bool,
         E: Fn(&Tile) -> Option<[u8; 3]>,

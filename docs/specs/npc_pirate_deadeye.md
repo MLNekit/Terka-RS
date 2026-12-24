@@ -1,54 +1,54 @@
 # Pirate Deadeye
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::PirateDeadeye` (внутренний id 325), общий `Ai::SkeletonArcher`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::PirateDeadeye` (internal id 325), shared `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 214, Classic)
+## Stats (Terraria NPC 214, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Pirate Invasion, Hardmode | высокая |
-| AI | Fighter AI + блunderbuss | высокая |
-| Max Life | 225 | высокая |
-| Контактный урон | 30 | высокая |
-| Урон пули | 50 | высокая |
-| Defense | 14 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40 провизорно) | низкая |
-| Дебафф | нет | средняя |
-| Монеты | 10S | высокая |
+| Type | Enemy, Pirate Invasion, Hardmode | high |
+| AI | Fighter AI + blunderbuss | high |
+| Max Life | 225 | high |
+| Contact damage | 30 | high |
+| Bullet damage | 50 | high |
+| Defense | 14 | high |
+| KB resist | 70% | high |
+| Hitbox | not published (18×40 provisional in the project) | low |
+| Debuff | none | medium |
+| Coins | 10S | high |
 
-Дропы пиратского пула, баннер.
+Drops from the pirate pool, banner.
 
-## Снаряды
+## Projectiles
 
-- Deadeye Bullet, Projectile 180 (уже заведён как `ProjectileType::DeadeyeBullet`,
-  спрайт `Projectile_180` 2×20): урон 50, стреляет медленно и неточно.
-- Скорость и время жизни не публикуются.
+- Deadeye Bullet, Projectile 180 (already registered as `ProjectileType::DeadeyeBullet`,
+  sprite `Projectile_180` 2×20): damage 50, fires slowly and inaccurately.
+- Speed and lifetime are not published.
 
 ## AI
 
-- Fighter AI: ходит к игроку и периодически стреляет.
-- Фаз нет. Expert/Master: только масштабирование статов.
+- Fighter AI: walks toward the player and shoots periodically.
+- No phases. Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Только Pirate Invasion: доли 10.6% / 11.16% / 10.97% / 11.54%
-  по группам; 1 очко события.
+- Pirate Invasion only: shares 10.6% / 11.16% / 10.97% / 11.54%
+  by group; 1 event point.
 
-## Текстура
+## Texture
 
-- `NPC_214`: лист **60×1200**, **20 кадров 60×60** (1 колонка).
+- `NPC_214`: sheet **60×1200**, **20 frames of 60×60** (1 column).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::pirate_deadeye`: 18×40 (провизорно), 225 HP, урон 30, defense 14,
+- `Npc::pirate_deadeye`: 18×40 (provisional), 225 HP, damage 30, defense 14,
   KB resist 0.70.
-- AI: переиспользован `Ai::SkeletonArcher`; сервер стреляет
-  `DeadeyeBullet` (урон 50, 360 px/s; скорость не публикуется).
-- Спавн: `PIRATE_ENEMIES` (6 записей), Hardmode-флаг.
-- Спрайт: `NPC_214` (60×60, 20 кадров).
+- AI: reuses `Ai::SkeletonArcher`; the server fires
+  `DeadeyeBullet` (damage 50, 360 px/s; speed is not published).
+- Spawn: `PIRATE_ENEMIES` (6 entries), Hardmode flag.
+- Sprite: `NPC_214` (60×60, 20 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, тайминги и точность стрельбы не публикуются.
+- Hitbox, timings and shooting accuracy are not published.

@@ -1,36 +1,36 @@
-# 8. Поведенческая идентичность, а не структурное копирование
+# 8. Behavioral identity, not structural copying
 
-Статус: принято
-Дата: 2026-12-21
+Status: accepted
+Date: 2026-12-21
 
-## Контекст
+## Context
 
-Оригинальная Terraria выросла на старом C#/XNA-стеке: глобальное состояние,
-огромные классы, хрупкие связи. Разработчики сами описывают её как трудно
-поддерживаемую. Наша цель — независимая Rust-реализация, неотличимая по
-ощущениям, и при этом такая, которую легко поддерживать, расширять и быстро
-исполнять.
+The original Terraria grew on an old C#/XNA stack: global state,
+huge classes, fragile coupling. The developers themselves describe it as hard to
+maintain. Our goal is an independent Rust implementation that is indistinguishable in
+feel, and at the same time one that is easy to maintain, extend, and execute
+quickly.
 
-## Решение
+## Decision
 
-1. **Идентичность = наблюдаемое поведение.** Механики, тайминги, визуальный
-   результат, звук и ощущения. Внутреннее устройство оригинала не является
-   образцом для подражания.
-2. **Спецификации, а не код.** RE-работы оформляются как поведенческие
-   спецификации (`docs/specs/`) в рамках процесса чистой комнаты
-   (`docs/CLEANROOM.md`); реализатор не видит декомпилированный код.
-3. **Собственные границы ответственности.** Крейты по доменам, детерминированная
-   симуляция, авторитетный сервер, обмен сообщениями вместо глобального
-   состояния, без циклов в графе зависимостей.
-4. **Производительность измеряется.** Оптимизируем по профилю собственной
-   реализации, а не переносим чужие решения.
-5. **Расхождение либо исправляется, либо документируется.** Скрытых допусков
-   нет: каждый допуск явно задан и обоснован в LEDGER.
+1. **Identity = observable behavior.** Mechanics, timings, visual
+   result, sound, and feel. The original's internal structure is not a
+   model to imitate.
+2. **Specifications, not code.** RE work is formalized as behavioral
+   specifications (`docs/specs/`) within a clean-room process
+   (`docs/CLEANROOM.md`); the implementer does not see decompiled code.
+3. **Our own responsibility boundaries.** Crates by domain, deterministic
+   simulation, authoritative server, message passing instead of global
+   state, no cycles in the dependency graph.
+4. **Performance is measured.** We optimize based on the profile of our own
+   implementation, rather than porting other people's solutions.
+5. **A discrepancy is either fixed or documented.** There are no hidden
+   assumptions: every assumption is explicitly stated and justified in the LEDGER.
 
-## Последствия
+## Consequences
 
-- Внутреннюю архитектуру можно свободно менять, пока поведение совпадает с
-  оригиналом.
-- Каждое воспроизводимое поведение подтверждается данными или эталоном.
-- Новые системы добавляются как модули с тестами, без правок в общем
-  разделяемом состоянии.
+- The internal architecture can be changed freely as long as the behavior matches the
+  original.
+- Every reproducible behavior is confirmed by data or a reference.
+- New systems are added as modules with tests, without edits to a shared
+  common state.

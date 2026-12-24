@@ -1,39 +1,39 @@
 # Bird
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Bird` (внутренний id 362), новый `Ai::Bird`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::Bird` (internal id 362), new `Ai::Bird`.
 
-## Характеристики (Terraria NPC 74, Classic)
+## Stats (Terraria NPC 74, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter (пассивный; враждебен при отрицательной удаче) | высокая |
-| AI | Bird AI: сидит, улетает при приближении | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 20% | высокая |
+| Type | Critter (passive; hostile with negative luck) | high |
+| AI | Bird AI: sits, flies away when approached | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 20% | high |
 
-Варианты: Blue Jay (297), Cardinal (298), Gold Bird (442, 1/400).
-Ловится Bug Net; клетка Bird Cage; приманкой не служит. Дроп: Bird Banner.
+Variants: Blue Jay (297), Cardinal (298), Gold Bird (442, 1/400).
+Caught with Bug Net; Bird Cage; not used as bait. Drops: Bird Banner.
 
-## Спавн
+## Spawn
 
-- Forest/Snow/Hallow, поверхность, днём; также при тряске деревьев
-  и со статуи (не ловится). Точные веса не публикуются.
+- Forest/Snow/Hallow, surface, daytime; also when shaking trees
+  and from a statue (cannot be caught). Exact weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_74`: лист **30×120**, **4 кадра 30×30** (1 колонка; вывод по размеру).
+- `NPC_74`: sheet **30×120**, **4 frames of 30×30** (1 column; inferred from size).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::bird`: 20×20 (провизорно), 5 HP, урон 0, defense 0, KB resist 0.20.
-- `Ai::Bird { timer }`: парит на месте, а при игроке в радиусе 10 тайлов
-  улетает вверх в сторону от него.
-- Спавн: `FOREST_DAY` (4 записи).
-- Спрайт: `NPC_74` (30×30, 4 кадра).
+- `Npc::bird`: 20×20 (provisional), 5 HP, damage 0, defense 0, KB resist 0.20.
+- `Ai::Bird { timer }`: hovers in place, and when a player is within 10 tiles
+  it flies upward away from them.
+- Spawn: `FOREST_DAY` (4 entries).
+- Sprite: `NPC_74` (30×30, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Поимка, клетки, золотые варианты и точные шансы спавна не реализованы.
+- Catching, cages, golden variants and exact spawn chances are not implemented.

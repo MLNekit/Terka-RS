@@ -1,93 +1,93 @@
-# Карта (M5): данные, раскрытие, мини-карта
+# Map (M5): data, reveal, minimap
 
-Статус: research + первая реализация. Справочник 1.4.6.2 на диске не найден, поэтому
-поведенческие детали помечены как гипотезы, где это необходимо.
-Реализация: `crates/terraria-client/src/map.rs`, рендер в `minimap.rs` и `app.rs`.
+Status: research + first implementation. The 1.4.6.2 reference is not found on disk, so
+behavioral details are marked as hypotheses where necessary.
+Implementation: `crates/terraria-client/src/map.rs`, rendering in `minimap.rs` and `app.rs`.
 
-## Модель данных
+## Data model
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Сетка | width × height в тайлах мира | подтверждено (формат `.map`) |
-| Разрешение | 1 ячейка = 1 тайл | подтверждено |
-| Ячейка | тип (индекс палитры), свет 0–255, paint | подтверждено (API) |
-| Классификация | Unknown, Tile, Wall, Water, Lava, Honey, SkyOrHell, DirtOrRock | подтверждено |
-| Explored | ненулевой тип; хранится максимальный виденный свет | частично (гипотеза о предикате) |
+| Grid | width × height in world tiles | confirmed (`.map` format) |
+| Resolution | 1 cell = 1 tile | confirmed |
+| Cell | type (palette index), light 0–255, paint | confirmed (API) |
+| Classification | Unknown, Tile, Wall, Water, Lava, Honey, SkyOrHell, DirtOrRock | confirmed |
+| Explored | non-zero type; stores the maximum light seen | partial (hypothesis about the predicate) |
 
-## Раскрытие
+## Reveal
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Область | видимая область камеры (зависит от зума) | подтверждено (вики) |
-| Бюджет | 1000 ячеек за проход | подтверждено (API) |
-| Свет | без света ячейка не попадает на карту; свет затемняет цвет | подтверждено |
+| Area | visible camera area (depends on zoom) | confirmed (wiki) |
+| Budget | 1000 cells per pass | confirmed (API) |
+| Light | without light a cell does not enter the map; light darkens the color | confirmed |
 
-## Цвета и отрисовка
+## Colors and rendering
 
-- Палитра в оригинале строится из текстур тайлов/стен; в проекте пока фиксированные
-  цвета по классификации (`minimap::cell_rgba`).
-- Режимы: portrait (мини-карта), overlay, hidden, fullscreen; портретная рамка
-  `MinimapFrame.xnb` 256×264 (внутренняя область ≈224×216), масштаб ±, маркеры
-  игроков/NPC/боссов.
+- In the original, the palette is built from tile/wall textures; in the project there are
+  fixed colors by classification for now (`minimap::cell_rgba`).
+- Modes: portrait (minimap), overlay, hidden, fullscreen; portrait frame
+  `MinimapFrame.xnb` 256×264 (inner area ≈224×216), zoom ±, markers of
+  players/NPCs/bosses.
 
-## Связь с `.map`
+## Relation to `.map`
 
-Кодек `crates/terraria-saves/src/map.rs` уже читает/пишет заголовок с 6 счётчиками
-палитры, bitset'ами вариантов и RLE-данные ячеек (классификация, тип, paint, свет).
-Живая карта клиента повторяет эту модель; сохранение живой карты в `.map` пока не
-подключено. Реальный образец `.map` от 1.4.6.2 отсутствует, поэтому версия формата
-не проверена.
+The codec `crates/terraria-saves/src/map.rs` already reads/writes the header with 6 palette
+counters, variant bitsets and RLE cell data (classification, type, paint, light).
+The client's live map repeats this model; saving the live map to `.map` is not
+connected yet. A real `.map` sample from 1.4.6.2 is absent, so the format version
+is not verified.
 
-## Реализация (первый срез)
+## Implementation (first slice)
 
-- `MapState { width, height, cells }` с `reveal(world, lighting, area, budget)`,
+- `MapState { width, height, cells }` with `reveal(world, lighting, area, budget)`,
   `cell(x, y)`, `explored(x, y)`.
-- Каждый фиксированный тик клиент раскрывает видимые тайлы (бюджет 1000) и хранит
-  максимум света; классификация: жидкость → блок → стена → фон (небо/камень по
-  глубине).
-- HUD рисует мини-панель 148×98 (70×45 тайлов по 2 px) в правом верхнем углу
-  цветными прямоугольниками UI-прохода; рамка — полупрозрачный фон.
-- Проверено: `reveal_records_classifications`, `reveal_stops_at_the_budget`,
-  `explored_cells_keep_the_brightest_light`; скриншот с `--ticks 10` показывает
-  заполненную панель; workspace-тесты и clippy зелёные.
+- Every fixed tick the client reveals visible tiles (budget 1000) and stores the
+  maximum light; classification: liquid → block → wall → background (sky/rock by
+  depth).
+- The HUD draws a minimap panel 148×98 (70×45 tiles at 2 px) in the top-right corner
+  with colored rectangles in the UI pass; the frame is a semi-transparent background.
+- Verified: `reveal_records_classifications`, `reveal_stops_at_the_budget`,
+  `explored_cells_keep_the_brightest_light`; a screenshot with `--ticks 10` shows
+  a filled panel; workspace tests and clippy are green.
 
-## Полноэкранная карта
+## Fullscreen map
 
-- Клавиша M открывает/закрывает карту, Escape закрывает; `+`/`−` меняют зум
-  (2–24 px на тайл), стрелки панорамируют. Пока карта открыта, ввод игрока
-  отключается (в оригинале игра не останавливается).
-- Рисуется только видимое окно тайлов, центр — игрок, маркер игрока в центре;
-  фон панели перекрывает экран.
-- Флаг `--map-open` открывает карту сразу (для захватов).
-- Проверено: скриншот с открытой картой перекрывает всю область 1280×720;
-  workspace-тесты и clippy зелёные.
+- The M key opens/closes the map, Escape closes it; `+`/`−` change zoom
+  (2–24 px per tile), arrows pan. While the map is open, player input
+  is disabled (in the original the game does not pause).
+- Only the visible window of tiles is drawn, centered on the player, with the player marker
+  in the center; the panel background covers the screen.
+- The `--map-open` flag opens the map immediately (for captures).
+- Verified: a screenshot with the map open covers the entire 1280×720 area;
+  workspace tests and clippy are green.
 
-## Палитра из текстур
+## Palette from textures
 
-- `MapCell.tile_type` хранит id блока; `map::Palette` кэширует цвет по id,
-  `map::average_color` считает средний цвет непрозрачных пикселей текстуры.
-- Клиент лениво загружает `Images/Tiles_<id>.xnb` для видимых ячеек, по 4 цвета
-  за тик (бюджет), и затемняет их светом карты. Неудача кэшируется как промах,
-  чтобы не грузить файл снова.
-- Стены используют отдельный кэш и текстуры `Wall_<id>` (`MapCell::is_wall`
-  различает их по классификации). На поверхностном захвате разницы нет:
-  в видимой области нет стен.
-- Проверено: `average_color_ignores_transparent_pixels`,
-  `the_palette_caches_colors_and_misses`; скриншот с `--ticks 60` показывает
-  изменившиеся цвета панели мини-карты; workspace-тесты и clippy зелёные.
+- `MapCell.tile_type` stores the block id; `map::Palette` caches the color by id,
+  `map::average_color` computes the average color of opaque pixels of a texture.
+- The client lazily loads `Images/Tiles_<id>.xnb` for visible cells, 4 colors
+  per tick (budget), and darkens them with the map light. A failure is cached as a miss
+  so the file is not loaded again.
+- Walls use a separate cache and textures `Wall_<id>` (`MapCell::is_wall`
+  distinguishes them by classification). On a surface capture there is no difference:
+  there are no walls in the visible area.
+- Verified: `average_color_ignores_transparent_pixels`,
+  `the_palette_caches_colors_and_misses`; a screenshot with `--ticks 60` shows
+  changed colors of the minimap panel; workspace tests and clippy are green.
 
-## Рамка мини-карты
+## Minimap frame
 
-- В рендерер добавлен проход экранных текстурных спрайтов (`EntitySprite` с
-  UI-камерой, под HUD): `ui_sprites`.
-- `MinimapFrame` берётся из `Images/UI/Minimap/Default/MinimapFrame.xnb`
-  (не из `Images/MinimapFrame.xnb`), рисуется в половинном масштабе
-  (128×132) вокруг окна ячеек 56×54 тайла; внутренняя область рамки принята
-  за (16, 24, 224, 216) — приближение.
-- Проверено: скриншот с `--ticks 10` даёт +1 draw call (лист рамки) и дифф
-  ровно в области мини-карты; workspace-тесты и clippy зелёные.
+- A pass of screen texture sprites (`EntitySprite` with
+  the UI camera, under the HUD) was added to the renderer: `ui_sprites`.
+- `MinimapFrame` is taken from `Images/UI/Minimap/Default/MinimapFrame.xnb`
+  (not from `Images/MinimapFrame.xnb`), drawn at half scale
+  (128×132) around the cell window of 56×54 tiles; the inner area of the frame is taken
+  as (16, 24, 224, 216) — an approximation.
+- Verified: a screenshot with `--ticks 10` yields +1 draw call (the frame sheet) and a diff
+  exactly in the minimap area; workspace tests and clippy are green.
 
-## Не реализовано
+## Not implemented
 
-- Paint/coating, маркеры NPC/боссов на полной карте, фон полной карты.
-- Радиус раскрытия и точный предикат explored (гипотезы).
+- Paint/coating, NPC/boss markers on the full map, full map background.
+- Reveal radius and the exact explored predicate (hypotheses).

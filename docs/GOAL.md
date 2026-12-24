@@ -1,35 +1,36 @@
-# Цель проекта
+# Project Goal
 
-Полная переписка Terraria на Rust: клиент, сервер, конвейер ассетов и совместимость с
-оригинальными сохранениями и мультиплеером. Оригинальная игра используется как источник
-данных и поведенческий эталон, но не как источник кода или ассетов для публикации.
+A full rewrite of Terraria in Rust: client, server, asset pipeline, and compatibility with
+the original saves and multiplayer. The original game is used as a data source and a
+behavioral reference, but not as a source of code or assets for publication.
 
-## Критерии приёмки
+## Acceptance Criteria
 
-Каждый критерий имеет «как проверяем» и статус. Статус: `не начато`, `в работе`,
-`выполнено` (с доказательством).
+Each criterion has a "how we verify" and a status. Status: `not started`, `in progress`,
+`done` (with evidence).
 
-| # | Требование | Как проверяем | Статус |
+| # | Requirement | How we verify | Status |
 |---|---|---|---|
-| 1 | Весь код проекта — Rust | `cargo test --workspace`; в репозитории нет C#/C++ исходников | в работе (M0–M1) |
-| 2 | Современные стандарты безопасности и качества кода | `#![forbid(unsafe_code)]`, checked-чтения без паник, `cargo clippy -D warnings`, fuzz-тесты парсеров | в работе |
-| 3 | Современная расширяемая архитектура | [ARCHITECTURE.md](ARCHITECTURE.md) + ADR; границы крейтов и запрет циклов зависимостей | в работе |
-| 4 | Быстрая работа и использование железа | бенчмарки на кадр/тик, профилирование, многопоточные подсистемы | не начато (поздние этапы) |
-| 5 | Полное сохранение ощущений игры (визуал, звук, механики) | побайтовое сравнение поведение с оригиналом, плейтесты, сверка констант | не начато (поздние этапы) |
-| 6 | Не нарушать лицензию; свои код и ассеты не публиковать | [LEGAL.md](LEGAL.md); проверка лицензии в `terraria-assets`; ассеты в `.gitignore` | в работе: проверка лицензии есть |
-| 7 | Совместимость сохранений мира и персонажа, миграция | round-trip тесты на реальных сохранениях, сверка с оригиналом | не начато (M2) |
-| 8 | Качественный мультиплеер | протокол-тесты, fuzz пакетов, нагрузочные тесты, отсутствие десинков | не начато (M6) |
-| 9 | tModLoader сохраняет совместимость | загрузка `.tmod`, мост для C#-модов | не начато (M9, зависит от M7) |
+| 1 | All project code is Rust | `cargo test --workspace`; no C#/C++ sources in the repository | in progress (M0–M1) |
+| 2 | Modern security and code quality standards | `#![forbid(unsafe_code)]`, checked reads without panics, `cargo clippy -D warnings`, parser fuzz tests | in progress |
+| 3 | Modern extensible architecture | [ARCHITECTURE.md](ARCHITECTURE.md) + ADR; crate boundaries and ban on dependency cycles | in progress |
+| 4 | Fast operation and hardware utilization | per-frame/tick benchmarks, profiling, multithreaded subsystems | not started (late stages) |
+| 5 | Full preservation of the game's feel (visuals, sound, mechanics) | byte-by-byte behavioral comparison with the original, playtests, constant verification | not started (late stages) |
+| 6 | Do not violate the license; do not publish own code and assets | [LEGAL.md](LEGAL.md); license check in `terraria-assets`; assets in `.gitignore` | in progress: license check present |
+| 7 | Compatibility of world and character saves, migration | round-trip tests on real saves, comparison with the original | in progress (M2; synthetic round-trips done, real-file validation pending) |
+| 8 | High-quality multiplayer | protocol tests, packet fuzzing, load tests, no desyncs | in progress (M6) |
+| 9 | tModLoader compatibility preserved | loading `.tmod`, bridge for C# mods | not started (M9, depends on M7) |
 
-## Не-цели первой версии
+## Non-goals for the First Version
 
-- Распространение ассетов игры или модифицированных сборок.
-- Поддержка консольных версий Terraria.
-- Поддержка старых версий Terraria, кроме миграции сохранений.
+- Distribution of game assets or modified builds.
+- Support for console versions of Terraria.
+- Support for older versions of Terraria, except save migration.
 
-## Рабочие соглашения
+## Working Agreements
 
-- Рабочая папка проекта: `E:\Documents\MyAPP\rust_terraria` (только она для артефактов).
-- Источники материалов (только чтение): установленная Terraria и tModLoader.
-- Оригинальный код Terraria не копируется; поведение воспроизводится по наблюдениям,
-  форматам файлов и документации (см. LEGAL.md).
+- Project working folder: the local repository checkout (artifacts and caches stay inside it,
+  except launcher settings in `%APPDATA%` and temporary client logs).
+- Source materials (read-only): a legally installed copy of Terraria (and optionally tModLoader).
+- Original Terraria code is not copied; behavior is reproduced from observations,
+  file formats, and documentation (see LEGAL.md).

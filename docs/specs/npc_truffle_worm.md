@@ -1,40 +1,40 @@
 # Truffle Worm
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::TruffleWorm` (внутренний id 379), общий `Ai::Critter`
-без коллизии.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::TruffleWorm` (internal id 379), shared `Ai::Critter`
+without collision.
 
-## Характеристики (Terraria NPC 374, Classic)
+## Stats (Terraria NPC 374, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, Glowing Mushroom, Hardmode | высокая |
-| AI | Passive Worm AI (убегает от игрока) | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | Critter, Glowing Mushroom, Hardmode | high |
+| AI | Passive Worm AI (flees from the player) | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-Предмет (Item 2673): bait power **666**, use time 15, продажа 10G, ставится
-в Terrarium/Truffle Worm Cage. Как приманка работает **только в Ocean** и
-призывает **Duke Fishron**, всегда расходуется (Tackle Box не помогает).
-Связанный NPC 375 `TruffleWormDigger` (Worm AI, KB 100%) публично не описан.
+Item (Item 2673): bait power **666**, use time 15, sells for 10G, placeable
+in a Terrarium/Truffle Worm Cage. As bait it works **only in the Ocean** and
+summons **Duke Fishron**, always consumed (Tackle Box does not help).
+The related NPC 375 `TruffleWormDigger` (Worm AI, KB 100%) is not described publicly.
 
-## Спавн
+## Spawn
 
-- Hardmode, Mushroom grass в Glowing Mushroom biome: 2/3 шанс «грибной»
-  сущности, затем 1/5 что это Truffle Worm; зависит от Luck.
+- Hardmode, Mushroom grass in the Glowing Mushroom biome: 2/3 chance of a «mushroom»
+  entity, then 1/5 that it is a Truffle Worm; depends on Luck.
 
-## Текстура
+## Texture
 
-- `NPC_374`: лист **38×144**, **4 кадра 38×36** (1 колонка).
+- `NPC_374`: sheet **38×144**, **4 frames 38×36** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::truffle_worm`: 24×12 (провизорно), 5 HP, урон 0, defense 0,
-  без коллизии, `Ai::Critter`.
-- Спрайт: `NPC_374` (38×36, 4 кадра).
+- `Npc::truffle_worm`: 24×12 (provisionally), 5 HP, damage 0, defense 0,
+  no collision, `Ai::Critter`.
+- Sprite: `NPC_374` (38×36, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Призыв Duke Fishron этой приманкой не реализован; предмет 2673 не заведён.
+- Summoning Duke Fishron with this bait is not implemented; item 2673 is not registered.

@@ -1,78 +1,81 @@
-# Совместимость
+# Compatibility
 
-Целевая версия определяется по установке: сейчас на машине Terraria **1.4.6.2**
-(`Content` и `changelog.txt`). Версия форматов сохранений и протокола фиксируется по данным.
+The target version is determined from the installation: currently on this machine Terraria is
+**1.4.6.2** (`Content` and `changelog.txt`). The versions of save formats and the protocol are
+fixed from the data.
 
-## Ассеты
+## Assets
 
-| Источник | Формат | Статус |
+| Source | Format | Status |
 |---|---|---|
-| `Content/Images/**/*.xnb` | XNB (XNA 4.0, LZX) + Texture2D | реализовано |
-| `Content/Fonts/*.xnb` | XNB + Terraria DynamicSpriteFont | реализовано |
-| `Content/Sounds/**/*.xnb` | XNB + SoundEffect | реализовано |
-| `Content/*.xnb` (шейдеры) | XNB + Effect | реализовано |
-| `Content/TerrariaMusic.xgs`, `Sound Bank.xsb`, `Wave Bank.xwb` | XACT | план |
+| `Content/Images/**/*.xnb` | XNB (XNA 4.0, LZX) + Texture2D | implemented |
+| `Content/Fonts/*.xnb` | XNB + Terraria DynamicSpriteFont | implemented |
+| `Content/Sounds/**/*.xnb` | XNB + SoundEffect | implemented |
+| `Content/*.xnb` (shaders) | XNB + Effect | implemented |
+| `Content/TerrariaMusic.xgs`, `Sound Bank.xsb`, `Wave Bank.xwb` | XACT | implemented (cue map, wave bank, music/sound bank and settings parser) |
 
-Все 16 005 XNB установки 1.4.6.2 декодируются (см. `docs/reference/xnb-readers.md`).
+All 16 005 XNBs of the 1.4.6.2 installation decode (see `docs/reference/xnb-readers.md`).
 
-XNB-контейнер: заголовок 10 байт, при флаге `0x80` — блоки LZX (64 KiB окно, кадры по
-32 KiB, big-endian длины блоков). LZ4 (`0x40`) в Terraria не встречается и отклоняется.
+XNB container: 10-byte header, with the `0x80` flag — LZX blocks (64 KiB window, 32 KiB frames,
+big-endian block lengths). LZ4 (`0x40`) does not occur in Terraria and is rejected.
 
-## Сохранения
+## Saves
 
-| Файл | Содержимое | План |
+| File | Contents | Plan |
 |---|---|---|
-| `<player>.plr` | игрок | M2: все версии формата |
-| `<player>.plr.bak`, `.tplr` | резервные копии | M2 |
-| `<world>.wld` | мир | M2 |
-| `<world>.wld.bak`, `.twld` | резервные копии | M2 |
-| `<player>.map` | карта исследования | M2: чтение/запись |
+| `<player>.plr` | player | M2: all format versions |
+| `<player>.plr.bak`, `.tplr` | backups | M2 |
+| `<world>.wld` | world | M2 |
+| `<world>.wld.bak`, `.twld` | backups | M2 |
+| `<player>.map` | exploration map | M2: read/write |
 
-Текущее состояние: `.wld` версии 329 (1.4.6.2) читается (file header, секции,
-world header полностью, сетка тайлов), неизменённый мир пересохраняется
-побайтово, а перекодированная секция тайлов принимается оригинальным сервером.
-Разобраны также chests, signs, footer, NPCs, pressure plates, town manager,
-bestiary и journey powers; tile entities пока сохраняются raw. API
-редактирования тайлов и сундуков реализован (`set_tiles`, `set_chests`), а
-клиент умеет сохранять правки при выходе через `--save-edits` в отдельную
-копию. `.map` читается и пишется по документированному формату, но проверен
-только на синтетических данных: реального образца 1.4.6.2 нет. `.plr` не начат
-(зашифрован, нужен реальный образец).
-Подробности: [reference/world-format.md](reference/world-format.md).
+Current state: `.wld` version 329 (1.4.6.2) is read (file header, sections,
+world header completely, tile grid), an unmodified world is re-saved
+byte-for-byte, and a recoded tile section is accepted by the original server.
+Also parsed are chests, signs, footer, NPCs, pressure plates, town manager,
+bestiary, and journey powers; tile entities are still saved as raw data. The
+tile and chest editing API is implemented (`set_tiles`, `set_chests`), and the
+client can save edits on exit via `--save-edits` to a separate copy. `.map` is read and written
+according to the documented format, but verified only on synthetic data: no real 1.4.6.2 sample
+was available. `.plr` parsing and writing are implemented for the documented modern layout
+(AES-128-CBC, character core, inventory, equipment, banks 1-4, Void Vault, buffs, spawn points,
+Journey powers, super cart, loadouts, voice, crafting refunds and dialogues) with a byte-exact
+synthetic round-trip test; validation against a real save file has not been performed yet.
+Details: [reference/world-format.md](reference/world-format.md).
 
-Правила:
+Rules:
 
-- парсеры версионируются по полю версии в файле;
-- запись только в новую копию (`*.migrated`), оригинал не трогается;
-- тесты: round-trip на реальных сохранениях + fuzz на усечённых/испорченных данных;
-- обратная совместимость проверяется оригинальной игрой и tModLoader.
+- parsers are versioned by the version field in the file;
+- writing only to a new copy (`*.migrated`), the original is untouched;
+- tests: round-trip on real saves + fuzz on truncated/corrupted data;
+- backward compatibility is verified by the original game and tModLoader.
 
-## Мультиплеер
+## Multiplayer
 
-- Ориентир: протокол Terraria (TCP, по умолчанию порт 7777) и его набор сообщений.
-- Приоритет: совместимость с ванильными и tModLoader-серверами, затем собственные
-  расширения (предсказание, сжатие) за фиче-флагом.
-- Качество: fuzz-тестирование парсеров пакетов, проверка порядка сообщений, нагрузочные
-  тесты, отсутствие десинхронизации позиций/мира.
-- Steam P2P (`steamnetworkingsockets.dll` в оригинале) — опциональная интеграция через
+- Reference: the Terraria protocol (TCP, default port 7777) and its message set.
+- Priority: compatibility with vanilla and tModLoader servers, then our own
+  extensions (prediction, compression) behind a feature flag.
+- Quality: fuzz testing of packet parsers, message ordering checks, load
+  tests, absence of position/world desynchronization.
+- Steam P2P (`steamnetworkingsockets.dll` in the original) — optional integration via
   Steamworks.
 
 ## tModLoader
 
-Установленный tModLoader содержит `tModLoader.dll`, библиотеки (FNA, MonoMod, Roslyn) и
-`Content`. Формат модов `.tmod` — zip-архив с метаданными, ассетами и сборкой `.dll`.
+The installed tModLoader contains `tModLoader.dll`, libraries (FNA, MonoMod, Roslyn), and
+`Content`. The `.tmod` mod format is a zip archive with metadata, assets, and a `.dll` assembly.
 
-Стратегия по этапам:
+Staged strategy:
 
-1. **Контентные моды** (ассеты, предметы, тайлы через данные) — нативная загрузка.
-2. **Кодовые моды** требуют исполнения C#. Варианты:
-   - встроенный .NET-хост как опциональный мост (за фич-флагом, отдельный процесс);
-   - нативный API-слой, реализующий популярные хуки tModLoader.
-3. Ограничения честно документируются; «полная совместимость со всеми модами» не
-   обещается без отдельного этапа M9.
+1. **Content mods** (assets, items, tiles via data) — native loading.
+2. **Code mods** require execution of C#. Options:
+   - an embedded .NET host as an optional bridge (behind a feature flag, separate process);
+   - a native API layer implementing popular tModLoader hooks.
+3. Limitations are documented honestly; "full compatibility with all mods" is not
+   promised without a separate M9 stage.
 
-## Версионирование
+## Versioning
 
-`terraria-assets` читает версию игры из установки (`changelog.txt`/`Terraria.exe`) и
-сохраняет её в отчётах; парсеры не привязываются к одной версии жёстко, а принимают её как
-параметр при необходимости.
+`terraria-assets` reads the game version from the installation (`changelog.txt`/`Terraria.exe`) and
+stores it in reports; parsers are not tied hard to a single version, but accept it as a
+parameter when needed.

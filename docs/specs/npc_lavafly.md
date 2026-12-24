@@ -1,36 +1,37 @@
 # Lavafly
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Lavafly` (внутренний id 381), общий `Ai::Bird`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Lavafly` (internal id 381), shared `Ai::Bird`.
 
-## Характеристики (Terraria NPC 654, Classic)
+## Stats (Terraria NPC 654, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, The Underworld | высокая |
-| AI | Firefly AI | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | Critter, The Underworld | high |
+| AI | Firefly AI | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-Ловится только Lavaproof/Golden Bug Net; bait power 25 (позволяет рыбачить
-в лаве); Lavafly in a Bottle; продажа 20S.
+Caught only with a Lavaproof/Golden Bug Net; bait power 25 (allows fishing in
+lava); Lavafly in a Bottle; sells for 20S.
 
-## Спавн
+## Spawn
 
-- Underworld ночью, «occasionally»; при тряске Ash tree; 1% при разрушении
-  wild Ash grass (лимит 7 рядом). Точные шансы не публикуются.
+- Underworld at night, "occasionally"; when shaking an Ash tree; 1% when
+  destroying wild Ash grass (limit 7 nearby). Exact chances not published.
 
-## Текстура
+## Texture
 
-- `NPC_654`: лист **14×64**, **4 кадра 14×16** (вывод по размерам).
+- `NPC_654`: sheet **14×64**, **4 frames 14×16** (inferred from dimensions).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::lavafly`: 14×14 (провизорно), 5 HP, урон 0, defense 0, `Ai::Bird`.
-- Спрайт: `NPC_654` (14×16, 4 кадра).
+- `Npc::lavafly`: 14×14 (provisional), 5 HP, damage 0, defense 0, `Ai::Bird`.
+- Sprite: `NPC_654` (14×16, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Поимка, приманка и спавн не реализованы; строковое internal name не опубликовано.
+- Catching, bait and spawning are not implemented; the string internal name is
+  not published.

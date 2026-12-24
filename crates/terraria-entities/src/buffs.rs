@@ -55,9 +55,20 @@ impl BuffKind {
             Self::OnFire | Self::Frostburn | Self::CursedInferno => -3.0,
             Self::Poisoned => -2.0,
             Self::Regeneration => 2.0,
-            Self::Stoned | Self::Slow | Self::Cursed | Self::Ichor | Self::Confused
-            | Self::Silenced | Self::Darkness | Self::Chilled | Self::Frozen | Self::Blackout
-            | Self::Bleeding | Self::BrokenArmor | Self::Weak | Self::Electrified
+            Self::Stoned
+            | Self::Slow
+            | Self::Cursed
+            | Self::Ichor
+            | Self::Confused
+            | Self::Silenced
+            | Self::Darkness
+            | Self::Chilled
+            | Self::Frozen
+            | Self::Blackout
+            | Self::Bleeding
+            | Self::BrokenArmor
+            | Self::Weak
+            | Self::Electrified
             | Self::Obstructed => 0.0,
             Self::AcidVenom => -4.0,
         }

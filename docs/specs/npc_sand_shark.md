@@ -1,62 +1,62 @@
 # Sand Shark
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SandShark` (внутренний id 269), `Ai::SandShark`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SandShark` (internal id 269), `Ai::SandShark`.
 
-## Характеристики (Terraria NPC 542, Classic)
+## Stats (Terraria NPC 542, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Aquatic), Desert, Sandstorm, Hardmode | высокая |
-| AI | Sand Shark AI (стиль 103) | высокая |
-| Max Life | 360 | высокая |
-| Контактный урон | 50 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 10% | высокая |
-| Хитбокс | 100×24 (вторичные данные вики-модуля) | средняя |
-| Дебафф | нет | средняя |
-| Монеты | 4S | высокая |
+| Type | Enemy (Aquatic), Desert, Sandstorm, Hardmode | high |
+| AI | Sand Shark AI (style 103) | high |
+| Max Life | 360 | high |
+| Contact damage | 50 | high |
+| Defense | 20 | high |
+| KB resist | 10% | high |
+| Hitbox | 100×24 (secondary data from the wiki module) | medium |
+| Debuff | none | medium |
+| Coins | 4S | high |
 
-Дропы: Nachos 3.33%, Shark Fin 12.5%, Sand Shark Kite 4% (при ветре
-≥20 mph). Иммунитет к Confused. Варианты 543–545 (Bone Biter, Flesh Reaver,
-Crystal Thresher) имеют тот же AI и другие текстуры.
+Drops: Nachos 3.33%, Shark Fin 12.5%, Sand Shark Kite 4% (when wind is
+≥20 mph). Immunity to Confused. Variants 543–545 (Bone Biter, Flesh Reaver,
+Crystal Thresher) have the same AI and different textures.
 
 ## AI
 
-- Прячется в песке и периодически делает рывок в игрока; «плавает»
-  в блоках Sand/Hardened Sand/Sandstone, но сталкивается с остальными
-  блоками.
-- В воде ведёт себя как Shark (Swimming AI), но всегда нацелен на игрока.
-- Точные тайминги, скорость рывка и радиус агро не публикуются.
-- Expert/Master: только статы (KB resist 19/28%).
+- Hides in sand and periodically dashes at the player; «swims»
+  in Sand/Hardened Sand/Sandstone blocks, but collides with other
+  blocks.
+- In water it behaves like a Shark (Swimming AI), but always targets the player.
+- Exact timings, dash speed and aggro radius are not published.
+- Expert/Master: only stats (KB resist 19/28%).
 
-## Спавн
+## Spawn
 
-- Hardmode, Desert, во время Sandstorm; нужны ≥40 соединённых песчаных
-  блоков в квадрате 9×9.
-- Вес спавна и лимиты не публикуются.
+- Hardmode, Desert, during a Sandstorm; requires ≥40 connected sand
+  blocks within a 9×9 square.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_542`: лист **120×296**, **4 кадра 120×74** (1 колонка) — измерено
-  декодированием `NPC_542.xnb`.
+- `NPC_542`: sheet **120×296**, **4 frames 120×74** (1 column) — measured
+  by decoding `NPC_542.xnb`.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::sand_shark`: 100×24 (вторичные данные), 360 HP, урон 50, defense 20,
+- `Npc::sand_shark`: 100×24 (secondary data), 360 HP, damage 50, defense 20,
   KB resist 0.10.
-- `Ai::SandShark { dash_timer, dashing }`: круиз 120 px/s; при дистанции
-  <500 px рывок 420 px/s на 0.4 с, затем пауза 1.6 с; пока центр в песке
-  (block id 53), коллизии игнорируются, иначе обычные `move_x`/`move_y`.
-- Спавн: добавлен в `DESERT_DAY` и `DESERT_NIGHT` (Sandstorm не смоделирован);
-  Hardmode-флаг в записи реестра.
-- Спрайт: `NPC_542` (120×74, 4 кадра).
+- `Ai::SandShark { dash_timer, dashing }`: cruise at 120 px/s; at distance
+  <500 px, dash at 420 px/s for 0.4 s, then a pause of 1.6 s; while the center is in sand
+  (block id 53), collisions are ignored, otherwise the normal `move_x`/`move_y`.
+- Spawn: added to `DESERT_DAY` and `DESERT_NIGHT` (Sandstorm is not modeled);
+  a Hardmode flag in the registry entry.
+- Sprite: `NPC_542` (120×74, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс вторичен.
-- «Плавание» распознаёт только обычный песок (block 53), а не Hardened
+- The hitbox is secondary.
+- «Swimming» recognizes only regular sand (block 53), not Hardened
   Sand/Sandstone.
-- Sandstorm не смоделирован.
-- Точные AI-параметры не публикуются.
-- Варианты 543–545 не реализованы.
+- Sandstorm is not modeled.
+- Exact AI parameters are not published.
+- Variants 543–545 are not implemented.

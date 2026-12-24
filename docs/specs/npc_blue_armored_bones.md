@@ -1,63 +1,63 @@
 # Blue Armored Bones
 
-Статус: research (публичная вики + установка 1.4.6.2; семейство описано в отчёте
-по Armored Bones).
-Реализация: `NpcType::BlueArmoredBones` (внутренний id 240), `Ai::ArmoredBones`.
+Status: research (public wiki + 1.4.6.2 installation; the family is described in the report
+on Armored Bones).
+Implementation: `NpcType::BlueArmoredBones` (internal id 240), `Ai::ArmoredBones`.
 
-## Характеристики (Terraria NPC 273, Classic)
+## Characteristics (Terraria NPC 273, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Undead), Dungeon, Hardmode, post-Plantera | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 500 | высокая |
-| Контактный урон | 45 | высокая |
-| Defense | 50 | высокая |
-| KB resist | 85% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | Broken Armor, шанс 50%, 10 с | высокая |
-| Монеты | 10S | высокая |
+| Type | Enemy (Undead), Dungeon, Hardmode, post-Plantera | high |
+| AI | Fighter AI | high |
+| Max Life | 500 | high |
+| Contact damage | 45 | high |
+| Defense | 50 | high |
+| KB resist | 85% | high |
+| Hitbox | not published (18×40 in the implementation) | unconfirmed |
+| Debuff | Broken Armor, 50% chance, 10 s | high |
+| Coins | 10S | high |
 
-Дропы семейства: Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
-0.33%, Keybrand 0.5%, Morning Star 0.5%; Blue дополнительно Armor Polish 1%.
-Баннер после 50 убийств.
+Family drops: Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
+0.33%, Keybrand 0.5%, Morning Star 0.5%; Blue additionally Armor Polish 1%.
+Banner after 50 kills.
 
 ## AI
 
-- Fighter AI: преследует игрока, прыгает, ходит по платформам, открывает
-  двери (2 «удара») и Tall Gates (5).
-- Отдельных атак и фаз нет: оружие в руках (меч, булава, топор, цеп) —
-  визуальный вариант спрайта, а не отдельная атака.
-- Expert/Master: только статы, KB resist 87/88%, длительность дебаффа.
-- Снарядов нет.
+- Fighter AI: chases the player, jumps, walks along platforms, opens
+  doors (2 "hits") and Tall Gates (5).
+- No separate attacks or phases: the weapon in hand (sword, mace, axe, flail) is
+  a visual sprite variant, not a separate attack.
+- Expert/Master: stats only, KB resist 87/88%, debuff duration.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Hardmode Dungeon, только после Plantera; Blue чаще всего у brick walls.
-- Spawn weight и лимиты не публикуются.
+- Hardmode Dungeon, only after Plantera; Blue most often at brick walls.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_273`: лист **40×840**, **15 кадров 40×56** (1 колонка) — измерено
-  декодированием `NPC_273.xnb`.
-- 2×2-дублирование пикселей (логический кадр 20×28).
-- Семантика кадров (ходьба/прыжок) не подтверждена.
+- `NPC_273`: sheet **40×840**, **15 frames of 40×56** (1 column) — measured
+  by decoding `NPC_273.xnb`.
+- 2×2 pixel duplication (logical frame 20×28).
+- Frame semantics (walk/jump) are unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::blue_armored_bones`: 18×40 (провизорно), 500 HP, урон 45,
+- `Npc::blue_armored_bones`: 18×40 (provisional), 500 HP, damage 45,
   defense 50, KB resist 0.85.
-- `Ai::ArmoredBones { jump_timer }`: `update_fighter` со спекой
-  `CHARGER_FIGHTER` (скорость ходьбы не публикуется).
-- Контактный дебафф: Broken Armor, шанс 1/2, 10 с (в `damage_player`).
-- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(BlueArmoredBones)` = true.
-- Спрайт: `NPC_273` (40×56, 15 кадров).
-- Остальные 11 вариантов семейства (Rusty и Hell, варианты оружия) описаны
-  в отчёте, но ещё не реализованы.
+- `Ai::ArmoredBones { jump_timer }`: `update_fighter` with the
+  `CHARGER_FIGHTER` spec (walk speed is not published).
+- Contact debuff: Broken Armor, chance 1/2, 10 s (in `damage_player`).
+- Spawn: added to `UNDERGROUND`, `requires_hardmode(BlueArmoredBones)` = true.
+- Sprite: `NPC_273` (40×56, 15 frames).
+- The remaining 11 family variants (Rusty and Hell, weapon variants) are
+  described in the report but not yet implemented.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость ходьбы, spawn weight и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
-- Поведенческих отличий вариантов оружия публично не описано.
+- Hitbox is not published.
+- Walk speed, spawn weight, and limits are not published.
+- Animation frame semantics are unconfirmed.
+- No behavioral differences between weapon variants are publicly described.

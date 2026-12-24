@@ -1,80 +1,80 @@
 # Pigron
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::PigronCorruption` / `PigronHallow` / `PigronCrimson`
-(внутренние id 145/146/147), `Ai::Pigron { phasing, blocked }`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::PigronCorruption` / `PigronHallow` / `PigronCrimson`
+(internal ids 145/146/147), `Ai::Pigron { phasing, blocked }`.
 
-## Идентификация
+## Identification
 
-| вариант | Terraria NPC id | текстура |
+| variant | Terraria NPC id | texture |
 |---|---|---|
-| Corruption (фиолетовый) | 170 | `NPC_170` |
-| Hallow (розовый) | 171 | `NPC_171` |
-| Crimson (красный) | 180 | `NPC_180` |
+| Corruption (purple) | 170 | `NPC_170` |
+| Hallow (pink) | 171 | `NPC_171` |
+| Crimson (red) | 180 | `NPC_180` |
 
-Один враг с тремя косметическими вариантами: статы и поведение идентичны.
+One enemy with three cosmetic variants: stats and behavior are identical.
 
-## Характеристики (Classic)
+## Stats (Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Hardmode | высокая |
-| Max Life | 210 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 16 | высокая |
-| KB resist | 50% | высокая |
-| Дебафф | нет | высокая |
-| Монеты | 20S | высокая |
-| Хитбокс | не опубликован (в реализации 90×66 по кадру) | не подтверждено |
+| Type | Flying Enemy, Hardmode | high |
+| Max Life | 210 | high |
+| Contact damage | 70 | high |
+| Defense | 16 | high |
+| KB resist | 50% | high |
+| Debuff | none | high |
+| Coins | 20S | high |
+| Hitbox | not published (90×66 in the implementation, per frame) | unconfirmed |
 
-Дропы: Bacon 6.67%, Pigron Minecart 1%, Pigron Kite 4%, Ham Bat 4%,
+Drops: Bacon 6.67%, Pigron Minecart 1%, Pigron Kite 4%, Ham Bat 4%,
 Eater Of Life 0.5% (Corrupt/Crimson), Crystallize 0.5% (Hallow).
 
 ## AI
 
-- Базовый Demon Eye AI (тип 2): летает, преследует игрока, отскакивает от
-  стен, медленно поворачивает.
-- **Фазирование**: если линия видимости к игроку долго перекрыта блоками,
-  Pigron становится прозрачным и пролетает сквозь твёрдые блоки; при
-  возобновлении атаки снова видим.
-- Ускорение, максимальная скорость, тайминги фаз не опубликованы.
-  В реализации: скорость 110 px/s, сглаживание 2/с, фаза через 1.5 с без
-  линии видимости.
-- Снарядов нет, только контактный урон.
+- Base Demon Eye AI (type 2): flies, chases the player, bounces off
+  walls, turns slowly.
+- **Phasing**: if the line of sight to the player is blocked by blocks for a long time,
+  the Pigron becomes transparent and flies through solid blocks; when
+  it resumes attacking it becomes visible again.
+- Acceleration, max speed, and phase timings are not published.
+  In the implementation: speed 110 px/s, smoothing 2/s, phase after 1.5 s without
+  line of sight.
+- No projectiles, contact damage only.
 
-## Спавн
+## Spawn
 
-- Hardmode обязателен; слой Cavern.
-- Игрок в Corruption, Crimson или Hallow; под спавн-тайлом снег/лёд.
-- Нет городских NPC рядом, нет safe-стены, игрок недавно двигался;
-  Shadow Candle отменяет ограничения.
-- Statue спавнит случайный вариант.
+- Hardmode required; Cavern layer.
+- Player in Corruption, Crimson, or Hallow; snow/ice under the spawn tile.
+- No town NPC nearby, no safe wall, the player moved recently;
+  Shadow Candle cancels the restrictions.
+- Statue spawns a random variant.
 
-## Текстуры
+## Textures
 
-- `NPC_170/171/180`: листы **90×924**, **14 кадров 90×66** (1 колонка).
-- Кадры полностью непрозрачны: прозрачность Pigron рисуется альфой поверх,
-  а не запечена в лист.
-- 14-кадровый цикл взмаха крыльев; порядок кадров совпадает с вики-GIF,
-  назначение отдельных кадров не подтверждено. Темп ≈4 тика на кадр
-  (гипотеза).
+- `NPC_170/171/180`: sheets **90×924**, **14 frames 90×66** (1 column).
+- The frames are fully opaque: Pigron transparency is drawn via alpha on top,
+  not baked into the sheet.
+- A 14-frame wing-flap cycle; the frame order matches the wiki GIF,
+  the purpose of individual frames is unconfirmed. Tempo ≈4 ticks per frame
+  (hypothesis).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::pigron`: 90×66, 210 HP, урон 70, defense 16, KB resist 0.50.
-- `Ai::Pigron { phasing, blocked }`: полёт к цели со сглаживанием,
-  отскок от стен; при отсутствии линии видимости 1.5 с включается
-  `no_collision` и NPC проходит сквозь блоки; фазирование держится, пока
-  тело пересекает блок, и выключается при чистой видимости.
-- Спавн: три варианта добавлены в подземный ростер (ледяной биом и
-  Corruption/Crimson/Hallow не смоделированы).
-- Спрайты: `NPC_170/171/180`, кадр 90×66, 14 кадров, полётный цикл 0–13.
+- `Npc::pigron`: 90×66, 210 HP, damage 70, defense 16, KB resist 0.50.
+- `Ai::Pigron { phasing, blocked }`: flight toward the target with smoothing,
+  bouncing off walls; with no line of sight for 1.5 s, `no_collision`
+  is enabled and the NPC passes through blocks; phasing holds while
+  the body intersects a block, and turns off when line of sight is clear.
+- Spawn: the three variants are added to the underground roster (the ice biome and
+  Corruption/Crimson/Hallow are not modeled).
+- Sprites: `NPC_170/171/180`, frame 90×66, 14 frames, flight cycle 0–13.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован: 90×66 — верхняя граница по кадру.
-- Тайминги фаз, ускорения и скорость поворота не подтверждены.
-- Визуальная прозрачность при фазировании не воспроизводится (нет
-  изменения альфы спрайта).
-- Hardmode-гейтинг, ледяной биом и злые/святые биомы не смоделированы;
-  иммунитеты не опубликованы.
+- Hitbox not published: 90×66 is the upper bound from the frame.
+- Phase timings, accelerations, and turn speed are unconfirmed.
+- Visual transparency while phasing is not reproduced (no
+  sprite alpha change).
+- Hardmode gating, the ice biome, and the evil/hallow biomes are not modeled;
+  immunities are not published.

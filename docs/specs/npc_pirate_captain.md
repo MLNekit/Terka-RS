@@ -1,69 +1,69 @@
 # Pirate Captain
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::PirateCaptain` (внутренний id 299), `Ai::PirateCaptain`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::PirateCaptain` (internal id 299), `Ai::PirateCaptain`.
 
-## Характеристики (Terraria NPC 216, Classic)
+## Stats (Terraria NPC 216, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Pirate Invasion, Hardmode | высокая |
-| AI | Fighter AI + стрельба | высокая |
-| Max Life | 3000 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | не указан | средняя |
-| Монеты | 5G | высокая |
+| Type | Enemy, Pirate Invasion, Hardmode | high |
+| AI | Fighter AI + shooting | high |
+| Max Life | 3000 | high |
+| Contact damage | 70 | high |
+| Defense | 30 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (18×40 in the implementation) | unconfirmed |
+| Debuff | not specified | medium |
+| Coins | 5G | high |
 
-Дропы: Coin Gun 0.1%, Barrel Launcher 2%, Lucky Coin 0.2%,
+Drops: Coin Gun 0.1%, Barrel Launcher 2%, Lucky Coin 0.2%,
 Discount Card 0.4%, Pirate Staff 0.4%, Gold Ring 0.8%, Cutlass 2%;
-баннер за 25 убийств. Иммунитет к Confused.
+banner for 25 kills. Immunity to Confused.
 
-## Снаряды
+## Projectiles
 
-- Deadeye Bullet (Projectile 180): урон 30, очередь из 20 пуль
-  с интервалом 9 тиков.
-- Cannonball (hostile, Projectile 240): урон 200, взрыв 6×6 тайлов.
-- Точные скорости и разброс не публикуются.
+- Deadeye Bullet (Projectile 180): damage 30, a burst of 20 bullets
+  with a 9-tick interval.
+- Cannonball (hostile, Projectile 240): damage 200, explosion 6×6 tiles.
+- Exact speeds and spread are not published.
 
 ## AI
 
-- Fighter AI: ходит (макс. 5 mph), стреляет только если игрок ближе
-  43.75 тайла и есть прямая видимость.
-- Цикл: очередь пуль (20 × 0.15 с) → пауза → одно ядро (зарядка 1.5 с,
-  кулдаун 1.43 с) → снова пули.
-- Попадания прерывают атаку на 0.5 с и сокращают зарядку/кулдаун пушки
-  на 10 тиков (минимум 30/26).
-- При смерти спавнит Pirate's Curse (не смоделировано).
-- Expert/Master: только масштабирование статов.
+- Fighter AI: walks (max 5 mph), shoots only if the player is within
+  43.75 tiles and there is direct line of sight.
+- Cycle: bullet burst (20 × 0.15 s) → pause → one cannonball (charge 1.5 s,
+  cooldown 1.43 s) → bullets again.
+- Hits interrupt the attack for 0.5 s and reduce the cannon charge/cooldown
+  by 10 ticks (minimum 30/26).
+- On death spawns Pirate's Curse (not modeled).
+- Expert/Master: only stat scaling.
 
-## Спавн
+## Spawn
 
-- Pirate Invasion, максимум один одновременно; доля в выборе врага ≈3.2%.
-- Веса и лимиты не публикуются.
+- Pirate Invasion, at most one at a time; share in enemy selection ≈3.2%.
+- Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_216`: лист **60×1200**, **20 кадров 60×60** (1 колонка) — измерено.
+- `NPC_216`: sheet **60×1200**, **20 frames 60×60** (1 column) — measured.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::pirate_captain`: 18×40 (провизорно), 3000 HP, урон 70, defense 30,
+- `Npc::pirate_captain`: 18×40 (provisionally), 3000 HP, damage 70, defense 30,
   KB resist 1.0.
 - `Ai::PirateCaptain { jump_timer, attack_timer }`: `update_fighter`
-  (`CHARGER_FIGHTER`) плюс атака раз в 1 с.
-- Сервер: чередует Deadeye Bullet (урон 30, 480 px/s) и Cannonball
-  (существующий `ProjectileType::Cannonball`, урон 200, 300 px/s).
-- Спавн: добавлен в `PIRATE_ENEMIES` (4 записи); Hardmode-флаг в реестре.
-- Спрайт: `NPC_216` (60×60, 20 кадров).
+  (`CHARGER_FIGHTER`) plus an attack once per 1 s.
+- Server: alternates Deadeye Bullet (damage 30, 480 px/s) and Cannonball
+  (existing `ProjectileType::Cannonball`, damage 200, 300 px/s).
+- Spawn: added to `PIRATE_ENEMIES` (4 entries); a Hardmode flag in the registry.
+- Sprite: `NPC_216` (60×60, 20 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Очередь из 20 пуль и цикл пушки упрощены до чередования двух выстрелов.
-- Взрыв ядра 6×6 не реализован (обычный hazard).
-- Pirate's Curse при смерти не спавнится.
-- Точные скорости снарядов не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- The burst of 20 bullets and the cannon cycle are simplified to alternating two shots.
+- The 6×6 cannonball explosion is not implemented (a regular hazard).
+- Pirate's Curse is not spawned on death.
+- Exact projectile speeds are not published.
+- The semantics of the animation frames are unconfirmed.

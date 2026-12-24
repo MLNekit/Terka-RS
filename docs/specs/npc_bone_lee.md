@@ -1,63 +1,63 @@
 # Bone Lee
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::BoneLee` (внутренний id 149), `Ai::BoneLee { jump_timer }`
-через общий `update_fighter` со спекой `BONE_LEE_FIGHTER`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::BoneLee` (internal id 149), `Ai::BoneLee { jump_timer }`
+via the shared `update_fighter` with the `BONE_LEE_FIGHTER` spec.
 
-## Характеристики (Terraria NPC 287, Classic)
+## Stats (Terraria NPC 287, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy, Dungeon | высокая |
-| AI | Fighter AI (aiStyle 3) | высокая |
-| Max Life | 1000 | высокая |
-| Контактный урон | 90 | высокая |
-| Defense | 42 | высокая |
-| KB resist | 70% | высокая |
-| Иммунитеты | Bleeding, Hemorrhage, Poisoned | высокая |
-| Хитбокс | не опубликован (в реализации 40×48 по видимому контенту) | не подтверждено |
-| Монеты | 20S | высокая |
+| Type | Undead Enemy, Dungeon | high |
+| AI | Fighter AI (aiStyle 3) | high |
+| Max Life | 1000 | high |
+| Contact damage | 90 | high |
+| Defense | 42 | high |
+| KB resist | 70% | high |
+| Immunities | Bleeding, Hemorrhage, Poisoned | high |
+| Hitbox | not published (40×48 in implementation based on visible content) | unconfirmed |
+| Coins | 20S | high |
 
-Дропы: Tabi 8.33%, Black Belt 8.33%, Coffee 10%, Banner.
+Drops: Tabi 8.33%, Black Belt 8.33%, Coffee 10%, Banner.
 
 ## AI
 
-- Fighter AI: быстро бегает к игроку, прыгает через препятствия и выше
-  игрока, проходит платформы, открывает двери и Tall Gates.
-- Отдельного рывка в публичном описании нет: это обычный melee-Fighter
-  с «extraordinary speed».
-- Максимальная скорость, ускорение и тайминги прыжка **не опубликованы**.
-  В реализации скорость 120 px/s (вдвое выше обычного fighter-а),
-  ускорение 252 px/s², прыжковые константы скелета.
-- Снарядов нет, только контактный урон.
+- Fighter AI: runs fast toward the player, jumps over obstacles and above
+  the player, passes through platforms, opens doors and Tall Gates.
+- There is no separate dash in the public description: it is a regular melee
+  Fighter with "extraordinary speed".
+- Maximum speed, acceleration and jump timings are **not published**.
+  In the implementation, speed is 120 px/s (twice the regular fighter's),
+  acceleration 252 px/s², and the skeleton jump constants.
+- No projectiles, contact damage only.
 
-## Спавн
+## Spawn
 
-- Dungeon, Hardmode **и** после победы над Plantera.
-- Любой тип Dungeon-стены, в любое время суток; шанс ~1/30 на бросок.
-- Отдельного веса/лимита не опубликовано.
+- Dungeon, Hardmode **and** after defeating Plantera.
+- Any Dungeon wall type, at any time of day; chance ~1/30 per roll.
+- No separate weight/limit is published.
 
-## Текстура
+## Texture
 
-- `NPC_287`: лист **44×896**, **16 кадров 44×56** (1 колонка).
-- Боковые поля 2 px, нижнее поле 2 px; полезная область ≈38×46.
-- Семантика: кадр 0 — покой, 1 — прыжок, 2–15 — цикл бега (гипотеза);
-  кадры 13 и 14 попиксельно идентичны.
+- `NPC_287`: sheet **44×896**, **16 frames of 44×56** (1 column).
+- Side margins 2 px, bottom margin 2 px; usable area ≈38×46.
+- Semantics: frame 0 — idle, 1 — jump, 2–15 — run cycle (hypothesis);
+  frames 13 and 14 are pixel-identical.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::bone_lee`: 40×48, 1000 HP, урон 90, defense 42, KB resist 0.70.
-- `Ai::BoneLee { jump_timer }`: общий fighter-AI (двери открываются через
-  `door_request`) с увеличенной скоростью.
-- Спавн: добавлен в подземный ростер (post-Plantera гейтинг не
-  смоделирован).
-- Спрайт: `NPC_287`, кадр 44×56, 16 кадров; анимация idle 0, воздух 1,
-  ходьба со 2-го.
+- `Npc::bone_lee`: 40×48, 1000 HP, damage 90, defense 42, KB resist 0.70.
+- `Ai::BoneLee { jump_timer }`: shared fighter AI (doors are opened via
+  `door_request`) with increased speed.
+- Spawn: added to the underground roster (post-Plantera gating is not
+  modeled).
+- Sprite: `NPC_287`, frame 44×56, 16 frames; idle animation 0, air 1,
+  walk from the 2nd.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точные скорость/ускорение/прыжок не подтверждены (вики их не публикует).
-- Хитбокс не опубликован; 40×48 — предварительная оценка по контенту.
-- Использование всех кадров 2–15 как цикла ходьбы и смысл дубликата 13/14
-  не подтверждены.
-- Post-Plantera гейтинг не смоделирован.
+- Exact speed/acceleration/jump are unconfirmed (the wiki does not publish them).
+- Hitbox is not published; 40×48 is a preliminary estimate from content.
+- Using all frames 2–15 as the walk cycle and the meaning of the 13/14
+  duplicate are unconfirmed.
+- Post-Plantera gating is not modeled.

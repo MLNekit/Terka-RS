@@ -1,52 +1,52 @@
 # Evolution Beast
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::EvolutionBeast` (внутренний id 401), общий `Ai::SkeletonArcher`.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::EvolutionBeast` (internal id 401), shared `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 423, Classic)
+## Stats (Terraria NPC 423, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Lunar Events (Nebula), Hardmode | высокая |
-| AI | Unicorn AI (таран) + Nebula Sphere | высокая |
-| Max Life | 850 | высокая |
-| Контактный урон | 90 | высокая |
-| Урон сферы | 100 | высокая |
-| Defense | 46 | высокая |
-| KB resist | 80% | высокая |
-| Хитбокс | 50×44 (вторичные данные) | средняя |
+| Type | Enemy, Lunar Events (Nebula), Hardmode | high |
+| AI | Unicorn AI (ramming) + Nebula Sphere | high |
+| Max Life | 850 | high |
+| Contact damage | 90 | high |
+| Sphere damage | 100 | high |
+| Defense | 46 | high |
+| KB resist | 80% | high |
+| Hitbox | 50×44 (secondary data) | medium |
 
-Монет нет; только баннер. Дебафф не документирован.
+No coins; banner only. Debuff is not documented.
 
 ## AI
 
-- Таранный бег по земле (как Unicorn/Wolf) и периодическая стрельба
-  Nebula Sphere.
-- Nebula Sphere (Projectile 575): медленная самонаводящаяся сфера,
-  проходит сквозь блоки, не уничтожается атакой, живёт несколько секунд
-  и наносит урон несколько раз.
-- Тайминги и наведение не публикуются.
-- Expert/Master: только масштабирование статов.
+- Ramming run along the ground (like Unicorn/Wolf) and periodic firing of
+  the Nebula Sphere.
+- Nebula Sphere (Projectile 575): a slow homing sphere,
+  passes through blocks, is not destroyed by attacks, lives for a few seconds,
+  and deals damage multiple times.
+- Timings and homing are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Зона Nebula Pillar: шанс 3/11, максимум 3.
+- Nebula Pillar zone: 3/11 chance, maximum 3.
 
-## Текстура
+## Texture
 
-- `NPC_423`: лист **68×648**, **12 кадров 68×54** (проверено по альфа-каналу:
-  12 полос с шагом 54).
-- `Projectile_575`: **36×144** (4 кадра 36×36).
+- `NPC_423`: sheet **68×648**, **12 frames of 68×54** (verified by the alpha channel:
+  12 bands with a step of 54).
+- `Projectile_575`: **36×144** (4 frames of 36×36).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::evolution_beast`: 50×44 (вторичные данные), 850 HP, урон 90,
+- `Npc::evolution_beast`: 50×44 (secondary data), 850 HP, damage 90,
   defense 46, KB resist 0.80.
-- AI: `Ai::SkeletonArcher`; таран Unicorn AI не смоделирован.
-- Сервер: `ProjectileType::NebulaSphere` (76) по `Projectile_575`, урон 100,
-  300 px/s; самонаведение не реализовано (обычный hazard).
-- Спрайт: `NPC_423` (68×54, 12 кадров).
+- AI: `Ai::SkeletonArcher`; the Unicorn AI ramming is not modeled.
+- Server: `ProjectileType::NebulaSphere` (76) using `Projectile_575`, damage 100,
+  300 px/s; homing is not implemented (a regular hazard).
+- Sprite: `NPC_423` (68×54, 12 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс официально не публикуется; наведение сферы не реализовано.
+- The hitbox is not officially published; sphere homing is not implemented.

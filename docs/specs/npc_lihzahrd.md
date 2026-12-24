@@ -1,64 +1,64 @@
-# Lihzahrd и Lihzahrd (Crawler Form)
+# Lihzahrd and Lihzahrd (Crawler Form)
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Lihzahrd` (внутренний id 267),
-`NpcType::LihzahrdCrawler` (268), общий `Ai::Lihzahrd`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Lihzahrd` (internal id 267),
+`NpcType::LihzahrdCrawler` (268), shared `Ai::Lihzahrd`.
 
-## Характеристики (Terraria NPC 198/199, Classic)
+## Characteristics (Terraria NPC 198/199, Classic)
 
-| форма | Life | Урон | Defense | KB resist | Спрайт |
+| form | Life | Damage | Defense | KB resist | Sprite |
 |---|---|---|---|---|---|
-| Lihzahrd (198) | 400 | 38 | 20 | 60% | `NPC_198`, 40×56, 16 кадров |
-| Crawler Form (199) | 400 | 60 | 30 | 100% | `NPC_199`, 66×50, 8 кадров |
+| Lihzahrd (198) | 400 | 38 | 20 | 60% | `NPC_198`, 40×56, 16 frames |
+| Crawler Form (199) | 400 | 60 | 30 | 100% | `NPC_199`, 66×50, 8 frames |
 
-- Тип: Enemy, Jungle Temple, Fighter AI.
-- Хитбоксы: 18×40 и 42×30 (вторичные данные вики-модуля).
-- Монеты: 6S 50C.
-- Дропы: Lihzahrd Power Cell 2%, Lizard Egg 0.1%, Solar Tablet Fragment
-  14.29%, баннер.
-- Контактного дебаффа нет. Иммунитеты: Bleeding, Hemorrhage, Poisoned.
-- Expert/Master: только масштабирование статов.
+- Type: Enemy, Jungle Temple, Fighter AI.
+- Hitboxes: 18×40 and 42×30 (secondary data from the wiki module).
+- Coins: 6S 50C.
+- Drops: Lihzahrd Power Cell 2%, Lizard Egg 0.1%, Solar Tablet Fragment
+  14.29%, banner.
+- No contact debuff. Immunities: Bleeding, Hemorrhage, Poisoned.
+- Expert/Master: stat scaling only.
 
 ## AI
 
-- Fighter AI: преследует игрока, прыгает, ходит по платформам, открывает
-  двери и Tall Gates.
-- При HP ниже 55% (220/400) превращается в Crawler Form: быстрее
-  (до 20 mph против 8), выше урон и defense, иммунитет к knockback,
-  но прыжок ниже.
-- Если превращение происходит у стены, может «фазироваться» сквозь неё
-  (не реализовано).
-- Точные скорости, прыжки и тайминги не публикуются.
+- Fighter AI: chases the player, jumps, walks along platforms, opens
+  doors and Tall Gates.
+- At HP below 55% (220/400) transforms into Crawler Form: faster
+  (up to 20 mph vs 8), higher damage and defense, knockback immunity,
+  but a lower jump.
+- If the transformation happens next to a wall, it can "phase" through it
+  (not implemented).
+- Exact speeds, jumps, and timings are not published.
 
-## Спавн
+## Spawn
 
-- Jungle Temple, перед unsafe Lihzahrd Brick Wall; тайлы Lihzahrd Brick или
-  Wooden Spike. Доступен и до Hardmode.
-- Порядок выбора в храме: сначала Flying Snake (1/3), затем Lihzahrd.
-- Для храма: spawn rate ×0.8, max spawns ×1.2.
-- Spawn weight и лимиты не публикуются.
+- Jungle Temple, in front of unsafe Lihzahrd Brick Wall; Lihzahrd Brick or
+  Wooden Spike tiles. Available even before Hardmode.
+- Selection order in the temple: first Flying Snake (1/3), then Lihzahrd.
+- For the temple: spawn rate ×0.8, max spawns ×1.2.
+- Spawn weight and limits are not published.
 
-## Текстуры
+## Textures
 
-- `NPC_198`: лист **40×896**, **16 кадров 40×56** (1 колонка) — измерено.
-- `NPC_199`: лист **66×400**, **8 кадров 66×50** (1 колонка) — измерено.
+- `NPC_198`: sheet **40×896**, **16 frames of 40×56** (1 column) — measured.
+- `NPC_199`: sheet **66×400**, **8 frames of 66×50** (1 column) — measured.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::lihzahrd`: 18×40, 400 HP, урон 38, defense 20, KB resist 0.60.
-- `Npc::lihzahrd_crawler`: 42×30, 400 HP, урон 60, defense 30, KB resist 1.0.
-- `Ai::Lihzahrd { jump_timer }`: fighter; у формы 198 при HP < 55%
-  вызывается `transform(NpcType::LihzahrdCrawler)` с сохранением текущей
-  жизни. Спеки: `LIHZAHRD_FIGHTER` (96 px/s) и `LIHZAHRD_CRAWLER_FIGHTER`
-  (240 px/s, ниже прыжок).
-- Спавн: оба добавлены в `UNDERGROUND` без Hardmode-гейта (Jungle Temple
-  не смоделирован).
-- Спрайты: `NPC_198` (40×56, 16 кадров), `NPC_199` (66×50, 8 кадров).
+- `Npc::lihzahrd`: 18×40, 400 HP, damage 38, defense 20, KB resist 0.60.
+- `Npc::lihzahrd_crawler`: 42×30, 400 HP, damage 60, defense 30, KB resist 1.0.
+- `Ai::Lihzahrd { jump_timer }`: fighter; form 198 at HP < 55%
+  calls `transform(NpcType::LihzahrdCrawler)` while preserving current
+  health. Specs: `LIHZAHRD_FIGHTER` (96 px/s) and `LIHZAHRD_CRAWLER_FIGHTER`
+  (240 px/s, lower jump).
+- Spawn: both added to `UNDERGROUND` without a Hardmode gate (Jungle Temple
+  is not modeled).
+- Sprites: `NPC_198` (40×56, 16 frames), `NPC_199` (66×50, 8 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбоксы вторичны.
-- Точное неравенство порога и наследование HP не детализированы (использовано
-  <55% с сохранением жизни).
-- Фазирование сквозь стену при превращении не реализовано.
-- Тайминги анимации и AI не публикуются.
+- Hitboxes are secondary.
+- The exact threshold inequality and HP inheritance are not detailed (<55%
+  with preserved health is used).
+- Phasing through a wall on transformation is not implemented.
+- Animation and AI timings are not published.

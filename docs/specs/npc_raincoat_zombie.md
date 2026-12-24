@@ -1,49 +1,49 @@
 # Raincoat Zombie
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::RaincoatZombie` (внутренний id 369), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::RaincoatZombie` (internal id 369), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 223, Classic)
+## Characteristics (Terraria NPC 223, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy, Rain + Surface + Night | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 50 | высокая |
-| Контактный урон | 16 | высокая |
-| Defense | 8 | высокая |
-| KB resist | 55% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40) | низкая |
-| Дебафф | нет | средняя |
-| Монеты | 70C | высокая |
+| Type | Undead Enemy, Rain + Surface + Night | high |
+| AI | Fighter AI | high |
+| Max Life | 50 | high |
+| Contact damage | 16 | high |
+| Defense | 8 | high |
+| KB resist | 55% | high |
+| Hitbox | not published (18×40 in the project) | low |
+| Debuff | none | medium |
+| Coins | 70C | high |
 
-Дропы: Shackle 2%, Zombie Arm 0.4%, Spiffo Plush 0.07%, Glowstick 1–4,
-Rain Hat или Rain Coat (2.5%, только один). Снарядов нет.
-Варианты размера — псевдо-ID −54 (small) и −55 (big).
+Drops: Shackle 2%, Zombie Arm 0.4%, Spiffo Plush 0.07%, Glowstick 1–4,
+Rain Hat or Rain Coat (2.5%, only one). No projectiles.
+Size variants — pseudo-IDs −54 (small) and −55 (big).
 
 ## AI
 
-- Как обычный зомби: идёт к игроку, обходит препятствия; двери открывает
-  только в Blood Moon. «Armed»-варианта Expert у него нет.
-- Скорости и тайминги не публикуются.
-- Expert/Master: масштабирование статов.
+- Like a regular zombie: walks toward the player, navigates obstacles; opens doors
+  only during a Blood Moon. It has no Expert "Armed" variant.
+- Speeds and timings are not published.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Поверхность, ночь, во время дождя. Веса и лимиты не публикуются.
+- Surface, night, during rain. Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_223`: лист **34×144**, **3 кадра 34×48** (проверено по альфа-каналу
-  System.Drawing: три полосы по 46 строк с шагом 48).
+- `NPC_223`: sheet **34×144**, **3 frames of 34×48** (verified by alpha channel
+  via System.Drawing: three bands of 46 rows with a step of 48).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::raincoat_zombie`: 18×40 (провизорно), 50 HP, урон 16, defense 8,
+- `Npc::raincoat_zombie`: 18×40 (provisional), 50 HP, damage 16, defense 8,
   KB resist 0.55.
-- AI: переиспользован `Ai::Skeleton`.
-- Спрайт: `NPC_223` (34×48, 3 кадра).
+- AI: `Ai::Skeleton` reused.
+- Sprite: `NPC_223` (34×48, 3 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и веса спавна не публикуются; дропы не добавлены.
+- Hitbox and spawn weights are not published; drops are not added.

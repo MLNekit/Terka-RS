@@ -1,53 +1,53 @@
 # Shark
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `Npc::shark` на общем `Ai::Swimmer`.
+Status: research (public wiki + install 1.4.6.2 read-only).
+Implementation: `Npc::shark` on the shared `Ai::Swimmer`.
 
-## Характеристики (Classic)
+## Stats (Classic)
 
-| свойство | значение |
+| property | value |
 |---|---|
 | Terraria NPC id | 65 |
-| AI | Swimming AI (тип 16) |
+| AI | Swimming AI (type 16) |
 | Max Life | 300 |
-| Контактный урон | 40 |
+| Contact damage | 40 |
 | Defense | 2 |
 | KB resist | 30% |
-| Иммунитеты | Confused |
-| Хитбокс | не опубликован (в реализации 100×36 предварительно) |
+| Immunities | Confused |
+| Hitbox | not published (100×36 provisional in the implementation) |
 
 ## AI
 
-- Плавает, преследует игрока только если тот погружён минимум на 1 тайл воды.
-- Рывок к игроку: «может двигаться быстрее большинства игроков», точная скорость
-  не опубликована.
-- Вне воды не умирает и менее опасен; flop-поведения нет.
-- В Hardmode рядом спавнится Orca (NPC 692).
+- Swims, chases the player only when he is submerged in at least 1 tile of water.
+- Dash toward the player: "can move faster than most players", exact speed
+  not published.
+- Out of water it does not die and is less dangerous; there is no flop behavior.
+- In Hardmode an Orca (NPC 692) spawns nearby.
 
-## Спавн и дропы
+## Spawn and drops
 
-- Ocean: только в пределах 250 тайлов от края карты (или статуя).
-- Дропы: монеты, Shark Fin 95%, Diving Helmet 5% (группа: всегда один из
-  двух), Shark Kite 4% при ветре, Shrimp Po' Boy 2%, баннер.
+- Ocean: only within 250 tiles of the map edge (or a statue).
+- Drops: coins, Shark Fin 95%, Diving Helmet 5% (a group: always one of
+  the two), Shark Kite 4% when windy, Shrimp Po' Boy 2%, banner.
 
-## Текстура
+## Texture
 
-- NPC_65, 120×192, 4 кадра по 120×48 (1 колонка).
-- Морда влево; тайминг анимации не подтверждён.
+- NPC_65, 120×192, 4 frames of 120×48 (1 column).
+- Face to the left; animation timing is not confirmed.
 
-## Реализация
+## Implementation
 
-- `NpcType::Shark = 129`, хитбокс 100×36 (предварительный), 300 HP, урон 40,
-  защита 2, KB resist 0.30, `Ai::Swimmer`.
-- Скорость плавания 150 px/s против 90 px/s у прочих пловцов («быстрее игрока»,
-  точное число не подтверждено).
-- Лист NPC_65 (4 кадра), подземная таблица спавна (Ocean как биом не
-  смоделирован).
-- Проверено: `the_shark_swims_faster_than_a_piranha` (за одинаковое время
-  акула проплывает дальше), статы; workspace-тесты и clippy зелёные.
+- `NpcType::Shark = 129`, hitbox 100×36 (preliminary), 300 HP, damage 40,
+  defense 2, KB resist 0.30, `Ai::Swimmer`.
+- Swim speed 150 px/s versus 90 px/s for other swimmers ("faster than the player",
+  the exact number is not confirmed).
+- Sheet NPC_65 (4 frames), underground spawn table (Ocean as a biome is not
+  modeled).
+- Verified: `the_shark_swims_faster_than_a_piranha` (in the same time
+  the shark swims farther), stats; workspace tests and clippy are green.
 
-## Ограничения
+## Limitations
 
-- Точный хитбокс, числа Swimming AI, тайминг кадров и минимальная глубина воды
-  не подтверждены.
-- Orca реализована: `docs/specs/npc_orca.md`.
+- The exact hitbox, Swimming AI numbers, frame timing and minimum water depth
+  are not confirmed.
+- Orca is implemented: `docs/specs/npc_orca.md`.

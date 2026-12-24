@@ -1,69 +1,69 @@
-# Blood Squid и Blood Shot
+# Blood Squid and Blood Shot
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::BloodSquid` (внутренний id 228), `Ai::BloodSquid`,
-`ProjectileType::BloodShot` (внутренний id 47).
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::BloodSquid` (internal id 228), `Ai::BloodSquid`,
+`ProjectileType::BloodShot` (internal id 47).
 
-## Характеристики (Terraria NPC 619, Classic)
+## Stats (Terraria NPC 619, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Blood Moon | высокая |
-| AI | Flying AI (тип 5) | высокая |
-| Max Life | 750 | высокая |
-| Контактный урон | 60 | высокая |
-| Defense | 16 | высокая |
-| KB resist | 100% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | нет | средняя |
-| Хитбокс | не публичен (в реализации 40×60) | не подтверждено |
-| Монеты | 5S | высокая |
+| Type | Flying Enemy, Blood Moon | high |
+| AI | Flying AI (type 5) | high |
+| Max Life | 750 | high |
+| Contact damage | 60 | high |
+| Defense | 16 | high |
+| KB resist | 100% | high |
+| Immunities | Confused | high |
+| Debuff | none | medium |
+| Hitbox | not public (40×60 in implementation) | unconfirmed |
+| Coins | 5S | high |
 
-Предметных дропов нет, только баннер. Призывается атакой Dreadnautilus (NPC 618),
-не участвует в естественном спавн-пуле.
+No item drops, only a banner. Summoned by Dreadnautilus's attack (NPC 618);
+not part of the natural spawn pool.
 
 ## AI
 
-- Flying AI: летает, поворачивается к игроку, преследует; гравитации нет.
-- Стреляет Blood Shot раз в 2 с при дистанции до 25 тайлов и прямой видимости.
-- Каждое попадание по Blood Squid уменьшает кулдаун на 0.17 с.
-- Если в момент выстрела нет LoS или игрок далеко, кулдаун сбрасывается в 1.17 с.
-- Отшатывается после выстрела; вода замедляет полёт.
-- При наступлении дня улетает вверх и исчезает.
-- Точные скорости/ускорения не публичны.
+- Flying AI: flies, turns toward the player, pursues; no gravity.
+- Fires Blood Shot once every 2 s at range up to 25 tiles with line of sight.
+- Each hit on a Blood Squid reduces the cooldown by 0.17 s.
+- If there is no LoS or the player is far away when it is time to fire, the cooldown resets to 1.17 s.
+- Knocks back after firing; water slows flight.
+- At daybreak it flies up and disappears.
+- Exact speeds/accelerations are not public.
 
 ## Blood Shot (Projectile 811)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_811` → 72×72 (контент 64×64) | измерено |
-| Урон | 70 | высокая |
-| Блоки | не проходит (в отличие от Blood Shot Dreadnautilus) | высокая |
-| Кадры | 1 | высокая |
-| Скорость, KB, время жизни | не публичны | неизвестно |
+| Texture | `Projectile_811` → 72×72 (content 64×64) | measured |
+| Damage | 70 | high |
+| Blocks | does not pass (unlike Dreadnautilus's Blood Shot) | high |
+| Frames | 1 | high |
+| Speed, KB, lifetime | not public | unknown |
 
-## Текстура NPC
+## NPC Texture
 
-- `NPC_619`: лист **48×444**, **6 кадров 48×74** (1 колонка).
-- Полезная область 40 px по ширине; семантика кадров не документирована
-  (гипотеза: цикл полёта/колыхания щупалец).
+- `NPC_619`: sheet **48×444**, **6 frames of 48×74** (1 column).
+- Usable width is 40 px; frame semantics are undocumented
+  (hypothesis: flight/tentacle-waving cycle).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::blood_squid`: 40×60, 750 HP, урон 60, defense 16, KB resist 1.0.
-- `Ai::BloodSquid { attack_timer, aiming }`: движение через общий
-  `update_flying`, выстрел раз в 2 с при цели в 25 тайлах и в зоне видимости;
-  попадание уменьшает таймер на 0.17 с.
-- `ProjectileType::BloodShot`: hazard 12×12, 300 px/s, урон 70, без
-  гравитации, сталкивается с тайлами.
-- **Спавн-запись не добавлена**: в оригинале Blood Squid не спавнится
-  естественно (только призывается Dreadnautilus, которого пока нет).
-- Спрайты: `NPC_619` (6 кадров), `Projectile_811` (72×72).
+- `Npc::blood_squid`: 40×60, 750 HP, damage 60, defense 16, KB resist 1.0.
+- `Ai::BloodSquid { attack_timer, aiming }`: movement via shared
+  `update_flying`, fires once every 2 s when the target is within 25 tiles and in line of sight;
+  a hit reduces the timer by 0.17 s.
+- `ProjectileType::BloodShot`: hazard 12×12, 300 px/s, damage 70, no
+  gravity, collides with tiles.
+- **No spawn entry added**: in the original, Blood Squid does not spawn
+  naturally (only summoned by Dreadnautilus, which is not implemented yet).
+- Sprites: `NPC_619` (6 frames), `Projectile_811` (72×72).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публичен.
-- Скорости полёта и параметры Blood Shot не публичны.
-- Семантика 6 кадров не подтверждена.
-- Отсутствие дебаффа взято с вики, кодом не проверялось.
-- Dreadnautilus (источник призыва) не реализован.
+- Hitbox is not public.
+- Flight speeds and Blood Shot parameters are not public.
+- Semantics of the 6 frames are unconfirmed.
+- Absence of a debuff is taken from the wiki and has not been verified in code.
+- Dreadnautilus (the summoner) is not implemented.

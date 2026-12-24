@@ -1,63 +1,63 @@
 # Granite Golem
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::GraniteGolem` (внутренний id 276), `Ai::GraniteGolem`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::GraniteGolem` (internal id 276), `Ai::GraniteGolem`.
 
-## Характеристики (Terraria NPC 482, Classic)
+## Characteristics (Terraria NPC 482, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Granite Cave | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 110 | высокая |
-| Контактный урон | 30 | высокая |
-| Defense | 18 | высокая |
-| KB resist | 65% | высокая |
-| Хитбокс | 28×48 (вторичные данные вики-модуля) | средняя |
-| Дебафф | нет | средне-высокая |
-| Монеты | 5S | высокая |
+| Type | Enemy, Granite Cave | high |
+| AI | Fighter AI | high |
+| Max Life | 110 | high |
+| Contact damage | 30 | high |
+| Defense | 18 | high |
+| KB resist | 65% | high |
+| Hitbox | 28×48 (secondary data from the wiki module) | medium |
+| Debuff | none | medium-high |
+| Coins | 5S | high |
 
-Дропы: Granite Block 5–10 (100%), Night Vision Helmet 3.3%, Geode 5%,
-Spaghetti 2%, Snapping Stone 1.25%; баннер за 50 убийств.
+Drops: Granite Block 5–10 (100%), Night Vision Helmet 3.3%, Geode 5%,
+Spaghetti 2%, Snapping Stone 1.25%; banner after 50 kills.
 
 ## AI
 
-- Fighter AI: ходит к игроку, прыгает через препятствия.
-- **Щит:** раз в 5 с на 2 с полностью блокирует урон, но только пока NPC
-  стоит на поверхности; удар по нему сокращает кулдаун до щита до 0.25 с.
-  Контактный урон при этом сохраняется.
-- Максимальная скорость ходьбы 8 mph.
-- Expert/Master: только масштабирование статов.
-- Снарядов нет.
+- Fighter AI: walks toward the player, jumps over obstacles.
+- **Shield:** once every 5 s, for 2 s, completely blocks damage, but only while the NPC
+  stands on the surface; hitting it shortens the cooldown to the shield to 0.25 s.
+  Contact damage still applies.
+- Maximum walking speed 8 mph.
+- Expert/Master: only stat scaling.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Слой Cavern; нужен Granite Block рядом с игроком (или в 30–60 тайлах),
-  либо статуя по проводам. Granite Walls не влияют.
-- Веса спавна и лимиты не публикуются.
+- Cavern layer; a Granite Block is needed near the player (or within 30–60 tiles),
+  or a statue via wires. Granite Walls do not affect it.
+- Spawn weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_482`: лист **48×1120** — измерено декодированием.
-- Разбиение на 20 кадров `48×56` предполагаемое: число кадров не публикуется,
-  в листе есть и кадры ходьбы, и кадры состояния щита.
+- `NPC_482`: sheet **48×1120** — measured by decoding.
+- Splitting into 20 frames `48×56` is presumed: the frame count is not published,
+  and the sheet contains both walking frames and shield-state frames.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::granite_golem`: 28×48 (вторичные данные), 110 HP, урон 30,
+- `Npc::granite_golem`: 28×48 (secondary data), 110 HP, damage 30,
   defense 18, KB resist 0.65.
 - `Ai::GraniteGolem { jump_timer, shield_timer, shielded }`: `update_fighter`
-  со `GRANITE_FIGHTER` (96 px/s ≈ 8 mph); щит 2 с каждые 5 с (только на
-  земле). `take_damage` полностью игнорирует урон при активном щите и при
-  попадании выставляет кулдаун щита в 0.25 с. Добавлен аксессор
+  with `GRANITE_FIGHTER` (96 px/s ≈ 8 mph); shield 2 s every 5 s (on the
+  ground only). `take_damage` completely ignores damage while the shield is active and, on
+  a hit, sets the shield cooldown to 0.25 s. Added accessor
   `Npc::shielded()`.
-- Спавн: добавлен в `UNDERGROUND` (Granite Cave не смоделирован).
-- Спрайт: `NPC_482` (48×56, 20 кадров — гипотеза).
+- Spawn: added to `UNDERGROUND` (Granite Cave is not modelled).
+- Sprite: `NPC_482` (48×56, 20 frames — hypothesis).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс вторичен.
-- Разбиение кадров текстуры не подтверждено.
-- Точные тайминги щита не публикуются (цикл 2 с щит + 3 с пауза взят из
-  описания 5-секундного цикла).
-- Условия спавна Granite Cave не смоделированы.
+- Hitbox is secondary.
+- The frame split of the texture is not confirmed.
+- Exact shield timings are not published (the cycle 2 s shield + 3 s pause is taken from
+  the description of a 5-second cycle).
+- The Granite Cave spawn conditions are not modelled.

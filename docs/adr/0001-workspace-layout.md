@@ -1,22 +1,22 @@
-# ADR-0001: Раскладка репозитория и границы крейтов
+# ADR-0001: Repository layout and crate boundaries
 
-- Статус: принято
-- Дата: 2026-12-20
+- Status: accepted
+- Date: 2026-12-20
 
-## Контекст
+## Context
 
-Переписка Terraria огромна: ассеты, сохранения, мир, сущности, сеть, рендер, аудио, UI,
-моды. Один монолитный крейт невозможно ни тестировать, ни параллельно развивать.
+The Terraria reimplementation is huge: assets, saves, world, entities, networking, rendering, audio, UI,
+mods. A single monolithic crate can neither be tested nor developed in parallel.
 
-## Решение
+## Decision
 
-Cargo workspace с маленькими крейтами по ответственности (`terraria-assets`,
-`terraria-saves`, `terraria-world`, …). Направление зависимостей: клиент/сервер → подсистемы
-→ `terraria-world` → `terraria-core`; `terraria-assets` и `terraria-saves` зависят только от
-`terraria-core`. Циклы запрещены.
+A Cargo workspace with small crates by responsibility (`terraria-assets`,
+`terraria-saves`, `terraria-world`, …). Dependency direction: client/server → subsystems
+→ `terraria-world` → `terraria-core`; `terraria-assets` and `terraria-saves` depend only on
+`terraria-core`. Cycles are forbidden.
 
-## Последствия
+## Consequences
 
-- Ясные границы для субагентов и параллельной работы.
-- Больше Cargo.toml, но сборка инкрементальная.
-- Общие типы обязаны жить в `terraria-core`, иначе появится дублирование.
+- Clear boundaries for subagents and parallel work.
+- More Cargo.toml files, but the build is incremental.
+- Shared types must live in `terraria-core`, otherwise duplication will appear.

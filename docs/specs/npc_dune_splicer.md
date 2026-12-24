@@ -1,69 +1,69 @@
 # Dune Splicer
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::DuneSplicerHead` / `DuneSplicerBody` / `DuneSplicerTail`
-(внутренние id 185/186/187), Worm AI (голова `Ai::Flying`, сегменты
-`Ai::WormSegment`), цепочка через `GameState::add_dune_splicer`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::DuneSplicerHead` / `DuneSplicerBody` / `DuneSplicerTail`
+(internal ids 185/186/187), Worm AI (head `Ai::Flying`, segments
+`Ai::WormSegment`), chain via `GameState::add_dune_splicer`.
 
-## Идентификация
+## Identification
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Terraria NPC id | 510 голова, 511 тело, 512 хвост |
-| Внутренние имена | DuneSplicerHead/Body/Tail |
-| Тип | Burrowing Enemy, Worm AI |
+| Terraria NPC id | 510 head, 511 body, 512 tail |
+| Internal names | DuneSplicerHead/Body/Tail |
+| Type | Burrowing Enemy, Worm AI |
 
-## Характеристики (Classic)
+## Characteristics (Classic)
 
-| свойство | голова | тело | хвост | уверенность |
+| property | head | body | tail | confidence |
 |---|---|---|---|---|
-| Max Life (общий пул) | 500 | 500 | 500 | высокая |
-| Контактный урон | 58 | 54 | 50 | высокая |
-| Defense | 18 | 28 | 34 | высокая |
-| KB resist | 100% | 100% | 100% | высокая |
+| Max Life (shared pool) | 500 | 500 | 500 | high |
+| Contact damage | 58 | 54 | 50 | high |
+| Defense | 18 | 28 | 34 | high |
+| KB resist | 100% | 100% | 100% | high |
 
-Прочее: единый пул HP на особь (сегменты делят счётчик), иммунитет Confused,
-проходит сквозь все блоки, гравитации нет. Хитбоксы сегментов не опубликованы.
-Дропы: только монеты 7S + баннер.
+Other: a single HP pool per individual (segments share the counter), Confused immunity,
+passes through all blocks, no gravity. Segment hitboxes are not published.
+Drops: coins 7S + banner only.
 
 ## AI
 
-- Червь преследует игрока, огибает препятствия и проходит сквозь блоки.
-- Очень быстро поворачивает.
-- В песчаную бурю получает бонус скорости (второй по скорости червь после
+- The worm chases the player, goes around obstacles and passes through blocks.
+- Turns very quickly.
+- In a sandstorm it gets a speed bonus (the second fastest worm after
   Phantasm Dragon).
-- Точные константы Worm AI не опубликованы.
-- Сегментов всего 13–21.
-- Снарядов нет; только контактный урон.
+- Exact Worm AI constants are not published.
+- 13–21 segments in total.
+- No projectiles; contact damage only.
 
-## Спавн
+## Spawn
 
-- Hardmode, Underground Desert (минимум от 100 тайлов ниже поверхности),
-  также поверхностная пустыня в Sandstorm (до 4 особей).
-- Спец-шанс 1/65 (1/55 в cavern, 1/32 в нижних 2/3 зоны).
-- Требования: нет городских NPC рядом, нет safe-стены у центра игрока,
-  игрок недавно двигался (Shadow Candle снимает ограничения).
+- Hardmode, Underground Desert (minimum from 100 tiles below the surface),
+  also surface desert in Sandstorm (up to 4 individuals).
+- Special chance 1/65 (1/55 in cavern, 1/32 in the lower 2/3 of the zone).
+- Requirements: no town NPCs nearby, no safe wall at the player's center,
+  the player moved recently (Shadow Candle removes the restrictions).
 
-## Текстуры
+## Textures
 
-- `NPC_510`/`511`/`512`: листы **50×48**, по **2 кадра 50×24** (вывод из
-  альфы, не подтверждено метаданными).
-- Полезная область: голова 46–50×24, тело 50×18, хвост 46×18.
+- `NPC_510`/`511`/`512`: sheets **50×48**, of **2 frames 50×24** (inferred from
+  alpha, not confirmed by metadata).
+- Useful area: head 46–50×24, body 50×18, tail 46×18.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::dune_splicer_head`: 46×24, 500 HP, урон 58, defense 18, KB resist 1.0;
-  `dune_splicer_body`: 50×18, урон 54, defense 28; `dune_splicer_tail`:
-  46×18, урон 50, defense 34. Хитбоксы — по видимому контенту.
-- `GameState::add_dune_splicer`: цепочка «голова + 16 тел + хвост»
-  (18 сегментов, в диапазоне 13–21) через общий `add_worm_chain`.
-- Спавн: `DuneSplicerHead` добавлен в подземный ростер; спавн-диспетчер
-  создаёт цепочку.
-- Спрайты: `NPC_510/511/512`, кадр 50×24, 2 кадра.
+- `Npc::dune_splicer_head`: 46×24, 500 HP, damage 58, defense 18, KB resist 1.0;
+  `dune_splicer_body`: 50×18, damage 54, defense 28; `dune_splicer_tail`:
+  46×18, damage 50, defense 34. Hitboxes are by visible content.
+- `GameState::add_dune_splicer`: the chain "head + 16 bodies + tail"
+  (18 segments, within the 13–21 range) via the shared `add_worm_chain`.
+- Spawn: `DuneSplicerHead` added to the underground roster; the spawn dispatcher
+  creates the chain.
+- Sprites: `NPC_510/511/512`, frame 50×24, 2 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбоксы сегментов не опубликованы.
-- Точные константы Worm AI и бонус в бурю не подтверждены.
-- Разбиение листов на 2 кадра — вывод из альфы.
-- Семантика кадров, темп и ориентация головы не подтверждены.
+- Segment hitboxes are not published.
+- Exact Worm AI constants and the sandstorm bonus are not confirmed.
+- Splitting the sheets into 2 frames is inferred from alpha.
+- Frame semantics, pace and head orientation are not confirmed.

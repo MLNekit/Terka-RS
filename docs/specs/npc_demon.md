@@ -1,82 +1,82 @@
-# Demon и Demon Sickle
+# Demon and Demon Sickle
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Demon` (внутренний id 214), `Ai::Demon`,
-`ProjectileType::DemonSickle` (внутренний id 44).
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::Demon` (internal id 214), `Ai::Demon`,
+`ProjectileType::DemonSickle` (internal id 44).
 
-## Идентификация
+## Identification
 
-| свойство | Terraria id |
+| property | Terraria id |
 |---|---|
 | Demon | NPC 62 |
-| Voodoo Demon (вариант) | NPC 66 |
+| Voodoo Demon (variant) | NPC 66 |
 | Demon Sickle (hostile) | Projectile 44 |
-| Demon Scythe (оружие) | Projectile 45, Item 272 |
+| Demon Scythe (weapon) | Projectile 45, Item 272 |
 | Darkness | Buff 22 |
 
-Demon Eye (NPC 2) — другое существо с другим AI, не вариант Demon.
+Demon Eye (NPC 2) is a different creature with a different AI, not a Demon variant.
 
-## Характеристики (Classic)
+## Stats (Classic)
 
-| свойство | Demon (62) | Voodoo Demon (66) | уверенность |
+| property | Demon (62) | Voodoo Demon (66) | confidence |
 |---|---|---|---|
-| Max Life | 120 | 140 | высокая |
-| Контактный урон | 32 | 32 | высокая |
-| Defense | 8 | 8 | высокая |
-| KB resist | 20% | 20% | высокая |
-| Иммунитеты | On Fire!, Confused, Shadowflame, Hellfire, лава | то же | высокая |
-| Монеты | 3S | 10S | средняя |
+| Max Life | 120 | 140 | high |
+| Contact damage | 32 | 32 | high |
+| Defense | 8 | 8 | high |
+| KB resist | 20% | 20% | high |
+| Immunities | On Fire!, Confused, Shadowflame, Hellfire, lava | same | high |
+| Coins | 3S | 10S | medium |
 
-Дропы Demon: Demon Scythe 2.86% (1/35), баннер. Voodoo Demon всегда дропает
+Demon drops: Demon Scythe 2.86% (1/35), banner. Voodoo Demon always drops
 Guide Voodoo Doll.
 
 ## AI
 
-- Bat AI (aiStyle 14): хаотичный полёт к игроку, без гравитации,
-  коллизия с тайлами (сквозь блоки не проходит).
-- Атака: залпы из **4** вращающихся серпов, ускоряющихся к игроку;
-  стреляет во время сближений при видимости, не стреляет, если путь
-  перекрыт блоком.
-- Тайминги залпов, дальность и скорости **не опубликованы**.
+- Bat AI (aiStyle 14): chaotic flight toward the player, no gravity,
+  tile collision (does not pass through blocks).
+- Attack: volleys of **4** spinning scythes that accelerate toward the player;
+  fires during approaches when the player is visible, does not fire if the path
+  is blocked by a block.
+- Volley timings, range and speeds are **not published**.
 
 ## Demon Sickle (Projectile 44)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_44` 48×48 (контент 48×28), попиксельно совпадает с 45 | высокая |
-| Кадры | вероятно 1 | средняя |
-| Урон | 42 Classic | высокая |
-| Блоки | останавливается любым блоком | высокая |
-| Уничтожаемость | нельзя сбить оружием | высокая |
-| Вращение | вращается | высокая |
-| Дебафф | Darkness, 33%, 15 с | высокая |
-| Скорость/гравитация/время жизни | не опубликованы | неизвестно |
+| Texture | `Projectile_44` 48×48 (content 48×28), pixel-identical to 45 | high |
+| Frames | probably 1 | medium |
+| Damage | 42 Classic | high |
+| Blocks | stopped by any block | high |
+| Destructibility | cannot be knocked down with a weapon | high |
+| Rotation | rotates | high |
+| Debuff | Darkness, 33%, 15 s | high |
+| Speed/gravity/lifetime | not published | unknown |
 
-## Спавн
+## Spawn
 
-- The Underworld, любое время; Demon — pre-Hardmode враг.
-- Веса и лимиты не опубликованы; Voodoo Demon ~1/70 при спавне.
+- The Underworld, any time; Demon is a pre-Hardmode enemy.
+- Weights and caps are not published; Voodoo Demon ~1/70 on spawn.
 
-## Текстура NPC
+## NPC Texture
 
-- `NPC_62`: лист **86×310**, **5 кадров 86×62** (1 колонка).
-- Порядок 0→1→2→3→4 подтверждён вики-GIF; игровой тайминг не опубликован.
+- `NPC_62`: sheet **86×310**, **5 frames of 86×62** (1 column).
+- Order 0→1→2→3→4 confirmed by a wiki GIF; the in-game timing is not published.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::demon`: 60×48 (хитбокс не опубликован), 120 HP, урон 32,
+- `Npc::demon`: 60×48 (hitbox not published), 120 HP, damage 32,
   defense 8, KB resist 0.20.
-- `Ai::Demon { timer, attack_timer, aiming }`: движение Bat AI (общий
-  `update_bat`), стрельба при цели в 700 px и в зоне видимости раз в 3 с.
-- Сервер: 4 Demon Sickle под углами ±0.3/±0.1 рад, 300 px/s, урон 42,
-  шанс 1/3 на Darkness 15 с.
-- Спавн: подземный ростер (Underworld не смоделирован).
-- Спрайты: `NPC_62` (5 кадров), `Projectile_44` (48×48, вращение по скорости).
+- `Ai::Demon { timer, attack_timer, aiming }`: Bat AI movement (shared
+  `update_bat`), fires every 3 s when the target is within 700 px and in line of sight.
+- Server: 4 Demon Sickles at angles ±0.3/±0.1 rad, 300 px/s, damage 42,
+  1/3 chance of Darkness for 15 s.
+- Spawn: underground roster (the Underworld is not modeled).
+- Sprites: `NPC_62` (5 frames), `Projectile_44` (48×48, rotated by velocity).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс Demon не опубликован.
-- Скорости/ускорения Bat AI и тайминги залпов не опубликованы.
-- Скорость, гравитация, время жизни и скорость вращения серпа не
-  подтверждены.
-- Voodoo Demon реализован отдельным типом (140 HP, та же Bat AI + серпы); Guide Voodoo Doll не добавлен (item id не заведён).
+- The Demon hitbox is not published.
+- Bat AI speeds/accelerations and volley timings are not published.
+- Scythe speed, gravity, lifetime and rotation speed are not
+  confirmed.
+- Voodoo Demon is implemented as a separate type (140 HP, same Bat AI + scythes); Guide Voodoo Doll is not added (no item id assigned).

@@ -1,114 +1,118 @@
-# План
+# Roadmap
 
-Статусы: `[ ]` не начато, `[~]` в работе, `[x]` выполнено и проверено.
+Statuses: `[ ]` not started, `[~]` in progress, `[x]` done and verified.
 
-## M0. Фундамент репозитория
+## M0. Repository Foundation
 
-- [x] git-репозиторий, workspace, единые линты
-- [x] документация: цель, архитектура, план, юридическая политика, разработка, ADR
-- [x] CLI-каркас `terraria-tools`
-- Критерий выхода: `cargo test --workspace` проходит, документация описывает границы и план.
+- [x] git repository, workspace, unified lints
+- [x] documentation: goal, architecture, roadmap, legal policy, development, ADR
+- [x] CLI skeleton `terraria-tools`
+- [x] mini launcher (`terraria-launcher`): Steam discovery, ownership evidence check, local asset
+  extraction, release build of the client and game launch from one window
+- [x] English documentation, GitHub Actions CI/release workflows, issue templates and repository
+  hygiene check (no game assets, binaries, saves or C# sources)
+- Exit criterion: `cargo test --workspace` passes, documentation describes boundaries and the roadmap.
 
-## M1. Конвейер ассетов
+## M1. Asset Pipeline
 
-- [x] проверка установки и лицензии (`TerrariaInstall`)
-- [x] XNB-контейнер: заголовок, LZX-декомпрессия, таблица ридеров
+- [x] installation and license verification (`TerrariaInstall`)
+- [x] XNB container: header, LZX decompression, reader table
 - [x] `Texture2D`: Color, Bgr565, Bgra5551, Bgra4444, DXT1/3/5, Alpha8 → RGBA8
-- [x] `DynamicSpriteFont` (Terraria), `SoundEffect`, `Effect` ридеры
-- [x] XACT: `TerrariaMusic.xgs`, `Sound Bank.xsb`, `Wave Bank.xwb` (музыка и звуки)
-  — проверено `cargo test -p terraria-audio` на установке: 22 unit + интеграционные
-  тесты, включая чтение всех трёх банков
-- [x] каталог ассетов с ленивой загрузкой и кэшем (`AssetCatalog`, `AssetCache`)
-- [x] извлечение в PNG/WAV как инструмент (`assets texture|font|sound|effect`)
-- Критерий выхода: все XNB установки декодируются без ошибок
-  (`terraria-tools assets check --all`), извлечённые текстуры открываются.
-  XNB-часть выполнена: 16 005 из 16 005 файлов, 0 ошибок.
+- [x] `DynamicSpriteFont` (Terraria), `SoundEffect`, `Effect` readers
+- [x] XACT: `TerrariaMusic.xgs`, `Sound Bank.xsb`, `Wave Bank.xwb` (music and sounds)
+  — verified by `cargo test -p terraria-audio` on an installation: 22 unit + integration
+  tests, including reading all three banks
+- [x] asset catalog with lazy loading and cache (`AssetCatalog`, `AssetCache`)
+- [x] extraction to PNG/WAV as a tool (`assets texture|font|sound|effect`)
+- Exit criterion: all XNBs of the installation decode without errors
+  (`terraria-tools assets check --all`), extracted textures open.
+  XNB part complete: 16 005 of 16 005 files, 0 errors.
 
-## M2. Совместимость сохранений
+## M2. Save Compatibility
 
-- [~] `.plr` (игрок): все версии формата, чтение и запись
-  - [x] AES-128-CBC (публичный ключ `h3y_gUyZ` UTF-16LE), версия int32
-  - [x] метаданные v≥135: magic `relogic`, тип файла 3, revision, favorite (бит u64)
-  - [x] ядро персонажа v≥124: имя, сложность, время игры, внешность, статы, цвета, 20 слотов экипировки, 10 красителей, 58 слотов инвентаря
-  - [x] misc-экипировка (5), банки 1–4 (40), Void Vault, баффы, spawn points
-  - [x] Journey powers, super cart, loadouts, voice, crafting refunds, диалоги
-  - [x] запись круглого прохода для v≥124 (`write`, побайтовое равенство в тесте)
-- [~] `.wld` (мир): все версии, чтение и запись
-  - [x] v329: file header, таблица секций, имя/seed/размеры, декодирование тайлов
-  - [x] полное чтение полей world-header секции v329
-  - [x] round-trip неизменённого реального мира 1.4.6.2 побайтово
-  - [x] перекодирование тайлов; переписанный мир открывается оригиналом
+- [~] `.plr` (player): all format versions, reading and writing
+  - [x] AES-128-CBC (public key `h3y_gUyZ` UTF-16LE), int32 version
+  - [x] v≥135 metadata: magic `relogic`, file type 3, revision, favorite (u64 bit)
+  - [x] character core v≥124: name, difficulty, playtime, appearance, stats, colors, 20 equipment slots, 10 dyes, 58 inventory slots
+  - [x] misc equipment (5), banks 1–4 (40), Void Vault, buffs, spawn points
+  - [x] Journey powers, super cart, loadouts, voice, crafting refunds, dialogs
+  - [x] round-trip writing for v≥124 (`write`, byte-for-byte equality in test)
+- [~] `.wld` (world): all versions, reading and writing
+  - [x] v329: file header, section table, name/seed/sizes, tile decoding
+  - [x] complete reading of the world-header section fields of v329
+  - [x] byte-for-byte round-trip of an unmodified real 1.4.6.2 world
+  - [x] tile recoding; the rewritten world opens in the original
   - [x] chests, signs, footer
   - [x] NPCs, pressure plates, town manager, bestiary, journey powers
-  - [~] tile entities, API редактирования тайлов/сундуков и запись правок при выходе (`--save-edits`), старые версии
-- [~] `.map` (карта исследования): чтение/запись в `terraria-saves::map` и рендер RGBA-пикселей в `terraria-client::minimap`; проверено на синтетике, реального образца 1.4.6.2 нет
-- [ ] миграция: старые версии → актуальная, с резервными копиями
-- [x] round-trip и fuzz-тесты на реальных сохранениях
-  - [x] побайтовый round-trip реального мира
-  - [x] детерминированные мутации (32 раунда) декодируются/перекодируются без паники; усечения отклоняются при полном декодировании (`crates/terraria-saves/tests/robustness.rs`)
-  - [ ] cargo-fuzz с покрытием
-- Критерий выхода: мир, сохранённый оригиналом, открывается и пересохраняется без
-  потери данных; обратная совместимость подтверждена оригинальной игрой.
+  - [~] tile entities, tile/chest editing API and saving edits on exit (`--save-edits`), old versions
+- [~] `.map` (exploration map): reading/writing in `terraria-saves::map` and RGBA pixel rendering in `terraria-client::minimap`; verified on synthetic data, no real 1.4.6.2 sample
+- [ ] migration: old versions → current, with backups
+- [x] round-trip and fuzz tests on real saves
+  - [x] byte-for-byte round-trip of a real world
+  - [x] deterministic mutations (32 rounds) decode/re-encode without panics; truncations are rejected during full decoding (`crates/terraria-saves/tests/robustness.rs`)
+  - [ ] cargo-fuzz with coverage
+- Exit criterion: a world saved by the original opens and is re-saved without
+  data loss; backward compatibility is confirmed by the original game.
 
-## M3. Ядро мира
+## M3. World Core
 
-- [~] модель чанков, плитки, стены, жидкости (чанки 64×64, общий `Tile` и детерминированная симуляция жидкостей готовы)
-- [~] освещение (цветовое, как в оригинале) (первый BFS-проход: небо, блоки/стены, факелы, лава; инкрементальный пересчёт колонок после правок)
-- [ ] время, погода, события, спавн NPC
-- [~] генерация мира, совместимая по seed (first-pass: рельеф, слои, пещеры, spawn, пустынные края, руды, руины, деревья, вода, сундуки в руинах, `--generate` в клиенте; паритет с Terraria worldgen ещё нет)
-- Критерий выхода: сгенерированный мир совместим с сохранением оригинала.
+- [~] chunk model, tiles, walls, liquids (64×64 chunks, shared `Tile` and deterministic liquid simulation ready)
+- [~] lighting (colored, as in the original) (first BFS pass: sky, blocks/walls, torches, lava; incremental recalculation of columns after edits)
+- [ ] time, weather, events, NPC spawning
+- [~] world generation compatible by seed (first pass: terrain, layers, caves, spawn, desert edges, ores, ruins, trees, water, chests in ruins, `--generate` in the client; no parity with Terraria worldgen yet)
+- Exit criterion: the generated world is compatible with an original save.
 
-## M4. Сущности и игрок
+## M4. Entities and the Player
 
-- [~] физика игрока/NPC/снарядов, коллизии (игрок: гравитация, прыжок, стены/пол/потолок, substeps, one-way платформы, склоны, step-up, смерть и респавн; серверный респавн по точке спавна; NPC-ходок; снаряд с коллизией)
-- [~] предметы, инвентарь, экипировка (3 сета брони с set-бонусом, аксессуары с эффектами, защита, сетевой Equip Sync и панель слотов по E), крафт, баффы, урон (урон, i-frames, отбрасывание, инвентарь, cooldown оружия, подбор, hotbar, добыча и установка блоков и стен, двери (открытие/закрытие по кадрам сейва), сундуки, крафт с рецептами/станциями и UI, предметы призыва боссов, баффы/дебаффы (огонь, яд, регенерация), зелья лечения с серверной проверкой)
-- [~] AI всех NPC (по этапам) (walker, slime, flying eye, зомби-преследователь, пещерная мышь, Harpy с дальним боем, Vulture с пикированием, Hornet с жалом, Eye of Cthulhu, King Slime, Queen Bee, Skeletron, Eater of Worlds с сегментами, общим пулом здоровья и разделением, Brain of Cthulhu с криперами на общем пуле, Wall of Flesh, Duke Fishron, Queen Slime, The Destroyer (обобщённый червь), Plantera, Golem, Moon Lord, Empress of Light, Skeletron Prime (фаза вращения вокруг цели, 4 руки-НПС на орбите), The Twins (Retinazer с парными лазерами и Spazmatism с веером пламени), Lunatic Cultist (телепортация после рывка), Deerclops (наземный босс с прыжком-топотом), Martian Saucer (страйф без рывков с бомбами), Pumpking (спиральные залпы), Pumpkin Moon (волновое событие со Scarecrow, Hellhound, Poltergeist и Pumpking, предмет-триггер), Frost Moon (Zombie Elf, Gingerbread Man, Ice Queen, Everscream, предмет-триггер), Pirate Invasion (Pirate Deckhand/Corsair, Flying Dutchman, предмет-триггер), Martian Madness (Martian Drone, Martian Saucer, предмет-триггер); реестр типов `NpcType`, сегменты и слуги адресуются по `net_id`, естественный спавн врагов через реестр с проверкой земли и биомно-временными таблицами (лес, пустыня, снег, джунгли, подземелье), Wraith (парение сквозь блоки), Giant Worm (сегменты с общим пулом), Face Monster (общий fighter-AI), Antlion (стационарный стрелок), Wall Creeper/Blood Crawler (лазание по стенам), Devourer (червь Corruption), Eater of Souls (летун Corruption), World Feeder (длинный червь Hardmode), Corruptor (летающий стрелок), Mother Slime/Baby Slime (деление при смерти), Piranha (плавание в воде), Crimera (Crimson-летун), Lost Girl/Nymph (превращение NPC), Giant/Ice Tortoise (рывок из панциря), Mimic (маскировка сундука), Jellyfish (водный рывок), Fire Imp (телепорт и залп), Shark (быстрый пловец), Giant Bat/Flying Fox, Lava Slime, Medusa (окаменение), Wyvern (небесный червь), Bunny (мирный криттер), Goblin Sorcerer (кастер вторжения), Clown (Blood Moon, бросает взрывающиеся бомбы), Necromancer (Shadow Beam с рикошетом), Hoplite (бросок Javelin), Granite Elemental (парение с отскоками), Cursed Skull (сквозь блоки), Ice Elemental (парит и стреляет Frost Blast), Pigron (фазирование сквозь блоки), Paladin (бросок молота), Bone Lee (быстрый fighter), Giant Shelly (качение с усиленной защитой), Diabolist (Inferno Bolt), Angry Bones (4 варианта Dungeon-скелетов), Desert Spirit (самонаводящееся проклятие), Lamia (Light/Dark fighter), Ghoul (4 биомных варианта с дебаффами), Meteor Head (сквозь блоки, On Fire!), Mummy (4 варианта с дебаффами), Ice Golem (Frost Beam, Chilled/Frozen), Crawdad (клешнёвая атака), Sand Poacher (земля/стена, Acid Venom), Sand Elemental (3 Ancient Storm), Ragged Caster (залпы Lost Soul), Skeleton Commando (ракета), Skeleton Sniper (снайперская пуля), Tactical Skeleton (веер 4 пуль), Antlion Charger (2 варианта, разгон в рывок), Salamander (Poison Spit), Giant Cursed Skull (Shadowflames), Basilisk (рывок), Dune Splicer (червь с общим пулом), Antlion Swarmer (2 летающих варианта), Tomb Crawler (червь), Derpling (прыгун джунглей), Herpling (Crimson-прыгун), Moth (летун джунглей), Bee/Small Bee (крошечные летуны), Black Recluse (паук-лазун), Jungle Creeper (паук джунглей), Moss Hornet (оса с жалом), Angry Trapper (растение с дальней лозой), Arapaima (водная рыба), Goldfish (криттер и злые варианты), Rune Wizard (редкий кастер), Tim (редкий кастер pre-HM), Pufferfish (водный криттер), Angler Fish (водный хищник, Bleeding), Pink Jellyfish (океанский дрейф), Fungo Fish (медуза грибного биома), Blood Jelly (медуза Crimson), Orca (водный хищник), Demon (залп Demon Sickle), Red Devil (очередь трезубцев), Hellbat (летучая мышь Ада), Spiked Jungle Slime (шипы), Lava Bat (мышь Ада Hardmode), Ice Bat (снежная мышь, Chilled/Frozen), Jungle Bat (мышь джунглей), Spore Bat (мышь грибного биома), Undead Miner (Cavern-fighter), Werewolf (ночной fighter), Possessed Armor (Hardmode walker), Armored Skeleton (Broken Armor), Wandering Eye (вторая форма), Blood Squid (Blood Shot), Blood Feeder (водный хищник Crimson), Nailhead (гвозди при уроне), Psycho (быстрый fighter со стелсом), Reaper (парит сквозь блоки), Butcher (скорость растёт с уроном), Deadly Sphere (рывок с фазами), Dr. Man Fly (бросок флакона), The Possessed (лазание по стенам), Eyezor (лазер с ростом темпа), Fritz (быстрый прыгун), Creature from the Deep (плавание), Blue Armored Bones (Broken Armor), Mace Blue Armored Bones, Sword Blue Armored Bones, No Pants Blue Armored Bones, Dungeon Spirit (сквозь блоки), Axe Rusty Armored Bones (Bleeding/Slow), Flail Rusty Armored Bones, Sword Rusty Armored Bones, Sword No Armor Rusty Armored Bones, Hell Armored Bones (On Fire!), Spike Shield Hell Armored Bones, Mace Hell Armored Bones, Sword Hell Armored Bones (семейство закрыто), Angry Nimbus (дождь сверху), Ichor Sticker (Golden Shower), Floaty Gross (сквозь блоки + Weak), Fungi Bulb (растение), Corrupt Slime (разделение), Mushi Ladybug (грибной fighter), Anomura Fungus, Giant Fungi Bulb (споры), Clinger (Cursed Flame), Goblin Warlock (призыв + Chaos Ball), Spore Zombie, Lihzahrd (превращение в Crawler), Sand Shark (в песке), Dreadnautilus (фазы + Blood Squid), Blood Eel (червь), Hemogoblin Shark (залпы), Zombie Merman (рост скорости), Granite Golem (щит), Gastropod (розовый лазер), Wandering Eye Fish, Squid (медуза-стиль), Sea Snail (ползун), Flying Snake, Antlion Larva, Angry Dandelion, Beetles, Yeti, Nutcracker, Krampus, Elf Archer, Present Mimic, Santa-NK1, Flocko, Mourning Wood, Headless Horseman, Elf Copter, Pirate Captain, Parrot, Crimslime, Toxic Sludge, Umbrella Slime, Goblin Archer, Snowman Gangsta, Mister Stabby, Snow Balla, Martian Officer (Bubble Shield), Gigazapper (электрическое копьё), Martian Walker (быстрый лазер), Scutlix + Scutlix Gunner (скакун и наездник), Tesla Turret (развёртывание и болт), Gray Grunt, Martian Engineer (строит туррели с лимитом), Martian Probe (побег запускает вторжение), Ray Gunner, Brain Scrambler (болт с Confused), Goblin Thief, Goblin Scout, Goblin Warrior, Pirate Crossbower, Pirate Deadeye, Pirate's Curse (призрак капитана), Spiked Ice Slime (шипы), Wolf, Snow Flinx (слабый к отбрасыванию), Ice Mimic, Pixie (дебаффы), Chaos Elemental (телепорт), Unicorn, Rainbow Slime, Ghost (сквозь блоки), Raven (Vulture AI), Hoppin' Jack, Maggot Zombie, Guide, Merchant (магазин), Nurse (условия вселения), Demolitionist, Arms Dealer, Dryad, Wizard, Mechanic (магазин проводки), Steampunker, Party Girl, Tavernkeep, Witch Doctor, Clothier, Painter, Stylist, Dye Trader, Princess, Golfer, Cyborg, Zoologist, Santa Claus, Tax Collector, Traveling Merchant, Skeleton Merchant, Bird (улетает от игрока), Squirrel, Mouse, Frog, The Groom, Doctor Bones, The Bride, Raincoat Zombie, Sea Turtle, Dolphin, Crab, Seahorse, Enchanted Sword (Cursed), Blazing Wheel, Crimson Axe, Cursed Hammer, Hell Butterfly, Truffle Worm, Magma Snail, Lavafly, Nebula Floater (лазер), Alien Queen (goop), Crawltipede (хвост ×10), Star Cell (деление), Stargazer (луч), Selenian, Drakanian, Corite, Predictor (Piercer), Vortexian, Storm Diver (Vortex Laser), Twinkle Popper, Twinkle, Alien Hornet, Alien Larva, Brain Suckler (Obstructed), Evolution Beast (Nebula Sphere), Rock Golem (камень), Flow Invader, Gnome, Milkyway Weaver (червь), Solar/Nebula/Vortex/Stardust Pillar (стационарные, 20000 HP), Firefly, Lightning Bug, Glowing Snail, Jungle Turtle, Biome Mimics (Corrupt, Crimson, Hallowed, Jungle), Sroller (Tortoise AI), Drakomire, Drakomire Rider, Snatcher, Jungle Slime, Dragonfly, Sand Slime, Angry Tumbler, Flesh Reaver, Eternia Crystal (стационарный), Dark Mage (T1/T3), Ogre (T2/T3), Betsy, Owl, Penguin, Duck, Turtle, Golden Slime, Torch God (dummy), Slimer (Bat AI), Pinky, Servant of Cthulhu, Golem Fist (L/R), Skeletron Hand; остальные AI ещё нет)
-- Критерий выхода: основные механики совпадают с оригиналом в сценарных тестах.
+- [~] player/NPC/projectile physics, collisions (player: gravity, jump, walls/floor/ceiling, substeps, one-way platforms, slopes, step-up, death and respawn; server respawn at the spawn point; NPC walker; projectile with collision)
+- [~] items, inventory, equipment (3 armor sets with set bonus, accessories with effects, defense, network Equip Sync and slot panel via E), crafting, buffs, damage (damage, i-frames, knockback, inventory, weapon cooldown, pickup, hotbar, harvesting and placing blocks and walls, doors (opening/closing by save frames), chests, crafting with recipes/stations and UI, boss summon items, buffs/debuffs (fire, poison, regeneration), healing potions with server-side validation)
+- [~] AI of all NPCs (in stages) (walker, slime, flying eye, zombie chaser, cave bat, Harpy with ranged attack, Vulture with dive, Hornet with sting, Eye of Cthulhu, King Slime, Queen Bee, Skeletron, Eater of Worlds with segments, shared health pool and splitting, Brain of Cthulhu with creepers on a shared pool, Wall of Flesh, Duke Fishron, Queen Slime, The Destroyer (generalized worm), Plantera, Golem, Moon Lord, Empress of Light, Skeletron Prime (phase of rotating around the target, 4 NPC arms in orbit), The Twins (Retinazer with paired lasers and Spazmatism with a flame fan), Lunatic Cultist (teleport after a dash), Deerclops (ground boss with a stomp jump), Martian Saucer (strafing without dashes with bombs), Pumpking (spiral volleys), Pumpkin Moon (wave event with Scarecrow, Hellhound, Poltergeist and Pumpking, trigger item), Frost Moon (Zombie Elf, Gingerbread Man, Ice Queen, Everscream, trigger item), Pirate Invasion (Pirate Deckhand/Corsair, Flying Dutchman, trigger item), Martian Madness (Martian Drone, Martian Saucer, trigger item); `NpcType` type registry, segments and minions are addressed by `net_id`, natural enemy spawning through the registry with ground checks and biome/time tables (forest, desert, snow, jungle, dungeon), Wraith (hovering through blocks), Giant Worm (segments with a shared pool), Face Monster (shared fighter AI), Antlion (stationary shooter), Wall Creeper/Blood Crawler (wall climbing), Devourer (Corruption worm), Eater of Souls (Corruption flyer), World Feeder (long Hardmode worm), Corruptor (flying shooter), Mother Slime/Baby Slime (splitting on death), Piranha (swimming in water), Crimera (Crimson flyer), Lost Girl/Nymph (NPC transformation), Giant/Ice Tortoise (dash out of its shell), Mimic (chest disguise), Jellyfish (aquatic dash), Fire Imp (teleport and volley), Shark (fast swimmer), Giant Bat/Flying Fox, Lava Slime, Medusa (petrification), Wyvern (sky worm), Bunny (passive critter), Goblin Sorcerer (invasion caster), Clown (Blood Moon, throws exploding bombs), Necromancer (ricocheting Shadow Beam), Hoplite (Javelin throw), Granite Elemental (hovering with bounces), Cursed Skull (through blocks), Ice Elemental (hovers and fires Frost Blast), Pigron (phasing through blocks), Paladin (hammer throw), Bone Lee (fast fighter), Giant Shelly (rolling with increased defense), Diabolist (Inferno Bolt), Angry Bones (4 Dungeon skeleton variants), Desert Spirit (homing curse), Lamia (Light/Dark fighter), Ghoul (4 biome variants with debuffs), Meteor Head (through blocks, On Fire!), Mummy (4 variants with debuffs), Ice Golem (Frost Beam, Chilled/Frozen), Crawdad (claw attack), Sand Poacher (ground/wall, Acid Venom), Sand Elemental (3 Ancient Storm), Ragged Caster (Lost Soul volleys), Skeleton Commando (rocket), Skeleton Sniper (sniper bullet), Tactical Skeleton (fan of 4 bullets), Antlion Charger (2 variants, accelerating into a dash), Salamander (Poison Spit), Giant Cursed Skull (Shadowflames), Basilisk (dash), Dune Splicer (worm with a shared pool), Antlion Swarmer (2 flying variants), Tomb Crawler (worm), Derpling (jungle jumper), Herpling (Crimson jumper), Moth (jungle flyer), Bee/Small Bee (tiny flyers), Black Recluse (crawling spider), Jungle Creeper (jungle spider), Moss Hornet (hornet with a sting), Angry Trapper (plant with a ranged vine), Arapaima (aquatic fish), Goldfish (critter and evil variants), Rune Wizard (rare caster), Tim (rare pre-HM caster), Pufferfish (aquatic critter), Angler Fish (aquatic predator, Bleeding), Pink Jellyfish (ocean drifter), Fungo Fish (mushroom biome jellyfish), Blood Jelly (Crimson jellyfish), Orca (aquatic predator), Demon (Demon Sickle volley), Red Devil (trident barrage), Hellbat (Underworld bat), Spiked Jungle Slime (spikes), Lava Bat (Hardmode Underworld bat), Ice Bat (snow bat, Chilled/Frozen), Jungle Bat (jungle bat), Spore Bat (mushroom biome bat), Undead Miner (Cavern fighter), Werewolf (night fighter), Possessed Armor (Hardmode walker), Armored Skeleton (Broken Armor), Wandering Eye (second form), Blood Squid (Blood Shot), Blood Feeder (Crimson aquatic predator), Nailhead (nails on damage), Psycho (fast fighter with stealth), Reaper (hovers through blocks), Butcher (speed increases with damage), Deadly Sphere (dash with phases), Dr. Man Fly (flask throw), The Possessed (wall climbing), Eyezor (laser with increasing rate), Fritz (fast jumper), Creature from the Deep (swimming), Blue Armored Bones (Broken Armor), Mace Blue Armored Bones, Sword Blue Armored Bones, No Pants Blue Armored Bones, Dungeon Spirit (through blocks), Axe Rusty Armored Bones (Bleeding/Slow), Flail Rusty Armored Bones, Sword Rusty Armored Bones, Sword No Armor Rusty Armored Bones, Hell Armored Bones (On Fire!), Spike Shield Hell Armored Bones, Mace Hell Armored Bones, Sword Hell Armored Bones (family complete), Angry Nimbus (rain from above), Ichor Sticker (Golden Shower), Floaty Gross (through blocks + Weak), Fungi Bulb (plant), Corrupt Slime (splitting), Mushi Ladybug (mushroom fighter), Anomura Fungus, Giant Fungi Bulb (spores), Clinger (Cursed Flame), Goblin Warlock (summon + Chaos Ball), Spore Zombie, Lihzahrd (transformation into Crawler), Sand Shark (in sand), Dreadnautilus (phases + Blood Squid), Blood Eel (worm), Hemogoblin Shark (volleys), Zombie Merman (speed increase), Granite Golem (shield), Gastropod (pink laser), Wandering Eye Fish, Squid (jellyfish style), Sea Snail (crawler), Flying Snake, Antlion Larva, Angry Dandelion, Beetles, Yeti, Nutcracker, Krampus, Elf Archer, Present Mimic, Santa-NK1, Flocko, Mourning Wood, Headless Horseman, Elf Copter, Pirate Captain, Parrot, Crimslime, Toxic Sludge, Umbrella Slime, Goblin Archer, Snowman Gangsta, Mister Stabby, Snow Balla, Martian Officer (Bubble Shield), Gigazapper (electric spear), Martian Walker (fast laser), Scutlix + Scutlix Gunner (mount and rider), Tesla Turret (deployment and bolt), Gray Grunt, Martian Engineer (builds turrets with a limit), Martian Probe (escape triggers the invasion), Ray Gunner, Brain Scrambler (bolt with Confused), Goblin Thief, Goblin Scout, Goblin Warrior, Pirate Crossbower, Pirate Deadeye, Pirate's Curse (captain's ghost), Spiked Ice Slime (spikes), Wolf, Snow Flinx (weak to knockback), Ice Mimic, Pixie (debuffs), Chaos Elemental (teleport), Unicorn, Rainbow Slime, Ghost (through blocks), Raven (Vulture AI), Hoppin' Jack, Maggot Zombie, Guide, Merchant (shop), Nurse (move-in conditions), Demolitionist, Arms Dealer, Dryad, Wizard, Mechanic (wiring shop), Steampunker, Party Girl, Tavernkeep, Witch Doctor, Clothier, Painter, Stylist, Dye Trader, Princess, Golfer, Cyborg, Zoologist, Santa Claus, Tax Collector, Traveling Merchant, Skeleton Merchant, Bird (flies away from the player), Squirrel, Mouse, Frog, The Groom, Doctor Bones, The Bride, Raincoat Zombie, Sea Turtle, Dolphin, Crab, Seahorse, Enchanted Sword (Cursed), Blazing Wheel, Crimson Axe, Cursed Hammer, Hell Butterfly, Truffle Worm, Magma Snail, Lavafly, Nebula Floater (laser), Alien Queen (goop), Crawltipede (tail ×10), Star Cell (splitting), Stargazer (beam), Selenian, Drakanian, Corite, Predictor (Piercer), Vortexian, Storm Diver (Vortex Laser), Twinkle Popper, Twinkle, Alien Hornet, Alien Larva, Brain Suckler (Obstructed), Evolution Beast (Nebula Sphere), Rock Golem (stone), Flow Invader, Gnome, Milkyway Weaver (worm), Solar/Nebula/Vortex/Stardust Pillar (stationary, 20000 HP), Firefly, Lightning Bug, Glowing Snail, Jungle Turtle, Biome Mimics (Corrupt, Crimson, Hallowed, Jungle), Sroller (Tortoise AI), Drakomire, Drakomire Rider, Snatcher, Jungle Slime, Dragonfly, Sand Slime, Angry Tumbler, Flesh Reaver, Eternia Crystal (stationary), Dark Mage (T1/T3), Ogre (T2/T3), Betsy, Owl, Penguin, Duck, Turtle, Golden Slime, Torch God (dummy), Slimer (Bat AI), Pinky, Servant of Cthulhu, Golem Fist (L/R), Skeletron Hand; remaining AI not yet)
+- Exit criterion: core mechanics match the original in scenario tests.
 
-## M5. Клиент
+## M5. Client
 
-- [~] окно, ввод, конфигурация (winit 0.30, WASD/стрелки, зум)
-- [~] wgpu-рендерер, батчинг, освещение, шейдеры (текстурный проход тайлов/стен, цвет неба по времени суток, спрайты сущностей: NPC, игрок, предметы в мире; батчинг и освещение дальше)
-- [~] аудио и музыка (XNB-звуки, миксер, cpal, XWB/ADPCM, XSB cues/variations, loop, XGS categories/variables/RPC/DSP с runtime-оценкой; применение DSP-эффектов ещё нет)
-- [~] UI: меню, инвентарь, карта (hotbar, текстовая HUD, иконки предметов, мини-карта и полноэкранная карта с зумом/панорамой; меню нет)
-- Критерий выхода: играбельный клиент на 60+ FPS.
+- [~] window, input, configuration (winit 0.30, WASD/arrows, zoom)
+- [~] wgpu renderer, batching, lighting, shaders (textured tile/wall pass, sky color by time of day, entity sprites: NPCs, player, items in the world; batching and lighting later)
+- [~] audio and music (XNB sounds, mixer, cpal, XWB/ADPCM, XSB cues/variations, loop, XGS categories/variables/RPC/DSP with runtime evaluation; applying DSP effects not yet)
+- [~] UI: menus, inventory, map (hotbar, text HUD, item icons, minimap and fullscreen map with zoom/pan; no menus)
+- Exit criterion: playable client at 60+ FPS.
 
-## M6. Мультиплеер
+## M6. Multiplayer
 
-- [~] протокол Terraria (сообщения, сериализация) (framing, 7-bit строки, handshake, World Info, Tile Section, rate limiter готовы)
-- [~] выделенный сервер (авторитетный `GameState::tick`, спавн NPC, loot drops и multi-client публикация; полного серверного цикла ещё нет)
-- [~] клиент-серверная синхронизация, предсказание (PlayerSync, reconnect-сессии, multi-client session loop; клиент `--connect`/`--host` (встроенный сервер) принимает мир (World Info/Tile Sections/frame bitset) и NPC/item/HP; серверная симуляция вводов игроков, предсказание с реплеем, интерполяция чужих игроков, синхронизация времени суток, синхронизация выстрелов (трансляция, периодические снапшоты и удаление), подбора, правок тайлов, содержимого сундуков и инвентаря в обе стороны при подключении, удаление мёртвых NPC по уникальным сетевым id; bitset из загрузчика передаётся хосту)
-- [ ] Steam P2P (опционально)
-- Критерий выхода: совместная игра без рассинхронизации, fuzz-устойчивость.
+- [~] Terraria protocol (messages, serialization) (framing, 7-bit strings, handshake, World Info, Tile Section, rate limiter ready)
+- [~] dedicated server (authoritative `GameState::tick`, NPC spawning, loot drops and multi-client publication; full server loop not yet)
+- [~] client-server synchronization, prediction (PlayerSync, reconnect sessions, multi-client session loop; client `--connect`/`--host` (built-in server) accepts the world (World Info/Tile Sections/frame bitset) and NPC/item/HP; server-side simulation of player inputs, prediction with replay, interpolation of other players, time-of-day synchronization, shot synchronization (broadcast, periodic snapshots and removal), pickup, tile edits, chest contents and inventory in both directions on connect, removal of dead NPCs by unique network ids; bitset from the loader is passed to the host)
+- [ ] Steam P2P (optional)
+- Exit criterion: co-op play without desynchronization, fuzz resistance.
 
-## M7. Полнота контента
+## M7. Content Completeness
 
-- [ ] все предметы, NPC, снаряды, баффы, плитки
-- [~] все события, боссы, биомы (вторжение гоблинов с волнами, HUD-статусом, предметом-триггером и наградой, Blood Moon с ночным триггером, усиленным спавном и своими врагами (Blood Zombie, Drippler, Clown с взрывающимися бомбами), Solar Eclipse с дневным триггером и врагами (Mothron, Vampire, Frankenstein, Swamp Thing); прочие события нет)
-- [ ] достижения, сложности, seed-функции
-- Критерий выхода: прохождение игры от создания мира до финала.
+- [ ] all items, NPCs, projectiles, buffs, tiles
+- [~] all events, bosses, biomes (goblin invasion with waves, HUD status, trigger item and reward, Blood Moon with a night trigger, increased spawning and its own enemies (Blood Zombie, Drippler, Clown with exploding bombs), Solar Eclipse with a day trigger and enemies (Mothron, Vampire, Frankenstein, Swamp Thing); other events not yet)
+- [ ] achievements, difficulties, seed features
+- Exit criterion: completing the game from world creation to the finale.
 
-## M8. Полировка и производительность
+## M8. Polish and Performance
 
-- [ ] профилирование, многопоточность, SIMD
-- [ ] паритет ощущений: анимации, звук, тайминги
-- Критерий выхода: производительность не ниже оригинала.
+- [ ] profiling, multithreading, SIMD
+- [ ] parity of feel: animations, sound, timings
+- Exit criterion: performance not lower than the original.
 
-## M9. tModLoader-совместимость
+## M9. tModLoader Compatibility
 
-- [ ] чтение `.tmod` (zip: Info, ассеты, сборки)
-- [ ] контентные моды — нативно
-- [ ] кодовые моды — мост к .NET (опционально, за фич-флагом)
-- [ ] API хуков, совместимого с популярными модами
-- Критерий выхода: ключевые моды загружаются и играются; ограничения задокументированы.
+- [ ] reading `.tmod` (zip: Info, assets, assemblies)
+- [ ] content mods — natively
+- [ ] code mods — bridge to .NET (optional, behind a feature flag)
+- [ ] hook API compatible with popular mods
+- Exit criterion: key mods load and are playable; limitations are documented.
 
-## Ближайший фокус
+## Nearest Focus
 
-Визуальный паритет мира против статичных эталонов оригинала (оригинал
-запускается только для захвата эталона, не для каждой итерации). Ночная
-калибровка неба сделана: world-only mean 4.195 при явно исключённой области
-игрока; дневной базлайн 13.338. Следующее: стили деревьев и слой облаков/звёзд,
-затем постепенное добавление сущностей (игрок, NPC) с явными масками.
+Visual parity of the world against static references of the original (the original
+is launched only to capture the reference, not for every iteration). Night
+sky calibration is done: world-only mean 4.195 with the player area explicitly excluded;
+daytime baseline 13.338. Next: tree styles and the cloud/star layer,
+then gradual addition of entities (player, NPC) with explicit masks.
 
-Отдельно для M1 остаются XACT-банки (`TerrariaMusic.xgs`, `Sound Bank.xsb`,
+Separately, for M1 the XACT banks remain (`TerrariaMusic.xgs`, `Sound Bank.xsb`,
 `Wave Bank.xwb`).

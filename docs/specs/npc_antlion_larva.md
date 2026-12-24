@@ -1,56 +1,56 @@
 # Antlion Larva
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::AntlionLarva` (внутренний id 283), `Ai::AntlionLarva`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::AntlionLarva` (internal id 283), `Ai::AntlionLarva`.
 
-## Характеристики (Terraria NPC 582, Classic)
+## Stats (Terraria NPC 582, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Underground Desert, pre-Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 30 | высокая |
-| Контактный урон | 10 | высокая |
-| Defense | 2 | высокая |
-| KB resist | 25% | высокая |
-| Хитбокс | не публикуется (в реализации 18×14) | не подтверждено |
-| Дебафф | нет | средне-высокая |
-| Монеты | 40C | высокая |
+| Type | Enemy, Underground Desert, pre-Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 30 | high |
+| Contact damage | 10 | high |
+| Defense | 2 | high |
+| KB resist | 25% | high |
+| Hitbox | not published (18×14 in implementation) | unconfirmed |
+| Debuff | none | medium-high |
+| Coins | 40C | high |
 
-Дропы: Antlion Mandible 16.67%, баннер.
+Drops: Antlion Mandible 16.67%, banner.
 
 ## AI
 
-- Fighter AI: быстрый, высоко прыгает, появляется толпой; маленький размер.
-- Скорости и интервалы прыжков не публикуются.
-- Expert/Master: только масштабирование статов (KB resist 33/40%).
-- Снарядов нет.
+- Fighter AI: fast, jumps high, appears in crowds; small size.
+- Speeds and jump intervals are not published.
+- Expert/Master: stat scaling only (KB resist 33/40%).
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Обычного спавна нет: появляется только при уничтожении **Antlion Eggs**
-  (2×1, кластеры в Underground Desert); из одного яйца может выйти несколько
-  личинок.
-- Веса и лимиты спавна не применимы или не публикуются.
+- No regular spawn: appears only when **Antlion Eggs** are destroyed
+  (2×1, clusters in the Underground Desert); several larvae can emerge from
+  one egg.
+- Spawn weights and limits are not applicable or not published.
 
-## Текстура
+## Texture
 
-- `NPC_582`: лист **34×144**, **4 кадра 34×36** (1 колонка) — измерено
-  декодированием.
+- `NPC_582`: sheet **34×144**, **4 frames of 34×36** (1 column) — measured by
+  decoding.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::antlion_larva`: 18×14 (провизорно), 30 HP, урон 10, defense 2,
+- `Npc::antlion_larva`: 18×14 (provisional), 30 HP, damage 10, defense 2,
   KB resist 0.25.
-- `Ai::AntlionLarva { jump_timer }`: `update_fighter` со `LARVA_FIGHTER`
-  (180 px/s, высокий прыжок).
-- Спавн: в таблицы не добавлена (в оригинале только из яиц), доступна через
-  `--spawn-npc`; Hardmode-флаг `false`.
-- Спрайт: `NPC_582` (34×36, 4 кадра).
+- `Ai::AntlionLarva { jump_timer }`: `update_fighter` with `LARVA_FIGHTER`
+  (180 px/s, high jump).
+- Spawn: not added to the tables (in the original only from eggs), available
+  via `--spawn-npc`; Hardmode flag `false`.
+- Sprite: `NPC_582` (34×36, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Яйца Antlion не смоделированы.
-- Скорости и тайминги не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Antlion Eggs are not modeled.
+- Speeds and timings are not published.
+- Animation frame semantics are unconfirmed.

@@ -1,73 +1,73 @@
-# Tactical Skeleton и Deadeye Bullet
+# Tactical Skeleton and Deadeye Bullet
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::TacticalSkeleton` (внутренний id 179),
-`Ai::TacticalSkeleton`, `ProjectileType::DeadeyeBullet` (внутренний id 40);
-движение общее с Commando/Sniper через `update_marksman`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::TacticalSkeleton` (internal id 179),
+`Ai::TacticalSkeleton`, `ProjectileType::DeadeyeBullet` (internal id 40);
+movement is shared with Commando/Sniper via `update_marksman`.
 
-## Характеристики (Terraria NPC 292, Classic)
+## Stats (Terraria NPC 292, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| AI | Fighter AI | высокая |
-| Max Life | 400 | высокая |
-| Контактный урон | 60 | высокая |
-| Defense | 28 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | низкая |
-| Монеты | 10S | высокая |
+| AI | Fighter AI | high |
+| Max Life | 400 | high |
+| Contact damage | 60 | high |
+| Defense | 28 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (implementation 18×40) | low |
+| Coins | 10S | high |
 
-Дропы: Tactical Shotgun 8.33%, SWAT Helmet 8.33%, BBQ Ribs 4.76%,
-баннер.
+Drops: Tactical Shotgun 8.33%, SWAT Helmet 8.33%, BBQ Ribs 4.76%,
+banner.
 
 ## AI
 
-- Fighter AI: ходит к игроку, прыгает через препятствия.
-- Дальность атаки 700 px с прямой видимостью; стреляет только на земле.
-- **Веер из 4 пуль** каждые 2 с; первый веер через 1 с после входа в радиус.
-- После попадания по NPC кулдаун сбрасывается на 1.5 с (стан-лок).
-- Углы веера и скорость пуль не опубликованы (в реализации ±0.15/±0.05 рад,
-  900 px/s).
+- Fighter AI: walks toward the player, jumps over obstacles.
+- Attack range 700 px with line of sight; shoots only while on the ground.
+- **Fan of 4 bullets** every 2 s; the first fan 1 s after entering range.
+- After hitting an NPC the cooldown resets to 1.5 s (stun-lock).
+- Fan angles and bullet speed are not published (implementation ±0.15/±0.05
+  rad, 900 px/s).
 
 ## Deadeye Bullet (hostile, Projectile 180)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_180` → 2×20, 1 кадр | средне-высокая |
-| Хитбокс | 4×4 | высокая |
-| Скорость | не опубликована (общая для нескольких источников) | неизвестно |
-| Урон | 100 Classic | высокая |
-| Гравитация | вероятно 0 | средняя |
-| Блоки | сталкивается | высокая |
-| Время жизни | timeLeft 180 при extraUpdates 1 ≈ 1.5 с | средне-высокая |
-| Дебафф | не задокументирован | средняя |
-| Поворот | по скорости, спрайт вертикальный (+90°) | средняя |
+| Texture | `Projectile_180` → 2×20, 1 frame | medium-high |
+| Hitbox | 4×4 | high |
+| Speed | not published (shared by several sources) | unknown |
+| Damage | 100 Classic | high |
+| Gravity | probably 0 | medium |
+| Blocks | collides | high |
+| Lifetime | timeLeft 180 at extraUpdates 1 ≈ 1.5 s | medium-high |
+| Debuff | not documented | medium |
+| Rotation | by velocity, vertical sprite (+90°) | medium |
 
-## Спавн
+## Spawn
 
-- Dungeon, Hardmode + Plantera; чаще всего у Tiled-стен.
-- Вес и лимит не опубликованы.
+- Dungeon, Hardmode + Plantera; most often at Tiled walls.
+- Weight and limit are not published.
 
-## Текстура NPC
+## NPC texture
 
-- `NPC_292`: лист **60×1260**, **21 кадр 60×60** (1 колонка).
-- Полезная область X 2–43; семантика по конвенции Fighter: 0 покой,
-  1 воздух, 2–20 ходьба.
+- `NPC_292`: sheet **60×1260**, **21 frames 60×60** (1 column).
+- Useful area X 2–43; semantics per Fighter convention: 0 idle,
+  1 airborne, 2–20 walking.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::tactical_skeleton`: 18×40, 400 HP, урон 60, defense 28, KB resist 0.60.
-- `Ai::TacticalSkeleton { jump_timer, attack_timer, aiming }`: общий
-  `update_marksman`; первый веер через 1 с, цикл 2 с, попадание сбрасывает
-  на 1.5 с.
-- `ProjectileType::DeadeyeBullet`: 4 снаряда под углами ±0.15/±0.05 рад со
-  скоростью 900 px/s, урон 100, 4×4, без гравитации, 1.5 с жизни.
-- Спавн: подземный ростер (post-Plantera не смоделирован).
-- Спрайты: `NPC_292` (21 кадр), `Projectile_180` (2×20, поворот по скорости).
+- `Npc::tactical_skeleton`: 18×40, 400 HP, damage 60, defense 28, KB resist 0.60.
+- `Ai::TacticalSkeleton { jump_timer, attack_timer, aiming }`: shared
+  `update_marksman`; first fan after 1 s, cycle 2 s, a hit resets to 1.5 s.
+- `ProjectileType::DeadeyeBullet`: 4 projectiles at angles ±0.15/±0.05 rad at
+  900 px/s, damage 100, 4×4, no gravity, 1.5 s lifetime.
+- Spawn: underground roster (post-Plantera not modeled).
+- Sprites: `NPC_292` (21 frames), `Projectile_180` (2×20, rotation by velocity).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс NPC не публикуется.
-- Углы веера и скорость пуль не опубликованы (гипотезы).
-- Гравитация и время жизни выведены из полей данных, а не из наблюдения.
-- Тайминги документированы вики по 1.4.5.6 и для 1.4.6.2 не перепроверены.
+- The NPC hitbox is not published.
+- Fan angles and bullet speed are not published (hypotheses).
+- Gravity and lifetime are derived from data fields rather than observation.
+- The timings are documented on the wiki for 1.4.5.6 and have not been
+  re-verified for 1.4.6.2.

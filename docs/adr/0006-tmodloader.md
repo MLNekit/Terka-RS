@@ -1,24 +1,24 @@
-# ADR-0006: tModLoader — нативный контент и опциональный .NET-мост
+# ADR-0006: tModLoader — native content and an optional .NET bridge
 
-- Статус: принято
-- Дата: 2026-12-20
+- Status: accepted
+- Date: 2026-12-20
 
-## Контекст
+## Context
 
-tModLoader-моды бывают контентными (ассеты и данные) и кодовыми (C#-сборки с хуками).
-Чистый Rust не может исполнять C#-моды без .NET.
+tModLoader mods come in content mods (assets and data) and code mods (C# assemblies with hooks).
+Pure Rust cannot execute C# mods without .NET.
 
-## Решение
+## Decision
 
-1. Контентные моды загружаем нативно (`.tmod` — zip с метаданными, ассетами, данными).
-2. Кодовые моды исполняются только через отдельный .NET-хост (мост), опционально,
-   за фиче-флагом, в отдельном процессе с явными границами IPC.
-3. Нативный API-слой реализует самые популярные хуки там, где это возможно без C#.
-4. Ограничения документируются; «все моды работают» не обещается.
+1. We load content mods natively (`.tmod` is a zip with metadata, assets, and data).
+2. Code mods are executed only through a separate .NET host (bridge), optionally,
+   behind a feature flag, in a separate process with explicit IPC boundaries.
+3. The native API layer implements the most popular hooks where possible without C#.
+4. Limitations are documented; "all mods work" is not promised.
 
-## Последствия
+## Consequences
 
-- Ядро остаётся чистым Rust.
-- Полная совместимость с кодовыми модами зависит от внешнего .NET-хоста и его
-  производительности.
-- Лицензии модов остаются за авторами; мы их не распространяем.
+- The core remains pure Rust.
+- Full compatibility with code mods depends on the external .NET host and its
+  performance.
+- Mod licenses remain with their authors; we do not distribute them.

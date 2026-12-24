@@ -10,8 +10,8 @@
 
 use std::collections::VecDeque;
 
-use terraria_core::SplitMix64;
 use terraria_core::LiquidKind;
+use terraria_core::SplitMix64;
 use terraria_core::time::day_fraction;
 use terraria_world::world::World;
 
@@ -220,7 +220,11 @@ pub fn bait_loss_chance(bait_power: u32, tackle_box: bool) -> f32 {
 /// Chance the line snaps while reeling.
 #[must_use]
 pub fn line_break_chance(high_test_fishing_line: bool) -> f32 {
-    if high_test_fishing_line { 0.0 } else { 1.0 / 7.0 }
+    if high_test_fishing_line {
+        0.0
+    } else {
+        1.0 / 7.0
+    }
 }
 
 /// Item ids of the first fishing pass.
@@ -719,9 +723,7 @@ pub fn crate_type(biome: CatchBiome) -> CrateType {
         CatchBiome::Desert => CrateType::Oasis,
         CatchBiome::Lava => CrateType::Obsidian,
         // Sky shares the Wooden family here; the Sky crate needs altitude.
-        CatchBiome::Pure
-        | CatchBiome::Mushroom
-        | CatchBiome::Honey => CrateType::Wooden,
+        CatchBiome::Pure | CatchBiome::Mushroom | CatchBiome::Honey => CrateType::Wooden,
     }
 }
 
@@ -856,54 +858,177 @@ pub struct QuestFish {
 
 /// All 41 quest fish, in the original's table order.
 pub const QUEST_FISH: [QuestFish; 41] = [
-    QuestFish { name: "Amanita Fungifin", place: QuestPlace::Mushroom },
-    QuestFish { name: "Angelfish", place: QuestPlace::Sky },
-    QuestFish { name: "Cloudfish", place: QuestPlace::Sky },
-    QuestFish { name: "Wyverntail", place: QuestPlace::Sky },
-    QuestFish { name: "Fallen Starfish", place: QuestPlace::SkySurface },
-    QuestFish { name: "Harpyfish", place: QuestPlace::SkySurface },
-    QuestFish { name: "The Fish of Cthulhu", place: QuestPlace::SkySurface },
-    QuestFish { name: "Batfish", place: QuestPlace::Underground },
-    QuestFish { name: "Bonefish", place: QuestPlace::Underground },
-    QuestFish { name: "Demonic Hellfish", place: QuestPlace::Underground },
-    QuestFish { name: "Fishotron", place: QuestPlace::Underground },
-    QuestFish { name: "Guide Voodoo Fish", place: QuestPlace::Underground },
-    QuestFish { name: "Hungerfish", place: QuestPlace::Underground },
-    QuestFish { name: "Jewelfish", place: QuestPlace::Underground },
-    QuestFish { name: "Spiderfish", place: QuestPlace::Underground },
-    QuestFish { name: "Eater of Plankton", place: QuestPlace::Corruption },
-    QuestFish { name: "Infected Scabbardfish", place: QuestPlace::Corruption },
-    QuestFish { name: "Cursedfish", place: QuestPlace::Corruption },
-    QuestFish { name: "Bloody Manowar", place: QuestPlace::Crimson },
-    QuestFish { name: "Ichorfish", place: QuestPlace::Crimson },
-    QuestFish { name: "Bumblebee Tuna", place: QuestPlace::Honey },
-    QuestFish { name: "Bunnyfish", place: QuestPlace::ForestSurface },
-    QuestFish { name: "Dynamite Fish", place: QuestPlace::ForestSurface },
-    QuestFish { name: "Slimefish", place: QuestPlace::ForestSurface },
-    QuestFish { name: "Zombie Fish", place: QuestPlace::ForestSurface },
-    QuestFish { name: "Dirtfish", place: QuestPlace::Pure },
-    QuestFish { name: "Clownfish", place: QuestPlace::Ocean },
-    QuestFish { name: "Cap'n Tunabeard", place: QuestPlace::Ocean },
-    QuestFish { name: "Catfish", place: QuestPlace::JungleSurface },
-    QuestFish { name: "Derpfish", place: QuestPlace::JungleSurface },
-    QuestFish { name: "Tropical Barracuda", place: QuestPlace::JungleSurface },
-    QuestFish { name: "Mudfish", place: QuestPlace::Jungle },
-    QuestFish { name: "Mutant Flinxfin", place: QuestPlace::UndergroundTundra },
-    QuestFish { name: "Fishron", place: QuestPlace::UndergroundTundra },
-    QuestFish { name: "Pengfish", place: QuestPlace::SurfaceTundra },
-    QuestFish { name: "Tundra Trout", place: QuestPlace::SurfaceTundra },
-    QuestFish { name: "Pixiefish", place: QuestPlace::HallowSurface },
-    QuestFish { name: "Mirage Fish", place: QuestPlace::HallowUnderground },
-    QuestFish { name: "Unicorn Fish", place: QuestPlace::Hallow },
-    QuestFish { name: "Scarab Fish", place: QuestPlace::Desert },
-    QuestFish { name: "Scorpio Fish", place: QuestPlace::Desert },
+    QuestFish {
+        name: "Amanita Fungifin",
+        place: QuestPlace::Mushroom,
+    },
+    QuestFish {
+        name: "Angelfish",
+        place: QuestPlace::Sky,
+    },
+    QuestFish {
+        name: "Cloudfish",
+        place: QuestPlace::Sky,
+    },
+    QuestFish {
+        name: "Wyverntail",
+        place: QuestPlace::Sky,
+    },
+    QuestFish {
+        name: "Fallen Starfish",
+        place: QuestPlace::SkySurface,
+    },
+    QuestFish {
+        name: "Harpyfish",
+        place: QuestPlace::SkySurface,
+    },
+    QuestFish {
+        name: "The Fish of Cthulhu",
+        place: QuestPlace::SkySurface,
+    },
+    QuestFish {
+        name: "Batfish",
+        place: QuestPlace::Underground,
+    },
+    QuestFish {
+        name: "Bonefish",
+        place: QuestPlace::Underground,
+    },
+    QuestFish {
+        name: "Demonic Hellfish",
+        place: QuestPlace::Underground,
+    },
+    QuestFish {
+        name: "Fishotron",
+        place: QuestPlace::Underground,
+    },
+    QuestFish {
+        name: "Guide Voodoo Fish",
+        place: QuestPlace::Underground,
+    },
+    QuestFish {
+        name: "Hungerfish",
+        place: QuestPlace::Underground,
+    },
+    QuestFish {
+        name: "Jewelfish",
+        place: QuestPlace::Underground,
+    },
+    QuestFish {
+        name: "Spiderfish",
+        place: QuestPlace::Underground,
+    },
+    QuestFish {
+        name: "Eater of Plankton",
+        place: QuestPlace::Corruption,
+    },
+    QuestFish {
+        name: "Infected Scabbardfish",
+        place: QuestPlace::Corruption,
+    },
+    QuestFish {
+        name: "Cursedfish",
+        place: QuestPlace::Corruption,
+    },
+    QuestFish {
+        name: "Bloody Manowar",
+        place: QuestPlace::Crimson,
+    },
+    QuestFish {
+        name: "Ichorfish",
+        place: QuestPlace::Crimson,
+    },
+    QuestFish {
+        name: "Bumblebee Tuna",
+        place: QuestPlace::Honey,
+    },
+    QuestFish {
+        name: "Bunnyfish",
+        place: QuestPlace::ForestSurface,
+    },
+    QuestFish {
+        name: "Dynamite Fish",
+        place: QuestPlace::ForestSurface,
+    },
+    QuestFish {
+        name: "Slimefish",
+        place: QuestPlace::ForestSurface,
+    },
+    QuestFish {
+        name: "Zombie Fish",
+        place: QuestPlace::ForestSurface,
+    },
+    QuestFish {
+        name: "Dirtfish",
+        place: QuestPlace::Pure,
+    },
+    QuestFish {
+        name: "Clownfish",
+        place: QuestPlace::Ocean,
+    },
+    QuestFish {
+        name: "Cap'n Tunabeard",
+        place: QuestPlace::Ocean,
+    },
+    QuestFish {
+        name: "Catfish",
+        place: QuestPlace::JungleSurface,
+    },
+    QuestFish {
+        name: "Derpfish",
+        place: QuestPlace::JungleSurface,
+    },
+    QuestFish {
+        name: "Tropical Barracuda",
+        place: QuestPlace::JungleSurface,
+    },
+    QuestFish {
+        name: "Mudfish",
+        place: QuestPlace::Jungle,
+    },
+    QuestFish {
+        name: "Mutant Flinxfin",
+        place: QuestPlace::UndergroundTundra,
+    },
+    QuestFish {
+        name: "Fishron",
+        place: QuestPlace::UndergroundTundra,
+    },
+    QuestFish {
+        name: "Pengfish",
+        place: QuestPlace::SurfaceTundra,
+    },
+    QuestFish {
+        name: "Tundra Trout",
+        place: QuestPlace::SurfaceTundra,
+    },
+    QuestFish {
+        name: "Pixiefish",
+        place: QuestPlace::HallowSurface,
+    },
+    QuestFish {
+        name: "Mirage Fish",
+        place: QuestPlace::HallowUnderground,
+    },
+    QuestFish {
+        name: "Unicorn Fish",
+        place: QuestPlace::Hallow,
+    },
+    QuestFish {
+        name: "Scarab Fish",
+        place: QuestPlace::Desert,
+    },
+    QuestFish {
+        name: "Scorpio Fish",
+        place: QuestPlace::Desert,
+    },
 ];
 
 /// Item ids of [`QUEST_FISH`], in the same order.
 pub const QUEST_FISH_ITEMS: [u16; 41] = [
-    164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181,
-    182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199,
-    200, 201, 202, 203, 204,
+    164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182,
+    183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201,
+    202, 203, 204,
 ];
 
 /// Item id of a quest fish.
@@ -1325,12 +1450,7 @@ pub const OCEAN_CATCHES: &[CatchEntry] = &[
         20,
         CatchLayer::Any,
     ),
-    catch(
-        items::SWORDFISH,
-        CatchQuality::Rare,
-        33,
-        CatchLayer::Any,
-    ),
+    catch(items::SWORDFISH, CatchQuality::Rare, 33, CatchLayer::Any),
     catch(items::SHRIMP, CatchQuality::Uncommon, 100, CatchLayer::Any),
     catch(items::TUNA, CatchQuality::Common, 100, CatchLayer::Any),
     catch(
@@ -1574,10 +1694,7 @@ mod tests {
         // Noon: x0.8; full moon: x1.1; 125 * 0.88 = 110.
         assert_eq!(fishing_power(gear, context()), 110);
         // The Chum Bucket bonus is added unscaled.
-        let chummed = FishingGear {
-            chum: 11,
-            ..gear
-        };
+        let chummed = FishingGear { chum: 11, ..gear };
         assert_eq!(fishing_power(chummed, context()), 121);
         // A Blood Moon replaces the phase multiplier.
         let blood = FishingContext {
@@ -1901,7 +2018,11 @@ mod tests {
         let names: std::collections::BTreeSet<_> =
             QUEST_FISH.iter().map(|fish| fish.name).collect();
         assert_eq!(names.len(), 41, "duplicate quest fish");
-        assert!(QUEST_FISH.iter().any(|fish| fish.place == QuestPlace::Honey));
+        assert!(
+            QUEST_FISH
+                .iter()
+                .any(|fish| fish.place == QuestPlace::Honey)
+        );
     }
 
     #[test]
@@ -1928,7 +2049,10 @@ mod tests {
         let mut quest = QuestState::new(4, &mut rng, true);
         assert_eq!(quest.day, 4);
         assert!(!quest.delivered);
-        assert!(!quest.advance(4, &mut rng, true), "same day must not reroll");
+        assert!(
+            !quest.advance(4, &mut rng, true),
+            "same day must not reroll"
+        );
         assert!(quest.advance(5, &mut rng, true));
         assert_eq!(quest.day, 5);
     }

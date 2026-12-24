@@ -1,23 +1,23 @@
-# ADR-0005: Сеть — сначала совместимость с оригинальным протоколом
+# ADR-0005: Networking — original protocol compatibility first
 
-- Статус: принято
-- Дата: 2026-12-20
+- Status: accepted
+- Date: 2026-12-20
 
-## Контекст
+## Context
 
-Terraria использует собственный бинарный протокол поверх TCP (порт 7777) и Steam P2P.
-tModLoader расширяет протокол. Свой «лучший» протокол сломал бы совместимость.
+Terraria uses its own binary protocol over TCP (port 7777) and Steam P2P.
+tModLoader extends the protocol. Our own "better" protocol would break compatibility.
 
-## Решение
+## Decision
 
-- `terraria-net` реализует оригинальные сообщения и порядок рукопожатия; цель —
-  подключаться к ванильным и tML-серверам и принимать их клиентов.
-- Парсеры пакетов: checked-чтения, лимиты размеров, fuzz-тесты.
-- Собственные оптимизации (предсказание, сжатие) только за фиче-флагом и только между
-  нашими клиентом и сервером.
-- Steam P2P подключается через Steamworks позже, как опциональная транспортная замена TCP.
+- `terraria-net` implements the original messages and handshake order; the goal is
+  to connect to vanilla and tML servers and accept their clients.
+- Packet parsers: checked reads, size limits, fuzz tests.
+- Our own optimizations (prediction, compression) only behind a feature flag and only between
+  our client and server.
+- Steam P2P is connected later through Steamworks, as an optional transport replacement for TCP.
 
-## Последствия
+## Consequences
 
-- Совместимость приоритетнее удобства внутреннего API.
-- Нужны фикстуры реальных пакетов и интеграционные тесты против оригинального сервера.
+- Compatibility takes priority over internal API convenience.
+- Fixtures of real packets and integration tests against the original server are needed.

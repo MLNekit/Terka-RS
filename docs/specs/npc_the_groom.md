@@ -1,49 +1,49 @@
 # The Groom
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::TheGroom` (внутренний id 366), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::TheGroom` (internal id 366), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 53, Classic)
+## Stats (Terraria NPC 53, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy, Blood Moon/Graveyard | высокая |
-| AI | Fighter AI (как у зомби) | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 14 | высокая |
-| Defense | 8 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40) | низкая |
-| Дебафф | нет | средняя |
-| Монеты | 10S | средняя |
+| Type | Undead Enemy, Blood Moon/Graveyard | high |
+| AI | Fighter AI (like a zombie) | high |
+| Max Life | 200 | high |
+| Contact damage | 14 | high |
+| Defense | 8 | high |
+| KB resist | 50% | high |
+| Hitbox | not published (18×40 in the project) | low |
+| Debuff | none | medium |
+| Coins | 10S | medium |
 
-Дропы: Top Hat (100%), Bloody Tear (20%), баннер после 10 убийств.
-Иммунитет к Confused. Снарядов нет.
+Drops: Top Hat (100%), Bloody Tear (20%), banner after 10 kills.
+Immunity to Confused. No projectiles.
 
 ## AI
 
-- Обычный зомби-Fighter: идёт к игроку, прыгает; во время Blood Moon
-  зомби могут открывать двери. Фаз нет.
-- Скорости и тайминги не публикуются.
-- Expert/Master: масштабирование статов и KB resist.
+- Regular zombie Fighter: walks toward the player, jumps; during Blood Moon
+  zombies can open doors. No phases.
+- Speeds and timings are not published.
+- Expert/Master: stat scaling and KB resist.
 
-## Спавн
+## Spawn
 
-- Редко в Blood Moon; очень редко в Graveyard. Шанс растёт при
-  отрицательной удаче. Веса не публикуются.
+- Rarely during Blood Moon; very rarely in a Graveyard. The chance increases with
+  negative luck. Weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_53`: лист **34×162**, **3 кадра 34×54** (проверено по альфа-каналу
-  System.Drawing: три полосы по 52 строки с шагом 54).
+- `NPC_53`: sheet **34×162**, **3 frames 34×54** (verified via the alpha channel
+  System.Drawing: three stripes of 52 rows with a step of 54).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::the_groom`: 18×40 (провизорно), 200 HP, урон 14, defense 8,
+- `Npc::the_groom`: 18×40 (provisionally), 200 HP, damage 14, defense 8,
   KB resist 0.50.
-- AI: переиспользован `Ai::Skeleton`.
-- Спрайт: `NPC_53` (34×54, 3 кадра).
+- AI: `Ai::Skeleton` reused.
+- Sprite: `NPC_53` (34×54, 3 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и веса спавна не публикуются; дропы не добавлены.
+- Hitbox and spawn weights are not published; drops are not added.

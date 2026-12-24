@@ -1,60 +1,60 @@
 # Fungo Fish
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::FungoFish` (внутренний id 211), общий
-`Ai::Jellyfish` через `Npc::jellyfish`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::FungoFish` (internal id 211), shared
+`Ai::Jellyfish` via `Npc::jellyfish`.
 
-## Характеристики (Terraria NPC 256, Classic)
+## Characteristics (Terraria NPC 256, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Aquatic, Hardmode | высокая |
-| AI | Jellyfish AI | высокая |
-| Max Life | 140 | высокая |
-| Контактный урон | 90 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 0% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | нет | высокая |
-| Хитбокс | не указан (в реализации 26×26, как у семейства) | гипотеза |
-| Монеты | 12S | высокая |
+| Type | Aquatic, Hardmode | high |
+| AI | Jellyfish AI | high |
+| Max Life | 140 | high |
+| Contact damage | 90 | high |
+| Defense | 20 | high |
+| KB resist | 0% | high |
+| Immunities | Confused | high |
+| Debuff | none | high |
+| Hitbox | not specified (26×26 in the implementation, like the family) | hypothesis |
+| Coins | 12S | high |
 
-Дропы: только монеты и баннер.
+Drops: coins and banner only.
 
 ## AI
 
-- Jellyfish AI: в воде рывками движется к игроку; вне воды не двигается.
-- Может выпрыгивать из воды к игроку.
-- **Не электризуется** (единственное исключение среди медуз).
-- Скорость рывка/затухание для Fungo Fish не подтверждены (общие 7 px/тик,
-  ×0.98/тик по спецификации родственных).
-- Испускает мягкий свет (цвет не опубликован).
+- Jellyfish AI: in water moves toward the player in bursts; does not move out of water.
+- Can leap out of the water toward the player.
+- **Does not become electrified** (the only exception among jellyfish).
+- Dash speed/decay for Fungo Fish are unconfirmed (common 7 px/tick,
+  ×0.98/tick per the related species' spec).
+- Emits soft light (color not published).
 
-## Спавн
+## Spawn
 
-- Glowing Mushroom biome, на блоках Mushroom grass, погружённых более чем
-  на 1 тайл воды.
-- Hardmode обязателен.
-- Веса и лимиты не опубликованы.
+- Glowing Mushroom biome, on Mushroom grass blocks submerged more than
+  1 tile of water.
+- Hardmode required.
+- Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_256`: лист **34×172**, **4 кадра 34×43** (1 колонка).
-- Полезная область кадров ~30×38–40; кадр 2 — сжатый купол.
-- Семантика: обычный цикл пульсации 0–3; электризованных кадров нет.
+- `NPC_256`: sheet **34×172**, **4 frames of 34×43** (1 column).
+- Useful frame area ~30×38–40; frame 2 is a compressed dome.
+- Semantics: normal pulse cycle 0–3; there are no electrified frames.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::fungo_fish`: 26×26, 140 HP, урон 90, defense 20, KB resist 0
-  (общий `Npc::jellyfish`).
-- AI: общий `Ai::Jellyfish { drift, vertical }`.
-- Электризация в проекте не моделируется вовсе, поэтому исключение
-  Fungo Fish не требует отдельного кода.
-- Спавн: подземный ростер (Glowing Mushroom biome и вода не смоделированы).
+- `Npc::fungo_fish`: 26×26, 140 HP, damage 90, defense 20, KB resist 0
+  (shared `Npc::jellyfish`).
+- AI: shared `Ai::Jellyfish { drift, vertical }`.
+- Electrification is not modeled in the project at all, so the Fungo Fish exception
+  requires no separate code.
+- Spawn: underground roster (Glowing Mushroom biome and water are not modeled).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не подтверждён.
-- Скорость рывка, затухание и тайминги анимации не подтверждены.
-- Цвет и интенсивность света не подтверждены.
-- Вес спавна и лимиты не опубликованы.
+- Hitbox is unconfirmed.
+- Dash speed, decay, and animation timings are unconfirmed.
+- Light color and intensity are unconfirmed.
+- Spawn weight and limits are not published.

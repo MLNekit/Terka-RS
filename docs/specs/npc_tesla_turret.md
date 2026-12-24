@@ -1,61 +1,61 @@
 # Tesla Turret
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::TeslaTurret` (внутренний id 313), `Ai::TeslaTurret`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::TeslaTurret` (internal id 313), `Ai::TeslaTurret`.
 
-## Характеристики (Terraria NPC 387, Classic)
+## Stats (Terraria NPC 387, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Martian Madness, Hardmode | высокая |
-| AI | Tesla Turret AI (неподвижна) | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 10 | высокая |
-| Defense | 40 | высокая |
-| KB resist | 100% (сырое поле 0) | высокая |
-| Хитбокс | 20×50 (вторичные данные) | средняя |
-| Дебафф | нет (Electrified только от болта) | высокая |
-| Монеты | нет | высокая |
+| Type | Enemy, Martian Madness, Hardmode | high |
+| AI | Tesla Turret AI (stationary) | high |
+| Max Life | 200 | high |
+| Contact damage | 10 | high |
+| Defense | 40 | high |
+| KB resist | 100% (raw field 0) | high |
+| Hitbox | 20×50 (secondary data) | medium |
+| Debuff | none (Electrified from the bolt only) | high |
+| Coins | none | high |
 
-Дропы: только баннер. Иммунитеты: Poisoned, Hemorrhage, Confused,
+Drops: only the banner. Immunities: Poisoned, Hemorrhage, Confused,
 Bleeding, Shimmering.
 
-## Снаряды
+## Projectiles
 
-- Electric Bolt, Projectile 435 (измерен: **34×64**): урон 70, шанс 2/3
-  наложить Electrified на 5 с.
-- Скорость, время жизни и гравитация не публикуются.
+- Electric Bolt, Projectile 435 (measured: **34×64**): damage 70, 2/3 chance
+  to apply Electrified for 5 s.
+- Speed, lifetime, and gravity are not published.
 
 ## AI
 
-- Полностью неподвижна; стреляет каждые 3 с.
-- Получение урона ставит следующую атаку через 1.5 с.
-- Первые 2 с после появления идёт развёртывание: неуязвима, но контактный
-  урон наносит.
-- Прицел неточный (разброс растёт при приближении) — точная формула
-  не публикуется.
-- Строится Martian Engineer (до 4 туррелей на живого инженера), не спавнится
-  напрямую событием. Не засчитывается в прогресс события.
-- Expert/Master: только масштабирование жизни и урона.
+- Completely stationary; fires every 3 s.
+- Taking damage sets the next attack to 1.5 s later.
+- For the first 2 s after appearing it deploys: invulnerable, but it deals
+  contact damage.
+- Aiming is imprecise (spread grows as you get closer) — the exact formula
+  is not published.
+- Built by a Martian Engineer (up to 4 turrets per living engineer), does not spawn
+  directly from the event. Does not count toward event progress.
+- Expert/Master: health and damage scaling only.
 
-## Текстура
+## Texture
 
-- `NPC_387`: лист **32×104**, **2 кадра 32×52** (1 колонка) — вывод по размерам.
+- `NPC_387`: sheet **32×104**, **2 frames 32×52** (1 column) — inferred from sizes.
 - `Projectile_435`: **34×64**, Color.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::tesla_turret`: 20×50 (вторичные данные), 200 HP, урон 10,
+- `Npc::tesla_turret`: 20×50 (secondary data), 200 HP, damage 10,
   defense 40, KB resist 1.0.
-- `Ai::TeslaTurret { attack_timer, deploy_timer, aiming }`: неподвижна,
-  развёртывание 2 с (неуязвимость), выстрел раз в 3 с, удар ставит таймер 1.5 с.
-- Сервер: `ProjectileType::ElectricBolt` (69) по `Projectile_435`, урон 70,
-  360 px/s (скорость не публикуется), Electrified 5 с с шансом 2/3.
-- Спрайты: `NPC_387` (32×52, 2 кадра), `Projectile_435` (34×64).
-- Спавн: не в таблице события (в оригинале строится инженером); Hardmode-флаг
-  в реестре.
+- `Ai::TeslaTurret { attack_timer, deploy_timer, aiming }`: stationary,
+  2 s deployment (invulnerability), shot every 3 s, a hit sets the timer to 1.5 s.
+- Server: `ProjectileType::ElectricBolt` (69) as `Projectile_435`, damage 70,
+  360 px/s (speed not published), Electrified 5 s with a 2/3 chance.
+- Sprites: `NPC_387` (32×52, 2 frames), `Projectile_435` (34×64).
+- Spawn: not in the event table (in vanilla it is built by an engineer); Hardmode flag
+  in the registry.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Формула разброса не публикуется; в проекте стрельба точная.
-- Martian Engineer и механика постройки туррелей ещё не реализованы.
+- The spread formula is not published; in the project firing is exact.
+- Martian Engineer and the turret-building mechanic are not implemented yet.

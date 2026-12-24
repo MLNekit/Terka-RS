@@ -1,53 +1,53 @@
 # Devourer
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: сегментная система сервера (`GameState::add_devourer`),
+Status: research (public wiki + install 1.4.6.2 read-only).
+Implementation: the server's segmented system (`GameState::add_devourer`),
 `NpcType::DevourerHead/Body/Tail`.
 
-## Характеристики (Classic)
+## Stats (Classic)
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Общий пул HP | 100 |
-| Урон головы / тела / хвоста | 31 / 16 / 13 |
-| Защита головы / тела / хвоста | 2 / 6 / 10 |
+| Shared HP pool | 100 |
+| Head / body / tail damage | 31 / 16 / 13 |
+| Head / body / tail defense | 2 / 6 / 10 |
 | KB resist | 100% |
-| Иммунитеты | Confused, отбрасывание; жидкости и лава не действуют |
+| Immunities | Confused, knockback; liquids and lava do not affect it |
 
-## Сегменты
+## Segments
 
-- Terraria NPC id: голова 7, тело 8, хвост 9.
-- Всего 10–14 сегментов (голова + 8–12 тел + хвост); в реализации 11.
-- Единый пул на особь, отдельного HP у сегмента нет; при смерти пула
-  погибают все. Дроп и счёт убийств — с головы.
+- Terraria NPC id: head 7, body 8, tail 9.
+- 10–14 segments in total (head + 8–12 bodies + tail); 11 in the implementation.
+- One shared pool per individual, no separate HP per segment; when the pool
+  dies, all die. Drops and the kill count come from the head.
 
-## Движение
+## Movement
 
-- Worm AI: голова ведёт, сегменты тянутся цепочкой; проходит сквозь блоки,
-  без гравитации, преследует игрока.
-- Вне Corruption/Crimson уходит вниз и исчезает.
-- Точные скорость/ускорение и хитбоксы не опубликованы.
+- Worm AI: the head leads, the segments follow in a chain; it passes through blocks,
+  has no gravity, and chases the player.
+- Outside Corruption/Crimson it dives down and despawns.
+- Exact speed/acceleration and hitboxes are not published.
 
-## Спавн и дропы
+## Spawn and drops
 
-- The Corruption и Underground Corruption, любая глубина, все сложности.
-- Дропы: монеты, Worm Tooth 100% (3–8), Rotten Chunk 33.33%,
+- The Corruption and Underground Corruption, any depth, all difficulties.
+- Drops: coins, Worm Tooth 100% (3–8), Rotten Chunk 33.33%,
   Tentacle Spike 0.19%, Monster Meat 0.07%.
 
-## Текстуры
+## Textures
 
-| NPC | файл | холст | контент | кадров |
+| NPC | file | canvas | content | frames |
 |---|---|---|---|---|
-| 7 голова | NPC_7 | 30×48 | 30×36 | 1 |
-| 8 тело | NPC_8 | 30×48 | 22×26 | 1 |
-| 9 хвост | NPC_9 | 30×48 | 22×32 | 1 |
+| 7 head | NPC_7 | 30×48 | 30×36 | 1 |
+| 8 body | NPC_8 | 30×48 | 22×26 | 1 |
+| 9 tail | NPC_9 | 30×48 | 22×32 | 1 |
 
-## Реализация
+## Implementation
 
-- `Npc::devourer_head/body/tail`: хитбоксы по видимому контенту (30×36,
-  22×26, 22×32) — предварительно, официальные не опубликованы; без коллизии.
-- `add_devourer`: голова, девять тел и хвост одним `add_worm_chain` с общим
-  пулом; голова летит к цели через блоки (`Ai::Flying`).
-- Подземная таблица спавна сервера (Corruption как биом не смоделирован).
-- Проверено: `a_devourer_spawns_as_a_chain_with_a_tail` (11 NPC, один хвост),
-  обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.
+- `Npc::devourer_head/body/tail`: hitboxes follow the visible content (30×36,
+  22×26, 22×32) — preliminary, the official ones are not published; no collision.
+- `add_devourer`: a head, nine bodies and a tail via a single `add_worm_chain` with a shared
+  pool; the head flies to the target through blocks (`Ai::Flying`).
+- Server underground spawn table (Corruption as a biome is not modeled).
+- Verified: `a_devourer_spawns_as_a_chain_with_a_tail` (11 NPCs, one tail),
+  the updated underground spawn roster; workspace tests and clippy are green.

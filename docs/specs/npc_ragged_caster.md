@@ -1,87 +1,87 @@
-# Ragged Caster и Lost Soul
+# Ragged Caster and Lost Soul
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::RaggedCaster` / `RaggedCasterOpenCoat` (внутренние id
-175/176), `Ai::RaggedCaster`, `ProjectileType::LostSoul` (внутренний id 37),
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::RaggedCaster` / `RaggedCasterOpenCoat` (internal ids
+175/176), `Ai::RaggedCaster`, `ProjectileType::LostSoul` (internal id 37),
 `BuffKind::Blackout` (id 16).
 
-## Характеристики (Classic)
+## Characteristics (Classic)
 
-| свойство | Ragged Caster (281) | Open Coat (282) | уверенность |
+| property | Ragged Caster (281) | Open Coat (282) | confidence |
 |---|---|---|---|
-| Max Life | 400 | 450 | высокая |
-| Контактный урон | 40 | 35 | высокая |
-| Defense | 20 | 28 | высокая |
-| KB resist | 40% | 50% | высокая |
-| Хитбокс | 18×40 | 18×40 | высокая |
-| Монеты | 15S | 15S | высокая |
-| Урон Lost Soul | 80 | 80 | высокая |
+| Max Life | 400 | 450 | high |
+| Contact damage | 40 | 35 | high |
+| Defense | 20 | 28 | high |
+| KB resist | 40% | 50% | high |
+| Hitbox | 18×40 | 18×40 | high |
+| Coins | 15S | 15S | high |
+| Lost Soul damage | 80 | 80 | high |
 
-Оба: Dungeon, Hardmode, после Plantera, общий баннер; дроп Spectre Staff 5%.
-Как выбирается вариант при спавне, не опубликовано.
+Both: Dungeon, Hardmode, after Plantera, shared banner; Spectre Staff drop 5%.
+How the variant is chosen on spawn is not published.
 
 ## AI
 
-- Caster AI: только телепорт.
-- Первый телепорт через **0.67 с**, далее каждые **9 с**.
-- **3 залпа по 3 Lost Soul**: первый замах 1.67 с, внутри залпа 0.33 с,
-  между залпами 1 с; всего 9 душ за цикл.
-- Удар: кулдаун телепорта 2.33 с, стрельба прекращается до следующего
-  телепорта.
-- Точка телепорта: квадрат 41×41, >5 тайлов, площадка 3×4 над
-  неактивированной опорой без лавы, unsafe Dungeon Wall.
+- Caster AI: teleport only.
+- First teleport after **0.67 s**, then every **9 s**.
+- **3 volleys of 3 Lost Soul**: first windup 1.67 s, within a volley 0.33 s,
+  between volleys 1 s; 9 souls in total per cycle.
+- A hit: teleport cooldown 2.33 s, firing stops until the next
+  teleport.
+- Teleport point: a 41×41 square, >5 tiles, a 3×4 platform above
+  an inactive support without lava, unsafe Dungeon Wall.
 
 ## Lost Soul (hostile, Projectile 293)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Хитбокс | 12×12 | высокая |
-| Урон | 80 | высокая |
-| Наведение | да, в радиусе 12.5 тайла | высокая |
-| Блоки | проходит сквозь | высокая |
-| Время жизни | 2.5 с | высокая |
-| Дебафф | Blackout, 100%, 2–6 с | высокая |
-| Текстура | `Projectile_293` = 1×1 прозрачная; визуал — `Glow_293` (54×108 × 7) | измерено |
-| Скорость/гравитация | не опубликованы | неизвестно |
+| Hitbox | 12×12 | high |
+| Damage | 80 | high |
+| Homing | yes, within a radius of 12.5 tiles | high |
+| Blocks | passes through | high |
+| Lifetime | 2.5 s | high |
+| Debuff | Blackout, 100%, 2–6 s | high |
+| Texture | `Projectile_293` = 1×1 transparent; visuals — `Glow_293` (54×108 × 7) | measured |
+| Speed/gravity | not published | unknown |
 
 ## Blackout
 
-Buff id 80. Сильное снижение светового зрения (усиленная Darkness), 100% от
-Lost Soul, 2–6 с Classic. Точная формула освещения не опубликована.
+Buff id 80. Strong reduction of vision (an enhanced Darkness), 100% from
+Lost Soul, 2–6 s Classic. The exact lighting formula is not published.
 
-## Спавн
+## Spawn
 
-- Dungeon, Hardmode + Plantera; группа «Hardmode Dungeon enemies» 1/20.
-- Стена: Slab по одним источникам, Brick по другим (противоречие не решено).
+- Dungeon, Hardmode + Plantera; the "Hardmode Dungeon enemies" group 1/20.
+- Wall: Slab according to some sources, Brick according to others (the contradiction is unresolved).
 - `npcSlots = 2`.
 
-## Текстуры
+## Textures
 
-- `NPC_281`/`NPC_282`: листы 40×168, **3 кадра 40×56**; кадры 1 и 2
-  попиксельно идентичны (реально два уникальных изображения).
-- `Glow_293`: 54×756, 7 кадров 54×108.
+- `NPC_281`/`NPC_282`: sheets 40×168, **3 frames 40×56**; frames 1 and 2
+  are pixel-identical (really two unique images).
+- `Glow_293`: 54×756, 7 frames 54×108.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::ragged_caster` (400 HP / 40 / 20) и `open_coat_ragged_caster`
+- `Npc::ragged_caster` (400 HP / 40 / 20) and `open_coat_ragged_caster`
   (450 / 35 / 28), 18×40.
-- `Ai::RaggedCaster { attack_timer, shots, teleport_timer }`: телепорт через
-  0.67 с и далее каждые 9 с, 9 Lost Soul с интервалами 0.33/1.0 с.
-- `ProjectileType::LostSoul`: hazard 12×12, урон 80, 200 px/s,
-  самонаведение (тот же код, что у Desert Curse), сквозь блоки,
-  2.5 с жизни, Blackout 4 с.
-- `BuffKind::Blackout` (id 16): тип и таймер, эффект освещения не
-  подключён.
-- Спавн: оба варианта в подземном ростере (post-Plantera не смоделирован).
-- Спрайты: `NPC_281/282` (3 кадра), `Projectile_295` как визуальный
-  суррогат Lost Soul (основная текстура прозрачна, а `Glow_293` пока
-  некорректно рисуется проходом спрайтов).
+- `Ai::RaggedCaster { attack_timer, shots, teleport_timer }`: teleport after
+  0.67 s and then every 9 s, 9 Lost Soul with intervals 0.33/1.0 s.
+- `ProjectileType::LostSoul`: hazard 12×12, damage 80, 200 px/s,
+  homing (the same code as Desert Curse), through blocks,
+  2.5 s lifetime, Blackout 4 s.
+- `BuffKind::Blackout` (id 16): type and timer, the lighting effect is not
+  connected.
+- Spawn: both variants in the underground roster (post-Plantera is not modelled).
+- Sprites: `NPC_281/282` (3 frames), `Projectile_295` as a visual
+  stand-in for Lost Soul (the main texture is transparent, and `Glow_293` currently
+  renders incorrectly in the sprite pass).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Скорость и гравитация Lost Soul не опубликованы.
-- Эффект Blackout (снижение зрения) не реализован.
-- Противоречие о типе стены спавна не решено.
-- Выбор варианта 281/282 и семантика кадров не подтверждены.
-- Визуал Lost Soul: `Glow_293` не воспроизводится (рисуется пятнами
-  неверного размера); используется суррогат `Projectile_295`.
+- Speed and gravity of Lost Soul are not published.
+- The Blackout effect (reduced vision) is not implemented.
+- The contradiction about the spawn wall type is unresolved.
+- The choice of variant 281/282 and frame semantics are not confirmed.
+- Lost Soul visuals: `Glow_293` is not reproduced (it renders in patches
+  of the wrong size); the stand-in `Projectile_295` is used.

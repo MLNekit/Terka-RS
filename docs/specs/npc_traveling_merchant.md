@@ -1,42 +1,42 @@
 # Traveling Merchant
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::TravelingMerchant` (внутренний id 360), общий
-`Ai::TownNpc`; в move-in **не входит**.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::TravelingMerchant` (internal id 360), shared
+`Ai::TownNpc`; **not included** in move-in.
 
-## Характеристики (Terraria NPC 368, Classic)
+## Stats (Terraria NPC 368, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | NPC-торговец без дома | высокая |
-| AI | Passive AI (Revolver / Pulse Bow) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 10 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | 18×40 | высокая |
+| Type | merchant NPC without a house | high |
+| AI | Passive AI (Revolver / Pulse Bow) | high |
+| Max Life | 250 | high |
+| Damage | 10 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
+| Hitbox | 18×40 | high |
 
-При смерти всегда дропает Peddler's Hat.
+On death he always drops the Peddler's Hat.
 
-## Появление и ассортимент
+## Appearance and stock
 
-- Нужно минимум 2 других NPC; спавн 4:30–12:00 с шансом ≈22% за день;
-  уходит в 18:00, когда вне экрана.
-- Ассортимент случайный (4–10 предметов, всегда одна картина), группы
-  редкости 1/(100×слот); точные шансы не публикуются.
-- Не заселяется в дом и не занимает слот жителя.
+- Requires at least 2 other NPCs; spawns 4:30–12:00 with a ≈22% chance per day;
+  leaves at 18:00 when off-screen.
+- Stock is random (4–10 items, always one painting), rarity groups
+  1/(100×slot); exact chances are not published.
+- Does not move into a house and does not occupy a resident slot.
 
-## Текстура
+## Texture
 
-- `NPC_368`: лист **40×64**, **26 кадров** (1664/64; проверено по
-  прозрачным строкам исследованием).
+- `NPC_368`: sheet **40×64**, **26 frames** (1664/64; verified by transparent
+  rows in research).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::traveling_merchant`: 18×40 (опубликованный хитбокс), 250 HP,
-  урон 10, defense 15, KB resist 0.50, `Ai::TownNpc`, без дома.
-- Спрайт: `NPC_368` (40×64, 26 кадров).
+- `Npc::traveling_merchant`: 18×40 (published hitbox), 250 HP,
+  damage 10, defense 15, KB resist 0.50, `Ai::TownNpc`, without a house.
+- Sprite: `NPC_368` (40×64, 26 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Появление/уход, случайный ассортимент и магазин не реализованы.
+- Appearance/departure, random stock and shop are not implemented.

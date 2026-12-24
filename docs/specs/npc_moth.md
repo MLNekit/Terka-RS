@@ -1,59 +1,59 @@
 # Moth
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Moth` (внутренний id 195), общий `Ai::Flying`.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::Moth` (internal id 195), shared `Ai::Flying`.
 
-## Характеристики (Terraria NPC 205, Classic)
+## Stats (Terraria NPC 205, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Hardmode | высокая |
-| AI | Flying AI (тип 5) | высокая |
-| Max Life | 1000 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 28 | высокая |
-| KB resist | 60% | высокая |
-| Иммунитеты | Bleeding, Confused, Poisoned, Hemorrhage | высокая |
-| Дебафф | нет | высокая |
-| Хитбокс | не документирован (в реализации 78×64 по видимому контенту) | не подтверждено |
-| Монеты | 6S | средне-высокая |
+| Type | Enemy, Hardmode | high |
+| AI | Flying AI (type 5) | high |
+| Max Life | 1000 | high |
+| Contact damage | 70 | high |
+| Defense | 28 | high |
+| KB resist | 60% | high |
+| Immunities | Bleeding, Confused, Poisoned, Hemorrhage | high |
+| Debuff | none | high |
+| Hitbox | not documented (78×64 in the implementation, from visible content) | unconfirmed |
+| Coins | 6S | medium-high |
 
-Дропы: Butterfly Dust 50% (после победы хотя бы над одним mechanical boss),
-баннер (за 25 убийств).
+Drops: Butterfly Dust 50% (after defeating at least one mechanical boss),
+banner (after 25 kills).
 
 ## AI
 
-- Flying AI: летает, поворачивается к игроку и преследует его; Moth
-  отмечен как летающий **очень медленно**.
-- Гравитация не применяется; обычная коллизия с тайлами.
-- Только контактный урон, без спецатак и снарядов.
-- Ускорение, максимальная скорость и тайминги не документированы.
+- Flying AI: flies, turns toward the player and chases him; Moth
+  is noted as flying **very slowly**.
+- No gravity; normal collision with tiles.
+- Contact damage only, no special attacks or projectiles.
+- Acceleration, max speed and timings are not documented.
 
-## Спавн
+## Spawn
 
-- Underground Jungle, спавн на Jungle Grass, только Hardmode, ниже
+- Underground Jungle, spawns on Jungle Grass, Hardmode only, below
   `worldSurface`.
-- Условный шанс ~1/150 (`2/3 × 1/100`); фактический ниже из-за более
-  ранних веток спавна.
-- Веса и лимиты не документированы.
+- Conditional chance ~1/150 (`2/3 × 1/100`); the actual one is lower due to earlier
+  spawn branches.
+- Weights and limits are not documented.
 
-## Текстура
+## Texture
 
-- `NPC_205`: лист **80×198**, **3 кадра 80×66** (1 колонка).
-- Полезная область: кадр 0 78×64, кадр 1 74×52, кадр 2 74×34.
-- Семантика: мах крыла 0 → 1 → 2. Спрайт построен на сетке 2 px.
+- `NPC_205`: sheet **80×198**, **3 frames of 80×66** (1 column).
+- Content area: frame 0 78×64, frame 1 74×52, frame 2 74×34.
+- Semantics: wing stroke 0 → 1 → 2. The sprite is built on a 2 px grid.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::moth`: 78×64, 1000 HP, урон 70, defense 28, KB resist 0.60.
-- AI: общий `Ai::Flying` (преследование цели, 80 px/s; «очень медленная»
-  скорость оригинала не документирована числом).
-- Спавн: подземный ростер (Underground Jungle и Hardmode не смоделированы).
-- Спрайт: `NPC_205`, кадр 80×66, 3 кадра.
+- `Npc::moth`: 78×64, 1000 HP, damage 70, defense 28, KB resist 0.60.
+- AI: shared `Ai::Flying` (target pursuit, 80 px/s; the original's "very slow"
+  speed is not documented numerically).
+- Spawn: underground roster (Underground Jungle and Hardmode are not modeled).
+- Sprite: `NPC_205`, frame 80×66, 3 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не документирован.
-- Числовые параметры Flying AI для Moth не подтверждены.
-- Порядок и скорость анимации 3 кадров не подтверждены.
-- Веса спавна и разбивка монет по режимам не подтверждены.
+- The hitbox is not documented.
+- The numeric Flying AI parameters for Moth are not confirmed.
+- The order and speed of the 3-frame animation are not confirmed.
+- Spawn weights and the coin breakdown by difficulty are not confirmed.

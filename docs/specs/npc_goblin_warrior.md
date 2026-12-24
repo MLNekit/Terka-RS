@@ -1,50 +1,50 @@
 # Goblin Warrior
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::GoblinWarrior` (внутренний id 322), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::GoblinWarrior` (internal id 322), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 28, Classic)
+## Stats (Terraria NPC 28, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Goblin Army, pre-Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 110 | высокая |
-| Контактный урон | 25 | высокая |
-| Defense | 8 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | не публикуется (в проекте 17×36 провизорно) | низкая |
-| Дебафф | нет | высокая |
-| Монеты | 1S 50C | высокая |
+| Type | Enemy, Goblin Army, pre-Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 110 | high |
+| Contact damage | 25 | high |
+| Defense | 8 | high |
+| KB resist | 50% | high |
+| Hitbox | not published (17×36 provisionally in the project) | low |
+| Debuff | none | high |
+| Coins | 1S 50C | high |
 
-Дропы: Spiky Ball 1–5 (49.75%), Harpoon (0.5%), баннер.
-Иммунитеты: Acid Venom, Bleeding, Poisoned, Hemorrhage, Potent Acid.
-Снарядов нет.
+Drops: Spiky Ball 1–5 (49.75%), Harpoon (0.5%), banner.
+Immunities: Acid Venom, Bleeding, Poisoned, Hemorrhage, Potent Acid.
+No projectiles.
 
 ## AI
 
-- Fighter AI: прямое преследование, прыжки, платформы; открывает двери
-  (~2 удара) и Tall Gate (~5 ударов), один удар в секунду.
-- Фаз нет; скорости и тайминги не публикуются.
-- Expert/Master: масштабирование статов и KB resist (55%/60%).
+- Fighter AI: direct chase, jumps, platforms; opens doors
+  (~2 hits) and Tall Gate (~5 hits), one hit per second.
+- No phases; speeds and timings are not published.
+- Expert/Master: stat scaling and KB resist (55%/60%).
 
-## Спавн
+## Spawn
 
-- Только Goblin Army: 1856/6075 (группа A) или 128/405 (B), самый частый
-  враг события («примерно каждый третий гоблин»); 1 очко события.
+- Goblin Army only: 1856/6075 (group A) or 128/405 (B), the most frequent
+  enemy of the event («roughly every third goblin»); 1 event point.
 
-## Текстура
+## Texture
 
-- `NPC_28`: лист **40×896**, **16 кадров 40×56** (1 колонка).
+- `NPC_28`: sheet **40×896**, **16 frames 40×56** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::goblin_warrior`: 17×36 (провизорно), 110 HP, урон 25, defense 8,
+- `Npc::goblin_warrior`: 17×36 (provisionally), 110 HP, damage 25, defense 8,
   KB resist 0.50.
-- AI: переиспользован `Ai::Skeleton`.
-- Спавн: `GOBLIN_ENEMIES` (6 записей), Hardmode-флаг false.
-- Спрайт: `NPC_28` (40×56, 16 кадров).
+- AI: `Ai::Skeleton` reused.
+- Spawn: `GOBLIN_ENEMIES` (6 entries), Hardmode flag false.
+- Sprite: `NPC_28` (40×56, 16 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, скорости и тайминги не публикуются.
+- Hitbox, speeds and timings are not published.

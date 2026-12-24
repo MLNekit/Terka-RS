@@ -1,72 +1,75 @@
 # Granite Elemental
 
-Статус: research (публичная вики + установка 1.4.6.2 + поведенческий справочник ~1.4.4.9).
-Реализация: `NpcType::GraniteElemental` (внутренний id 142),
+Status: research (public wiki + 1.4.6.2 installation + a ~1.4.4.9 behavior
+reference).
+Implementation: `NpcType::GraniteElemental` (internal id 142),
 `Ai::GraniteElemental { wander }`.
 
-## Характеристики (Terraria NPC 483, Classic)
+## Stats (Terraria NPC 483, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Max Life | 40 | высокая |
-| Контактный урон | 24 | высокая |
-| Defense | 8 | высокая |
-| KB resist | 40% | высокая |
-| Хитбокс | 20×30 | средняя |
-| Монеты | 10S | высокая |
-| Иммунитеты | Poisoned, Bleeding, On Fire, Hellfire, Confused | средняя |
+| Max Life | 40 | high |
+| Contact damage | 24 | high |
+| Defense | 8 | high |
+| KB resist | 40% | high |
+| Hitbox | 20×30 | medium |
+| Coins | 10S | high |
+| Immunities | Poisoned, Bleeding, On Fire, Hellfire, Confused | medium |
 
-Дропы: Granite Block 5–10 (100%), Geode 5%, Night Vision Helmet 3.3%,
+Drops: Granite Block 5–10 (100%), Geode 5%, Night Vision Helmet 3.3%,
 Spaghetti 2%, Snapping Stone 1.25%.
 
 ## AI (aiStyle 91)
 
-- Гравитации нет; коллизия с блоками есть (сквозь стены не летает).
-- Преследует ближайшего игрока: желаемая скорость `2 + distance/200` px/тик,
-  сглаживание 1/50 за тик.
-- При столкновении отскакивает (×−0.8) и на время «блуждает».
-- Снарядов нет; атака только контактная.
+- No gravity; block collision exists (does not fly through walls).
+- Chases the nearest player: desired speed `2 + distance/200` px/tick,
+  smoothing 1/50 per tick.
+- On collision it bounces (×−0.8) and "wanders" for a while.
+- No projectiles; contact attack only.
 
-### Щит (закрытый панцирь)
+### Shield (closed shell)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Когда | только Expert/Master, шанс 1/6 при получении удара | высокая |
-| Длительность | 120 тиков (2 с) полной неуязвимости | высокая |
-| Механика | `dontTakeDamage`, включается гравитация, NPC падает | высокая |
-| Defense | не меняется (урон блокируется флагом) | средняя |
-| Classic | щит не включается | высокая |
+| When | Expert/Master only, 1/6 chance when taking a hit | high |
+| Duration | 120 ticks (2 s) of complete invulnerability | high |
+| Mechanics | `dontTakeDamage`, gravity is enabled, the NPC falls | high |
+| Defense | unchanged (damage is blocked by the flag) | medium |
+| Classic | shield does not activate | high |
 
-## Спавн
+## Spawn
 
-- Granite Cave (нужен Granite Block рядом или под игроком), слой Cavern.
-- Hardmode не требуется; события нет.
-- Одновременно не более одного Granite Elemental; вес слота 0.5.
+- Granite Cave (a Granite Block is required next to or below the player),
+  Cavern layer.
+- Hardmode not required; no event.
+- At most one Granite Elemental at a time; slot weight 0.5.
 
-## Текстура
+## Texture
 
-- `NPC_483`: лист **60×1320**, **22 кадра 60×60** (1 колонка).
-- Кадры 0–11 — цикл парения (5 тиков/кадр), 12 не используется,
-  13–21 — анимация щита (только Expert/Master).
-- Полезная область кадра смещена вправо (x≈10–51).
+- `NPC_483`: sheet **60×1320**, **22 frames 60×60** (1 column).
+- Frames 0–11 — hover cycle (5 ticks/frame), 12 unused, 13–21 — shield
+  animation (Expert/Master only).
+- The useful frame area is shifted to the right (x≈10–51).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::granite_elemental`: 20×30, 40 HP, урон 24, defense 8, KB resist 0.40.
-- `Ai::GraniteElemental { wander }`: парение без гравитации, плавное
-  преследование цели (120 px/s + 0.3·расстояние), отскок от тайлов ×−0.8
-  с 0.5 с блуждания, удержание внутри мира коллизией.
-- Клиентская анимация: `Anim` расширен полями `walk_end` и `flying`;
-  для элементаля цикл кадров 0–11 по 5 тиков независимо от `on_ground`.
-- Спавн: добавлен в подземный ростер (Granite Cave и лимит одного
-  экземпляра не смоделированы).
-- Спрайт: `NPC_483`, кадр 60×60, 22 кадра.
+- `Npc::granite_elemental`: 20×30, 40 HP, damage 24, defense 8, KB resist 0.40.
+- `Ai::GraniteElemental { wander }`: hover without gravity, smooth chase of
+  the target (120 px/s + 0.3·distance), bounce off tiles ×−0.8 with 0.5 s of
+  wandering, containment within the world by collision.
+- Client animation: `Anim` extended with the `walk_end` and `flying` fields;
+  for the elemental the frame cycle 0–11 runs 5 ticks per frame regardless of
+  `on_ground`.
+- Spawn: added to the underground roster (Granite Cave and the one-instance
+  limit are not modeled).
+- Sprite: `NPC_483`, frame 60×60, 22 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Щит (Expert/Master) не реализован: режимы сложности в проекте пока не
-  смоделированы; в Classic он и не включается.
-- Точные AI-числа взяты из справочника ~1.4.4.9 и не подтверждены
-  захватом 1.4.6.2.
-- Нет пыли, вращения спрайта по скорости и анимации щита.
-- Хитбокс 20×30 публично не подтверждён.
+- Shield (Expert/Master) is not implemented: difficulty modes are not yet
+  modeled in the project; in Classic it does not activate anyway.
+- Exact AI numbers are taken from the ~1.4.4.9 reference and not confirmed by
+  a 1.4.6.2 capture.
+- No dust, no sprite rotation by velocity, and no shield animation.
+- The 20×30 hitbox is not publicly confirmed.

@@ -1,62 +1,62 @@
 # Gigazapper
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Gigazapper` (внутренний id 309), общий `Ai::SkeletonArcher`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Gigazapper` (internal id 309), shared `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 389, Classic)
+## Characteristics (Terraria NPC 389, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Martian Madness, Hardmode | высокая |
-| AI | Fighter AI + электрическое копьё | высокая |
-| Max Life | 600 | высокая |
-| Контактный урон | 75 | высокая |
-| Defense | 38 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | не публикуется (в проекте 30×44 провизорно) | низкая |
-| Дебафф | Electrified только от копья | высокая |
-| Монеты | 12S | средняя |
+| Type | Enemy, Martian Madness, Hardmode | high |
+| AI | Fighter AI + electric spear | high |
+| Max Life | 600 | high |
+| Contact damage | 75 | high |
+| Defense | 38 | high |
+| KB resist | 70% | high |
+| Hitbox | not published (30×44 provisional in the project) | low |
+| Debuff | Electrified from the spear only | high |
+| Coins | 12S | medium |
 
-Дропы: Martian Conduit Plating 8–20 (12.5%), Laser Drill / Anti-Gravity
-Hook / Charged Blaster Cannon по 0.13%, Martian Uniform (3 части по 0.5%),
-баннер. Иммунитет к Shimmering.
+Drops: Martian Conduit Plating 8–20 (12.5%), Laser Drill / Anti-Gravity
+Hook / Charged Blaster Cannon at 0.13% each, Martian Uniform (3 parts at 0.5% each),
+banner. Immune to Shimmering.
 
-## Снаряды
+## Projectiles
 
-- Gigazapper Spearhead, Projectile 437 (измерен: **14×16**): урон 50,
-  накладывает Electrified на 4–8 с, не чаще раза в 0.5 с.
-- Скорость, время жизни и хитбокс не публикуются.
+- Gigazapper Spearhead, Projectile 437 (measured: **14×16**): damage 50,
+  applies Electrified for 4–8 s, at most once per 0.5 s.
+- Speed, lifetime and hitbox are not published.
 
 ## AI
 
-- Пеший fighter: преследует, прыгает; на короткой дистанции бросает копьё.
-- Фаз нет. Expert/Master: только масштабирование статов.
+- An infantry fighter: chases, jumps; throws the spear at short range.
+- No phases. Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Только Martian Madness: доли по группам A 44/315, B 1/7, C 176/945,
+- Martian Madness only: shares by group A 44/315, B 1/7, C 176/945,
   D 4/21.
 
-## Текстура
+## Texture
 
-- `NPC_389`: лист **42×414**, вертикально **9 кадров 42×46**
-  (точная сетка не публикуется).
+- `NPC_389`: sheet **42×414**, vertically **9 frames 42×46**
+  (the exact grid is not published).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::gigazapper`: 30×44 (провизорно), 600 HP, урон 75, defense 38,
+- `Npc::gigazapper`: 30×44 (provisional), 600 HP, damage 75, defense 38,
   KB resist 0.70.
-- AI: переиспользован `Ai::SkeletonArcher` (остановка и бросок при цели
-  в зоне видимости).
-- Сервер: `ProjectileType::GigazapperSpear` (66), урон 50, 360 px/s
-  (скорость не публикуется), дебафф Electrified 6 с (середина 4–8 с).
-  `BuffKind::Electrified` добавлен; эффект «движение ранит» не подключён.
-- Спрайты: `NPC_389` (42×46, 9 кадров), `Projectile_437` (14×16).
-- Спавн: `MARTIAN_MADNESS_ENEMIES`, Hardmode-флаг.
+- AI: `Ai::SkeletonArcher` reused (stops and throws when the target is
+  in sight).
+- Server: `ProjectileType::GigazapperSpear` (66), damage 50, 360 px/s
+  (speed not published), Electrified debuff for 6 s (midpoint of 4–8 s).
+  `BuffKind::Electrified` was added; the "movement hurts" effect is not wired in.
+- Sprites: `NPC_389` (42×46, 9 frames), `Projectile_437` (14×16).
+- Spawn: `MARTIAN_MADNESS_ENEMIES`, Hardmode flag.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, скорость копья и точные тайминги не публикуются.
-- Дальность копья в оригинале короткая; в проекте используется общая
-  дальность лучника.
-- Эффект Electrified не наносит урон при движении.
+- Hitbox, spear speed and exact timings are not published.
+- In the original the spear range is short; the project uses the shared
+  archer range.
+- The Electrified effect does not deal damage while moving.

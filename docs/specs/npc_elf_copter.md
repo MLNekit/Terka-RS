@@ -1,64 +1,65 @@
 # Elf Copter
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::ElfCopter` (внутренний id 298), `Ai::ElfCopter`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::ElfCopter` (internal id 298), `Ai::ElfCopter`.
 
-## Характеристики (Terraria NPC 347, Classic)
+## Characteristics (Terraria NPC 347, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Flying), Frost Moon, Hardmode, post-Plantera | высокая |
-| AI | Elf Copter AI (стиль 62), без гравитации и коллизий | высокая |
-| Max Life | 1200 | высокая |
-| Контактный урон | 60 | высокая |
-| Урон пули | 64 | высокая |
-| Defense | 28 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | 50×50 (вторичные данные вики-модуля) | средняя |
-| Дебафф | не указан | средняя |
-| Монеты | 10S | высокая |
+| Type | Enemy (Flying), Frost Moon, Hardmode, post-Plantera | high |
+| AI | Elf Copter AI (style 62), no gravity or collisions | high |
+| Max Life | 1200 | high |
+| Contact damage | 60 | high |
+| Bullet damage | 64 | high |
+| Defense | 28 | high |
+| KB resist | 60% | high |
+| Hitbox | 50×50 (secondary data from the wiki module) | medium |
+| Debuff | not specified | medium |
+| Coins | 10S | high |
 
-Дропы: только баннер. Иммунитет к Confused. 8 очков Frost Moon.
+Drops: banner only. Immune to Confused. 8 Frost Moon points.
 
-## Снаряд
+## Projectile
 
-- Deadeye Bullet (Terraria Projectile 180): урон 64/128/192, 4×4,
-  простой баллистический полёт.
-- Тот же снаряд используют Pirate Deadeye, Tactical Skeleton и Santa-NK1.
+- Deadeye Bullet (Terraria Projectile 180): damage 64/128/192, 4×4,
+  simple ballistic flight.
+- The same projectile is used by Pirate Deadeye, Tactical Skeleton, and Santa-NK1.
 
 ## AI
 
-- Летает сквозь блоки, без гравитации.
-- Быстро и часто стреляет при прямой видимости.
-- Кадры выстрела в спрайте не используются (по вики).
-- На рассвете улетает.
-- Expert/Master: только масштабирование статов и очков.
-- Тайминги, скорости и паттерн не публикуются.
+- Flies through blocks, no gravity.
+- Fires quickly and often with direct line of sight.
+- Firing frames in the sprite are not used (per the wiki).
+- Flies away at dawn.
+- Expert/Master: stat and point scaling only.
+- Timings, speeds, and pattern are not published.
 
-## Спавн
+## Spawn
 
-- Frost Moon начиная с волны 6 (волны 6, 8, 9, 10, 13, 15, 17).
-- Веса и лимиты не публикуются.
+- Frost Moon starting from wave 6 (waves 6, 8, 9, 10, 13, 15, 17).
+- Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_347`: лист **84×480**, **8 кадров 84×60** (1 колонка) — измерено.
+- `NPC_347`: sheet **84×480**, **8 frames of 84×60** (1 column) — measured.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::elf_copter`: 50×50 (вторичные данные), 1200 HP, урон 60,
+- `Npc::elf_copter`: 50×50 (secondary data), 1200 HP, damage 60,
   defense 28, KB resist 0.60, `no_collision`.
-- `Ai::ElfCopter { attack_timer, aiming }`: летит к игроку сквозь блоки
-  (140 px/s), стреляет раз в 0.6 с при цели ≤700 px и прямой видимости.
-- Снаряд: `ProjectileType::DeadeyeBullet` (уже был, текстура
-  `Projectile_180`), урон 64, 480 px/s.
-- Спавн: добавлен в `FROST_MOON_ENEMIES` (10 записей); Hardmode-флаг
-  в записи реестра.
-- Спрайт: `NPC_347` (84×60, 8 кадров).
+- `Ai::ElfCopter { attack_timer, aiming }`: flies toward the player through blocks
+  (140 px/s), fires once per 0.6 s when the target is ≤700 px away and in direct
+  line of sight.
+- Projectile: `ProjectileType::DeadeyeBullet` (already existed, texture
+  `Projectile_180`), damage 64, 480 px/s.
+- Spawn: added to `FROST_MOON_ENEMIES` (10 entries); Hardmode flag
+  in the registry entry.
+- Sprite: `NPC_347` (84×60, 8 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс вторичен.
-- Тайминги и скорость стрельбы не публикуются.
-- Волновые лимиты не реализованы.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is secondary.
+- Timings and firing rate are not published.
+- Wave limits are not implemented.
+- Animation frame semantics are unconfirmed.

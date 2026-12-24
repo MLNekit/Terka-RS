@@ -1,43 +1,43 @@
 # Nebula Pillar
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::NebulaPillar` (внутренний id 409), `Ai::Pillar`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::NebulaPillar` (internal id 409), `Ai::Pillar`.
 
-## Характеристики (Terraria NPC 507, Classic)
+## Characteristics (Terraria NPC 507, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Celestial Pillar, Lunar Events | высокая |
-| AI | Celestial Pillar AI | высокая |
-| Max Life | 20000 | высокая |
-| Контактный урон | 0 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | 130×270 (вторичные данные) | средняя |
+| Type | Celestial Pillar, Lunar Events | high |
+| AI | Celestial Pillar AI | high |
+| Max Life | 20000 | high |
+| Contact damage | 0 | high |
+| Defense | 20 | high |
+| KB resist | 100% | high |
+| Hitbox | 130×270 (secondary data) | medium |
 
-Иммунен ко всем дебаффам, кроме whip. Монет и баннера нет.
+Immune to all debuffs except whip. No coins and no banner.
 
-## Механика
+## Mechanics
 
-- Щит: 100 убийств врагов столпа (50 после Moon Lord).
-- У Nebula Pillar нет собственных уникальных атак: он только спавнит
-  врагов и покачивается (единственный столп без особого действия).
-- Ростер (4 врага, самый короткий список): Brain Suckler 3/11,
+- Shield: 100 kills of the pillar's enemies (50 after Moon Lord).
+- Nebula Pillar has no unique attacks of its own: it only spawns
+  enemies and sways (the only pillar without a special action).
+- Roster (4 enemies, the shortest list): Brain Suckler 3/11,
   Evolution Beast 3/11 (max 3), Nebula Floater 2/11 (max 3),
   Predictor 3/11 (max 3).
-- Дроп: Nebula Fragment, 12–60 Classic / 24–100 Expert+.
+- Drop: Nebula Fragment, 12–60 Classic / 24–100 Expert+.
 
-## Текстура
+## Texture
 
-- `NPC_507`: **174×364**, один кадр.
+- `NPC_507`: **174×364**, one frame.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::nebula_pillar`: 130×270 (вторичные данные), 20000 HP, урон 0,
-  defense 20, KB resist 1.0, без коллизии, `Ai::Pillar`.
-- Спрайт: `NPC_507` (174×364, 1 кадр).
+- `Npc::nebula_pillar`: 130×270 (secondary data), 20000 HP, damage 0,
+  defense 20, KB resist 1.0, no collision, `Ai::Pillar`.
+- Sprite: `NPC_507` (174×364, 1 frame).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Щит не смоделирован: столп всегда уязвим.
-- Спавн ростера не реализован.
+- The shield is not modelled: the pillar is always vulnerable.
+- Roster spawning is not implemented.

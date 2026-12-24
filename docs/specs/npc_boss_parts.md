@@ -1,59 +1,59 @@
 # Boss Parts (Servant of Cthulhu, Golem Fist, Skeletron Hand, Phantasmal attacks)
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::ServantOfCthulhu` (id 443), `GolemFistLeft/Right`
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::ServantOfCthulhu` (id 443), `GolemFistLeft/Right`
 (444/445), `SkeletronHand` (446).
 
-## Servant of Cthulhu (оригинальный NPC 5)
+## Servant of Cthulhu (original NPC 5)
 
-- Flying Enemy, слуга Eye of Cthulhu, pre-Hardmode.
-- 8 HP, контактный урон 12, defense 0, KB resist 0%; хитбокс 20×20
-  (вторичные данные).
-- Flying AI: летит к игроку, проходит сквозь блоки.
-- Спавнится только в первой фазе Eye of Cthulhu (3–4 за цикл; больше в
-  Expert), во второй фазе прекращается.
-- Иммунитеты: Confused, Shimmering. Монет нет; при смерти даёт Hearts/Stars
-  (шанс не публикуется).
-- Текстура `NPC_5`: **20×64**, два кадра 20×32 (по альфа-профилю).
-- Реализация: `Npc::servant_of_cthulhu` (20×20, 8 HP, урон 12, defense 0,
-  KB 0, без коллизии, `Ai::Flying`).
+- Flying Enemy, servant of Eye of Cthulhu, pre-Hardmode.
+- 8 HP, contact damage 12, defense 0, KB resist 0%; hitbox 20×20
+  (secondary data).
+- Flying AI: flies toward the player, passes through blocks.
+- Spawns only in Eye of Cthulhu's first phase (3–4 per cycle; more in
+  Expert), stops in the second phase.
+- Immunities: Confused, Shimmering. No coins; on death grants Hearts/Stars
+  (chance not published).
+- Texture `NPC_5`: **20×64**, two frames of 20×32 (by alpha profile).
+- Implementation: `Npc::servant_of_cthulhu` (20×20, 8 HP, damage 12, defense 0,
+  KB 0, no collision, `Ai::Flying`).
 
-## Golem Fist (оригинальные NPC 247/248)
+## Golem Fist (original NPC 247/248)
 
 - Boss Part, Jungle Temple, Golem Fist AI.
-- 10000 HP каждый, контактный урон 59, defense 28, KB resist 100%.
-- Кулаки на цепи летят в игрока, проходят сквозь блоки, ограничены
-  дальностью; загораются перед выстрелом; чем меньше HP, тем чаще запуск.
-  Убивать не обязательно (бой завершает тело Golem). Монет и дропов нет.
-- Текстуры `NPC_247`/`NPC_248`: по **50×40**, один кадр, зеркальны.
-- Реализация: `Npc::golem_fist_left/right` (50×40, 10000 HP, урон 59,
-  defense 28, KB 1.0, без коллизии, `Ai::Flying`).
+- 10000 HP each, contact damage 59, defense 28, KB resist 100%.
+- Fists on chains fly at the player, pass through blocks, are limited by
+  range; glow before firing; the lower the HP, the more frequent the launch.
+  Not required to kill (the fight ends with Golem's body). No coins or drops.
+- Textures `NPC_247`/`NPC_248`: **50×40** each, one frame, mirrored.
+- Implementation: `Npc::golem_fist_left/right` (50×40, 10000 HP, damage 59,
+  defense 28, KB 1.0, no collision, `Ai::Flying`).
 
-## Skeletron Hand (оригинальный NPC 36)
+## Skeletron Hand (original NPC 36)
 
-- Boss Part, вход в Dungeon ночью.
-- 600 HP, контактный урон 20, defense 14, KB resist 100%.
-- Skeletron Hand AI (стиль 12): следует за головой, машет и пытается нанести
-  контактный урон; проходит сквозь блоки. В Expert руки накладывают Slow
-  (50%, 1–2 с), атакую чаще и быстрее; голова получает +25 defense за каждую
-  живую руку. Для победы достаточно убить голову.
-- Текстура `NPC_36`: **58×156**, два кадра 58×78 с разными палитрами.
-- Реализация: `Npc::skeletron_hand` (40×40 провизорно, 600 HP, урон 20,
-  defense 14, KB 1.0, без коллизии, `Ai::Flying`).
+- Boss Part, Dungeon entrance at night.
+- 600 HP, contact damage 20, defense 14, KB resist 100%.
+- Skeletron Hand AI (style 12): follows the head, swings and tries to deal
+  contact damage; passes through blocks. In Expert the hands apply Slow
+  (50%, 1–2 s), attack more often and faster; the head gets +25 defense per
+  living hand. Killing the head is enough to win.
+- Texture `NPC_36`: **58×156**, two frames of 58×78 with different palettes.
+- Implementation: `Npc::skeletron_hand` (40×40 provisional, 600 HP, damage 20,
+  defense 14, KB 1.0, no collision, `Ai::Flying`).
 
-## Phantasmal attacks (не NPC)
+## Phantasmal attacks (not NPCs)
 
-Исследование подтвердило, что Phantasmal Eye (452), Sphere (454), Deathray
-(455) и Bolt (462) — это **снаряды** Moon Lord, а не NPC: Eye урон 60,
-Sphere 80, Deathray 150 (×2 Expert, ×3 Master), все пробивают бесконечно;
-Deathray до 150 тайлов, Eye наводится 1.5 с, Sphere летит 123 mph после
-паузы 1.37 с. Текстуры: `Projectile_452` 18×32, `Projectile_454` 62×124,
-`Projectile_455` 36×14, `Projectile_462` 18×210. Moon Lord и его части
-(396/397/398) в проекте уже есть; отдельная реализация этих снарядов
-не вводилась.
+Research confirmed that Phantasmal Eye (452), Sphere (454), Deathray
+(455) and Bolt (462) are Moon Lord **projectiles**, not NPCs: Eye damage 60,
+Sphere 80, Deathray 150 (×2 Expert, ×3 Master), all pierce infinitely;
+Deathray up to 150 tiles, Eye homes for 1.5 s, Sphere flies at 123 mph after
+a 1.37 s delay. Textures: `Projectile_452` 18×32, `Projectile_454` 62×124,
+`Projectile_455` 36×14, `Projectile_462` 18×210. Moon Lord and its parts
+(396/397/398) already exist in the project; a separate implementation of these
+projectiles was not introduced.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точные тайминги, скорости и хитбоксы частей не публикуются; кулаки
-  и руки смоделированы как простые летающие NPC без цепей и фаз.
-- Спавн Servant из Eye of Cthulhu не реализован.
+- Exact timings, speeds and hitboxes of the parts are not published; fists
+  and hands are modeled as simple flying NPCs without chains or phases.
+- Spawning Servants from Eye of Cthulhu is not implemented.

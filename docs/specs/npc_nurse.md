@@ -1,43 +1,43 @@
 # Nurse
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Nurse` (внутренний id 339), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Nurse` (internal id 339), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 18, Classic)
+## Stats (Terraria NPC 18, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, лекарь | высокая |
-| AI | Passive AI (шприцы) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 8 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
-| Магазин | нет (услуга лечения) | высокая |
+| Type | Town NPC, healer | high |
+| AI | Passive AI (syringes) | high |
+| Max Life | 250 | high |
+| Damage | 8 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
+| Shop | none (healing service) | high |
 
-## Лечение
+## Healing
 
-- Полное восстановление HP и снятие дебаффов за монеты:
-  1 медь за HP + 1 серебро за дебафф, × коэффициент счастья (75–150%),
-  ×2 Expert/Master, × модификатор прогресса мира (3×…200×).
-- Не снимает Potion Sickness, Water Candle и Creative Shock.
+- Full HP restoration and debuff removal for coins:
+  1 copper per HP + 1 silver per debuff, × happiness coefficient (75–150%),
+  ×2 Expert/Master, × world progression modifier (3×…200×).
+- Does not remove Potion Sickness, Water Candle and Creative Shock.
 
-## Вселение
+## Settlement
 
-- Нужен валидный дом, max HP игрока > 100 и присутствие Merchant.
+- Requires a valid house, player max HP > 100 and the presence of the Merchant.
 
-## Текстура
+## Texture
 
-- `NPC_18`: лист **40×1288**, **23 кадра 40×56** (1 колонка; вывод по 1288/56).
+- `NPC_18`: sheet **40×1288**, **23 frames of 40×56** (1 column; derived from 1288/56).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::nurse`: 24×40 (провизорно), 250 HP, урон 8, defense 15,
+- `Npc::nurse`: 24×40 (provisional), 250 HP, damage 8, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Вселение: `update_town_npcs` с условиями (max HP > 100 и живой Merchant).
-- Спрайт: `NPC_18` (40×56, 23 кадра).
+- Settlement: `update_town_npcs` with conditions (max HP > 100 and a living Merchant).
+- Sprite: `NPC_18` (40×56, 23 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Услуга лечения и шприцы не реализованы; формула цены описана, но не
-  подключена.
+- The healing service and syringes are not implemented; the price formula is
+  described but not wired up.

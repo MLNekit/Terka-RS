@@ -1,49 +1,49 @@
 # Enchanted Sword
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::EnchantedSword` (внутренний id 374), общий `Ai::Flying`
-без коллизии.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::EnchantedSword` (internal id 374), shared `Ai::Flying`
+without collision.
 
-## Характеристики (Terraria NPC 84, Classic)
+## Stats (Terraria NPC 84, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Underground Hallow, Hardmode | высокая |
-| AI | Flying Weapon AI (без гравитации и коллизии) | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 80 | высокая |
-| Defense | 18 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в проекте 40×40) | низкая |
-| Дебафф | Cursed 33%, 4 с | высокая |
-| Монеты | 10S | высокая |
+| Type | Flying Enemy, Underground Hallow, Hardmode | high |
+| AI | Flying Weapon AI (no gravity or collision) | high |
+| Max Life | 200 | high |
+| Contact damage | 80 | high |
+| Defense | 18 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (40×40 in the project) | low |
+| Debuff | Cursed 33%, 4 s | high |
+| Coins | 10S | high |
 
-Дроп: Crystallize (шанс не подтверждён). Иммунитеты: Poisoned, Bleeding,
-On Fire!, Hellfire, Confused. Снарядов нет.
+Drop: Crystallize (chance unconfirmed). Immunities: Poisoned, Bleeding,
+On Fire!, Hellfire, Confused. No projectiles.
 
 ## AI
 
-- Крутится на месте ~2 с, затем рывок к игроку (~46 mph) сквозь блоки,
-  замедляясь до остановки за ~1.67 с; попадание отменяет атаку и запускает
-  новые 2 с вращения.
-- Expert/Master: только масштабирование статов и длительности дебаффа.
+- Spins in place for ~2 s, then dashes at the player (~46 mph) through blocks,
+  slowing to a stop over ~1.67 s; a hit cancels the attack and starts
+  a new 2 s spin.
+- Expert/Master: only stat and debuff duration scaling.
 
-## Спавн
+## Spawn
 
-- Блоки Pearlstone/Pearlsand/Pink Ice/Hallowed grass и особые условия
-  «игрок недавно действовал». Веса не публикуются.
+- Blocks Pearlstone/Pearlsand/Pink Ice/Hallowed grass and the special «player recently
+  acted» conditions. Weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_84`: лист **82×492**, **6 кадров 82×82** (1 колонка).
+- `NPC_84`: sheet **82×492**, **6 frames 82×82** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::enchanted_sword`: 40×40 (провизорно), 200 HP, урон 80, defense 18,
-  KB resist 0.60, без коллизии, `Ai::Flying`.
-- Контакт: Cursed 4 с с шансом 1/3.
-- Спрайт: `NPC_84` (82×82, 6 кадров).
+- `Npc::enchanted_sword`: 40×40 (provisionally), 200 HP, damage 80, defense 18,
+  KB resist 0.60, no collision, `Ai::Flying`.
+- Contact: Cursed 4 s with a 1/3 chance.
+- Sprite: `NPC_84` (82×82, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и веса спавна не публикуются; фазы вращения/рывка упрощены.
+- Hitbox and spawn weights are not published; spin/dash phases are simplified.

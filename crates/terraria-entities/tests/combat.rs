@@ -484,7 +484,10 @@ fn the_necromancer_blinks_then_fires_five_beams() {
         (mage.x() - start.0).abs() > 0.5 || (mage.y() - start.1).abs() > 0.5,
         "did not blink on spawn"
     );
-    let center = (mage.x() + mage.width() / 2.0, mage.y() + mage.height() / 2.0);
+    let center = (
+        mage.x() + mage.width() / 2.0,
+        mage.y() + mage.height() / 2.0,
+    );
     let (dx, dy) = (center.0 - target.0, center.1 - target.1);
     assert!(
         dx * dx + dy * dy >= (5.0 * TILE).powi(2) - 0.01,
@@ -607,7 +610,11 @@ fn the_ice_elemental_hovers_and_shoots() {
     }
     assert!(shots >= 1, "never shot a frost blast");
     // It rises to hover above the ground instead of falling onto it.
-    assert!(elemental.y() < start_y - 10.0, "did not hover: {}", elemental.y());
+    assert!(
+        elemental.y() < start_y - 10.0,
+        "did not hover: {}",
+        elemental.y()
+    );
 }
 
 #[test]
@@ -754,9 +761,15 @@ fn the_diabolist_blinks_and_casts_three_bolts() {
 #[test]
 fn the_angry_bones_family_matches_the_original() {
     let base = NpcType::AngryBones.spawn(0.0, 0.0);
-    assert_eq!((base.life(), base.contact_damage(), base.defense()), (80, 26, 8));
+    assert_eq!(
+        (base.life(), base.contact_damage(), base.defense()),
+        (80, 26, 8)
+    );
     let big = NpcType::BigAngryBones.spawn(0.0, 0.0);
-    assert_eq!((big.life(), big.contact_damage(), big.defense()), (70, 34, 6));
+    assert_eq!(
+        (big.life(), big.contact_damage(), big.defense()),
+        (70, 34, 6)
+    );
     let muscle = NpcType::BigMuscleBones.spawn(0.0, 0.0);
     assert_eq!(
         (muscle.life(), muscle.contact_damage(), muscle.defense()),
@@ -1136,7 +1149,11 @@ fn the_giant_cursed_skull_casts_shadowflames() {
 fn the_basilisk_matches_the_original() {
     let basilisk = NpcType::Basilisk.spawn(0.0, 0.0);
     assert_eq!(
-        (basilisk.life(), basilisk.contact_damage(), basilisk.defense()),
+        (
+            basilisk.life(),
+            basilisk.contact_damage(),
+            basilisk.defense()
+        ),
         (270, 65, 34)
     );
 }
@@ -1257,11 +1274,7 @@ fn the_bee_variants_match_the_original() {
 fn the_black_recluse_matches_the_original() {
     let recluse = NpcType::BlackRecluse.spawn(0.0, 0.0);
     assert_eq!(
-        (
-            recluse.life(),
-            recluse.contact_damage(),
-            recluse.defense()
-        ),
+        (recluse.life(), recluse.contact_damage(), recluse.defense()),
         (350, 90, 40)
     );
 }
@@ -1288,11 +1301,7 @@ fn the_moss_hornet_matches_the_original() {
 fn the_angry_trapper_matches_the_original() {
     let trapper = NpcType::AngryTrapper.spawn(0.0, 0.0);
     assert_eq!(
-        (
-            trapper.life(),
-            trapper.contact_damage(),
-            trapper.defense()
-        ),
+        (trapper.life(), trapper.contact_damage(), trapper.defense()),
         (300, 100, 30)
     );
 }
@@ -2840,7 +2849,10 @@ fn the_man_eater_reaches_through_walls_within_its_anchor() {
     let dx = plant.x() + 15.0 - anchor.0;
     let dy = plant.y() + 15.0 - anchor.1;
     let distance = (dx * dx + dy * dy).sqrt();
-    assert!(distance < 330.0, "plant strayed {distance} px from its anchor");
+    assert!(
+        distance < 330.0,
+        "plant strayed {distance} px from its anchor"
+    );
 }
 
 #[test]
@@ -2885,7 +2897,11 @@ fn the_bunny_is_harmless_and_flees() {
     for _ in 0..120 {
         bunny.update_toward(DT, &world, &registry, Some((100.0, 15.0 * TILE)));
     }
-    assert!(bunny.x() > start + 10.0, "bunny did not flee: {}", bunny.x());
+    assert!(
+        bunny.x() > start + 10.0,
+        "bunny did not flee: {}",
+        bunny.x()
+    );
 }
 
 #[test]
@@ -3177,7 +3193,11 @@ fn the_eater_of_souls_chases_but_cannot_pass_walls() {
         eater.update_toward(DT, &world, &registry, Some((900.0, 100.0)));
     }
     assert!(eater.x() > 100.0, "eater did not move");
-    assert!(eater.x() < 20.0 * TILE, "eater passed the wall at {}", eater.x());
+    assert!(
+        eater.x() < 20.0 * TILE,
+        "eater passed the wall at {}",
+        eater.x()
+    );
 }
 
 #[test]
@@ -4012,7 +4032,6 @@ fn hornets_poison_on_contact() {
     );
 }
 
-
 #[test]
 fn crimslime_matches_the_original() {
     let mut world = World::new(20, 10).unwrap();
@@ -4026,7 +4045,11 @@ fn crimslime_matches_the_original() {
     for _ in 0..240 {
         slime.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
     }
-    assert!(slime.x() > start + TILE, "did not hop: {}", slime.x() - start);
+    assert!(
+        slime.x() > start + TILE,
+        "did not hop: {}",
+        slime.x() - start
+    );
 }
 
 #[test]
@@ -4042,7 +4065,11 @@ fn toxic_sludge_matches_the_original() {
     for _ in 0..240 {
         slime.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
     }
-    assert!(slime.x() > start + TILE, "did not hop: {}", slime.x() - start);
+    assert!(
+        slime.x() > start + TILE,
+        "did not hop: {}",
+        slime.x() - start
+    );
 }
 
 #[test]
@@ -4058,7 +4085,11 @@ fn umbrella_slime_matches_the_original() {
     for _ in 0..240 {
         slime.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
     }
-    assert!(slime.x() > start + TILE, "did not hop: {}", slime.x() - start);
+    assert!(
+        slime.x() > start + TILE,
+        "did not hop: {}",
+        slime.x() - start
+    );
 }
 
 #[test]
@@ -4102,7 +4133,11 @@ fn mister_stabby_matches_the_original() {
     for _ in 0..240 {
         snowman.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
     }
-    assert!(snowman.x() > start + TILE, "did not run: {}", snowman.x() - start);
+    assert!(
+        snowman.x() > start + TILE,
+        "did not run: {}",
+        snowman.x() - start
+    );
 }
 
 #[test]
@@ -4237,7 +4272,11 @@ fn gray_grunt_matches_the_original() {
     for _ in 0..240 {
         grunt.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
     }
-    assert!(grunt.x() > start + TILE, "did not walk: {}", grunt.x() - start);
+    assert!(
+        grunt.x() > start + TILE,
+        "did not walk: {}",
+        grunt.x() - start
+    );
 }
 
 #[test]
@@ -4297,7 +4336,11 @@ fn goblin_thief_matches_the_original() {
     for _ in 0..240 {
         thief.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
     }
-    assert!(thief.x() > start + TILE, "did not walk: {}", thief.x() - start);
+    assert!(
+        thief.x() > start + TILE,
+        "did not walk: {}",
+        thief.x() - start
+    );
 }
 
 #[test]
@@ -4321,7 +4364,11 @@ fn goblin_warrior_matches_the_original() {
     for _ in 0..240 {
         warrior.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
     }
-    assert!(warrior.x() > start + TILE, "did not walk: {}", warrior.x() - start);
+    assert!(
+        warrior.x() > start + TILE,
+        "did not walk: {}",
+        warrior.x() - start
+    );
 }
 
 #[test]
@@ -4337,7 +4384,11 @@ fn pirates_curse_matches_the_original() {
     for _ in 0..120 {
         ghost.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
     }
-    assert!(ghost.x() > start + TILE, "did not fly: {}", ghost.x() - start);
+    assert!(
+        ghost.x() > start + TILE,
+        "did not fly: {}",
+        ghost.x() - start
+    );
 }
 
 #[test]
@@ -4438,7 +4489,11 @@ fn pixie_matches_the_original() {
     for _ in 0..120 {
         pixie.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
     }
-    assert!(pixie.x() > start + TILE, "did not fly: {}", pixie.x() - start);
+    assert!(
+        pixie.x() > start + TILE,
+        "did not fly: {}",
+        pixie.x() - start
+    );
 }
 
 #[test]
@@ -4487,7 +4542,11 @@ fn unicorn_matches_the_original() {
     for _ in 0..240 {
         unicorn.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
     }
-    assert!(unicorn.x() > start + TILE, "did not run: {}", unicorn.x() - start);
+    assert!(
+        unicorn.x() > start + TILE,
+        "did not run: {}",
+        unicorn.x() - start
+    );
 }
 
 #[test]
@@ -4511,7 +4570,11 @@ fn ghost_matches_the_original() {
     for _ in 0..120 {
         ghost.update_toward(DT, &world, &registry, Some((15.0 * TILE, 5.0 * TILE)));
     }
-    assert!(ghost.x() > start + TILE, "did not float: {}", ghost.x() - start);
+    assert!(
+        ghost.x() > start + TILE,
+        "did not float: {}",
+        ghost.x() - start
+    );
 }
 
 #[test]

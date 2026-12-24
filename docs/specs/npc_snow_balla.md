@@ -1,56 +1,56 @@
 # Snow Balla
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SnowBalla` (внутренний id 307), общий `Ai::SkeletonArcher`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SnowBalla` (internal id 307), shared `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 145, Classic)
+## Stats (Terraria NPC 145, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Frost Legion, Hardmode | высокая |
-| AI | Snowman AI (38) + бросок снежков | высокая |
-| Max Life | 220 | высокая |
-| Контактный урон | 55 | высокая |
-| Defense | 22 | высокая |
-| KB resist | 40% | высокая |
-| Хитбокс | 26×40 (вторичные данные) | средняя |
-| Дебафф | нет (урон «cold», помогает Warmth) | средняя |
-| Монеты | 4S | высокая |
+| Type | Enemy, Frost Legion, Hardmode | high |
+| AI | Snowman AI (38) + snowball throw | high |
+| Max Life | 220 | high |
+| Contact damage | 55 | high |
+| Defense | 22 | high |
+| KB resist | 40% | high |
+| Hitbox | 26×40 (secondary data) | medium |
+| Debuff | none ("cold" damage, Warmth helps) | medium |
+| Coins | 4S | high |
 
-Дропы: Snow Block 5–10 (100%), баннер. Иммунитеты: Poisoned, Frostburn,
+Drops: Snow Block 5–10 (100%), banner. Immunities: Poisoned, Frostburn,
 Bleeding, Frostbite, Hemorrhage.
 
-## Снаряды
+## Projectiles
 
-- Snow Ball (hostile), Projectile 109: урон 70, летит по дуге; при ударе
-  о блок создаёт Snow Block (`Projectile_109` измерен: **14×14**).
-- Скорость, гравитация и интервал броска не публикуются.
+- Snow Ball (hostile), Projectile 109: damage 70, flies along an arc; on hitting
+  a block it creates a Snow Block (`Projectile_109` measured: **14×14**).
+- Speed, gravity and throw interval are not published.
 
 ## AI
 
-- Прыгает/бежит к игроку и периодически бросает снежок.
-- Не спрыгивает сквозь платформы. Фаз нет.
-- Expert/Master: только масштабирование статов.
+- Jumps/runs toward the player and periodically throws a snowball.
+- Does not drop through platforms. No phases.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Только Frost Legion: доля 1/7 среди врагов события. Событие в проекте
-  ещё не реализовано, поэтому естественного спавна нет.
+- Frost Legion only: share 1/7 among the event's enemies. The event is not
+  yet implemented in the project, so there is no natural spawn.
 
-## Текстура
+## Texture
 
-- `NPC_145`: лист **56×406**, сетка 2×7 → **14 кадров 28×58** (вывод из размеров).
+- `NPC_145`: sheet **56×406**, grid 2×7 → **14 frames of 28×58** (derived from dimensions).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::snow_balla`: 26×40 (вторичные данные), 220 HP, урон 55, defense 22,
+- `Npc::snow_balla`: 26×40 (secondary data), 220 HP, damage 55, defense 22,
   KB resist 0.40.
-- AI: переиспользован `Ai::SkeletonArcher`; сервер бросает
-  `ProjectileType::SnowBall` (урон 70, 300 px/s, гравитация 720).
-- Спрайты: `NPC_145` (28×58, 14 кадров), `Projectile_109` (14×14).
+- AI: reused `Ai::SkeletonArcher`; the server throws
+  `ProjectileType::SnowBall` (damage 70, 300 px/s, gravity 720).
+- Sprites: `NPC_145` (28×58, 14 frames), `Projectile_109` (14×14).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Тайминги и баллистика не публикуются.
-- Создание Snow Block при попадании не моделируется.
-- Frost Legion не реализован; Block-дропы не моделированы.
+- Timings and ballistics are not published.
+- Creating a Snow Block on hit is not modeled.
+- Frost Legion is not implemented; Block drops are not modeled.

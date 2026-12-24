@@ -1,58 +1,58 @@
 # Basilisk
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Basilisk` (внутренний id 184), общий AI заряжающегося
-наземного fighter-а (`Ai::AntlionCharger`).
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Basilisk` (internal id 184), the shared charging
+ground fighter AI (`Ai::AntlionCharger`).
 
-## Характеристики (Terraria NPC 532 «DesertBeast», Classic)
+## Characteristics (Terraria NPC 532 "DesertBeast", Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| AI | Fighter AI | высокая |
-| Max Life | 270 | высокая |
-| Контактный урон | 65 | высокая |
-| Defense | 34 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | 32×31 | высокая (модуль данных) |
-| Дебафф | нет | высокая |
-| Монеты | 8S | высокая |
-| npcSlots | 0.75 | высокая |
+| AI | Fighter AI | high |
+| Max Life | 270 | high |
+| Contact damage | 65 | high |
+| Defense | 34 | high |
+| KB resist | 70% | high |
+| Hitbox | 32×31 | high (data module) |
+| Debuff | none | high |
+| Coins | 8S | high |
+| npcSlots | 0.75 | high |
 
-Дропы: Sturdy Fossil 1–3 (100%), Ancient Horn 2%, баннер.
+Drops: Sturdy Fossil 1–3 (100%), Ancient Horn 2%, banner.
 
 ## AI
 
-- Наземный Fighter AI: ходит, падает, прыгает через препятствия.
-- Особая атака — рывок/таран в сторону игрока; высокая устойчивость
-  к отбрасыванию.
-- Окаменения, взгляда и ядовитого дыхания нет (вики прямо это отмечает).
-- Снарядов нет.
-- Точные скорость/ускорение/таймеры рывка не документированы.
+- Ground Fighter AI: walks, falls, jumps over obstacles.
+- Special attack: a dash/ram toward the player; high knockback
+  resistance.
+- No petrification, gaze, or poisonous breath (the wiki explicitly notes this).
+- No projectiles.
+- Exact speed/acceleration/dash timers are not documented.
 
-## Спавн
+## Spawn
 
-- Underground Desert, только Hardmode; время суток не ограничено.
-- Веса и лимиты не публикуются.
+- Underground Desert, Hardmode only; time of day is unrestricted.
+- Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_532`: лист **80×320**, **8 кадров 80×40** (1 колонка).
-- Полезная область x≈4–77, y≈2–37; спрайт заметно шире хитбокса.
-- Семантика кадров не подтверждена (по конвенции Fighter: 0 покой,
-  1 воздух, 2–7 ходьба).
+- `NPC_532`: sheet **80×320**, **8 frames of 80×40** (1 column).
+- Useful area x≈4–77, y≈2–37; the sprite is noticeably wider than the hitbox.
+- Frame semantics are unconfirmed (by the Fighter convention: 0 idle,
+  1 air, 2–7 walking).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::basilisk`: 32×31, 270 HP, урон 65, defense 34, KB resist 0.70.
-- AI: переиспользован `Ai::AntlionCharger` (заряжающийся наземный fighter
-  без открывания дверей) с `CHARGER_FIGHTER` (120 px/s, 252 px/s²) — это
-  константы проекта, не подтверждённые значения оригинала.
-- Спавн: подземный ростер (Hardmode не смоделирован).
-- Спрайт: `NPC_532`, кадр 80×40; анимация idle 0, воздух 1, ходьба 2–7.
+- `Npc::basilisk`: 32×31, 270 HP, damage 65, defense 34, KB resist 0.70.
+- AI: reused `Ai::AntlionCharger` (a charging ground fighter
+  without door opening) with `CHARGER_FIGHTER` (120 px/s, 252 px/s²) — these
+  are project constants, not values confirmed from the original.
+- Spawn: underground roster (Hardmode is not modeled).
+- Sprite: `NPC_532`, frame 80×40; animation idle 0, air 1, walking 2–7.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Константы рывка не подтверждены.
-- Поведение с дверями не документировано.
-- Семантика кадров и origin спрайта относительно хитбокса не проверены.
-- Иммунитеты не подтверждены.
+- Dash constants are unconfirmed.
+- Door behavior is not documented.
+- Frame semantics and the sprite origin relative to the hitbox have not been verified.
+- Immunities are unconfirmed.

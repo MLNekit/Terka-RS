@@ -1,110 +1,110 @@
-# Архитектура
+# Architecture
 
-## Принципы
+## Principles
 
-1. **Ассеты не в репозитории.** Игра читает оригинальные файлы из установленной копии,
-   предварительно проверив лицензию. В git попадает только собственный код.
-2. **Тотальные парсеры.** Любые внешние байты читаются через проверяемые чтения
-   (`ByteReader`), библиотечный код не паникует на повреждённых данных.
-3. **Детерминированное ядро.** Симуляция мира и генерация мира воспроизводимы: одинаковые
-   входные данные и seed дают одинаковый результат.
-4. **Совместимость через версии форматов.** Сохранения и сетевые пакеты разбираются с учётом
-   версии; миграция только копией, оригиналы не перезаписываются.
-5. **Константы игры извлекаются из данных.** Таблицы предметов/NPC/плиток берутся из
-   установленных ассетов и дампов, а не переписываются по памяти.
-6. **Границы крейтов = границы ответственности.** Никаких циклов в графе зависимостей.
-7. **Поведенческая идентичность, а не структурное копирование.** Мы повторяем
-   наблюдаемое поведение оригинала, но строим собственную архитектуру; внутреннее
-   устройство Terraria не является образцом (ADR 0008).
+1. **Assets are not in the repository.** The game reads the original files from the installed
+   copy after first verifying the license. Only our own code goes into git.
+2. **Total parsers.** Any external bytes are read through checked reads
+   (`ByteReader`); library code does not panic on corrupted data.
+3. **Deterministic core.** World simulation and world generation are reproducible: identical
+   inputs and seed produce an identical result.
+4. **Compatibility through format versions.** Saves and network packets are parsed with
+   awareness of the version; migration is by copy only, originals are never overwritten.
+5. **Game constants are extracted from data.** Item/NPC/tile tables are taken from
+   installed assets and dumps, not rewritten from memory.
+6. **Crate boundaries = responsibility boundaries.** No cycles in the dependency graph.
+7. **Behavioral identity, not structural copying.** We reproduce the
+   observed behavior of the original, but build our own architecture; the internal
+   structure of Terraria is not a template (ADR 0008).
 
-## Граф крейтов
+## Crate Graph
 
-Текущие крейты: `terraria-core`, `terraria-assets`, `terraria-saves`,
+Current crates: `terraria-core`, `terraria-assets`, `terraria-saves`,
 `terraria-world`, `terraria-entities`, `terraria-audio`, `terraria-net`,
-`terraria-server`, `terraria-client`, `terraria-tools`. Остальные
-запланированы.
+`terraria-server`, `terraria-client`, `terraria-tools`. The rest
+are planned.
 
 ```
-                     ┌──────────────────┐
-                     │  terraria-client │  окно, ввод, UI, сцены
-                     └───┬──────────┬───┘
-                         │          │
-              ┌──────────▼───┐  ┌───▼──────────┐
-              │terraria-render│ │terraria-audio│
-              └──────┬───────┘  └──────┬───────┘
-                     │                 │
-   terraria-server ──┐                 │
-                     ▼                 ▼
-                 ┌────────────────────────┐
-                 │      terraria-world    │  симуляция мира, worldgen
-                 └───────────┬────────────┘
-                             │
-   terraria-net ◄────────────┤
-                             │
-                 ┌───────────▼────────────┐
-                 │       terraria-core    │  типы, математика, ID, RNG
-                 └─────▲────────▲─────────┘
-                       │        │
+                         ┌──────────────────────────┐
+                         │     terraria-client      │  window, input, UI, scenes
+                         └───┬──────────────────┬───┘
+                             │                  │
+                  ┌──────────▼────┐     ┌───────▼───────┐
+                  │terraria-render│     │terraria-audio │
+                  └──────┬────────┘     └───────┬───────┘
+                         │                      │
+   terraria-server ──┐   │                      │
+                     ▼   ▼                      ▼
+                 ┌──────────────────────────────────┐
+                 │          terraria-world          │  world simulation, worldgen
+                 └───────────────┬──────────────────┘
+                                 │
+   terraria-net ◄───────────────┤
+                                 │
+                 ┌───────────────▼──────────────────┐
+                 │           terraria-core          │  types, math, IDs, RNG
+                 └─────▲────────────────▲───────────┘
+                       │                │
           terraria-saves      terraria-assets
-                                (XNB, XACT, лицензия)
+                                 (XNB, XACT, license)
 ```
 
-| Крейт | Ответственность | Состояние |
+| Crate | Responsibility | State |
 |---|---|---|
-| `terraria-core` | общие типы, математика, детерминированный RNG, реестры ID | M3: `Tile`, `LiquidKind` |
-| `terraria-assets` | проверка установки/лицензии, XNB, XACT, каталог ассетов | M1 |
-| `terraria-saves` | `.plr`, `.wld`, `.map`: чтение, запись, миграция | M2: `.wld` v329; `.map` чтение/запись |
-| `terraria-world` | модель мира, плитки, жидкости, свет, время, спавн | M3: chunk-хранилище, освещение, детерминированная генерация |
-| `terraria-entities` | игрок, NPC, снаряды, предметы, баффы, физика | M4: физика, реестр свойств, NPC, снаряды, урон, инвентарь |
-| `terraria-net` | протокол Terraria, сериализация пакетов, клиент/сервер | M6: frame codec, handshake, TCP smoke |
-| `terraria-render` | wgpu-рендерер, батчинг спрайтов, освещение | план (M5) |
-| `terraria-audio` | XACT-банки, микширование, музыка | M5: XNB sound decode, mixer, cpal; XACT music pending |
-| `terraria-ui` | интерфейс, меню, инвентарь | план (M5) |
-| `terraria-client` | сборка приложения, сцены, ввод | M5-прототип: winit+wgpu, камера, текстурные quad'ы тайлов/стен |
-| `terraria-server` | выделенный сервер | M6: `GameState::tick`, спавн NPC, loot drops и multi-client публикация |
-| `terraria-modloader` | совместимость с tModLoader (`.tmod`, мост C#) | план (M9) |
-| `terraria-tools` | CLI: проверка установки, распаковка, конвертация, parity | M1 + image diff |
+| `terraria-core` | shared types, math, deterministic RNG, ID registries | M3: `Tile`, `LiquidKind` |
+| `terraria-assets` | installation/license verification, XNB, XACT, asset catalog | M1 |
+| `terraria-saves` | `.plr`, `.wld`, `.map`: reading, writing, migration | M2: `.wld` v329; `.map` read/write |
+| `terraria-world` | world model, tiles, liquids, light, time, spawning | M3: chunk storage, lighting, deterministic generation |
+| `terraria-entities` | player, NPCs, projectiles, items, buffs, physics | M4: physics, property registry, NPCs, projectiles, damage, inventory |
+| `terraria-net` | Terraria protocol, packet serialization, client/server | M6: frame codec, handshake, TCP smoke |
+| `terraria-render` | wgpu renderer, sprite batching, lighting | plan (M5) |
+| `terraria-audio` | XACT banks, mixing, music | M5: XNB sound decode, mixer, cpal; XACT music pending |
+| `terraria-ui` | interface, menus, inventory | plan (M5) |
+| `terraria-client` | application assembly, scenes, input | M5 prototype: winit+wgpu, camera, textured tile/wall quads |
+| `terraria-server` | dedicated server | M6: `GameState::tick`, NPC spawning, loot drops and multi-client publication |
+| `terraria-modloader` | tModLoader compatibility (`.tmod`, C# bridge) | plan (M9) |
+| `terraria-tools` | CLI: installation check, unpacking, conversion, parity | M1 + image diff |
 
-Первый вертикальный срез рендерит тайлы и стены текстурированными quad'ами
-внутри `terraria-client`. Выделение `terraria-render` произойдёт, когда
-появятся атласный батчинг и освещение.
+The first vertical slice renders tiles and walls as textured quads
+inside `terraria-client`. Extraction of `terraria-render` will happen when
+atlas batching and lighting appear.
 
-## Поток данных ассетов (реализовано в M1)
+## Asset Data Flow (implemented in M1)
 
 ```
-Terraria install (лицензия)
+Terraria install (license)
    │  TerrariaInstall::open: steam_appid / appmanifest / exe / Content
    ▼
-Content/**/*.xnb ──► Xnb::parse ──► LZX-декодер (lzxd, 64 KiB окно)
+Content/**/*.xnb ──► Xnb::parse ──► LZX decoder (lzxd, 64 KiB window)
    │                                 │
    │                                 ▼
-   │                          таблица ридеров
+   │                          reader table
    ▼                                 │
 Texture2DReader ──► Texture2D ◄──────┘
 DynamicSpriteFontReader ──► DynamicSpriteFont
 SoundEffectReader ──► SoundEffect
 EffectReader ──► Effect
 AssetCatalog (Content tree) ──► AssetCache ──► Arc<Asset>
-XACT: TerrariaMusic.xgs + Sound Bank.xsb + Wave Bank.xwb (M1, далее)
+XACT: TerrariaMusic.xgs + Sound Bank.xsb + Wave Bank.xwb (M1, later)
 ```
 
-## Инварианты кода
+## Code Invariants
 
-- `#![forbid(unsafe_code)]` во всех крейтах.
-- Нет `unwrap`/`expect`/`panic!` в библиотечном коде; ошибки — через `thiserror`-энумы.
-- Никаких аллокаций по размеру из недоверенного заголовка без верхней границы.
-- Все публичные элементы документированы.
-- Реальные данные игры используются в тестах только по явному пути (`TERRARIA_DIR`),
-  тест без данных корректно пропускается.
+- `#![forbid(unsafe_code)]` in all crates.
+- No `unwrap`/`expect`/`panic!` in library code; errors are reported via `thiserror` enums.
+- No allocations based on a size from an untrusted header without an upper bound.
+- All public items are documented.
+- Real game data is used in tests only via an explicit path (`TERRARIA_DIR`);
+  a test without data is skipped correctly.
 
-## Потоки и производительность (план)
+## Threads and Performance (plan)
 
-- Главный поток: окно, рендер, ввод.
-- Тик мира: фиксированный шаг; тяжёлые подсистемы (свет, жидкости) — параллельно по чанкам.
-- Ассеты: ленивая загрузка + кэш; декодирование текстур в worker-пуле.
-- Сеть: отдельный поток/рантайм, без блокировок главного цикла.
+- Main thread: window, rendering, input.
+- World tick: fixed step; heavy subsystems (lighting, liquids) run in parallel per chunk.
+- Assets: lazy loading + cache; texture decoding in a worker pool.
+- Network: a separate thread/runtime, without blocking the main loop.
 
-## Решения
+## Decisions
 
-Зафиксированы в [adr/](adr/): раскладка крейтов, политика ассетов, XNB/LZX,
-совместимость сохранений, сеть, tModLoader, рендер/аудио.
+Recorded in [adr/](adr/): crate layout, asset policy, XNB/LZX,
+save compatibility, network, tModLoader, rendering/audio.

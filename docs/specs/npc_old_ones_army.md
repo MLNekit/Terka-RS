@@ -1,70 +1,73 @@
 # Old One's Army (Eternia Crystal, Dark Mage, Ogre, Betsy)
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::EterniaCrystal` (id 429), `DarkMageT1/T3` (431/432),
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::EterniaCrystal` (id 429), `DarkMageT1/T3` (431/432),
 `OgreT2/T3` (433/434), `Betsy` (430).
 
-## Eternia Crystal (оригинальный NPC 548)
+## Eternia Crystal (original NPC 548)
 
-- Friendly background object, AI Eternia Crystal, урон 0, KB resist 100%.
-- Life по тирам: T1 1000, T2 3000, T3 5000 (Expert/Master ×2/×3);
+- Friendly background object, Eternia Crystal AI, damage 0, KB resist 100%.
+- Life by tier: T1 1000, T2 3000, T3 5000 (Expert/Master ×2/×3);
   defense 14/18/20.
-- Цель события: враги приоритетно атакуют кристалл; при 0 HP событие
-  проиграно. Иммунен к взрывному урону, уязвим к Rotten Eggs.
-- Ставится на Eternia Crystal Stand (нужна ровная площадка ≥61 тайла
-  с каждой стороны), после 5-секундного отсчёта начинается вторжение.
-- Реализация: `Npc::eternia_crystal` (T1: 1000 HP, defense 14, 40×30
-  провизорно, `Ai::Pillar` — стационарен).
+- Event objective: enemies prioritize attacking the crystal; at 0 HP the event
+  is lost. Immune to explosive damage, vulnerable to Rotten Eggs.
+- Placed on an Eternia Crystal Stand (requires a flat platform ≥61 tiles on
+  each side); after a 5-second countdown the invasion begins.
+- Implementation: `Npc::eternia_crystal` (T1: 1000 HP, defense 14, 40×30
+  provisional, `Ai::Pillar` — stationary).
 
-## Dark Mage (оригинальные NPC 564 T1 / 565 T3)
+## Dark Mage (original NPC 564 T1 / 565 T3)
 
-| тир | Life | Контактный урон | Defense | KB |
+| tier | Life | Contact damage | Defense | KB |
 |---|---|---|---|---|
 | T1 | 800 | 40 | 18 | 100% |
 | T3 | 4000 | 90 | 38 | 100% |
 
-- AI «Dark Mage AI» (кастомный), парит чуть над землёй, сквозь блоки.
-- Атаки: Dark Energy (болт, 80 урона), лечебная руна (радиус 62.5 тайла,
-  лечит врагов до 500 HP), призыв Old One's Skeletons (лимит 200 NPC).
-- Текстуры `NPC_564`/`NPC_565` идентичны: **600×972** (сетка 5×9 не
-  публикуется).
-- Реализация: 60×80 (провизорно), `Ai::Flying`; атаки и руны
-  не смоделированы.
+- "Dark Mage AI" (custom), hovers slightly above the ground, passes through
+  blocks.
+- Attacks: Dark Energy (bolt, 80 damage), healing rune (radius 62.5 tiles,
+  heals enemies up to 500 HP), summoning Old One's Skeletons (200 NPC limit).
+- Textures `NPC_564`/`NPC_565` are identical: **600×972** (the 5×9 grid is not
+  published).
+- Implementation: 60×80 (provisional), `Ai::Flying`; attacks and runes are not
+  modeled.
 
-## Ogre (оригинальные NPC 576 T2 / 577 T3)
+## Ogre (original NPC 576 T2 / 577 T3)
 
-| тир | Life | Контактный урон | Defense | KB |
+| tier | Life | Contact damage | Defense | KB |
 |---|---|---|---|---|
 | T2 | 5000 | 70 | 34 | 100% |
 | T3 | 13000 | 90 | 40 | 100% |
 
-- Attacker AI: медленно идёт к кристаллу, бьёт дубиной (×1.75 контактного
-  урона), прыгает с ударной волной (~10 блоков) и плюёт Ogre Spit
-  (накладывает Oozed на 15 с у рядом стоящих).
-- Текстуры `NPC_576`/`NPC_577` идентичны: **1162×1740**, 5 столбцов ×
-  10 строк (кадр 232×174).
-- Реализация: 80×90 (провизорно), `Ai::Skeleton`; дубина, топот и плевок
-  не смоделированы.
+- Attacker AI: slowly walks toward the crystal, swings its club (×1.75 contact
+  damage), jumps with a shockwave (~10 blocks) and spits Ogre Spit (applies
+  Oozed for 15 s to those standing nearby).
+- Textures `NPC_576`/`NPC_577` are identical: **1162×1740**, 5 columns ×
+  10 rows (frame 232×174).
+- Implementation: 80×90 (provisional), `Ai::Skeleton`; club, stomp and spit
+  are not modeled.
 
-## Betsy (оригинальный NPC 551)
+## Betsy (original NPC 551)
 
-- Boss Old One's Army (волна 7 T3): 50000 HP, контактный урон 80,
+- Old One's Army boss (wave 7 T3): 50000 HP, contact damage 80,
   defense 38, KB resist 100%.
-- Атаки: два заряда, пролёт с огненным дыханием (On Fire! 100%, 7–10 с),
-  заряд, шесть Fireball, петля, снова дыхание, рёв с призывом Etherian Wyvern.
-- Текстура `NPC_551`: **302×1870**, 11 кадров 302×170.
-- Реализация: 150×100 (провизорно), `Ai::Flying`; атаки не смоделированы.
+- Attacks: two charges, a flyby with fire breath (On Fire! 100%, 7–10 s),
+  a charge, six Fireballs, a loop, breath again, a roar that summons an
+  Etherian Wyvern.
+- Texture `NPC_551`: **302×1870**, 11 frames 302×170.
+- Implementation: 150×100 (provisional), `Ai::Flying`; attacks are not modeled.
 
-## Условия события
+## Event conditions
 
-- Запуск: Eternia Crystal на стойке (Tavernkeep). Tier 1 доступен после
-  Eater of Worlds/Brain of Cthulhu (5 волн), Tier 2 после механического
-  босса (7 волн, Ogre), Tier 3 после Golem (7 волн, Dark Mage/Ogre, Betsy).
-- За победу T3 дают Defender Medals. Anti-cheat — Creative Shock.
+- Start: Eternia Crystal on a stand (Tavernkeep). Tier 1 is available after
+  Eater of Worlds/Brain of Cthulhu (5 waves), Tier 2 after a mechanical boss
+  (7 waves, Ogre), Tier 3 after Golem (7 waves, Dark Mage/Ogre, Betsy).
+- Winning T3 awards Defender Medals. Anti-cheat — Creative Shock.
 
-## Реализация и ограничения
+## Implementation and limitations
 
-- Все пять NpcType добавлены с Classic-статами; AI упрощены
-  (стационарный кристалл, полёт/фигтер для боссов).
-- Событие, волны, порталы, атаки и дропы не реализованы.
-- Хитбоксы не публикуются, кроме модульных данных, которые местами отсутствуют.
+- All five NpcTypes are added with Classic stats; AI is simplified (stationary
+  crystal, flight/fighter for bosses).
+- The event, waves, portals, attacks and drops are not implemented.
+- Hitboxes are not published, except for module data that is missing in some
+  places.

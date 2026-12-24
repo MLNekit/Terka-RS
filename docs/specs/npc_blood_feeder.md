@@ -1,60 +1,60 @@
 # Blood Feeder
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::BloodFeeder` (внутренний id 229), общий `Ai::Swimmer`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::BloodFeeder` (internal id 229), shared `Ai::Swimmer`.
 
-## Характеристики (Terraria NPC 241, Classic)
+## Stats (Terraria NPC 241, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Aquatic enemy, The Crimson, Hardmode | высокая |
-| AI | Swimming AI (16) | высокая |
-| Max Life | 150 | высокая |
-| Контактный урон | 50 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 0% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | не документирован (вероятно, нет) | средняя |
-| Хитбокс | не публичен (в реализации 32×24) | не подтверждено |
-| Монеты | 5S | высокая |
-| Effective NPC count | 0.5 | высокая |
+| Type | Aquatic enemy, The Crimson, Hardmode | high |
+| AI | Swimming AI (16) | high |
+| Max Life | 150 | high |
+| Contact damage | 50 | high |
+| Defense | 20 | high |
+| KB resist | 0% | high |
+| Immunities | Confused | high |
+| Debuff | not documented (probably none) | medium |
+| Hitbox | not public (32×24 in the implementation) | unconfirmed |
+| Coins | 5S | high |
+| Effective NPC count | 0.5 | high |
 
-Дроп: Monster Meat 0.07%, баннер.
+Drops: Monster Meat 0.07%, banner.
 
 ## AI
 
-- Swimming AI: плавает в воде туда-обратно, разворачивается у стен,
-  лёгкий зигзаг.
-- Преследует игрока **только если игрок в воде**.
-- Вне воды «flop»: бьётся/прыгает, контактный урон сохраняется.
-- Скорости, ускорение и тайминги не публичны.
-- Снарядов нет.
+- Swimming AI: swims back and forth in water, turns around at walls,
+  slight zigzag.
+- Chases the player **only if the player is in water**.
+- Out of water it «flops»: thrashes/jumps, contact damage remains.
+- Speeds, acceleration and timings are not public.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Hardmode, The Crimson, в водоёмах.
-- Blood Moon не требуется.
-- Слой отдельно не документирован; вес спавна не опубликован.
-- Effective NPC count 0.5 (два занимают один слот).
+- Hardmode, The Crimson, in water bodies.
+- Blood Moon is not required.
+- The layer is not documented separately; spawn weight is not published.
+- Effective NPC count 0.5 (two occupy one slot).
 
-## Текстура
+## Texture
 
-- `NPC_241`: лист **36×180**, **6 кадров 36×30** (1 колонка).
-- Полезная ширина 32 px; кадры 0 и 2 пиксельно идентичны.
-- Семантика: 0–3 цикл плавания, 4–5 предположительно «flop» (гипотеза).
+- `NPC_241`: sheet **36×180**, **6 frames 36×30** (1 column).
+- Useful width 32 px; frames 0 and 2 are pixel-identical.
+- Semantics: 0–3 swimming cycle, 4–5 presumably «flop» (hypothesis).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::blood_feeder`: 32×24, 150 HP, урон 50, defense 20, KB resist 0.
-- AI: общий `Ai::Swimmer { timer }`.
-- Контактный дебафф не добавлен (в вики не документирован).
-- Спавн: подземный ростер; `requires_hardmode(BloodFeeder)` = true.
-- Спрайт: `NPC_241`, кадр 36×30, 6 кадров.
+- `Npc::blood_feeder`: 32×24, 150 HP, damage 50, defense 20, KB resist 0.
+- AI: shared `Ai::Swimmer { timer }`.
+- Contact debuff is not added (not documented in the wiki).
+- Spawn: underground roster; `requires_hardmode(BloodFeeder)` = true.
+- Sprite: `NPC_241`, frame 36×30, 6 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публичен.
-- Скорости/ускорение Swimming AI и тайминг анимации не подтверждены.
-- Проверка «игрок в воде» реализована общей логикой Swimmer.
-- Вес спавна и различие surface/underground Crimson не документированы.
-- Семантика кадров 4–5 не подтверждена.
+- Hitbox is not public.
+- Swimming AI speeds/acceleration and animation timing are unconfirmed.
+- The «player in water» check is implemented by the shared Swimmer logic.
+- Spawn weight and the surface/underground Crimson distinction are not documented.
+- The semantics of frames 4–5 are unconfirmed.

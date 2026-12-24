@@ -132,10 +132,19 @@ impl TerrariaInstall {
             steam_app_id_file = Some(app_id_file);
         }
 
-        let app_manifest = root
-            .parent()
-            .map(|steamapps| steamapps.join(format!("appmanifest_{TERRARIA_APP_ID}.acf")))
-            .filter(|path| path.is_file());
+        let manifest_name = format!("appmanifest_{TERRARIA_APP_ID}.acf");
+        let app_manifest = root.parent().and_then(|parent| {
+            let direct = parent.join(&manifest_name);
+            if direct.is_file() {
+                return Some(direct);
+            }
+            // Standard Steam layout: steamapps/common/Terraria, so the
+            // manifest lives one level above `common`.
+            parent
+                .parent()
+                .map(|steamapps| steamapps.join(&manifest_name))
+                .filter(|path| path.is_file())
+        });
 
         if steam_app_id_file.is_none() && app_manifest.is_none() {
             return Err(InstallError::MissingLicenseEvidence(

@@ -1,63 +1,63 @@
 # Clown
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `Npc::clown`, `Ai::Clown`, `ProjectileType::HappyBomb`.
+Status: research (public wiki + 1.4.6.2 installation, read-only).
+Implementation: `Npc::clown`, `Ai::Clown`, `ProjectileType::HappyBomb`.
 
-## Характеристики (Terraria NPC 109, Classic)
+## Stats (Terraria NPC 109, Classic)
 
-| свойство | значение |
+| property | value |
 |---|---|
 | AI | Fighter AI (style 3) |
 | Max Life | 800 |
-| Контактный урон | 60 |
+| Contact damage | 60 |
 | Defense | 25 |
 | KB resist | 80% |
-| Иммунитеты | Confused |
-| Хитбокс | не опубликован (в реализации 58×98 по видимому контенту) |
-| Дебафф | Confused 7.14% при контакте, 5 с |
+| Immunities | Confused |
+| Hitbox | not published (58×98 in the implementation by visible content) |
+| Debuff | Confused 7.14% on contact, 5 s |
 
 ## AI
 
-- Ходит по земле, прыгает; максимальная скорость 10 mph (≈120 px/s).
-- Начинает бросать через 1 с после спавна, затем раз в секунду.
-- 1/5 шанс вместо бомбы заспавнить Chattering Teeth Bomb (если её нет).
-- Удар сбрасывает кулдаун (stunlock).
+- Walks along the ground, jumps; max speed 10 mph (≈120 px/s).
+- Starts throwing 1 s after spawning, then once per second.
+- 1/5 chance to spawn Chattering Teeth Bomb instead of a bomb (if there is none).
+- A hit resets the cooldown (stunlock).
 
 ## Happy Bomb (projectile 75)
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Текстура | Projectile_75, 22×30, 1 кадр |
-| Взрыв | при контакте с игроком, по 5-секундному фитилю или ближе 40 px |
-| Радиус | квадрат 128×128 px (8×8 тайлов) |
-| Урон | 120 (Classic) |
-| Тайлы | не разрушает |
-| Полёт | по дуге, отскакивает от поверхностей |
+| Texture | Projectile_75, 22×30, 1 frame |
+| Explosion | on contact with the player, after a 5-second fuse, or within 40 px |
+| Radius | 128×128 px square (8×8 tiles) |
+| Damage | 120 (Classic) |
+| Tiles | does not destroy |
+| Flight | along an arc, bounces off surfaces |
 
-## Спавн и дропы
+## Spawn and drops
 
-- Hardmode, только Blood Moon, одновременно не более одного клоуна, шанс 1/50.
-- Дропы: KO Cannon 20%, Bananarang 10%, Bloody Tear 10%, Trifold Map 1%, монеты.
-  Clown Hat не дропается (продаётся Clothier после первого убийства).
+- Hardmode, Blood Moon only, at most one clown at a time, chance 1/50.
+- Drops: KO Cannon 20%, Bananarang 10%, Bloody Tear 10%, Trifold Map 1%, coins.
+  Clown Hat does not drop (sold by Clothier after the first kill).
 
-## Текстура
+## Texture
 
-- NPC_109, 84×1512, 12 кадров по 84×126 (1 колонка).
+- NPC_109, 84×1512, 12 frames of 84×126 (1 column).
 
-## Реализация
+## Implementation
 
-- `NpcType::Clown = 139`, 58×98, 800 HP, урон 60, защита 25, KB resist 0.80,
-  `Ai::Clown { jump_timer, attack_timer }` (общий fighter-AI + таймер броска).
-- `ProjectileType::HappyBomb = 28` с гравитацией; сервер бросает бомбу по дуге
-  в сторону игрока. При столкновении с тайлом, истечении фитиля или касании
-  игрока она взрывается: урон 120 всем игрокам в квадрате 128×128.
-- Clown добавлен в таблицу Blood Moon.
-- Проверено: `the_clown_throws_bombs_on_a_timer` (первую секунду не бросает,
-  затем не менее двух бомб); workspace-тесты и clippy.
+- `NpcType::Clown = 139`, 58×98, 800 HP, damage 60, defense 25, KB resist 0.80,
+  `Ai::Clown { jump_timer, attack_timer }` (shared fighter AI + throw timer).
+- `ProjectileType::HappyBomb = 28` with gravity; the server throws the bomb on an arc
+  toward the player. On colliding with a tile, fuse expiry, or touching the
+  player it explodes: 120 damage to all players within the 128×128 square.
+- Clown added to the Blood Moon table.
+- Verified: `the_clown_throws_bombs_on_a_timer` (does not throw during the first
+  second, then at least two bombs); workspace tests and clippy.
 
-## Ограничения
+## Limitations
 
-- Отскоки бомбы от тайлов не реализованы (взрывается при касании).
-- Chattering Teeth Bomb, точные скорость/гравитация бомбы и хитбокс NPC
-  не подтверждены.
-- Урон взрывом другим NPC не наносится.
+- Bomb bouncing off tiles is not implemented (it explodes on contact).
+- Chattering Teeth Bomb, exact bomb speed/gravity and the NPC hitbox
+  are unconfirmed.
+- Explosion damage is not dealt to other NPCs.

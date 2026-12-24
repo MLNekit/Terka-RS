@@ -1,74 +1,74 @@
-# Ice Elemental и Frost Blast
+# Ice Elemental and Frost Blast
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::IceElemental` (внутренний id 144), `Ai::IceElemental`,
-`ProjectileType::FrostBlast` (внутренний id 31), `BuffKind::Frostburn`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::IceElemental` (internal id 144), `Ai::IceElemental`,
+`ProjectileType::FrostBlast` (internal id 31), `BuffKind::Frostburn`.
 
-## Характеристики (Terraria NPC 169, Classic)
+## Characteristics (Terraria NPC 169, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Hardmode | высокая |
-| AI | Hovering AI | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 55 | высокая |
-| Урон снаряда | 90 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 40% | высокая |
-| Иммунитеты | Poisoned, Frostburn, Confused, Frostbite, Bleeding, Hemorrhage | высокая |
-| Хитбокс | не опубликован (в реализации 22×54 по кадру текстуры) | не подтверждено |
-| Дропы | Ice Sickle 1%, Frost Staff 2% | высокая |
-| Монеты | 15S | высокая |
+| Type | Flying Enemy, Hardmode | high |
+| AI | Hovering AI | high |
+| Max Life | 200 | high |
+| Contact damage | 55 | high |
+| Projectile damage | 90 | high |
+| Defense | 20 | high |
+| KB resist | 40% | high |
+| Immunities | Poisoned, Frostburn, Confused, Frostbite, Bleeding, Hemorrhage | high |
+| Hitbox | not published (22×54 in the implementation, from the texture frame) | unconfirmed |
+| Drops | Ice Sickle 1%, Frost Staff 2% | high |
+| Coins | 15S | high |
 
 ## AI
 
-- Hovering AI: парит над землёй (не выше ~8 блоков), медленно движется к
-  игроку, коллизия с блоками; прыжков нет.
-- Атакует контактно и снарядом Frost Blast.
-- Кулдаун, дальность и требование линии видимости **не опубликованы**.
-  В реализации: 2 с, 600 px, требуется линия видимости (гипотезы).
+- Hovering AI: hovers above the ground (no higher than ~8 blocks), slowly moves toward
+  the player, collides with blocks; no jumping.
+- Attacks in melee and with the Frost Blast projectile.
+- Cooldown, range, and the line-of-sight requirement are **not published**.
+  In the implementation: 2 s, 600 px, line of sight required (hypotheses).
 
 ## Frost Blast (Projectile 128)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_128` → 16×16, 1 кадр | измерено |
-| Урон | 90 (Classic) | высокая |
-| Дебафф | Frostburn, шанс 1/3, 6 с | высокая |
-| Chilled/Frozen | не накладывает | высокая |
-| Блоки | не проходит сквозь стены | высокая |
-| Поведение | медленный, светящийся, не уничтожается попаданием (pierce) | высокая |
-| Скорость/гравитация/время жизни | не опубликованы | неизвестно |
+| Texture | `Projectile_128` → 16×16, 1 frame | measured |
+| Damage | 90 (Classic) | high |
+| Debuff | Frostburn, 1/3 chance, 6 s | high |
+| Chilled/Frozen | does not apply | high |
+| Blocks | does not pass through walls | high |
+| Behavior | slow, glowing, not destroyed on hit (pierce) | high |
+| Speed/gravity/lifetime | not published | unknown |
 
-## Спавн
+## Spawn
 
-- Hardmode обязателен.
-- Поверхностный Snow — только ночью; подземный Ice — в любое время.
-- Вес спавна и лимит не опубликованы.
+- Hardmode is required.
+- Surface Snow — night only; underground Ice — at any time.
+- Spawn weight and limit are not published.
 
-## Текстура NPC
+## NPC texture
 
-- `NPC_169`: лист **22×216**, **4 кадра 22×54** (1 колонка).
-- Семантика кадров неизвестна; вероятно единый цикл парения. Тайминг
-  неизвестен.
+- `NPC_169`: sheet **22×216**, **4 frames of 22×54** (1 column).
+- Frame semantics are unknown; probably a single hovering cycle. Timing
+  is unknown.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::ice_elemental`: 22×54, 200 HP, урон 55, defense 20, KB resist 0.40.
-- `Ai::IceElemental { attack_timer, aiming }`: парение над землёй
-  (3 тайла), горизонтальное преследование 80 px/s с ускорением 240 px/s²,
-  стрельба при цели в 600 px и в зоне видимости.
-- `ProjectileType::FrostBlast`: hazard 12×12, урон 90, 240 px/s, без
-  гравитации, останавливается на тайлах, 1/3 шанс наложить Frostburn (6 с).
-- `BuffKind::Frostburn` (id 7): урон во времени −3 HP/с (как On Fire;
-  точная скорость оригинала не подтверждена).
-- Спавн: добавлен в `SNOW_NIGHT` (Hardmode не смоделирован).
-- Спрайты: `NPC_169` (4 кадра, полётный цикл 0–3), `Projectile_128`
-  (16×16, без вращения).
+- `Npc::ice_elemental`: 22×54, 200 HP, damage 55, defense 20, KB resist 0.40.
+- `Ai::IceElemental { attack_timer, aiming }`: hovering above the ground
+  (3 tiles), horizontal chase at 80 px/s with 240 px/s² acceleration,
+  firing when the target is within 600 px and in line of sight.
+- `ProjectileType::FrostBlast`: hazard 12×12, damage 90, 240 px/s, no
+  gravity, stops on tiles, 1/3 chance to apply Frostburn (6 s).
+- `BuffKind::Frostburn` (id 7): damage over time −3 HP/s (like On Fire;
+  the exact original rate is unconfirmed).
+- Spawn: added to `SNOW_NIGHT` (Hardmode is not modeled).
+- Sprites: `NPC_169` (4 frames, flight cycle 0–3), `Projectile_128`
+  (16×16, no rotation).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс NPC и hitbox/скорость/время жизни Frost Blast не подтверждены.
-- Pierce снаряда не реализован: hazard исчезает при попадании в игрока.
-- Тайминг стрельбы и анимации не подтверждён.
-- Hardmode-гейтинг и подземный спавн Ice не смоделированы.
+- The NPC hitbox and the Frost Blast hitbox/speed/lifetime are unconfirmed.
+- Projectile pierce is not implemented: the hazard disappears on hitting the player.
+- Fire and animation timing is unconfirmed.
+- Hardmode gating and underground Ice spawn are not modeled.

@@ -1,43 +1,43 @@
 # Alien Larva
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::AlienLarva` (внутренний id 398), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::AlienLarva` (internal id 398), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 428, Classic)
+## Stats (Terraria NPC 428, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Lunar Events (Vortex), Hardmode | высокая |
-| AI | Fighter AI (медленно ползает) | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 50 | высокая |
-| Defense | 6 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | не публикуется (в проекте 20×14) | низкая |
+| Type | Enemy, Lunar Events (Vortex), Hardmode | high |
+| AI | Fighter AI (crawls slowly) | high |
+| Max Life | 200 | high |
+| Contact damage | 50 | high |
+| Defense | 6 | high |
+| KB resist | 0% | high |
+| Hitbox | not published (20×14 in the project) | low |
 
-Монет нет; баннер. Иммунитеты: Confused, Shimmering. Снарядов нет.
+No coins; banner. Immunities: Confused, Shimmering. No projectiles.
 
 ## AI
 
-- Медленно ползает по земле; естественно не спавнится, появляется группой
-  из 2–3 при смерти Alien Queen; вырастает в Alien Hornet. Тайминги
-  роста не публикуются.
-- Expert/Master: только масштабирование статов.
+- Crawls slowly along the ground; does not spawn naturally, appears in a group
+  of 2–3 on the death of Alien Queen; grows into Alien Hornet. Growth timings
+  are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Только из Alien Queen (шанс спавна у столпа n/a).
+- Only from Alien Queen (spawn chance from the pillar n/a).
 
-## Текстура
+## Texture
 
-- `NPC_428`: лист **44×170**, **5 кадров 44×34** (1 колонка).
+- `NPC_428`: sheet **44×170**, **5 frames 44×34** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::alien_larva`: 20×14 (провизорно), 200 HP, урон 50, defense 6,
+- `Npc::alien_larva`: 20×14 (provisional), 200 HP, damage 50, defense 6,
   KB resist 0, `Ai::Skeleton`.
-- Спрайт: `NPC_428` (44×34, 5 кадров).
+- Sprite: `NPC_428` (44×34, 5 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн из Alien Queen и рост в Hornet не реализованы.
+- Spawning from Alien Queen and growing into Hornet are not implemented.

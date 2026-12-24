@@ -14,8 +14,8 @@ use terraria_audio::xgs::XgsSettings;
 use terraria_audio::xsb::CueMap;
 use terraria_audio::xwb::WaveBank;
 use terraria_audio::{AudioEngine, Sound};
-use terraria_core::{LiquidKind, Rect, SplitMix64, Tile};
 use terraria_core::time::DAY_LENGTH;
+use terraria_core::{LiquidKind, Rect, SplitMix64, Tile};
 use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
 use terraria_entities::crafting::{CraftingRegistry, Recipe};
@@ -33,11 +33,11 @@ use terraria_entities::projectile::{Projectile, ProjectileType};
 use terraria_entities::weapon::WeaponUse;
 use terraria_net::boss_summon::BossSummon;
 use terraria_net::client::ServerMessage;
+use terraria_net::fishing_sync::{FISHING_BITE, FISHING_CAUGHT, FISHING_LOST, FishingSync};
 use terraria_net::inventory_sync::InventorySync;
 use terraria_net::item_sync::ItemPickup;
 use terraria_net::player_sync::{PlayerSync, sequence};
 use terraria_net::projectile_sync::ProjectileSpawn;
-use terraria_net::fishing_sync::{FISHING_BITE, FISHING_CAUGHT, FISHING_LOST, FishingSync};
 use terraria_net::shop_sync::{SHOP_BUY, SHOP_CLOSE, SHOP_CONTENTS, SHOP_OPEN, ShopSync};
 use terraria_net::tile_edit::TileEdit;
 use terraria_net::world_info::WorldInfo;
@@ -54,15 +54,14 @@ use winit::window::{Window, WindowId};
 use crate::boss_bar;
 use crate::camera::{Camera, TILE_SIZE};
 use crate::chest;
-use crate::fishing::{FishingSession, quest_reward_items};
-use crate::shop;
 use crate::crafting;
 use crate::equipment;
+use crate::fishing::{FishingSession, quest_reward_items};
 use crate::host::EmbeddedServer;
-use crate::map;
-use crate::minimap;
 use crate::interaction::{self, MiningProgress};
 use crate::loader::{LoadedWorld, light_emission, light_opaque};
+use crate::map;
+use crate::minimap;
 use crate::multiplayer::{
     self, Interpolated, Multiplayer, apply_buff_sync, apply_item_sync, apply_npc_sync,
     apply_player_hp, apply_projectile_remove, apply_projectile_sync, apply_tile_edit,
@@ -74,6 +73,7 @@ use crate::projectile_sprites;
 use crate::render::{
     EntitySprite, ItemIcon, Overlay, Renderer, SpriteKey, TextOverlay, TreeStyles,
 };
+use crate::shop;
 use crate::sky;
 
 const FIXED_DT: f32 = 1.0 / 60.0;
@@ -500,10 +500,7 @@ impl App {
         if let Some(kind) = spawn_npc.and_then(NpcType::from_id) {
             // Stand the NPC on the spawn surface, so rooted plants anchor to it.
             let probe = kind.spawn(0.0, 0.0);
-            npcs.push(kind.spawn(
-                spawn_x + 5.0 * TILE_SIZE,
-                spawn_y - probe.height(),
-            ));
+            npcs.push(kind.spawn(spawn_x + 5.0 * TILE_SIZE, spawn_y - probe.height()));
         }
         let (connect, embedded) = Self::start_host(&loaded, connect, host)?;
         let multiplayer = match connect {
@@ -849,11 +846,7 @@ impl App {
                 self.try_mine();
             }
         }
-        if self.mouse_right
-            && !self.try_wire()
-            && !self.try_lever()
-            && !self.try_toggle_door()
-        {
+        if self.mouse_right && !self.try_wire() && !self.try_lever() && !self.try_toggle_door() {
             self.try_open_chest();
             self.try_open_shop();
             self.try_open_quest();
@@ -1780,11 +1773,10 @@ impl App {
             {
                 let _ = self.inventory.add(catch.item, 1, &self.item_registry);
                 if catch.bait_consumed
-                    && let Some(slot) = self
-                        .inventory
-                        .slots()
-                        .iter()
-                        .position(|slot| slot.is_some_and(|stack| bait_power(stack.item).is_some()))
+                    && let Some(slot) =
+                        self.inventory.slots().iter().position(|slot| {
+                            slot.is_some_and(|stack| bait_power(stack.item).is_some())
+                        })
                 {
                     self.inventory.take_one(slot);
                 }
@@ -1813,10 +1805,7 @@ impl App {
             .flatten()
             .find(|slot| bait_power(slot.item).is_some())
             .map(|slot| slot.item);
-        let position = (
-            (x as f32 + 0.5) * TILE_SIZE,
-            (y as f32 + 0.5) * TILE_SIZE,
-        );
+        let position = ((x as f32 + 0.5) * TILE_SIZE, (y as f32 + 0.5) * TILE_SIZE);
         self.fishing = Some(FishingSession::cast(
             stack.item,
             bait,
@@ -2549,7 +2538,11 @@ impl App {
             phase: self.item_animation / self.item_animation_max.max(f32::EPSILON),
             aim: self.item_aim,
             shoot: self.item_animation_shoot,
-            pose: if self.item_animation_drink { player_sprites::UsePose::Drink } else { player_sprites::UsePose::Standard },
+            pose: if self.item_animation_drink {
+                player_sprites::UsePose::Drink
+            } else {
+                player_sprites::UsePose::Standard
+            },
         });
         let mut sprites = player_sprites::player_sprites(
             &self.player,
@@ -2587,65 +2580,65 @@ impl App {
         sprites.extend(self.npc_extra_sprites());
         sprites.extend(
             self.npcs
-            .iter()
-            .filter_map(|npc| {
-                let kind = NpcType::from_id(npc.id())?;
-                let base = npc_sprites::sprite_info(kind)?;
-                // Climbing spiders use their wall sheet.
-                let info = if npc.climbing() {
-                    npc_sprites::wall_sprite(kind).unwrap_or(base)
-                } else {
-                    base
-                };
-                // Rooted plants animate regardless of their velocity.
-                let moving = npc.vx().abs() > 1.0 || npc.anchor().is_some();
-                // Charging bosses use their attack frames at 7 ticks per frame.
-                let attack = npc
-                    .attacking()
-                    .then(|| npc_sprites::attack_frame(kind, (self.frames / 7) as u32))
-                    .flatten();
-                let frame = if let Some(frame) = npc.frame_override() {
-                    frame
-                } else if let Some(frame) = attack {
-                    frame
-                } else if let Some(anim) = npc_sprites::anim(kind) {
-                    let phase = (self.frames / u64::from(anim.ticks)) as u32;
-                    npc_sprites::anim_frame(info, anim, npc.on_ground(), moving, phase)
-                } else {
-                    let phase = if moving {
-                        (npc.x().abs() / 8.0) as u32
-                    } else if info.animate_when_idle {
-                        (self.frames / 12) as u32
+                .iter()
+                .filter_map(|npc| {
+                    let kind = NpcType::from_id(npc.id())?;
+                    let base = npc_sprites::sprite_info(kind)?;
+                    // Climbing spiders use their wall sheet.
+                    let info = if npc.climbing() {
+                        npc_sprites::wall_sprite(kind).unwrap_or(base)
                     } else {
-                        0
+                        base
                     };
-                    npc_sprites::frame(info, phase)
-                };
-                let source = npc_sprites::frame_rect(info, frame);
-                let center = (npc.x() + npc.width() / 2.0, npc.y() + npc.height() / 2.0);
-                // Light the sprite like the tile under its center.
-                let tint = self.lighting.tint(
-                    (center.0 / TILE_SIZE).max(0.0) as usize,
-                    (center.1 / TILE_SIZE).max(0.0) as usize,
-                );
-                let shift = npc_sprites::sprite_offset(kind);
-                Some(EntitySprite {
-                    texture: SpriteKey::Npc(info.texture_id),
-                    bounds: Rect::new(
-                        center.0 - info.frame_width as f32 / 2.0 + shift.0,
-                        center.1 - info.frame_height as f32 / 2.0 + shift.1,
-                        info.frame_width as f32,
-                        info.frame_height as f32,
-                    ),
-                    source: Some(source),
-                    flip_x: npc.direction() < 0.0,
-                    tint,
-                    natural_size: false,
-                    rotation: npc.rotation(),
-                    pivot: (center.0, center.1 + 8.0),
+                    // Rooted plants animate regardless of their velocity.
+                    let moving = npc.vx().abs() > 1.0 || npc.anchor().is_some();
+                    // Charging bosses use their attack frames at 7 ticks per frame.
+                    let attack = npc
+                        .attacking()
+                        .then(|| npc_sprites::attack_frame(kind, (self.frames / 7) as u32))
+                        .flatten();
+                    let frame = if let Some(frame) = npc.frame_override() {
+                        frame
+                    } else if let Some(frame) = attack {
+                        frame
+                    } else if let Some(anim) = npc_sprites::anim(kind) {
+                        let phase = (self.frames / u64::from(anim.ticks)) as u32;
+                        npc_sprites::anim_frame(info, anim, npc.on_ground(), moving, phase)
+                    } else {
+                        let phase = if moving {
+                            (npc.x().abs() / 8.0) as u32
+                        } else if info.animate_when_idle {
+                            (self.frames / 12) as u32
+                        } else {
+                            0
+                        };
+                        npc_sprites::frame(info, phase)
+                    };
+                    let source = npc_sprites::frame_rect(info, frame);
+                    let center = (npc.x() + npc.width() / 2.0, npc.y() + npc.height() / 2.0);
+                    // Light the sprite like the tile under its center.
+                    let tint = self.lighting.tint(
+                        (center.0 / TILE_SIZE).max(0.0) as usize,
+                        (center.1 / TILE_SIZE).max(0.0) as usize,
+                    );
+                    let shift = npc_sprites::sprite_offset(kind);
+                    Some(EntitySprite {
+                        texture: SpriteKey::Npc(info.texture_id),
+                        bounds: Rect::new(
+                            center.0 - info.frame_width as f32 / 2.0 + shift.0,
+                            center.1 - info.frame_height as f32 / 2.0 + shift.1,
+                            info.frame_width as f32,
+                            info.frame_height as f32,
+                        ),
+                        source: Some(source),
+                        flip_x: npc.direction() < 0.0,
+                        tint,
+                        natural_size: false,
+                        rotation: npc.rotation(),
+                        pivot: (center.0, center.1 + 8.0),
+                    })
                 })
-            })
-            .collect::<Vec<EntitySprite>>(),
+                .collect::<Vec<EntitySprite>>(),
         );
         sprites.extend(self.projectile_sprites());
         sprites.extend(self.drop_sprites());
@@ -2667,21 +2660,13 @@ impl App {
             for part in npc_sprites::extra_parts(kind) {
                 sprites.push(EntitySprite {
                     texture: SpriteKey::Misc(part.stem),
-                    bounds: Rect::new(
-                        center.0 + part.offset.0,
-                        center.1 + part.offset.1,
-                        0.0,
-                        0.0,
-                    ),
+                    bounds: Rect::new(center.0 + part.offset.0, center.1 + part.offset.1, 0.0, 0.0),
                     source: None,
                     flip_x: false,
                     tint,
                     natural_size: true,
                     rotation: part.rotation_factor * npc.rotation(),
-                    pivot: (
-                        center.0 + part.offset.0,
-                        center.1 + part.offset.1,
-                    ),
+                    pivot: (center.0 + part.offset.0, center.1 + part.offset.1),
                 });
             }
             // A rooted plant's stem is a chain of segments back to its anchor.
@@ -3211,8 +3196,7 @@ impl App {
                 color: [0.05, 0.05, 0.08, 0.9],
             });
             for row in &rows {
-                let hovered =
-                    Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0).intersects(row);
+                let hovered = Rect::new(self.cursor.0, self.cursor.1, 1.0, 1.0).intersects(row);
                 hud.push(Overlay {
                     bounds: *row,
                     color: if hovered {
@@ -3685,7 +3669,11 @@ impl ApplicationHandler for App {
                 (self.hud(), self.hud_icons(), self.hud_text())
             };
             let carried_light = self.carried_light();
-            let ui_sprites = if self.no_hud { Vec::new() } else { self.ui_sprites() };
+            let ui_sprites = if self.no_hud {
+                Vec::new()
+            } else {
+                self.ui_sprites()
+            };
             let Some(renderer) = &mut self.renderer else {
                 event_loop.exit();
                 return;

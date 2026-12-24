@@ -8,8 +8,8 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use terraria_parity::{
     Rect, RgbaImage, Tolerance, band_diffs, best_alignment, compare_images, compare_worlds,
-    diff_image, diff_regions, full_score, full_score_at, ignore_region, locate_template,
-    placement, scale_image,
+    diff_image, diff_regions, full_score, full_score_at, ignore_region, locate_template, placement,
+    scale_image,
 };
 
 #[derive(Debug, Parser)]
@@ -243,8 +243,8 @@ fn run(cli: Cli) -> Result<bool, Box<dyn std::error::Error>> {
             let expected = RgbaImage::from_png(&reference)?;
             let mut rendered = RgbaImage::from_png(&actual)?;
             for spec in &ignore {
-                let rect = Rect::parse(spec)
-                    .ok_or_else(|| format!("invalid ignore region {spec}"))?;
+                let rect =
+                    Rect::parse(spec).ok_or_else(|| format!("invalid ignore region {spec}"))?;
                 ignore_region(&expected, &mut rendered, rect);
                 println!(
                     "ignoring {},{} {}x{}",

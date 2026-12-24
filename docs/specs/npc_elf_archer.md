@@ -1,60 +1,60 @@
 # Elf Archer
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::ElfArcher` (внутренний id 292), общий
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::ElfArcher` (internal id 292), shared
 `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 350, Classic)
+## Stats (Terraria NPC 350, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Frost Moon, Hardmode, post-Plantera | высокая |
-| AI | Fighter AI + стрельба из лука | высокая |
-| Max Life | 900 | высокая |
-| Контактный урон | 70 | высокая |
-| Урон Flaming Arrow | 90 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 55% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | On Fire! от стрелы (шанс 1/3, 7 с) | высокая |
-| Монеты | 9S | высокая |
+| Type | Enemy, Frost Moon, Hardmode, post-Plantera | high |
+| AI | Fighter AI + bow shooting | high |
+| Max Life | 900 | high |
+| Contact damage | 70 | high |
+| Flaming Arrow damage | 90 | high |
+| Defense | 30 | high |
+| KB resist | 55% | high |
+| Hitbox | not published (18×40 in implementation) | unconfirmed |
+| Debuff | On Fire! from the arrow (1/3 chance, 7 s) | high |
+| Coins | 9S | high |
 
-Дропы: только баннер. Иммунитет к Confused. 3 очка Frost Moon.
+Drops: banner only. Immune to Confused. 3 Frost Moon points.
 
-## Снаряд
+## Projectile
 
-- Flaming Arrow (Terraria Projectile 82): урон 90/180/270, On Fire!
-  (шанс 33.33%, 7/14/17.5 с).
-- Скорость, интервал стрельбы и паттерн прицеливания не публикуются.
+- Flaming Arrow (Terraria Projectile 82): damage 90/180/270, On Fire!
+  (33.33% chance, 7/14/17.5 s).
+- Speed, firing interval and aiming pattern are not published.
 
 ## AI
 
-- Fighter AI: ходит по земле, прыгает, периодически стреляет по игроку
-  в зоне видимости, как Skeleton Archer.
-- Появляется с волны 2 Frost Moon.
-- Expert/Master: только масштабирование статов и длительности дебаффа.
+- Fighter AI: walks on the ground, jumps, periodically shoots at the player
+  when in line of sight, like Skeleton Archer.
+- Appears from wave 2 of Frost Moon.
+- Expert/Master: stat and debuff-duration scaling only.
 
-## Текстуры
+## Textures
 
-- `NPC_350`: лист **46×960**, **20 кадров 46×48** (1 колонка) — измерено.
-- `Projectile_82`: **14×32**, один кадр.
+- `NPC_350`: sheet **46×960**, **20 frames of 46×48** (1 column) — measured.
+- `Projectile_82`: **14×32**, one frame.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::elf_archer`: 18×40 (провизорно), 900 HP, урон 70, defense 30,
+- `Npc::elf_archer`: 18×40 (provisional), 900 HP, damage 70, defense 30,
   KB resist 0.55.
-- AI: переиспользован `Ai::SkeletonArcher { jump_timer, attack_timer, aiming }`.
-- Снаряд: серверная ветка Elf Archer выпускает `ProjectileType::Arrow`
-  (художественно Flaming Arrow), урон 90, 480 px/s, On Fire! на 7 с
-  в 1/3 случаев.
-- Спавн: добавлен в `FROST_MOON_ENEMIES` (6 записей); Hardmode-флаг
-  в записи реестра.
-- Спрайт: `NPC_350` (46×48, 20 кадров).
+- AI: reuses `Ai::SkeletonArcher { jump_timer, attack_timer, aiming }`.
+- Projectile: the Elf Archer server branch fires `ProjectileType::Arrow`
+  (visually Flaming Arrow), damage 90, 480 px/s, On Fire! for 7 s
+  with 1/3 probability.
+- Spawn: added to `FROST_MOON_ENEMIES` (6 entries); Hardmode flag
+  in the registry entry.
+- Sprite: `NPC_350` (46×48, 20 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость стрелы и интервал стрельбы не публикуются (480 px/s —
-  проектное значение).
-- Волновая привязка не смоделирована.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Arrow speed and firing interval are not published (480 px/s is a
+  project value).
+- Wave binding is not modeled.
+- Animation frame semantics are unconfirmed.

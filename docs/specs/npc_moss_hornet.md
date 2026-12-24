@@ -1,74 +1,74 @@
 # Moss Hornet
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::MossHornet` (внутренний id 200), общий `Ai::Hornet`
-(как у обычного Hornet), снаряд `ProjectileType::Stinger`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::MossHornet` (internal id 200), shared `Ai::Hornet`
+(same as the regular Hornet), projectile `ProjectileType::Stinger`.
 
-## Характеристики (Terraria NPC 176, Classic)
+## Characteristics (Terraria NPC 176, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Hardmode | высокая |
-| AI | Flying AI (aiStyle 5) | высокая |
-| Max Life | 220 | высокая |
-| Контактный урон | 70 | высокая |
-| Урон жала | 60 | высокая |
-| Defense | 22 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | 34×32 | высокая |
-| Гравитация | нет; коллизия с тайлами есть | высокая |
-| npcSlots | 1.5 | высокая |
-| Монеты | 6S | высокая |
-| Иммунитеты | Bleeding, Confused, Poisoned, Hemorrhage | высокая |
+| Type | Flying Enemy, Hardmode | high |
+| AI | Flying AI (aiStyle 5) | high |
+| Max Life | 220 | high |
+| Contact damage | 70 | high |
+| Stinger damage | 60 | high |
+| Defense | 22 | high |
+| KB resist | 50% | high |
+| Hitbox | 34×32 | high |
+| Gravity | no; tile collision yes | high |
+| npcSlots | 1.5 | high |
+| Coins | 6S | high |
+| Immunities | Bleeding, Confused, Poisoned, Hemorrhage | high |
 
-Варианты: пять размерных ключей (Tiny/Little/основной/Big/Giant) у одного
-`type = 176` (отрицательные netID), а не отдельные NPC. Дропы: Tattered Bee
-Wing 1%, Stinger 1/6, баннер.
+Variants: five size keys (Tiny/Little/regular/Big/Giant) on a single
+`type = 176` (negative netIDs), not separate NPCs. Drops: Tattered Bee
+Wing 1%, Stinger 1/6, banner.
 
 ## AI
 
-- Летает к игроку, держится на дистанции, наводится; без гравитации.
-- Агрессивнее обычного Hornet, подлетает ближе и стреляет сериями жал.
-- Триггер, интервал, число жал в серии и дальность не опубликованы.
-- Сквозь блоки не проходит.
-- For the Worthy/Zenith: стрельба примерно ×2, при смерти залп жал.
+- Flies toward the player, keeps its distance, aims; no gravity.
+- More aggressive than the regular Hornet, flies closer and fires volleys of stingers.
+- The trigger, interval, number of stingers per volley and range are not published.
+- Does not pass through blocks.
+- For the Worthy/Zenith: firing roughly ×2, and a stinger volley on death.
 
-## Снаряд Stinger (Projectile 55)
+## Stinger projectile (Projectile 55)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_55` → 10×18, 1 кадр | измерено |
-| Хитбокс | 10×10 | высокая |
-| AI | 1 (arrow-like), hostile, penetrate −1 | высокая |
-| Блоки | сталкивается | высокая |
-| Скорость | не опубликована (сравнивается с дротиком Dart Trap ~45 тайлов/с) | гипотеза |
-| Дебафф | Poisoned: 33% на 10 с (Classic) | высокая |
-| Уничтожается оружием | нет | высокая |
+| Texture | `Projectile_55` → 10×18, 1 frame | measured |
+| Hitbox | 10×10 | high |
+| AI | 1 (arrow-like), hostile, penetrate −1 | high |
+| Blocks | collides | high |
+| Speed | not published (compared to the Dart Trap dart at ~45 tiles/s) | hypothesis |
+| Debuff | Poisoned: 33% for 10 s (Classic) | high |
+| Destroyed by weapons | no | high |
 
-## Спавн
+## Spawn
 
-- Hardmode, Underground Jungle / Bee Hive, нужны блоки Jungle grass рядом.
-- Веса и лимиты не опубликованы; `npcSlots = 1.5`.
-- Вероятности размерных вариантов не опубликованы.
+- Hardmode, Underground Jungle / Bee Hive, Jungle grass blocks are required nearby.
+- Weights and limits are not published; `npcSlots = 1.5`.
+- The probabilities of the size variants are not published.
 
-## Текстура NPC
+## NPC texture
 
-- `NPC_176`: лист **48×94**, **2 кадра 48×47** (1 колонка).
-- Все размерные варианты используют тот же лист с разным масштабом (0.8–1.2).
-- Семантика 2 кадров (мах крыльев) не подтверждена.
+- `NPC_176`: sheet **48×94**, **2 frames 48×47** (1 column).
+- All size variants use the same sheet with different scaling (0.8–1.2).
+- The semantics of the 2 frames (wing flap) are not confirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::moss_hornet`: 34×32, 220 HP, урон 70, defense 22, KB resist 0.50.
-- AI: переиспользован `Ai::Hornet { attack_timer }` (общий с обычным Hornet).
-- Сервер: жало Hornet/Moss Hornet летит как `ProjectileType::Stinger`; урон
-  Moss Hornet 60 (у обычного Hornet 12), шанс 1/3 наложить Poisoned на 10 с.
-- Спавн: подземный ростер (Underground Jungle и Hardmode не смоделированы).
-- Спрайт: `NPC_176`, кадр 48×47, 2 кадра.
+- `Npc::moss_hornet`: 34×32, 220 HP, damage 70, defense 22, KB resist 0.50.
+- AI: `Ai::Hornet { attack_timer }` reused (shared with the regular Hornet).
+- Server: the Hornet/Moss Hornet stinger flies as `ProjectileType::Stinger`; the
+  Moss Hornet damage is 60 (12 for the regular Hornet), with a 1/3 chance to apply Poisoned for 10 s.
+- Spawn: underground roster (Underground Jungle and Hardmode are not modelled).
+- Sprite: `NPC_176`, 48×47 frame, 2 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Размерные варианты не реализованы (один тип со статами основного).
-- Интервал и серия стрельбы, скорость жала и время жизни не подтверждены.
-- Числа Flying AI не подтверждены.
-- Накладывает ли контактный удар Poisoned, не подтверждено.
+- The size variants are not implemented (one type with the regular stats).
+- The firing interval and volley, stinger speed and lifetime are not confirmed.
+- The Flying AI numbers are not confirmed.
+- Whether the contact hit applies Poisoned is not confirmed.

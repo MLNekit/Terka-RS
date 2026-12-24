@@ -1,37 +1,37 @@
 # Hell Butterfly
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::HellButterfly` (внутренний id 378), общий `Ai::Bird`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::HellButterfly` (internal id 378), shared `Ai::Bird`.
 
-## Характеристики (Terraria NPC 653, Classic)
+## Characteristics (Terraria NPC 653, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, The Underworld | высокая |
-| AI | Butterfly AI | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | Critter, The Underworld | high |
+| AI | Butterfly AI | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-Ловится только Lavaproof/Golden Bug Net; обычный сачок даёт 1 урон и On Fire!
-на 5 с. Bottle-версия Hell Butterfly Jar; bait power 15.
+Can be caught only with the Lavaproof/Golden Bug Net; a regular net deals 1 damage and
+applies On Fire! for 5 s. The bottled version is the Hell Butterfly Jar; bait power 15.
 
-## Спавн
+## Spawn
 
-- Underworld днём, по одной; при тряске Ash tree; 1% при разрушении wild Ash
-  grass (лимит 7 рядом). Точная частота не публикуется.
+- Underworld during the day, one at a time; when shaking an Ash tree; 1% when
+  breaking wild Ash grass (limit of 7 nearby). The exact rate is not published.
 
-## Текстура
+## Texture
 
-- `NPC_653`: лист **24×72**, **3 кадра 24×24** (1 колонка).
+- `NPC_653`: sheet **24×72**, **3 frames 24×24** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::hell_butterfly`: 16×16 (провизорно), 5 HP, урон 0, defense 0,
+- `Npc::hell_butterfly`: 16×16 (provisional), 5 HP, damage 0, defense 0,
   `Ai::Bird`.
-- Спрайт: `NPC_653` (24×24, 3 кадра).
+- Sprite: `NPC_653` (24×24, 3 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Поимка, приманка и спавн не реализованы.
+- Catching, bait and spawning are not implemented.

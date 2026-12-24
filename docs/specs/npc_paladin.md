@@ -1,81 +1,81 @@
-# Paladin и Paladin's Hammer
+# Paladin and Paladin's Hammer
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Paladin` (внутренний id 148), `Ai::Paladin`,
-`ProjectileType::PaladinsHammer` (внутренний id 32).
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Paladin` (internal id 148), `Ai::Paladin`,
+`ProjectileType::PaladinsHammer` (internal id 32).
 
-## Характеристики (Terraria NPC 290, Classic)
+## Stats (Terraria NPC 290, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| AI | Fighter AI (aiStyle 3) | высокая |
-| Max Life | 5000 | высокая |
-| Контактный урон | 100 | высокая |
-| Defense | 50 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | 34×62 | высокая (модуль данных 1.4.6.1) |
-| Иммунитеты | Broken Armor, Confused, Bleeding, Hemorrhage, Ichor, Poisoned | высокая |
-| Монеты | 5G | высокая |
+| AI | Fighter AI (aiStyle 3) | high |
+| Max Life | 5000 | high |
+| Contact damage | 100 | high |
+| Defense | 50 | high |
+| KB resist | 100% | high |
+| Hitbox | 34×62 | high (1.4.6.1 data module) |
+| Immunities | Broken Armor, Confused, Bleeding, Hemorrhage, Ichor, Poisoned | high |
+| Coins | 5G | high |
 
-Дропы: Paladin's Hammer 6.67%, Paladin's Shield 10%, BBQ Ribs 14.29%,
-Paladin Banner (25 убийств).
+Drops: Paladin's Hammer 6.67%, Paladin's Shield 10%, BBQ Ribs 14.29%,
+Paladin Banner (25 kills).
 
 ## AI
 
-- Fighter AI: идёт к игроку, прыгает через препятствия, выравнивается по
-  вертикали; обычная гравитация и коллизия.
-- Бросает молот только стоя на месте и не получая урон; удар прерывает
-  бросок.
-- Реже атакует без прямой видимости; за стеной/дверью обычно прекращает
-  броски.
-- Тайминги и дальность броска публично не опубликованы. В реализации:
-  600 px, интервал 2 с (гипотезы).
+- Fighter AI: walks toward the player, jumps over obstacles, aligns
+  vertically; normal gravity and collision.
+- Throws the hammer only while standing still and not taking damage; a hit
+  interrupts the throw.
+- Attacks less often without direct line of sight; behind a wall/door it
+  usually stops throwing.
+- Throw timings and range are not publicly published. In the implementation:
+  600 px, 2 s interval (hypotheses).
 
 ## Paladin's Hammer (hostile, Projectile 300)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_300` → 38×38, 1 кадр | измерено |
-| AI | aiStyle 2 («thrown») | высокая |
-| Урон | 120 (Classic) | высокая |
-| Блоки | проходит сквозь (`tileCollide = false`) | высокая |
-| Вода | игнорирует | высокая |
-| penetrate | −1 | высокая |
-| Гравитация | вероятно есть | гипотеза |
-| Вращение | по вектору скорости | гипотеза |
-| Возврат к владельцу | вероятно нет (не бумеранг) | гипотеза |
-| Скорость / время жизни | не опубликованы (дефолт 3600 тиков) | не подтверждено |
+| Texture | `Projectile_300` → 38×38, 1 frame | measured |
+| AI | aiStyle 2 ("thrown") | high |
+| Damage | 120 (Classic) | high |
+| Blocks | passes through (`tileCollide = false`) | high |
+| Water | ignores | high |
+| penetrate | −1 | high |
+| Gravity | probably present | hypothesis |
+| Rotation | along the velocity vector | hypothesis |
+| Returns to owner | probably not (not a boomerang) | hypothesis |
+| Speed / lifetime | not published (default 3600 ticks) | unconfirmed |
 
-## Спавн
+## Spawn
 
-- Dungeon, Hardmode, только после Plantera.
-- Чаще там, где фон — Dungeon brick walls; веса и лимиты не опубликованы.
+- Dungeon, Hardmode, only after Plantera.
+- More common where the background is Dungeon brick walls; weights and limits are not published.
 
-## Текстуры
+## Textures
 
-- `NPC_290`: лист **66×816**, **12 кадров 66×68** (1 колонка).
-- Семантика кадров не опубликована; по площади кадры 10–11 уже (молот
-  отпущен), что согласуется с анимацией броска (гипотеза).
-- `Projectile_300`: 38×38, один кадр, только alpha 0/255.
+- `NPC_290`: sheet **66×816**, **12 frames of 66×68** (1 column).
+- Frame semantics are not published; by area, frames 10–11 are narrower (the hammer
+  is released), which agrees with the throw animation (hypothesis).
+- `Projectile_300`: 38×38, one frame, only alpha 0/255.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::paladin`: 34×62, 5000 HP, урон 100, defense 50, KB resist 1.0.
-- `Ai::Paladin { jump_timer, attack_timer, aiming }`: fighter-ходьба с
-  прыжками; при цели в 600 px и в зоне видимости останавливается и
-  бросает молот раз в 2 с.
-- `ProjectileType::PaladinsHammer`: hazard 38×38, урон 120, 300 px/s,
-  без гравитации (проходит сквозь блоки), 4 с жизни.
-- Спавн: добавлен в подземный ростер (post-Plantera гейтинг не
-  смоделирован).
-- Спрайты: `NPC_290` (12 кадров), `Projectile_300` (38×38, вращение по
-  скорости).
+- `Npc::paladin`: 34×62, 5000 HP, damage 100, defense 50, KB resist 1.0.
+- `Ai::Paladin { jump_timer, attack_timer, aiming }`: fighter walking with
+  jumps; when the target is within 600 px and in line of sight, it stops and
+  throws the hammer once every 2 s.
+- `ProjectileType::PaladinsHammer`: hazard 38×38, damage 120, 300 px/s,
+  no gravity (passes through blocks), 4 s lifetime.
+- Spawn: added to the underground roster (post-Plantera gating is not
+  modeled).
+- Sprites: `NPC_290` (12 frames), `Projectile_300` (38×38, rotation along
+  velocity).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Тайминги броска, скорость молота, гравитация и время жизни не
-  подтверждены.
-- Хитбокс 34×62 из данных 1.4.6.1 конфликтует с проходом через
-  3-тайловые коридоры; нужна проверка захватом.
-- Семантика 12 кадров NPC_290 не подтверждена.
-- Post-Plantera гейтинг и Dungeon-brick весовые условия не смоделированы.
+- Throw timings, hammer speed, gravity and lifetime are not
+  confirmed.
+- The 34×62 hitbox from 1.4.6.1 data conflicts with fitting through
+  3-tile corridors; requires capture verification.
+- The semantics of the 12 frames of NPC_290 is unconfirmed.
+- Post-Plantera gating and Dungeon-brick weight conditions are not modeled.

@@ -1,64 +1,64 @@
-# Фоновые слои
+# Background layers
 
-Статус: частично (стили подтверждены, позиционирование не подтверждено)
-Источник: `RustTest.wld`, установка 1.4.6.2, поведенческий справочник 1.4.x,
-захваты эталона 1920×1080.
+Status: partial (styles confirmed, positioning unconfirmed)
+Source: `RustTest.wld`, 1.4.6.2 installation, 1.4.x behavior reference,
+reference captures at 1920×1080.
 
-## Стили
+## Styles
 
-- Заголовок мира хранит 13 селекторов стилей: treeBG1, corrupt, jungle, snow,
+- The world header stores 13 style selectors: treeBG1, corrupt, jungle, snow,
   hallow, crimson, desert, ocean, mushroom, underworld, treeBG2..4.
 - RustTest: `[51,1,5,0,2,3,2,5,2,0,9,2,6]`.
-- Для `treeBG1 = 51` поверхностный лес раскрывается в горы `[93, 94]` и
-  лесной набор `[-1, -1, 11]`.
-- Облачный фон — отдельное состояние: `cloudBGActive`, `numClouds`, `wind`.
-  В RustTest: `cloudBGActive` отрицательный (неактивен на момент сохранения),
+- For `treeBG1 = 51`, the surface forest resolves to mountains `[93, 94]` and
+  the forest set `[-1, -1, 11]`.
+- The cloud background is a separate state: `cloudBGActive`, `numClouds`, `wind`.
+  In RustTest: `cloudBGActive` is negative (inactive at save time),
   `numClouds = 157`, `wind = 0.1789`.
 
-## Позиционирование (гипотеза из справочника)
+## Positioning (hypothesis from the reference)
 
-Общие выражения (screenPosition — верхняя левая точка видимой области в
-мировых пикселях):
+General expressions (screenPosition is the top-left point of the visible area
+in world pixels):
 
 - `bgStartX = int(-IEEERemainder(screenX·parallax, bgWidthScaled) - bgWidthScaled/2)`,
-  тайлинг с шагом `bgWidthScaled`.
+  tiling with a step of `bgWidthScaled`.
 - `num3 = -(screenY - 300) / (worldSurface·16)`.
 - `scAdj`: `num = worldSurface·16 / (screenY + screenHeight)`;
   `num2 = max(0, maxTilesY·0.15·16 - screenY) · 0.00025`;
-  `num *= 0.45 - num2²`; затем `num *= -500` при `maxTilesY <= 1200`, `-300` при
-  `<= 1800`, иначе `-150`.
-- `screenPosition = (playerBottomX - 960, playerBottomY - 21 - 540)` для 1920×1080:
-  spawn `(2095, 232)` даёт `(32568, 3151)`.
+  `num *= 0.45 - num2²`; then `num *= -500` when `maxTilesY <= 1200`, `-300` when
+  `<= 1800`, otherwise `-150`.
+- `screenPosition = (playerBottomX - 960, playerBottomY - 21 - 540)` for 1920×1080:
+  spawn `(2095, 232)` gives `(32568, 3151)`.
 
-Y по слоям:
+Y per layer:
 
 - Background_93: `top = num3·1300 + 1090 + scAdj + 30 - 50`
 - Background_94: `top = num3·1400 + 1260 + scAdj + 30`
 - Background_11: `top = num3·2100 + 2000 + scAdj - 150`
 
-| слой | текстура | parallax | scale | bgStartX | bgTopY |
+| layer | texture | parallax | scale | bgStartX | bgTopY |
 |---|---|---|---|---|---|
 | 0 | Background_93 | 0.15 | 2.00 | -1813 | 88.53 |
 | 1 | Background_94 | 0.20 | 2.30 | -625 | 254.70 |
 | 2 | Background_11 | 0.49 | 2.68 | -866 | 437.87 |
 
-Промежуточные значения для этого кадра: `num3 = -0.5383`, `scAdj = -281.64`.
+Intermediate values for this frame: `num3 = -0.5383`, `scAdj = -281.64`.
 
-## Измерения на эталоне
+## Measurements against the reference
 
-- `bg_11` при ×2.68: лучший патч 48×48 — `(520,226)`, score **0.939**.
-- Позиция текстуры по этому патчу: `(-160,-102)`; предсказано `(-866,438)`,
-  расхождение `(706,−540)` (540 = половина высоты экрана).
-- Полная корреляция в найденной позиции: **0.224**.
-- `bg_11` при ×1.34: патч 0.944, позиция `(-264,93)`, полная 0.133.
-- `bg_93`, `bg_94`, `bg_112`, `bg_113` полной корреляцией не подтверждены.
+- `bg_11` at ×2.68: the best 48×48 patch is `(520,226)`, score **0.939**.
+- Texture position from this patch: `(-160,-102)`; predicted `(-866,438)`,
+  discrepancy `(706,−540)` (540 = half the screen height).
+- Full correlation at the found position: **0.224**.
+- `bg_11` at ×1.34: patch 0.944, position `(-264,93)`, full 0.133.
+- `bg_93`, `bg_94`, `bg_112`, `bg_113` were not confirmed by full correlation.
 
-## Проверка позиций формул
+## Checking the formula positions
 
-Корреляция полной текстуры ровно в позиции из таблицы (команда
+Full-texture correlation exactly at the position from the table (command
 `score --left x,y --scale s`):
 
-| слой | left,top | scale | full score |
+| layer | left,top | scale | full score |
 |---|---|---|---|
 | Background_93 | -1813,89 | 2.00 | **-0.388** |
 | Background_94 | -625,255 | 2.30 | **-0.162** |
@@ -67,29 +67,29 @@ Y по слоям:
 | Background_94 | -625,-87 | 2.30 | **-0.246** |
 | Background_11 | -866,-113 | 2.68 | **0.227** |
 
-### Уточнение модели Y
+### Refining the Y model
 
-Первая таблица использовала `screenY` от спавн-тайла (232), но на момент
-захвата игрок уже стоял на поверхности (слой ≈ 331), поэтому
-`screenY ≈ 331·16 − 21 − 540 ≈ 4735`. Пересчёт с этим значением даёт
-`bgTopY(bg_11) ≈ -113`, что близко к измеренному патчевому размещению
-`-102` по Y (в пределах ~10 px). Y-модель правдоподобна.
+The first table used `screenY` from the spawn tile (232), but at capture time
+the player was already standing on the surface (layer ≈ 331), so
+`screenY ≈ 331·16 − 21 − 540 ≈ 4735`. Recomputing with this value gives
+`bgTopY(bg_11) ≈ -113`, which is close to the measured patch placement
+`-102` in Y (within ~10 px). The Y model is plausible.
 
-X-модель по-прежнему не сходится: измеренный левый край `-160` против
-формульного `-866`, и полная корреляция во всех проверенных позициях низкая
-или отрицательная.
+The X model still does not match: the measured left edge is `-160` versus the
+formula value `-866`, and the full correlation is low or negative at every
+tested position.
 
-## Вывод
+## Conclusion
 
-Ни формулы из справочника, ни патчевый поиск не подтверждают позиции слоёв
-на захвате. Патчевые совпадения сильные (до 0.95), но полная текстура не
-коррелирует ни при одном проверенном масштабе или позиции. Набор слоёв пока
-не подтверждён; вероятные причины — состояние камеры/зума на момент захвата,
-перекрытие слоёв и неизвестные поправки отрисовки.
+Neither the formulas from the reference nor the patch search confirm the layer
+positions in the capture. Patch matches are strong (up to 0.95), but the full
+texture does not correlate at any tested scale or position. The layer set is
+not yet confirmed; likely causes are the camera/zoom state at capture time,
+layer overlap, and unknown rendering corrections.
 
-## Открытые вопросы
+## Open questions
 
-- В какой системе координат `bgTopY` и как он переводится в экранную позицию?
-- Чему равны `scAdj` и `pushBGTopHack` в момент эталонного захвата?
-- Почему полная корреляция низкая даже при сильном патче: перекрытие слоёв,
-  альфа-смешивание или неверный масштаб?
+- In which coordinate system does `bgTopY` live, and how is it converted to a screen position?
+- What are `scAdj` and `pushBGTopHack` at the time of the reference capture?
+- Why is the full correlation low even with a strong patch: layer overlap,
+  alpha blending, or wrong scale?

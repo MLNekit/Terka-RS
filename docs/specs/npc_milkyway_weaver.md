@@ -1,44 +1,44 @@
 # Milkyway Weaver
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::MilkywayWeaverHead/Body/Tail` (внутренние id 405–407),
-через `GameState::add_worm_chain`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::MilkywayWeaverHead/Body/Tail` (internal ids 405–407),
+via `GameState::add_worm_chain`.
 
-## Характеристики (Terraria NPC 402–404, Classic)
+## Characteristics (Terraria NPC 402–404, Classic)
 
-| сегмент | Life | Контактный урон | Defense |
+| segment | Life | Contact damage | Defense |
 |---|---|---|---|
 | Head (402) | 1200 | 80 | 10 |
 | Body (403) | 1200 | 0 | 0 |
 | Tail (404) | 1200 | 0 | 0 |
 
-Уязвима только голова; тело и хвост урона не получают и его не наносят.
-KB resist 100%. Монет нет; только баннер. Иммунитеты: Confused, Shimmering.
+Only the head is vulnerable; the body and tail take no damage and deal none.
+KB resist 100%. No coins; banner only. Immunities: Confused, Shimmering.
 
 ## AI
 
-- Червь без гравитации и коллизий, 10–14 свободно соединённых сегментов,
-  летит за игроком в любом положении (в отличие от Crawltipede).
-- Цикл 1.4.4: ~5.42 с преследования → ~4.58 с зарядки → призыв врага
-  Stardust Pillar → снова погоня.
-- Expert/Master: только масштабирование статов.
+- Worm with no gravity or collisions, 10–14 freely connected segments,
+  flies after the player in any position (unlike the Crawltipede).
+- 1.4.4 cycle: ~5.42 s chase → ~4.58 s charge → summon the Stardust Pillar
+  enemy → chase again.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Зона Stardust Pillar: шанс 1/8, без лимита.
+- Stardust Pillar zone: 1/8 chance, no limit.
 
-## Текстура
+## Texture
 
-- `NPC_402/403/404`: **20×18**, **20×18**, **20×22**, по одному кадру.
+- `NPC_402/403/404`: **20×18**, **20×18**, **20×22**, one frame each.
 
-## Реализация в проекте
+## Implementation in the project
 
-- Head: 20×18, 1200 HP, урон 80, defense 10, без коллизии, `Ai::Flying`.
-- Body/Tail: 1200 HP, урон 0, defense 0, `Ai::WormSegment`.
-- Спавн: `add_worm_chain(MilkywayWeaverHead, MilkywayWeaverBody, Some(MilkywayWeaverTail), ...)`.
-- Спрайты: `NPC_402`, `NPC_403`, `NPC_404`.
+- Head: 20×18, 1200 HP, damage 80, defense 10, no collision, `Ai::Flying`.
+- Body/Tail: 1200 HP, damage 0, defense 0, `Ai::WormSegment`.
+- Spawn: `add_worm_chain(MilkywayWeaverHead, MilkywayWeaverBody, Some(MilkywayWeaverTail), ...)`.
+- Sprites: `NPC_402`, `NPC_403`, `NPC_404`.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Цикл зарядки/призыва и точные сегментные соединения не реализованы;
-  хитбокс не публикуется.
+- The charge/summon cycle and exact segment connections are not implemented;
+  the hitbox is not published.

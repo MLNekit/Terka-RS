@@ -1,55 +1,55 @@
 # Chaos Elemental
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::ChaosElemental` (внутренний id 331), `Ai::ChaosElemental`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::ChaosElemental` (internal id 331), `Ai::ChaosElemental`.
 
-## Характеристики (Terraria NPC 120, Classic)
+## Stats (Terraria NPC 120, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Underground Hallow (Cavern), Hardmode | высокая |
-| AI | Fighter AI + телепорт | высокая |
-| Max Life | 370 | высокая |
-| Контактный урон | 40 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40 провизорно) | низкая |
-| Дебафф | нет | средняя |
-| Монеты | 6S | высокая |
+| Type | Enemy, Underground Hallow (Cavern), Hardmode | high |
+| AI | Fighter AI + teleport | high |
+| Max Life | 370 | high |
+| Contact damage | 40 | high |
+| Defense | 30 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (18×40 provisionally in the project) | low |
+| Debuff | none | medium |
+| Coins | 6S | high |
 
-Дропы: Apple Pie 0.67%, Rod of Discord 0.2% (Expert+ 0.25%),
-Crystallize 0.5%. Иммунитеты: Bleeding, Hemorrhage, Poisoned. Снарядов нет.
+Drops: Apple Pie 0.67%, Rod of Discord 0.2% (Expert+ 0.25%),
+Crystallize 0.5%. Immunities: Bleeding, Hemorrhage, Poisoned. No projectiles.
 
 ## AI
 
-- Бегает к игроку (макс. 15 mph) и примерно раз в 5 с пытается телепортироваться.
-- Таймер идёт только когда NPC почти стоит или тормозит; при скорости
-  выше 5 mph он растёт до 3 с. Удар или контакт ставят таймер 3 с.
-- Место телепорта: solid-блок, 3×4 свободно, без лавы, в квадрате 41×41
-  вокруг игрока и дальше 9 тайлов от него.
-- Expert/Master: только масштабирование статов и дропа.
+- Runs at the player (max 15 mph) and tries to teleport roughly once every 5 s.
+- The timer runs only when the NPC is nearly standing still or slowing down; at speed
+  above 5 mph it grows up to 3 s. A hit or contact sets the timer to 3 s.
+- Teleport location: a solid block, 3×4 free space, no lava, within a 41×41 square
+  around the player and more than 9 tiles away from them.
+- Expert/Master: only stat and drop scaling.
 
-## Спавн
+## Spawn
 
-- На Pearlstone/Pearlsand/Pink Ice в Cavern-слое, при условиях «игрок недавно
-  действовал»; вес спавна не публикуется.
+- On Pearlstone/Pearlsand/Pink Ice in the Cavern layer, under the «player recently
+  acted» conditions; spawn weight is not published.
 
-## Текстура
+## Texture
 
-- `NPC_120`: лист **38×720**, **15 кадров 38×48** (1 колонка).
+- `NPC_120`: sheet **38×720**, **15 frames 38×48** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::chaos_elemental`: 18×40 (провизорно), 370 HP, урон 40, defense 30,
+- `Npc::chaos_elemental`: 18×40 (provisionally), 370 HP, damage 40, defense 30,
   KB resist 0.60.
-- `Ai::ChaosElemental { jump_timer, teleport_timer }`: fighter; каждые 5 с,
-  если стоит или застрял, ищет свободное место в 10–30 тайлах от игрока
-  (20 попыток, проверка 3×4 через `rect_collision`) и прыгает туда.
-- Спрайт: `NPC_120` (38×48, 15 кадров).
-- Спавн: Hallow/блочные условия не моделируются; Hardmode-флаг.
+- `Ai::ChaosElemental { jump_timer, teleport_timer }`: fighter; every 5 s,
+  if standing or stuck, looks for a free spot 10–30 tiles from the player
+  (20 attempts, 3×4 check via `rect_collision`) and jumps there.
+- Sprite: `NPC_120` (38×48, 15 frames).
+- Spawn: Hallow/block conditions are not modeled; Hardmode flag.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, вес спавна и точные правила телепорта не публикуются.
-- Радиус поиска места в оригинале 41×41 тайл вокруг игрока — в проекте
-  10–30 тайлов по расстоянию.
+- Hitbox, spawn weight and exact teleport rules are not published.
+- The search radius for a spot in the original is 41×41 tiles around the player — in the project it is
+  10–30 tiles by distance.

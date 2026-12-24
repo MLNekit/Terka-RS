@@ -1,62 +1,62 @@
 # Wandering Eye
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::WanderingEye` (внутренний id 227), общий `Ai::Flying`,
-переключение кадров через `frame_override`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::WanderingEye` (internal id 227), shared `Ai::Flying`,
+frame switching via `frame_override`.
 
-## Характеристики (Terraria NPC 133, Classic)
+## Characteristics (Terraria NPC 133, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Hardmode | высокая |
-| AI | Demon Eye AI (тип 2) | высокая |
-| Max Life | 300 | высокая |
-| Контактный урон | 40 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 20% | высокая |
-| Иммунитеты | не указаны | средняя |
-| Дебафф | нет | высокая |
-| Хитбокс | не опубликован (в реализации 46×32) | не подтверждено |
-| Монеты | 5S | высокая |
+| Type | Flying Enemy, Hardmode | high |
+| AI | Demon Eye AI (type 2) | high |
+| Max Life | 300 | high |
+| Contact damage | 40 | high |
+| Defense | 20 | high |
+| KB resist | 20% | high |
+| Immunities | not specified | medium |
+| Debuff | none | high |
+| Hitbox | not published (46×32 in the implementation) | unconfirmed |
+| Coins | 5S | high |
 
-Дропы: Black Lens 1% ИЛИ Lens 33% (одно из двух), Kite 4% при ветре, баннер.
+Drops: Black Lens 1% OR Lens 33% (one of the two), Kite 4% in wind, banner.
 
 ## AI
 
-- Demon Eye AI: летает к игроку, отскакивает от стен дугой, медленно
-  разворачивается; сквозь блоки не проходит; в воду не входит.
-- Сильно подвержен отбрасыванию.
-- **Вторая форма при HP < 50%**: зрачок «слезает», открывается рот с зубами;
-  NPC ускоряется, поведение иначе не меняется.
-- Удирает при восходе и исчезает за экраном.
-- Ускорение, максимальная скорость, turn rate и отскок не опубликованы.
+- Demon Eye AI: flies toward the player, bounces off walls in an arc, slowly
+  turns around; does not pass through blocks; does not enter water.
+- Highly susceptible to knockback.
+- **Second form at HP < 50%**: the pupil "falls out", a mouth with teeth opens;
+  the NPC accelerates, behavior is otherwise unchanged.
+- Flees at sunrise and disappears off-screen.
+- Acceleration, max speed, turn rate, and bounce are not published.
 
-## Спавн
+## Spawn
 
-- Поверхность, ночь, только после Hardmode.
-- Ночью новолуния спавнится заметно чаще.
-- Индивидуальный вес и лимит не опубликованы (общие лимиты спавна).
+- Surface, night, only after Hardmode.
+- On new moon nights it spawns noticeably more often.
+- Individual weight and limit are not published (shared spawn limits).
 
-## Текстура
+## Texture
 
-- `NPC_133`: лист **56×176**, **4 кадра 56×44** (1 колонка).
-- Кадры 0–1 — первая форма (46×32), 2–3 — вторая форма с ртом (42×32).
-- Контент выровнен вправо (слева 10–14 px отступа).
+- `NPC_133`: sheet **56×176**, **4 frames of 56×44** (1 column).
+- Frames 0–1 are the first form (46×32), 2–3 are the second form with a mouth (42×32).
+- Content is right-aligned (10–14 px padding on the left).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::wandering_eye`: 46×32, 300 HP, урон 40, defense 20, KB resist 0.20.
-- AI: общий `Ai::Flying`.
-- Вторая форма: `frame_override` возвращает кадр 2 при жизни < 50%
-  (ускорение второй формы не реализовано).
-- Спавн: добавлен в `FOREST_NIGHT`; `requires_hardmode(WanderingEye)` = true.
-- Спрайт: `NPC_133`, кадр 56×44, 4 кадра; анимация формы 1 — кадры 0–1.
+- `Npc::wandering_eye`: 46×32, 300 HP, damage 40, defense 20, KB resist 0.20.
+- AI: shared `Ai::Flying`.
+- Second form: `frame_override` returns frame 2 when life < 50%
+  (second-form acceleration is not implemented).
+- Spawn: added to `FOREST_NIGHT`; `requires_hardmode(WanderingEye)` = true.
+- Sprite: `NPC_133`, frame 56×44, 4 frames; form 1 animation — frames 0–1.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован.
-- Ускорение/максимальная скорость обеих форм, turn rate и отскок не
-  опубликованы.
-- Ускорение во второй форме не реализовано.
-- Индивидуальные веса спавна и список биомов не опубликованы.
-- Тайминг кадров и привязка кадров к состояниям не подтверждены.
+- Hitbox is not published.
+- Acceleration/max speed of both forms, turn rate, and bounce are not
+  published.
+- Acceleration in the second form is not implemented.
+- Individual spawn weights and the biome list are not published.
+- Frame timing and frame-to-state mapping are unconfirmed.

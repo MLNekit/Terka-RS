@@ -1,45 +1,45 @@
 # Tavernkeep
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Tavernkeep` (внутренний id 348), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Tavernkeep` (internal id 348), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 550, Classic)
+## Characteristics (Terraria NPC 550, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, бармен (кроссовер DD2) | высокая |
-| AI | Passive AI (кидает Ale) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 24 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, bartender (DD2 crossover) | high |
+| AI | Passive AI (throws Ale) | high |
+| Max Life | 250 | high |
+| Damage | 24 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-Unconscious Man (NPC 579) — «спящая» форма, будится действием.
-При смерти 12.5% шанс выдать Ale Tosser.
+Unconscious Man (NPC 579) — the "sleeping" form, woken by an action.
+On death a 12.5% chance to drop the Ale Tosser.
 
-## Магазин
+## Shop
 
-Ale 1S, Eternia Crystal 25S–4G (по прогрессу), Eternia Crystal Stand 1G;
-за Defender Medals: Defender's Forge 50 DM, sentry rods 5 DM, canes 15 DM,
-staffs 60 DM, броня 15/50 DM за часть. В проекте Defender Medals и предметов
-нет, магазин пуст.
+Ale 1S, Eternia Crystal 25S–4G (by progress), Eternia Crystal Stand 1G;
+for Defender Medals: Defender's Forge 50 DM, sentry rods 5 DM, canes 15 DM,
+staffs 60 DM, armor 15/50 DM per piece. In the project Defender Medals and the items
+are absent, the shop is empty.
 
-## Вселение
+## Move-in
 
-- Валидный дом; появляется как Unconscious Man после победы над Eater of
-  Worlds или Brain of Cthulhu (трекер побед не ведётся). All-One's-Army
-  не реализовано.
+- Valid house; appears as the Unconscious Man after defeating the Eater of
+  Worlds or Brain of Cthulhu (no boss-kill tracker is kept). All-One's-Army
+  is not implemented.
 
-## Текстура
+## Texture
 
-- `NPC_550`: лист **46×1350**, **25 кадров 46×54** (1 колонка; вывод по 1350/54).
+- `NPC_550`: sheet **46×1350**, **25 frames 46×54** (1 column; inferred from 1350/54).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::tavernkeep`: 24×40 (провизорно), 250 HP, урон 24, defense 15,
+- `Npc::tavernkeep`: 24×40 (provisional), 250 HP, damage 24, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Спрайт: `NPC_550` (46×54, 25 кадров).
+- Sprite: `NPC_550` (46×54, 25 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Old One's Army, Defender Medals и магазин не реализованы.
+- Old One's Army, Defender Medals and the shop are not implemented.

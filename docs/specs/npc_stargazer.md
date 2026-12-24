@@ -1,51 +1,51 @@
 # Stargazer
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Stargazer` (внутренний id 389), общий `Ai::SkeletonArcher`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Stargazer` (internal id 389), shared `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 411, Classic)
+## Characteristics (Terraria NPC 411, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Lunar Events (Stardust), Hardmode | высокая |
-| AI | Fighter AI + космический луч | высокая |
-| Max Life | 700 | высокая |
-| Контактный урон | 80 | высокая |
-| Урон луча | 90 | высокая |
-| Defense | 34 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40) | низкая |
+| Type | Enemy, Lunar Events (Stardust), Hardmode | high |
+| AI | Fighter AI + cosmic beam | high |
+| Max Life | 700 | high |
+| Contact damage | 80 | high |
+| Beam damage | 90 | high |
+| Defense | 34 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (18×40 in the project) | low |
 
-Монет нет; только баннер. Иммунитет к Shimmering.
+No coins; banner only. Immune to Shimmering.
 
 ## AI
 
-- Медленно ходит (~10 mph), при цели ≤43.75 тайлов и прямой видимости
-  останавливается и стреляет лучом раз в 5.5 с (первый — быстрее,
-  после удара кулдаун 2.33 с). Не стреляет в прыжке.
-- Expert/Master: только масштабирование статов.
+- Walks slowly (~10 mph); with a target within ≤43.75 tiles and line of sight,
+  stops and fires a beam once every 5.5 s (the first is faster,
+  after a hit the cooldown is 2.33 s). Does not fire while jumping.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Зона Stardust Pillar: доля 3/8, без лимита.
+- Stardust Pillar zone: share 3/8, no limit.
 
-## Текстура
+## Texture
 
-- `NPC_411`: лист **46×726**, **11 кадров 46×66** (проверено по альфа-каналу:
-  11 полос с шагом 66).
+- `NPC_411`: sheet **46×726**, **11 frames of 46×66** (verified by alpha channel:
+  11 bands with a step of 66).
 - `Projectile_537`: **26×78**, Color.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::stargazer`: 18×40 (провизорно), 700 HP, урон 80, defense 34,
+- `Npc::stargazer`: 18×40 (provisional), 700 HP, damage 80, defense 34,
   KB resist 0.60.
-- AI: `Ai::SkeletonArcher` (остановка и выстрел при цели в зоне видимости);
-  темп в проекте общий лучника (1.17 с), а не 5.5 с.
-- Сервер: `ProjectileType::StardustLaser` (73) по `Projectile_537` (26×78),
-  урон 90, 600 px/s.
-- Спрайт: `NPC_411` (46×66, 11 кадров).
+- AI: `Ai::SkeletonArcher` (stops and fires with the target in line of sight);
+  the project's rate is the archer's shared one (1.17 s), not 5.5 s.
+- Server: `ProjectileType::StardustLaser` (73) using `Projectile_537` (26×78),
+  damage 90, 600 px/s.
+- Sprite: `NPC_411` (46×66, 11 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точные тайминги луча (зарядка, заморозка) и хитбокс не публикуются;
-  фазы зарядки не реализованы.
+- Exact beam timings (charge-up, freeze) and the hitbox are not published;
+  charge-up phases are not implemented.

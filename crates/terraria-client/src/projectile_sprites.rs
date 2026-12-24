@@ -8,8 +8,8 @@
 
 use std::f32::consts::FRAC_PI_2;
 
-use terraria_core::Rect;
 use crate::render::SpriteKey;
+use terraria_core::Rect;
 use terraria_entities::projectile::ProjectileType;
 
 /// Sheet and drawing behavior of one projectile kind.
@@ -469,7 +469,10 @@ mod tests {
             assert!(!seen.contains(kind), "duplicate {kind:?}");
             seen.push(*kind);
             assert_ne!(sprite.texture, SpriteKey::Projectile(0), "{kind:?}");
-            assert!(sprite.frame_width > 0 && sprite.frame_height > 0, "{kind:?}");
+            assert!(
+                sprite.frame_width > 0 && sprite.frame_height > 0,
+                "{kind:?}"
+            );
             assert!(sprite.frames > 0, "{kind:?}");
         }
         assert!(sprite(ProjectileType::Arrow).is_some());

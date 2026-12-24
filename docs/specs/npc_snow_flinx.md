@@ -1,51 +1,51 @@
 # Snow Flinx
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SnowFlinx` (внутренний id 328), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SnowFlinx` (internal id 328), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 185, Classic)
+## Stats (Terraria NPC 185, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Ice biome (Cavern), pre-Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 70 | высокая |
-| Контактный урон | 26 | высокая |
-| Defense | 12 | высокая |
-| KB resist | −10% (получает больше отбрасывания) | высокая |
-| Хитбокс | не публикуется (в проекте 24×16 провизорно) | низкая |
-| Дебафф | нет | высокая |
-| Монеты | 2S | высокая |
+| Type | Enemy, Ice biome (Cavern), pre-Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 70 | high |
+| Contact damage | 26 | high |
+| Defense | 12 | high |
+| KB resist | −10% (takes more knockback) | high |
+| Hitbox | not published (project uses 24×16 provisional) | low |
+| Debuff | none | high |
+| Coins | 2S | high |
 
-Дропы: Flinx Fur 1–2 (100%), Snowball Launcher 4%, Compass 2%, баннер.
-Иммунитеты: Frostburn, Frostbite. Снарядов нет.
+Drops: Flinx Fur 1–2 (100%), Snowball Launcher 4%, Compass 2%, banner.
+Immunities: Frostburn, Frostbite. No projectiles.
 
 ## AI
 
-- Fighter AI: идёт к игроку, прыгает; двери не открывает.
-- Очень слабое сопротивление отбрасыванию.
-- Скорости и тайминги не публикуются.
-- Expert/Master: масштабирование статов.
+- Fighter AI: walks toward the player, jumps; does not open doors.
+- Very weak knockback resistance.
+- Speeds and timings are not published.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Ice biome, Cavern-слой, чаще на блоках не Ice/Snow/Thin Ice.
-  Веса и лимиты не публикуются.
+- Ice biome, Cavern layer, more often on blocks that are not Ice/Snow/Thin Ice.
+  Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_185`: лист **34×432**; нарезка кадров не публикуется
-  (в проекте 12 кадров 34×36 — непроверенная арифметика).
+- `NPC_185`: sheet **34×432**; frame slicing is not published
+  (project uses 12 frames 34×36 — unverified arithmetic).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::snow_flinx`: 24×16 (провизорно), 70 HP, урон 26, defense 12,
-  KB resist −0.10 (110% отбрасывания).
-- AI: переиспользован `Ai::Skeleton`.
-- Спавн: `UNDERGROUND` (Ice-биом не моделируется).
-- Спрайт: `NPC_185` (34×36, 12 кадров).
+- `Npc::snow_flinx`: 24×16 (provisional), 70 HP, damage 26, defense 12,
+  KB resist −0.10 (110% knockback).
+- AI: `Ai::Skeleton` reused.
+- Spawn: `UNDERGROUND` (Ice biome is not modeled).
+- Sprite: `NPC_185` (34×36, 12 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и нарезка текстуры не публикуются.
-- Flinx Fur и прочие дропы не добавлены.
+- Hitbox and texture slicing are not published.
+- Flinx Fur and other drops are not added.

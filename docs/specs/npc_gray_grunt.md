@@ -1,51 +1,51 @@
 # Gray Grunt
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::GrayGrunt` (внутренний id 314), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::GrayGrunt` (internal id 314), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 385, Classic)
+## Stats (Terraria NPC 385, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Martian Madness, Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 750 | высокая |
-| Контактный урон | 80 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не публикуется (в проекте 26×44 провизорно) | низкая |
-| Дебафф | нет | средняя |
-| Монеты | 6S | высокая |
+| Type | Enemy, Martian Madness, Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 750 | high |
+| Contact damage | 80 | high |
+| Defense | 30 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (project uses 26×44 provisional) | low |
+| Debuff | none | medium |
+| Coins | 6S | high |
 
-Дропы: Martian Conduit Plating 8–20 (12.5%), Laser Drill / Anti-Gravity
-Hook / Charged Blaster Cannon по 0.13%, Martian Costume (3 части по 0.5%),
-баннер. Иммунитет к Shimmering. Снарядов нет.
+Drops: Martian Conduit Plating 8–20 (12.5%), Laser Drill / Anti-Gravity
+Hook / Charged Blaster Cannon 0.13% each, Martian Costume (3 pieces 0.5% each),
+banner. Immune to Shimmering. No projectiles.
 
 ## AI
 
-- Обычный Fighter AI: преследует по земле, прыгает через препятствия,
-  контактный урон. Из-за 100% KB resist не отбрасывается.
-- Фаз нет; скорости и тайминги не публикуются.
-- Expert/Master: только масштабирование статов.
+- Standard Fighter AI: pursues on the ground, jumps over obstacles,
+  contact damage. Due to 100% KB resist it is not knocked back.
+- No phases; speeds and timings are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Только Martian Madness: доли по группам A 44/315, B 1/7, C 176/945,
+- Martian Madness only: shares by group A 44/315, B 1/7, C 176/945,
   D 4/21.
 
-## Текстура
+## Texture
 
-- `NPC_385`: лист **28×396**, **9 кадров 28×44** (1 колонка; границы кадров
-  по прозрачным строкам).
+- `NPC_385`: sheet **28×396**, **9 frames 28×44** (1 column; frame boundaries
+  by transparent rows).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::gray_grunt`: 26×44 (провизорно), 750 HP, урон 80, defense 30,
+- `Npc::gray_grunt`: 26×44 (provisional), 750 HP, damage 80, defense 30,
   KB resist 1.0.
-- AI: переиспользован `Ai::Skeleton` (наземный fighter с прыжками).
-- Спрайт: `NPC_385` (28×44, 9 кадров).
-- Спавн: `MARTIAN_MADNESS_ENEMIES`, Hardmode-флаг.
+- AI: `Ai::Skeleton` reused (ground fighter with jumps).
+- Sprite: `NPC_385` (28×44, 9 frames).
+- Spawn: `MARTIAN_MADNESS_ENEMIES`, Hardmode flag.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, скорости и тайминги не публикуются.
+- Hitbox, speeds and timings are not published.

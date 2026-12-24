@@ -1,38 +1,38 @@
 # Firefly
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Firefly` (внутренний id 415), общий `Ai::Bird`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Firefly` (internal id 415), shared `Ai::Bird`.
 
-## Характеристики (Terraria NPC 355, Classic)
+## Stats (Terraria NPC 355, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, поверхность леса ночью | высокая |
-| AI | Firefly AI (летает) | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | 10×10 (вторичные данные) | высокая |
+| Type | Critter, forest surface at night | high |
+| AI | Firefly AI (flies) | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
+| Hitbox | 10×10 (secondary data) | high |
 
-Ловится Bug Net; Firefly in a Bottle; bait power 20; дропов нет.
+Caught with Bug Net; Firefly in a Bottle; bait power 20; no drops.
 
-## Спавн
+## Spawn
 
-- Ночью на поверхности (не в Graveyard, ветер < 20 mph), на обычной/скошенной
-  траве. Группы 1–5, параметры пересчитываются на каждый закат.
-  Чаще в новолуние. Статуя даёт неловимых.
+- At night on the surface (not in Graveyard, wind < 20 mph), on regular/sloped
+  grass. Groups of 1–5, parameters are recalculated at each sunset.
+  More common at new moon. A statue yields uncatchable ones.
 
-## Текстура
+## Texture
 
-- `NPC_355`: лист **10×64**, **4 кадра 10×8** (шаг 16, проверено по пикселям).
+- `NPC_355`: sheet **10×64**, **4 frames 10×8** (step 16, verified by pixels).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::firefly`: 10×10 (вторичные данные), 5 HP, урон 0, defense 0,
+- `Npc::firefly`: 10×10 (secondary data), 5 HP, damage 0, defense 0,
   `Ai::Bird`.
-- Спрайт: `NPC_355` (10×8, 4 кадра).
+- Sprite: `NPC_355` (10×8, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн, поимка и приманка не реализованы.
+- Spawning, catching and bait are not implemented.

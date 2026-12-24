@@ -1,76 +1,76 @@
-# Ice Golem и Frost Beam
+# Ice Golem and Frost Beam
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::IceGolem` (внутренний id 170), `Ai::IceGolem`,
-`ProjectileType::FrostBeam` (внутренний id 35), `BuffKind::Chilled`/`Frozen`.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::IceGolem` (internal id 170), `Ai::IceGolem`,
+`ProjectileType::FrostBeam` (internal id 35), `BuffKind::Chilled`/`Frozen`.
 
-## Характеристики (Terraria NPC 243, Classic)
+## Stats (Terraria NPC 243, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 4000 | высокая |
-| Контактный урон | 60 | высокая |
-| Defense | 32 | высокая |
-| KB resist | 95% | высокая |
-| Иммунитеты | Poisoned, Frostburn, Confused, Frostbite, Bleeding, Hemorrhage | высокая |
-| Хитбокс | не опубликован (в реализации 60×126 по видимому контенту) | не подтверждено |
-| Дропы | Frost Core 100%, Ice Feather 33.3% | высокая |
-| Монеты | 1G 50S | высокая |
+| Type | Enemy, Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 4000 | high |
+| Contact damage | 60 | high |
+| Defense | 32 | high |
+| KB resist | 95% | high |
+| Immunities | Poisoned, Frostburn, Confused, Frostbite, Bleeding, Hemorrhage | high |
+| Hitbox | not published (60×126 in the implementation, from visible content) | unconfirmed |
+| Drops | Frost Core 100%, Ice Feather 33.3% | high |
+| Coins | 1G 50S | high |
 
 ## AI
 
-- Fighter AI: медленно ходит по земле, прыгает через препятствия.
-- Скорость растёт по мере потери HP (вики-проза).
-- Стреляет Frost Beam при прямой видимости игрока, если игрок не Frozen
-  и голем не в воздухе.
-- Кулдаун стрельбы зависит от здоровья: при полном HP 1.0–15.48 с,
-  при 50% — 0.75–7.99 с; при уроне шанс 1/3 увеличить кулдаун до 0.5 с.
-- Отдельной топот-атаки не описано: контакт + луч.
+- Fighter AI: walks slowly along the ground, jumps over obstacles.
+- Speed grows as HP drops (wiki prose).
+- Fires Frost Beam when it has line of sight to the player, if the player is not Frozen
+  and the golem is not airborne.
+- Shooting cooldown depends on health: at full HP 1.0–15.48 s,
+  at 50% — 0.75–7.99 s; on taking damage a 1/3 chance to add up to 0.5 s to the cooldown.
+- No separate stomp attack is described: contact + beam.
 
 ## Frost Beam (Projectile 257)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_257` → 2×120, один кадр (вертикальный луч) | измерено |
-| Урон | 64 (Classic) | высокая |
-| Chilled | 100%, 45 с | высокая |
-| Frozen | 20%, 1 с | высокая |
-| Скорость | «high-velocity», число не опубликовано (в реализации 600 px/s) | неизвестно |
-| Гравитация / время жизни | не опубликованы (в реализации 2 с) | неизвестно |
-| Блоки | не опубликовано; в реализации останавливается на тайлах | гипотеза |
+| Texture | `Projectile_257` → 2×120, one frame (vertical beam) | measured |
+| Damage | 64 (Classic) | high |
+| Chilled | 100%, 45 s | high |
+| Frozen | 20%, 1 s | high |
+| Speed | "high-velocity", number not published (600 px/s in the implementation) | unknown |
+| Gravity / lifetime | not published (2 s in the implementation) | unknown |
+| Blocks | not published; in the implementation stops at tiles | hypothesis |
 
-## Спавн
+## Spawn
 
-- Snow biome, событие Blizzard, Hardmode; одновременно только один
-  Ice Golem; шанс ≈1/20 с модификатором удачи.
+- Snow biome, Blizzard event, Hardmode; only one
+  Ice Golem at a time; chance ≈1/20 with the luck modifier.
 
-## Текстура NPC
+## NPC Texture
 
-- `NPC_243`: лист **78×1920**, **15 кадров 78×128** (1 колонка).
-- Кадры 0–11 — цикл ходьбы, 12–14 — атака/замах (гипотеза).
-- Полезная область по кадрам до 60×126.
+- `NPC_243`: sheet **78×1920**, **15 frames of 78×128** (1 column).
+- Frames 0–11 — walk cycle, 12–14 — attack/swing (hypothesis).
+- Content area across frames up to 60×126.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::ice_golem`: 60×126, 4000 HP, урон 60, defense 32, KB resist 0.95.
-- `Ai::IceGolem { jump_timer, attack_timer, aiming }`: fighter-ходьба с
-  прыжками и дверями; на земле при цели в радиусе 700 px и в зоне
-  видимости останавливается.
-- Кулдаун выстрела: `0.5 + 15·(HP/max HP)` секунд — линейная аппроксимация
-  опубликованного диапазона.
-- `ProjectileType::FrostBeam`: hazard 8×8, урон 64, 600 px/s, останавливается
-  на тайлах, Chilled 45 с; шанс 20% дополнительно накладывает Frozen (1 с).
-- `BuffKind::Chilled` (id 13) замедляет движение вдвое; `Frozen` (id 14)
-  блокирует управление, как Stoned.
-- Спавн: добавлен в `SNOW_NIGHT` (Hardmode/Blizzard не смоделированы).
-- Спрайты: `NPC_243` (15 кадров, ходьба 0–11), `Projectile_257` (2×120,
-  поворот по скорости).
+- `Npc::ice_golem`: 60×126, 4000 HP, damage 60, defense 32, KB resist 0.95.
+- `Ai::IceGolem { jump_timer, attack_timer, aiming }`: fighter walking with
+  jumps and doors; on the ground, when the target is within 700 px and in the line
+  of sight, it stops.
+- Shot cooldown: `0.5 + 15·(HP/max HP)` seconds — a linear approximation of the
+  published range.
+- `ProjectileType::FrostBeam`: hazard 8×8, damage 64, 600 px/s, stops
+  at tiles, Chilled 45 s; a 20% chance to additionally apply Frozen (1 s).
+- `BuffKind::Chilled` (id 13) halves movement speed; `Frozen` (id 14)
+  blocks control, like Stoned.
+- Spawn: added to `SNOW_NIGHT` (Hardmode/Blizzard are not modeled).
+- Sprites: `NPC_243` (15 frames, walk 0–11), `Projectile_257` (2×120,
+  rotated by velocity).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс NPC, скорость/время жизни/коллизия Frost Beam не подтверждены.
-- Кулдаун стрельбы упрощён (линейная формула без случайного разброса).
-- Blizzard, Hardmode и лимит «один Ice Golem» не смоделированы.
-- Кадры атаки 12–14 не воспроизводятся отдельно.
+- The NPC hitbox, Frost Beam speed/lifetime/collision are not confirmed.
+- The shooting cooldown is simplified (linear formula without random spread).
+- Blizzard, Hardmode and the "one Ice Golem" limit are not modeled.
+- Attack frames 12–14 are not played separately.

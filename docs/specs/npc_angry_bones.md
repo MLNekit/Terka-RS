@@ -1,65 +1,67 @@
 # Angry Bones
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::AngryBones` / `BigAngryBones` / `BigMuscleBones` /
-`BigHelmetBones` (внутренние id 154–157) на общем `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::AngryBones` / `BigAngryBones` / `BigMuscleBones` /
+`BigHelmetBones` (internal ids 154–157) on the shared `Ai::Skeleton`.
 
-## Варианты
+## Variants
 
-| вариант | Terraria NPC id | текстура | статы (HP/урон/def/KB) |
+| variant | Terraria NPC id | texture | stats (HP/damage/def/KB) |
 |---|---|---|---|
 | Angry Bones | 31 | NPC_31 | 80 / 26 / 8 / 20% |
-| Short Bones | −13 | NPC_31 (масштаб ~0.9) | 72 / 23 / 7 / 20% |
-| Big Boned | −14 | NPC_31 (масштаб ~1.15) | 101 / 32 / 9 / 32% |
+| Short Bones | −13 | NPC_31 (scale ~0.9) | 72 / 23 / 7 / 20% |
+| Big Boned | −14 | NPC_31 (scale ~1.15) | 101 / 32 / 9 / 32% |
 | Big Angry Bones | 294 | NPC_294 | 70 / 34 / 6 / 10% |
 | Big Muscle Angry Bones | 295 | NPC_295 | 70 / 28 / 12 / 30% |
 | Big Helmet Angry Bones | 296 | NPC_296 | 120 / 24 / 14 / 40% |
 
-Все: Undead Enemy, Dungeon, Fighter AI, иммунитеты Bleeding/Hemorrhage/
-Poisoned. Short/Big Boned — внутренние варианты NPC 31 с отрицательными id
-и масштабом спрайта; в проекте не реализованы (см. «Ограничения»).
+All: Undead Enemy, Dungeon, Fighter AI, immunities to Bleeding/Hemorrhage/
+Poisoned. Short/Big Boned are internal variants of NPC 31 with negative ids
+and a sprite scale; they are not implemented in the project (see "Limitations").
 
 ## AI
 
-- Fighter AI: идёт к игроку, прыгает через препятствия и на высоту игрока.
-- Иногда прыжок-рывок к близкому или высокому игроку (тайминги не
-  опубликованы).
-- Двери открывает за 1 удар, Tall Gate за 2 (исключение для Angry Bones).
-- Снарядов нет; скорость/ускорение/прыжок не опубликованы.
+- Fighter AI: walks toward the player, jumps over obstacles and up to the
+  player's height.
+- Occasionally performs a leaping dash toward a nearby or high player (timings
+  not published).
+- Opens doors in 1 hit, Tall Gates in 2 (an exception for Angry Bones).
+- No projectiles; speed/acceleration/jump not published.
 
-## Спавн
+## Spawn
 
-- Dungeon, pre-Hardmode; продолжает спавниться в Hardmode.
-- Условие: Dungeon Brick/Ancient Dungeon Brick, стена прямо над тайлом.
-- Веса вариантов не опубликованы; у Big Boned effective NPC count 2.
+- Dungeon, pre-Hardmode; continues to spawn in Hardmode.
+- Condition: Dungeon Brick/Ancient Dungeon Brick, with a wall directly above
+  the tile.
+- Variant weights not published; Big Boned has an effective NPC count of 2.
 
-## Текстуры
+## Textures
 
-| вариант | лист | кадр | кадров |
+| variant | sheet | frame | frames |
 |---|---|---|---|
 | 31 | 40×840 | 40×56 | 15 |
 | 294 | 40×896 | 40×56 | 16 |
 | 295 | 40×840 | 40×56 | 15 |
 | 296 | 40×840 | 40×56 | 15 |
 
-Семантика: кадр 0 — покой, 1 — воздух, далее цикл ходьбы (конвенция
-проекта; для Angry Bones не подтверждена).
+Semantics: frame 0 — idle, 1 — airborne, then the walk cycle (project
+convention; not confirmed for Angry Bones).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::dungeon_bones` + четыре конструктора: 18×40, хитбокс по конвенции
-  скелетов (оригинальный не опубликован).
-- AI: общий `Ai::Skeleton { jump_timer }` (fighter с прыжками и дверями).
-- Спавн: все четыре варианта в подземном ростере (Dungeon в прототипе
-  входит в общий подземный пул).
-- Спрайты: `NPC_31/294/295/296`, кадр 40×56; анимация idle 0, воздух 1,
-  ходьба со 2-го кадра.
+- `Npc::dungeon_bones` + four constructors: 18×40, hitbox following the
+  skeleton convention (the original is not published).
+- AI: shared `Ai::Skeleton { jump_timer }` (fighter with jumps and doors).
+- Spawn: all four variants in the underground roster (the Dungeon in the
+  prototype is part of the shared underground pool).
+- Sprites: `NPC_31/294/295/296`, frame 40×56; idle animation 0, airborne 1,
+  walking from frame 2 onward.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Short Bones (−13) и Big Boned (−14) не реализованы: отрицательные id и
-  масштаб спрайта (0.9/1.15) в текущей модели не поддерживаются.
-- Хитбокс не опубликован; 18×40 — конвенция скелетов.
-- Скорость/прыжок/«leap» не подтверждены.
-- Веса спавна и лимиты не опубликованы.
-- Семантика кадра 1 и 16-й кадр NPC_294 не подтверждены.
+- Short Bones (−13) and Big Boned (−14) are not implemented: negative ids and
+  the sprite scale (0.9/1.15) are not supported in the current model.
+- Hitbox not published; 18×40 is the skeleton convention.
+- Speed/jump/"leap" not confirmed.
+- Spawn weights and limits not published.
+- The semantics of frame 1 and the 16th frame of NPC_294 are not confirmed.

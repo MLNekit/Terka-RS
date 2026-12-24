@@ -1,13 +1,13 @@
-# Giant Worm и Wraith
+# Giant Worm and Wraith
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: Wraith — `terraria-entities` (`Npc::wraith`, `Ai::Wraith`);
-Giant Worm — сегментная система сервера (`GameState::add_giant_worm`,
+Status: research (public wiki + 1.4.6.2 installation, read-only).
+Implementation: Wraith — `terraria-entities` (`Npc::wraith`, `Ai::Wraith`);
+Giant Worm — server segment system (`GameState::add_giant_worm`,
 `NpcType::GiantWormHead/Body/Tail`).
 
-## Поправка по текстурам
+## Texture correction
 
-| NPC id | Существо | Текстура | Размер |
+| NPC id | Creature | Texture | Size |
 |---|---|---|---|
 | 10 | Giant Worm Head | NPC_10 | 18×30 |
 | 11 | Giant Worm Body | NPC_11 | 18×30 |
@@ -16,54 +16,54 @@ Giant Worm — сегментная система сервера (`GameState::a
 
 ## Giant Worm
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Тип | Burrowing Enemy, Worm AI, сегменты 6–8 |
-| Max Life (общий пул) | Classic 30 |
-| Урон | head 8, body 4, tail 4 (Classic) |
-| Защита | head 0, body 4, tail 6 |
+| Type | Burrowing Enemy, Worm AI, 6–8 segments |
+| Max Life (shared pool) | Classic 30 |
+| Damage | head 8, body 4, tail 4 (Classic) |
+| Defense | head 0, body 4, tail 6 |
 | KB resist | 100% |
-| Коллизия | проходит сквозь блоки (`noTileCollide`), без гравитации |
-| Спавн | Underground/Cavern, любое время; не в Ice; в Cavern не в Underground Hallow |
-| Дропы | монеты, Whoopie Cushion 2% |
-| Анимация | 1 кадр на сегмент, ориентация по движению |
-| Скорость/ускорение | не подтверждено (публично нет) |
-| Хитбоксы | не подтверждено (холст 18×30) |
+| Collision | passes through blocks (`noTileCollide`), no gravity |
+| Spawn | Underground/Cavern, any time; not in Ice; in Cavern not in Underground Hallow |
+| Drops | coins, Whoopie Cushion 2% |
+| Animation | 1 frame per segment, oriented by movement |
+| Speed/acceleration | unconfirmed (not publicly available) |
+| Hitboxes | unconfirmed (canvas 18×30) |
 
 ## Wraith
 
-| свойство | значение |
+| property | value |
 |---|---|
 | Type | Hovering AI + `noTileCollide` |
 | Damage / Life / Defense | 65 / 160 / 16 (Classic) |
 | KB resist | 30% |
-| Hover | до 2 тайлов над твёрдыми блоками и жидкостями |
-| Max speed | 10 mph ≈ 7.5 тайлов/с (120 px/s) |
-| Ускорение | не подтверждено |
-| Spawn | поверхность, ночь, Hardmode (в прототипе Hardmode не смоделирован) |
-| Drops | монеты, Fast Clock 1% |
-| Текстура | NPC_82, кадр 26×50, 4 кадра |
-| Темп анимации | не подтверждено |
-| Хитбокс | не подтверждён; в реализации предварительно 24×40 |
+| Hover | up to 2 tiles above solid blocks and liquids |
+| Max speed | 10 mph ≈ 7.5 tiles/s (120 px/s) |
+| Acceleration | unconfirmed |
+| Spawn | surface, night, Hardmode (Hardmode is not modeled in the prototype) |
+| Drops | coins, Fast Clock 1% |
+| Texture | NPC_82, frame 26×50, 4 frames |
+| Animation rate | unconfirmed |
+| Hitbox | unconfirmed; 24×40 provisional in the implementation |
 
-## Реализация
+## Implementation
 
-- `Npc::with_no_collision()`: движение и гравитация без проверки тайлов.
-- `Ai::Wraith`: горизонтальное преследование цели (120 px/s, ускорение
-  240 px/s²), парение на 2 тайла над найденной поверхностью (до 20 тайлов
-  вниз), позиция ограничена миром.
-- Ошибка, найденная тестом: `f32::signum(0.0)` возвращает 1.0, поэтому без
-  цели призрак улетал вправо до края мира; направление теперь считается
-  явным сравнением.
-- В серверную ночную таблицу Wraith добавлен с оговоркой, что Hardmode ещё
-  не смоделирован.
-- Giant Worm: `add_worm_chain` поддерживает отдельные типы головы, тела и
-  хвоста; `add_giant_worm` создаёт голову, пять тел и хвост (7 сегментов) в
-  подземной таблице спавна. Голова летит к цели сквозь блоки
-  (`Ai::Flying` + no-collision), сегменты тянет `update_worms`, пул общий.
-  Хитбокс 18×30 взят из холста текстуры (предварительно).
+- `Npc::with_no_collision()`: movement and gravity without tile checks.
+- `Ai::Wraith`: horizontal chase of the target (120 px/s, acceleration
+  240 px/s²), hovering 2 tiles above the found surface (up to 20 tiles
+  down), position clamped to the world.
+- A bug found by a test: `f32::signum(0.0)` returns 1.0, so with no
+  target the wraith flew right to the edge of the world; the direction is now computed
+  by explicit comparison.
+- Wraith was added to the server night table with the caveat that Hardmode is not
+  modeled yet.
+- Giant Worm: `add_worm_chain` supports separate head, body and
+  tail types; `add_giant_worm` creates a head, five bodies and a tail (7 segments) in
+  the underground spawn table. The head flies toward the target through blocks
+  (`Ai::Flying` + no-collision), segments are pulled by `update_worms`, the pool is shared.
+  The 18×30 hitbox is taken from the texture canvas (provisional).
 
-## Открытые вопросы
+## Open questions
 
-- Точные скорость/ускорение Worm AI и хитбоксы сегментов Giant Worm.
-- Темп анимации Wraith.
+- Exact Worm AI speed/acceleration and Giant Worm segment hitboxes.
+- Wraith animation rate.

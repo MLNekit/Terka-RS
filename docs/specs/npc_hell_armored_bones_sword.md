@@ -1,61 +1,61 @@
 # Sword Hell Armored Bones
 
-Статус: research (публичная вики + установка 1.4.6.2; семейство описано в отчёте
-по Armored Bones).
-Реализация: `NpcType::HellArmoredBonesSword` (внутренний id 252),
+Status: research (public wiki + 1.4.6.2 installation; the family is described in the report
+on Armored Bones).
+Implementation: `NpcType::HellArmoredBonesSword` (internal id 252),
 `Ai::ArmoredBones`.
 
-## Характеристики (Terraria NPC 280, Classic)
+## Stats (Terraria NPC 280, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Undead), Dungeon, Hardmode, post-Plantera | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 500 | высокая |
-| Контактный урон | 75 — самый высокий среди Hell | высокая |
-| Defense | 34 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | On Fire!, 100%, 10 с | высокая |
-| Монеты | 10S | высокая |
+| Type | Enemy (Undead), Dungeon, Hardmode, post-Plantera | high |
+| AI | Fighter AI | high |
+| Max Life | 500 | high |
+| Contact damage | 75 — the highest among Hell | high |
+| Defense | 34 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (18×40 in the implementation) | unconfirmed |
+| Debuff | On Fire!, 100%, 10 s | high |
+| Coins | 10S | high |
 
-Дропы семейства (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
-0.33%, Keybrand 0.5%, Morning Star 0.5%); баннер за 50 убийств.
+Family drops (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
+0.33%, Keybrand 0.5%, Morning Star 0.5%); banner for 50 kills.
 
 ## AI
 
-- Fighter AI: преследует игрока, прыгает, ходит по платформам, открывает
-  двери и Tall Gates.
-- Меч в руках — вариант спрайта, отдельной атаки нет.
-- Expert/Master: только статы, KB resist 64/68%, длительность дебаффа.
-- Снарядов нет.
+- Fighter AI: chases the player, jumps, walks on platforms, opens
+  doors and Tall Gates.
+- The sword in its hands is a sprite variant, there is no separate attack.
+- Expert/Master: only stats, KB resist 64/68%, debuff duration.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Hardmode Dungeon, только после Plantera; Hell чаще у tiled walls.
-- Spawn weight и лимиты не публикуются.
+- Hardmode Dungeon, only after Plantera; Hell more often at tiled walls.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_280`: лист **44×870**, **15 кадров 44×58** (1 колонка) — измерено
-  декодированием `NPC_280.xnb`.
-- 2×2-дублирование пикселей (логический кадр 22×29; единственный неоднородный
-  блок в листе).
-- Семантика кадров не подтверждена.
+- `NPC_280`: sheet **44×870**, **15 frames 44×58** (1 column) — measured
+  by decoding `NPC_280.xnb`.
+- 2×2 pixel duplication (logical frame 22×29; the only non-uniform
+  block in the sheet).
+- The semantics of the frames are unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::hell_armored_bones_sword`: 18×40 (провизорно), 500 HP, урон 75,
+- `Npc::hell_armored_bones_sword`: 18×40 (provisionally), 500 HP, damage 75,
   defense 34, KB resist 0.60.
-- `Ai::ArmoredBones { jump_timer }`: `update_fighter` со спекой
+- `Ai::ArmoredBones { jump_timer }`: `update_fighter` with the spec
   `CHARGER_FIGHTER`.
-- Контактный дебафф On Fire! общий с остальными Hell-вариантами.
-- Спавн: добавлен в `UNDERGROUND`,
+- Contact debuff On Fire! is shared with the other Hell variants.
+- Spawn: added to `UNDERGROUND`,
   `requires_hardmode(HellArmoredBonesSword)` = true.
-- Спрайт: `NPC_280` (44×58, 15 кадров).
+- Sprite: `NPC_280` (44×58, 15 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость ходьбы, spawn weight и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Walk speed, spawn weight and limits are not published.
+- The semantics of the animation frames are unconfirmed.

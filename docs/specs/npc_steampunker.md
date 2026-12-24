@@ -1,43 +1,43 @@
 # Steampunker
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Steampunker` (внутренний id 346), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Steampunker` (internal id 346), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 178, Classic)
+## Characteristics (Terraria NPC 178, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, торговка, Hardmode-условие | высокая |
-| AI | Passive AI (High Velocity Bullet) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 10 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, vendor, Hardmode condition | high |
+| AI | Passive AI (High Velocity Bullet) | high |
+| Max Life | 250 | high |
+| Damage | 10 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-## Магазин
+## Shop
 
-Clentaminator 2P, Steampunk-костюм 1G50S, Jetpack 40G, Steampunk Wings 3P,
+Clentaminator 2P, Steampunk costume 1G50S, Jetpack 40G, Steampunk Wings 3P,
 Static Hook 50G, Logic Gates 2G, Conveyor Belts 5S, Blend-O-Matic 10G,
-тематические станции 10G, Solutions 15S (Green/Purple/Red/Blue), Cog 7S,
-пилоны. В проекте из этого заведён только Dark Blue Solution (Truffle),
-поэтому магазин пуст.
+themed stations 10G, Solutions 15S (Green/Purple/Red/Blue), Cog 7S,
+pylons. Of these, only Dark Blue Solution (Truffle) is registered in the project,
+so the shop is empty.
 
-## Вселение
+## Move-in
 
-- Валидный дом и победа над механическим боссом (не моделируется;
-  используется Hardmode-флаг реестра).
+- A valid house and defeating a mechanical boss (not modeled;
+  the registry's Hardmode flag is used).
 
-## Текстура
+## Texture
 
-- `NPC_178`: лист **40×1334**, **23 кадра 40×58** (тот же размер, что у Mechanic,
-  где шаг кадра проверен по альфа-каналу).
+- `NPC_178`: sheet **40×1334**, **23 frames of 40×58** (the same size as the Mechanic,
+  where the frame step was verified via the alpha channel).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::steampunker`: 24×40 (провизорно), 250 HP, урон 10, defense 15,
-  KB resist 0.50, `Ai::TownNpc`, вселение через `update_town_npcs`.
-- Спрайт: `NPC_178` (40×58, 23 кадра).
+- `Npc::steampunker`: 24×40 (provisional), 250 HP, damage 10, defense 15,
+  KB resist 0.50, `Ai::TownNpc`, move-in via `update_town_npcs`.
+- Sprite: `NPC_178` (40×58, 23 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Магазин и условие вселения не реализованы.
+- The shop and the move-in condition are not implemented.

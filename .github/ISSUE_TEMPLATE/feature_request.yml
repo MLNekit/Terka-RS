@@ -1,0 +1,50 @@
+name: Feature request
+description: Suggest a new feature, system or parity improvement.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or missing behaviour
+      description: What is missing or different from the original game? Keep it clean-room (describe behaviour, do not paste original code).
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should it work from a user's or developer's perspective?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - launcher
+        - client / rendering
+        - gameplay / entities
+        - world / generation
+        - saves / formats
+        - networking / server
+        - audio
+        - tooling / tests
+        - documentation
+        - other
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Public references
+      description: Links to public documentation or observed data that support the request (no decompiled source or copyrighted assets).
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: This request respects the clean-room and asset policies in docs/LEGAL.md.
+          required: true
+        - label: I searched existing issues first.
+          required: true

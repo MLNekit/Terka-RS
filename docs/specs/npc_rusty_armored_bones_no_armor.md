@@ -1,61 +1,61 @@
 # Sword No Armor Rusty Armored Bones
 
-Статус: research (публичная вики + установка 1.4.6.2; семейство описано в отчёте
-по Armored Bones).
-Реализация: `NpcType::RustyArmoredBonesNoArmor` (внутренний id 248),
+Status: research (public wiki + 1.4.6.2 installation; the family is described in the
+Armored Bones report).
+Implementation: `NpcType::RustyArmoredBonesNoArmor` (internal id 248),
 `Ai::ArmoredBones`.
 
-## Характеристики (Terraria NPC 272, Classic)
+## Characteristics (Terraria NPC 272, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Undead), Dungeon, Hardmode, post-Plantera | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 400 | высокая |
-| Контактный урон | 75 — самый высокий среди Rusty | высокая |
-| Defense | 28 — самый низкий среди Rusty | высокая |
-| KB resist | 65% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | Bleeding 33%, 20 с или Slow 22%, 5 с — только один | высокая |
-| Монеты | 10S | высокая |
+| Type | Enemy (Undead), Dungeon, Hardmode, post-Plantera | high |
+| AI | Fighter AI | high |
+| Max Life | 400 | high |
+| Contact damage | 75 — the highest among Rusty | high |
+| Defense | 28 — the lowest among Rusty | high |
+| KB resist | 65% | high |
+| Hitbox | not published (18×40 in the implementation) | unconfirmed |
+| Debuff | Bleeding 33%, 20 s or Slow 22%, 5 s — only one | high |
+| Coins | 10S | high |
 
-Дропы семейства (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
-0.33%, Keybrand 0.5%, Morning Star 0.5%), Rusty дополнительно Adhesive
-Bandage 1%; баннер за 50 убийств.
+Family drops (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
+0.33%, Keybrand 0.5%, Morning Star 0.5%), Rusty additionally Adhesive
+Bandage 1%; banner for 50 kills.
 
 ## AI
 
-- Fighter AI: преследует игрока, прыгает, ходит по платформам, открывает
-  двери и Tall Gates.
-- Отсутствие доспеха — только вид спрайта; отдельной атаки нет.
-- Expert/Master: только статы, KB resist 69/72%, длительности дебаффов.
-- Снарядов нет.
+- Fighter AI: chases the player, jumps, walks on platforms, opens
+  doors and Tall Gates.
+- The lack of armor is just a sprite variant; there is no separate attack.
+- Expert/Master: stats only, KB resist 69/72%, debuff durations.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Hardmode Dungeon, только после Plantera; Rusty чаще у slab walls.
-- Spawn weight и лимиты не публикуются.
+- Hardmode Dungeon, only after Plantera; Rusty more often at slab walls.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_272`: лист **46×870**, **15 кадров 46×58** (1 колонка) — измерено
-  декодированием `NPC_272.xnb`.
-- 2×2-дублирование пикселей (логический кадр 23×29).
-- Семантика кадров не подтверждена.
+- `NPC_272`: sheet **46×870**, **15 frames of 46×58** (1 column) — measured
+  by decoding `NPC_272.xnb`.
+- 2×2 pixel duplication (logical frame 23×29).
+- Frame semantics are unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::rusty_armored_bones_no_armor`: 18×40 (провизорно), 400 HP, урон 75,
+- `Npc::rusty_armored_bones_no_armor`: 18×40 (provisional), 400 HP, damage 75,
   defense 28, KB resist 0.65.
-- `Ai::ArmoredBones { jump_timer }`: `update_fighter` со спекой
-  `CHARGER_FIGHTER`.
-- Контактный дебафф общий с остальными Rusty-вариантами.
-- Спавн: добавлен в `UNDERGROUND`,
+- `Ai::ArmoredBones { jump_timer }`: `update_fighter` with the
+  `CHARGER_FIGHTER` spec.
+- Contact debuff is shared with the other Rusty variants.
+- Spawn: added to `UNDERGROUND`,
   `requires_hardmode(RustyArmoredBonesNoArmor)` = true.
-- Спрайт: `NPC_272` (46×58, 15 кадров).
+- Sprite: `NPC_272` (46×58, 15 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость ходьбы, spawn weight и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Walk speed, spawn weight, and limits are not published.
+- Animation frame semantics are unconfirmed.

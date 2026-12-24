@@ -1,49 +1,49 @@
 # Wolf
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Wolf` (внутренний id 327), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Wolf` (internal id 327), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 155, Classic)
+## Stats (Terraria NPC 155, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Snow biome, ночь, Hardmode | высокая |
-| AI | Unicorn AI (рывки и прыжки) | высокая |
-| Max Life | 300 | высокая |
-| Контактный урон | 65 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | не публикуется (в проекте 60×40 провизорно) | низкая |
-| Дебафф | не публикуется | низкая |
-| Монеты | 10S | средняя |
+| Type | Enemy, Snow biome, night, Hardmode | high |
+| AI | Unicorn AI (dashes and jumps) | high |
+| Max Life | 300 | high |
+| Contact damage | 65 | high |
+| Defense | 30 | high |
+| KB resist | 70% | high |
+| Hitbox | not published (60×40 provisional in the project) | low |
+| Debuff | not published | low |
+| Coins | 10S | medium |
 
-Дропы: Lilith's Necklace 3.33% (Expert 4%), баннер. Снарядов нет.
+Drops: Lilith's Necklace 3.33% (Expert 4%), banner. No projectiles.
 
 ## AI
 
-- Unicorn AI: разбег и прыжок-таран в игрока, очень высокая скорость.
-- Точные скорости и тайминги не публикуются.
-- Expert/Master: только масштабирование статов.
+- Unicorn AI: wind-up and leaping ram at the player, very high speed.
+- Exact speeds and timings are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Поверхностный Snow biome, ночью, в Hardmode. Веса и лимиты
-  не публикуются.
+- Surface Snow biome, at night, in Hardmode. Weights and limits
+  are not published.
 
-## Текстура
+## Texture
 
-- `NPC_155`: лист **90×676**, **13 кадров 90×52** (1 колонка; нарезка
-  не публикуется).
+- `NPC_155`: sheet **90×676**, **13 frames of 90×52** (1 column; the slicing
+  is not published).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::wolf`: 60×40 (провизорно), 300 HP, урон 65, defense 30,
+- `Npc::wolf`: 60×40 (provisional), 300 HP, damage 65, defense 30,
   KB resist 0.70.
-- AI: переиспользован `Ai::Skeleton`; рывок-таран Unicorn AI не смоделирован.
-- Спавн: `SNOW_NIGHT` (5 записей), Hardmode-флаг.
-- Спрайт: `NPC_155` (90×52, 13 кадров).
+- AI: reused `Ai::Skeleton`; the Unicorn AI ram dash is not modeled.
+- Spawn: `SNOW_NIGHT` (5 entries), Hardmode flag.
+- Sprite: `NPC_155` (90×52, 13 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, скорости и тайминги не публикуются.
-- Lilith's Necklace не добавлен как предмет.
+- Hitbox, speeds and timings are not published.
+- Lilith's Necklace is not added as an item.

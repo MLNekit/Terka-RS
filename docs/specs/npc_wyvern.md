@@ -1,62 +1,62 @@
 # Wyvern
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: сегментная система сервера (`GameState::add_wyvern`),
+Status: research (public wiki + 1.4.6.2 installation, read-only).
+Implementation: the server's segmented system (`GameState::add_wyvern`),
 `NpcType::WyvernHead/Body/Tail`.
 
-## Характеристики (Classic)
+## Characteristics (Classic)
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Общий пул HP | 4000 |
-| Урон головы / тела и хвоста | 80 / 40 |
-| Защита головы / тела и хвоста | 10 / 20 |
+| Shared HP pool | 4000 |
+| Head / body and tail damage | 80 / 40 |
+| Head / body and tail defense | 10 / 20 |
 | KB resist | 100% |
-| Иммунитеты | Confused |
-| Жидкости/лава | не замедляют, лава не вредит |
+| Immunities | Confused |
+| Liquids/lava | do not slow it, lava does not hurt |
 
-## Сегменты
+## Segments
 
-- Terraria NPC id: голова 87, ноги 88, тела 89/90/91, хвост 92.
-- Всего 15: голова, 2 «ноги» (сегменты 3 и 10), 8–9 тел, хвост из 3 последних сегментов.
-- Единый пул на особь; дроп и счёт убийств с головы.
+- Terraria NPC id: head 87, legs 88, bodies 89/90/91, tail 92.
+- 15 in total: head, 2 "legs" (segments 3 and 10), 8–9 bodies, a tail of the last 3 segments.
+- One shared pool per individual; drops and kill count from the head.
 
-## Движение
+## Movement
 
-- Worm AI: летит сквозь блоки, без гравитации, преследует игрока.
-- Если игрок ушёл под землю, разворачивается и со временем исчезает.
-- Скорость ~56 mph (≈657 px/s) по замеру вики; точные константы не опубликованы.
+- Worm AI: flies through blocks, no gravity, pursues the player.
+- If the player goes underground, it turns around and eventually despawns.
+- Speed ~56 mph (≈657 px/s) per the wiki's measurement; exact constants are not published.
 
-## Спавн и дропы
+## Spawn and drops
 
-- Space (высокий слой), только Hardmode, не в Dungeon; рядом нет town NPC,
-  нет безопасной стены у центра игрока.
-- Дропы: Soul of Flight 5–10 (100%), Kite 4% при сильном ветре, монеты,
-  баннер.
+- Space (high layer), Hardmode only, not in the Dungeon; no town NPC nearby,
+  no safe wall at the player's center.
+- Drops: Soul of Flight 5–10 (100%), Kite 4% in strong wind, coins,
+  banner.
 
-## Текстуры
+## Textures
 
-| NPC | файл | холст | контент | кадров |
+| NPC | file | canvas | content | frames |
 |---|---|---|---|---|
-| 87 голова | NPC_87 | 76×156 | 36×100 | 1 |
-| 88 ноги | NPC_88 | 76×156 | 54×50 | 1 |
-| 89 тело | NPC_89 | 76×156 | 32×44 | 1 |
-| 90 тело 2 | NPC_90 | 76×156 | 28×44 | 1 |
-| 91 тело 3 | NPC_91 | 76×156 | 24×44 | 1 |
-| 92 хвост | NPC_92 | 76×156 | 18×96 | 1 |
+| 87 head | NPC_87 | 76×156 | 36×100 | 1 |
+| 88 legs | NPC_88 | 76×156 | 54×50 | 1 |
+| 89 body | NPC_89 | 76×156 | 32×44 | 1 |
+| 90 body 2 | NPC_90 | 76×156 | 28×44 | 1 |
+| 91 body 3 | NPC_91 | 76×156 | 24×44 | 1 |
+| 92 tail | NPC_92 | 76×156 | 18×96 | 1 |
 
-## Реализация
+## Implementation
 
-- `NpcType::WyvernHead/Body/Tail = 134/135/136`; хитбоксы по видимому
-  контенту (36×100, 32×44, 18×96) — предварительные; без коллизии.
-- `add_wyvern`: голова, 13 тел и хвост через `add_worm_chain` (общий пул),
-  голова летит к цели сквозь блоки.
-- Подземная таблица спавна сервера (Space как слой не смоделирован).
-- Проверено: `a_wyvern_spawns_as_a_chain_with_a_tail` (15 NPC, один хвост);
-  workspace-тесты и clippy зелёные.
+- `NpcType::WyvernHead/Body/Tail = 134/135/136`; hitboxes based on visible
+  content (36×100, 32×44, 18×96) — preliminary; no collision.
+- `add_wyvern`: head, 13 bodies, and tail via `add_worm_chain` (shared pool);
+  the head flies toward the target through blocks.
+- The server's underground spawn table (Space as a layer is not modeled).
+- Verified: `a_wyvern_spawns_as_a_chain_with_a_tail` (15 NPCs, one tail);
+  workspace tests and clippy are green.
 
-## Ограничения
+## Limitations
 
-- «Ноги» (NPC 88) и три варианта тела не смоделированы: цепь использует один тип
-  тела.
-- Хитбоксы и точные константы Worm AI не подтверждены.
+- The "legs" (NPC 88) and the three body variants are not modeled: the chain uses one
+  body type.
+- Hitboxes and exact Worm AI constants are unconfirmed.

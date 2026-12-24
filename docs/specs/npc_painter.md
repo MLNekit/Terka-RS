@@ -1,40 +1,40 @@
 # Painter
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Painter` (внутренний id 351), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Painter` (internal id 351), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 227, Classic)
+## Characteristics (Terraria NPC 227, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, торговец красками | высокая |
-| AI | Passive AI (Paintball) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 8 (pre-HM) / 10 (HM) | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, paint vendor | high |
+| AI | Passive AI (Paintball) | high |
+| Max Life | 250 | high |
+| Damage | 8 (pre-HM) / 10 (HM) | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-## Магазин
+## Shop
 
-Два меню: Shop (Paintbrush/Roller/Scraper 1G, 16 базовых красок 25C,
-Shadow Paint 50C, Negative Paint 75C, Illuminant/Echo Coating 2S) и
-Decor (картины по 1G под условия биома/луны/погоды, обои 75C).
-В проекте этих предметов нет, магазин пуст.
+Two menus: Shop (Paintbrush/Roller/Scraper 1G, 16 basic paints 25C,
+Shadow Paint 50C, Negative Paint 75C, Illuminant/Echo Coating 2S) and
+Decor (paintings 1G each subject to biome/moon/weather conditions, wallpapers 75C).
+The project has none of these items, so the shop is empty.
 
-## Вселение
+## Housing
 
-- Валидный дом и 8 других town NPC в мире (не моделируется).
+- A valid house and 8 other town NPCs in the world (not modelled).
 
-## Текстура
+## Texture
 
-- `NPC_227`: лист **46×1400**, **25 кадров 46×56** (1 колонка; 1400/56 = 25).
+- `NPC_227`: sheet **46×1400**, **25 frames 46×56** (1 column; 1400/56 = 25).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::painter`: 24×40 (провизорно), 250 HP, урон 8, defense 15,
+- `Npc::painter`: 24×40 (provisional), 250 HP, damage 8, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Спрайт: `NPC_227` (46×56, 25 кадров).
+- Sprite: `NPC_227` (46×56, 25 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Магазин и условие вселения не реализованы.
+- The shop and the housing condition are not implemented.

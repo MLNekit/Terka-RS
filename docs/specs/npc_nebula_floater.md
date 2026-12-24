@@ -1,51 +1,51 @@
 # Nebula Floater
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::NebulaFloater` (внутренний id 382), `Ai::FlyingShooter`
-без коллизии.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::NebulaFloater` (internal id 382), `Ai::FlyingShooter`
+without collision.
 
-## Характеристики (Terraria NPC 420, Classic)
+## Stats (Terraria NPC 420, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Lunar Events (Nebula), Hardmode | высокая |
-| AI | Nebula Floater AI (глаза + лазеры, телепорт) | высокая |
-| Max Life | 1300 | высокая |
-| Контактный урон | 75 | высокая |
-| Урон лазера | 130 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | не публикуется (в проекте 40×40) | низкая |
+| Type | Flying Enemy, Lunar Events (Nebula), Hardmode | high |
+| AI | Nebula Floater AI (eyes + lasers, teleport) | high |
+| Max Life | 1300 | high |
+| Contact damage | 75 | high |
+| Laser damage | 130 | high |
+| Defense | 20 | high |
+| KB resist | 50% | high |
+| Hitbox | not published (project uses 40×40) | low |
 
-Монет нет; дроп — только баннер. Иммунитеты: Confused, Shimmering.
+No coins; drop — banner only. Immunities: Confused, Shimmering.
 
 ## AI
 
-- Создаёт до 3 Nebula Eyes, стреляющих лазером при прямой видимости,
-  держится в ~25 тайлах, телепортируется раз в ~7 с (при ударе 1/6).
-- Сквозь блоки движется без коллизии. Не более 3 одновременно.
-- Expert/Master: масштабирование статов.
+- Creates up to 3 Nebula Eyes that fire lasers with direct line of sight,
+  stays ~25 tiles away, teleports once every ~7 s (on hit 1/6).
+- Moves through blocks without collision. No more than 3 at once.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Зона Nebula Pillar (радиус ~250 тайлов): шанс 2/11, максимум 3.
+- Nebula Pillar zone (radius ~250 tiles): chance 2/11, maximum 3.
 
-## Текстура
+## Texture
 
-- `NPC_420`: лист **44×312**, **6 кадров 44×52** (1 колонка).
+- `NPC_420`: sheet **44×312**, **6 frames 44×52** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::nebula_floater`: 40×40 (провизорно), 1300 HP, урон 75, defense 20,
-  KB resist 0.50, без коллизии.
-- AI: `FlyingShooter { attack_timer, aiming }` (общий с Alien Queen):
-  летит к игроку, стреляет при цели ≤ дальности лучника и прямой видимости
-  раз в 1 с.
-- Сервер: `ProjectileType::NebulaLaser` (71) по `Projectile_576` (2×42),
-  урон 130, 600 px/s.
-- Спрайт: `NPC_420` (44×52, 6 кадров).
+- `Npc::nebula_floater`: 40×40 (provisional), 1300 HP, damage 75, defense 20,
+  KB resist 0.50, no collision.
+- AI: `FlyingShooter { attack_timer, aiming }` (shared with Alien Queen):
+  flies toward the player, shoots when the target is within ranged-attacker
+  range and with line of sight once every 1 s.
+- Server: `ProjectileType::NebulaLaser` (71) using `Projectile_576` (2×42),
+  damage 130, 600 px/s.
+- Sprite: `NPC_420` (44×52, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Глаза, телепорт, хитбокс и веса спавна не публикуются; глаз и телепорт
-  не реализованы.
+- Eyes, teleport, hitbox and spawn weights are not published; eyes and teleport
+  are not implemented.

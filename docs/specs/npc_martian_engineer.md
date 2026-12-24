@@ -1,60 +1,60 @@
 # Martian Engineer
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::MartianEngineer` (внутренний id 315), `Ai::MartianEngineer`.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::MartianEngineer` (internal id 315), `Ai::MartianEngineer`.
 
-## Характеристики (Terraria NPC 386, Classic)
+## Stats (Terraria NPC 386, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Martian Madness, Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 400 | высокая |
-| Контактный урон | 40 | высокая |
-| Defense | 34 | высокая |
-| KB resist | 60% (сырое поле 0.4) | высокая |
-| Хитбокс | 18×40 (вторичные данные) | средне-высокая |
-| Дебафф | нет | высокая |
-| Монеты | 12S | высокая |
+| Type | Enemy, Martian Madness, Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 400 | high |
+| Contact damage | 40 | high |
+| Defense | 34 | high |
+| KB resist | 60% (raw field 0.4) | high |
+| Hitbox | 18×40 (secondary data) | medium-high |
+| Debuff | none | high |
+| Coins | 12S | high |
 
-Дропы: Martian Conduit Plating 8–20 (12.5%), Laser Drill / Anti-Gravity
-Hook / Charged Blaster Cannon по 0.13%, Martian Uniform (3 части по 0.5%),
-баннер. Иммунитет к Shimmering. Своих снарядов нет.
+Drops: Martian Conduit Plating 8–20 (12.5%), Laser Drill / Anti-Gravity
+Hook / Charged Blaster Cannon at 0.13% each, Martian Uniform (3 pieces at 0.5% each),
+banner. Immune to Shimmering. No projectiles of its own.
 
-## AI и постройка туррелей
+## AI and turret building
 
-- Обычный Fighter AI; двери и Tall Gates не открывает. Фаз нет.
-- Строит Tesla Turret (NPC 387):
-  - в пределах прямоугольника 5×5 тайлов вокруг себя;
-  - нужен solid tile с открытым пространством 3×4 тайла и без лавы сверху;
-  - не более 4 туррелей на каждого живого инженера (лимит общий);
-  - пауза после постройки 3 с; получение урона сбрасывает её до 1 с;
-  - под Confused не строит, после дебаффа пауза 1.5 с.
-- Тайминги движения и анимации не публикуются.
-- Expert/Master: только масштабирование статов.
+- Normal Fighter AI; does not open doors or Tall Gates. No phases.
+- Builds a Tesla Turret (NPC 387):
+  - within a 5×5 tile rectangle around itself;
+  - requires a solid tile with 3×4 tiles of open space and no lava above;
+  - no more than 4 turrets per living engineer (shared limit);
+  - 3 s pause after building; taking damage resets it to 1 s;
+  - does not build under Confused, and after the debuff there is a 1.5 s pause.
+- Movement and animation timings are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Только Martian Madness: 209/3150 (группы A и C) или 1/14 (B и D).
+- Martian Madness only: 209/3150 (groups A and C) or 1/14 (B and D).
 
-## Текстура
+## Texture
 
-- `NPC_386`: лист **32×506**, **11 кадров 32×46** (1 колонка; вывод
-  из размеров).
+- `NPC_386`: sheet **32×506**, **11 frames of 32×46** (1 column; inferred
+  from the dimensions).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::martian_engineer`: 18×40 (вторичные данные), 400 HP, урон 40,
+- `Npc::martian_engineer`: 18×40 (secondary data), 400 HP, damage 40,
   defense 34, KB resist 0.60.
-- `Ai::MartianEngineer { jump_timer, build_timer }`: fighter; раз в 3 с ищет
-  место (3×4 свободно и без лавы над solid-полом в радиусе 5×5) и оставляет
-  `turret_request`; удар ставит таймер 1 с.
-- `GameState::build_engineer_turrets` создаёт Tesla Turret, соблюдая лимит
-  4 × число живых инженеров.
-- Спрайт: `NPC_386` (32×46, 11 кадров).
-- Спавн: `MARTIAN_MADNESS_ENEMIES` (7 записей), Hardmode-флаг.
+- `Ai::MartianEngineer { jump_timer, build_timer }`: fighter; every 3 s it looks
+  for a spot (3×4 free and no lava above a solid floor within a 5×5 radius) and leaves
+  a `turret_request`; a hit sets the timer to 1 s.
+- `GameState::build_engineer_turrets` spawns a Tesla Turret while respecting the limit
+  of 4 × the number of living engineers.
+- Sprite: `NPC_386` (32×46, 11 frames).
+- Spawn: `MARTIAN_MADNESS_ENEMIES` (7 entries), Hardmode flag.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- У NPC в проекте нет дебаффов, поэтому правила Confused не моделируются.
-- Точные тайминги попыток постройки и движения не публикуются.
+- NPCs in the project have no debuffs, so the Confused rules are not modeled.
+- The exact timings of building attempts and movement are not published.

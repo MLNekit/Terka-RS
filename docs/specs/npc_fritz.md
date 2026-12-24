@@ -1,59 +1,59 @@
 # Fritz
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Fritz` (внутренний id 238), `Ai::Fritz`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Fritz` (internal id 238), `Ai::Fritz`.
 
-## Характеристики (Terraria NPC 462, Classic)
+## Stats (Terraria NPC 462, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Solar Eclipse, Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 270 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 14 | высокая |
-| KB resist | 30% | высокая |
-| Хитбокс | не публикуется (в реализации 18×30) | не подтверждено |
-| Дебафф | не накладывает | не подтверждено |
-| Монеты | 6S | высокая |
+| Type | Enemy, Solar Eclipse, Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 270 | high |
+| Contact damage | 70 | high |
+| Defense | 14 | high |
+| KB resist | 30% | high |
+| Hitbox | not published (18×30 in the implementation) | unconfirmed |
+| Debuff | none applied | unconfirmed |
+| Coins | 6S | high |
 
-Дропы: картина Midnight Sun 1.67%, баннер (50 убийств). Иммунитеты к
+Drops: Midnight Sun painting 1.67%, banner (50 kills). Immunity to
 Bleeding, Hemorrhage, Poisoned.
 
 ## AI
 
-- Fighter AI: очень быстрый бег по земле и прыжок в игрока для атаки.
-- Скорость ходьбы ≈20 mph (вторичные данные).
-- Снарядов нет; атака только контактная.
-- Отдельных фаз и таймингов не задокументировано.
-- Expert/Master: только масштабирование статов и KB resist 37/44%.
+- Fighter AI: very fast running on the ground and a jump at the player to attack.
+- Walk speed ≈20 mph (secondary data).
+- No projectiles; contact attack only.
+- No separate phases or timings are documented.
+- Expert/Master: only stat scaling and KB resist 37/44%.
 
-## Спавн
+## Spawn
 
-- Solar Eclipse, поверхность, Hardmode; «базовая» группа события без
-  дополнительного гейта Plantera или всех мех-боссов.
-- Spawn weight и лимиты не публикуются.
+- Solar Eclipse, surface, Hardmode; the «base» event group without
+  an additional Plantera or all-mech-bosses gate.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_462`: лист **34×342**, **9 кадров 34×38** (1 колонка) — измерено
-  декодированием `NPC_462.xnb`.
-- 2×2-дублирование пикселей (логический кадр 17×19).
-- Семантика 9 кадров не подтверждена; зелёного неиспользуемого варианта
-  в листе нет.
+- `NPC_462`: sheet **34×342**, **9 frames 34×38** (1 column) — measured
+  by decoding `NPC_462.xnb`.
+- 2×2 pixel duplication (logical frame 17×19).
+- The semantics of the 9 frames are unconfirmed; there is no green unused variant
+  in the sheet.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::fritz`: 18×30 (провизорно), 270 HP, урон 70, defense 14,
+- `Npc::fritz`: 18×30 (provisionally), 270 HP, damage 70, defense 14,
   KB resist 0.30.
-- `Ai::Fritz { jump_timer }`: `update_ground_fighter` со спекой
-  `FRITZ_FIGHTER` (240 px/s = 20 mph, ускорение 400, стандартные прыжки).
-- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(Fritz)` = true.
-- Спрайт: `NPC_462` (34×38, 9 кадров).
+- `Ai::Fritz { jump_timer }`: `update_ground_fighter` with the spec
+  `FRITZ_FIGHTER` (240 px/s = 20 mph, acceleration 400, standard jumps).
+- Spawn: added to `SOLAR_ECLIPSE`, `requires_hardmode(Fritz)` = true.
+- Sprite: `NPC_462` (34×38, 9 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость 20 mph вторична; внутренние константы движения не опубликованы.
-- Семантика кадров анимации не подтверждена.
-- Spawn weight и лимиты не публикуются.
+- Hitbox is not published.
+- The 20 mph speed is secondary; internal movement constants are not published.
+- The semantics of the animation frames are unconfirmed.
+- Spawn weight and limits are not published.

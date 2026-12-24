@@ -1,68 +1,68 @@
 # Headless Horseman
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::HeadlessHorseman` (внутренний id 297),
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::HeadlessHorseman` (internal id 297),
 `Ai::HeadlessHorseman`.
 
-## Характеристики (Terraria NPC 315, Classic)
+## Stats (Terraria NPC 315, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Pumpkin Moon, Hardmode, post-Plantera | высокая |
-| AI | Unicorn AI | высокая |
-| Max Life | 5000 | высокая |
-| Контактный урон | 130 | высокая |
-| Урон Pumpkin Head | 80 | высокая |
-| Defense | 40 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не публикуется (в реализации 60×50) | не подтверждено |
-| Дебафф | нет | средняя |
-| Монеты | 1G | средняя |
+| Type | Enemy, Pumpkin Moon, Hardmode, post-Plantera | high |
+| AI | Unicorn AI | high |
+| Max Life | 5000 | high |
+| Contact damage | 130 | high |
+| Pumpkin Head damage | 80 | high |
+| Defense | 40 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (60×50 in implementation) | unconfirmed |
+| Debuff | none | medium |
+| Coins | 1G | medium |
 
-Дропы: Heart (100%), Jack O' Lantern Mask (0.71–5%), баннер.
-Иммунитеты: Poisoned, Hemorrhage, On Fire!, Hellfire, Bleeding, Confused.
-50 очков Pumpkin Moon.
+Drops: Heart (100%), Jack O' Lantern Mask (0.71–5%), banner.
+Immunities: Poisoned, Hemorrhage, On Fire!, Hellfire, Bleeding, Confused.
+50 Pumpkin Moon points.
 
-## Снаряд
+## Projectile
 
-- Pumpkin Head (Terraria Projectile 1001): урон 80/120/180.
-- Летит волнообразно и самонаводится на игрока.
-- Скорость, радиус наведения и время жизни не публикуются.
+- Pumpkin Head (Terraria Projectile 1001): damage 80/120/180.
+- Flies in a wavy trajectory and homes in on the player.
+- Speed, homing radius and lifetime are not published.
 
 ## AI
 
-- Unicorn AI: разгоняется вперёд к игроку и делает низкий быстрый прыжок;
-  иммунитет к knockback.
-- Периодически бросает Pumpkin Head (с 1.4.4).
-- Отдельных фаз не описано; тайминги не публикуются.
-- Expert/Master: только масштабирование статов.
+- Unicorn AI: accelerates forward toward the player and makes a low, fast jump;
+  immune to knockback.
+- Periodically throws Pumpkin Head (since 1.4.4).
+- No separate phases are described; timings are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Pumpkin Moon начиная с волны 5; лимиты по волнам (1–5 одновременно).
+- Pumpkin Moon starting from wave 5; per-wave caps (1–5 at once).
 
-## Текстуры
+## Textures
 
-- `NPC_315`: лист **116×990**, **11 кадров 116×90** (1 колонка) — измерено.
+- `NPC_315`: sheet **116×990**, **11 frames of 116×90** (1 column) — measured.
 - `Projectile_1001`: 26×28.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::headless_horseman`: 60×50 (провизорно), 5000 HP, урон 130,
+- `Npc::headless_horseman`: 60×50 (provisional), 5000 HP, damage 130,
   defense 40, KB resist 1.0.
 - `Ai::HeadlessHorseman { jump_timer, attack_timer }`: `update_ground_fighter`
-  со `HORSEMAN_FIGHTER` (300 px/s); атака раз в 3 с.
-- Снаряд: `ProjectileType::PumpkinHead` (внутренний id 63), урон 80,
-  240 px/s; самонаведение не реализовано.
-- Спавн: добавлен в `PUMPKIN_MOON_ENEMIES` (5 записей); Hardmode-флаг
-  в записи реестра.
-- Спрайт: `NPC_315` (11 кадров).
+  with `HORSEMAN_FIGHTER` (300 px/s); attacks once every 3 s.
+- Projectile: `ProjectileType::PumpkinHead` (internal id 63), damage 80,
+  240 px/s; homing is not implemented.
+- Spawn: added to `PUMPKIN_MOON_ENEMIES` (5 entries); Hardmode flag
+  in the registry entry.
+- Sprite: `NPC_315` (11 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Самонаведение и волнообразная траектория не реализованы.
-- Скорость снаряда не публикуется (240 px/s — проектное значение).
-- Тайминги AI не публикуются.
-- Волновые лимиты не реализованы.
-- Нарезка кадров `NPC_315` не подтверждена.
+- Hitbox is not published.
+- Homing and wavy trajectory are not implemented.
+- Projectile speed is not published (240 px/s is a project value).
+- AI timings are not published.
+- Wave caps are not implemented.
+- Frame slicing of `NPC_315` is unconfirmed.

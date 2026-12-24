@@ -1,76 +1,76 @@
 # Truffle
 
-Статус: research (публичная вики + установка 1.4.6.2). Реализация частичная:
-Phase 1 (фундамент городского NPC) сделана; жильё/вселение, магазин и
-Truffle Spore ещё нет.
+Status: research (public wiki + 1.4.6.2 install). Implementation is partial:
+Phase 1 (town NPC foundation) is done; housing/move-in, the shop and
+Truffle Spore do not exist yet.
 
-## Идентификация
+## Identification
 
-- Terraria NPC **160**, internal name `Truffle`; снаряд `Truffle Spore` —
+- Terraria NPC **160**, internal name `Truffle`; projectile `Truffle Spore` —
   Projectile **590**.
-- Не путать с Truffle Worm (криттер) и Shrimpy Truffle (mount).
+- Not to be confused with Truffle Worm (critter) and Shrimpy Truffle (mount).
 
-## Классификация (Terraria)
+## Classification (Terraria)
 
-- Town NPC, продавец, Hardmode-exclusive.
-- Единственный NPC, которому для вселения нужен конкретный биом —
+- Town NPC, vendor, Hardmode-exclusive.
+- The only NPC that requires a specific biome to move in —
   Glowing Mushroom.
-- AI: Passive AI (ходит по дому, «дышит», заходит внутрь ночью).
-- При угрозе выпускает Truffle Spore (Projectile 590): споры висят в воздухе
-  и взрываются облаком при контакте с врагом.
+- AI: Passive AI (walks around the house, "breathes", goes inside at night).
+- When threatened, releases Truffle Spore (Projectile 590): spores hang in the air
+  and burst into a cloud on contact with an enemy.
 
-## Статы (вторичные данные вики)
+## Stats (secondary wiki data)
 
-| свойство | значение |
+| property | value |
 |---|---|
 | Max Life | 250 |
 | Damage | 10 |
 | Defense | 15 |
 | KB resist | 50% |
-| Хитбокс | не публикуется |
+| Hitbox | not published |
 
-## Магазин
+## Shop
 
-- Всегда: Mushroom Cap (2G), Strange Glowing Mushroom (45G), My Son (1G),
+- Always: Mushroom Cap (2G), Strange Glowing Mushroom (45G), My Son (1G),
   Dark Blue Solution (15S).
-- После любого мех-босса: Mushroom Spear (70G), Hammush (40G).
-- После Plantera: Autohammer (1P).
-- Any Pylon (10G) при подходящем биоме и втором NPC рядом.
+- After any mech boss: Mushroom Spear (70G), Hammush (40G).
+- After Plantera: Autohammer (1P).
+- Any Pylon (10G) with a suitable biome and a second NPC nearby.
 
-## Вселение
+## Move-in
 
-- Может появиться бездомным с началом Hardmode.
-- Вселиться может только в дом в поверхностном Glowing Mushroom biome
-  (после вселения там считается «unlocked» и может переселяться в грибной
-  дом на любой высоте).
-- ~100 тайлов Mushroom grass + Glowing Mushroom растения создают биом.
+- Can appear homeless at the start of Hardmode.
+- Can only move into a house in a surface Glowing Mushroom biome
+  (once moved in, it counts as "unlocked" there and can relocate to a mushroom
+  house at any height).
+- ~100 tiles of Mushroom grass + Glowing Mushroom plants create the biome.
 
-## Текстура
+## Texture
 
-- `NPC_160`: лист **32×1380**, **23 кадра 32×60** (1 колонка), все кадры
-  уникальны по ARGB — измерено декодированием.
+- `NPC_160`: sheet **32×1380**, **23 frames of 32×60** (1 column), all frames
+  unique by ARGB — measured by decoding.
 
-## Что реализовано и что нет
+## What is implemented and what is not
 
-- Phase 1 (фундамент): `NpcType::Truffle = 281` (Hardmode), `Ai::TownNpc`,
-  passive AI (блуждание в границах дома, без преследования игрока),
-  отсутствие контактного урона по игроку, сохранение при despawn,
-  спрайт `NPC_160` (23 кадра 32×60).
-- Phase 2: жильё (flood fill), вселение раз в 5 с, проброс Hardmode из `.wld`.
-- Phase 3a: данные магазина (`TRUFFLE_SHOP`, `resolve_shop`, `pay_coins`).
-- Phase 3b: локальный UI магазина (`shop.rs`): панель со строками,
-  название и цена, покупка по клику, открытие правым кликом, Escape.
-  Прогресс мира (мех-босс/Plantera) пока не отслеживается клиентом, поэтому
-  видны только всегда продаваемые строки.
-- Phase 5: Truffle Spore — дружественный hazard (`ProjectileType::TruffleSpore`,
-  `Projectile_590` 96×20), бьющий враждебных NPC, но не игроков, не городских
-  NPC и не владельца; Truffle выпускает его раз в 2.5 с по ближайшему врагу
-  в 40 тайлах.
-- Не реализовано: сетевой магазин (Phase 4). План фаз: ADR 0011
+- Phase 1 (foundation): `NpcType::Truffle = 281` (Hardmode), `Ai::TownNpc`,
+  passive AI (wandering within house bounds, no pursuit of the player),
+  no contact damage to the player, persistence on despawn,
+  sprite `NPC_160` (23 frames of 32×60).
+- Phase 2: housing (flood fill), move-in every 5 s, Hardmode propagation from `.wld`.
+- Phase 3a: shop data (`TRUFFLE_SHOP`, `resolve_shop`, `pay_coins`).
+- Phase 3b: local shop UI (`shop.rs`): panel with rows,
+  name and price, purchase on click, opening with right click, Escape.
+  World progress (mech boss/Plantera) is not tracked by the client yet, so
+  only the always-sold rows are visible.
+- Phase 5: Truffle Spore — a friendly hazard (`ProjectileType::TruffleSpore`,
+  `Projectile_590` 96×20), damaging hostile NPCs but not players, not town
+  NPCs and not its owner; Truffle fires it every 2.5 s at the nearest enemy
+  within 40 tiles.
+- Not implemented: networked shop (Phase 4). Phase plan: ADR 0011
   (docs/adr/0011-town-npcs.md).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, числовой AI style и параметры Truffle Spore не публикуются.
-- Покадровая семантика 23 кадров не опубликована.
-- Точные требования жилья для Truffle публикуются только частично.
+- Hitbox, numeric AI style and Truffle Spore parameters are not published.
+- Per-frame semantics of the 23 frames are not published.
+- Exact housing requirements for Truffle are only partially published.

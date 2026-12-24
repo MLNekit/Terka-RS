@@ -1,51 +1,51 @@
 # Goblin Thief
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::GoblinThief` (внутренний id 320), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::GoblinThief` (internal id 320), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 27, Classic)
+## Stats (Terraria NPC 27, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Goblin Army, pre-Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 80 | высокая |
-| Контактный урон | 20 | высокая |
-| Defense | 6 | высокая |
-| KB resist | 30% | высокая |
-| Хитбокс | не публикуется (неофиц. 17.1×36.1; в проекте 17×36) | низкая |
-| Дебафф | нет | средняя |
-| Монеты | 2S | средняя |
+| Type | Enemy, Goblin Army, pre-Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 80 | high |
+| Contact damage | 20 | high |
+| Defense | 6 | high |
+| KB resist | 30% | high |
+| Hitbox | not published (unofficial 17.1×36.1; project uses 17×36) | low |
+| Debuff | none | medium |
+| Coins | 2S | medium |
 
-Дропы: Spiky Ball 1–5 (49.75%), Harpoon (0.5%), баннер. Снарядов нет.
+Drops: Spiky Ball 1–5 (49.75%), Harpoon (0.5%), banner. No projectiles.
 
 ## AI
 
-- Fighter AI: быстрее прочих гоблинов, высоко прыгает, быстрее
-  открывает Tall Gate.
-- Двери/Tall Gate открывает ударами (дверь ~2 удара, ворота на 4-м ударе);
-  прогресс сбрасывается при отходе.
-- В Expert может подбирать выброшенные монеты.
-- Expert/Master: масштабирование статов и KB resist.
+- Fighter AI: faster than other goblins, jumps high, opens Tall Gate
+  faster.
+- Opens doors/Tall Gates with hits (~2 hits for a door, gate on the 4th hit);
+  progress resets when stepping away.
+- In Expert can pick up dropped coins.
+- Expert/Master: stat scaling and KB resist.
 
-## Спавн
+## Spawn
 
-- Только Goblin Army: 928/6075 (группа A) или 64/405 (группа B),
-  примерно каждый шестой гоблин; за убийство 1 очко события.
+- Goblin Army only: 928/6075 (group A) or 64/405 (group B),
+  roughly every sixth goblin; each kill gives 1 event point.
 
-## Текстура
+## Texture
 
-- `NPC_27`: лист **40×896**, **16 кадров 40×56** (1 колонка).
+- `NPC_27`: sheet **40×896**, **16 frames 40×56** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::goblin_thief`: 17×36 (неофициальные данные), 80 HP, урон 20,
+- `Npc::goblin_thief`: 17×36 (unofficial data), 80 HP, damage 20,
   defense 6, KB resist 0.30.
-- AI: переиспользован `Ai::Skeleton`.
-- Спавн: `GOBLIN_ENEMIES` (5 записей), Hardmode-флаг false.
-- Спрайт: `NPC_27` (40×56, 16 кадров).
+- AI: `Ai::Skeleton` reused.
+- Spawn: `GOBLIN_ENEMIES` (5 entries), Hardmode flag false.
+- Sprite: `NPC_27` (40×56, 16 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс официально не публикуется; скорости и тайминги тоже.
-- Кража монет в Expert не моделируется.
+- Hitbox is not officially published; speeds and timings either.
+- Coin stealing in Expert is not modeled.

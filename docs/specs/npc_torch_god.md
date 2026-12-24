@@ -1,43 +1,43 @@
 # The Torch God
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::TorchGod` (внутренний id 440), `Ai::Pillar` (dummy).
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::TorchGod` (internal id 440), `Ai::Pillar` (dummy).
 
-## Характеристики (Terraria NPC 664, Classic)
+## Characteristics (Terraria NPC 664, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | dummy-NPC, помечен как boss, не спавнится | высокая |
-| AI | нет | высокая |
-| Max Life | 20 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | dummy NPC, flagged as boss, does not spawn | high |
+| AI | none | high |
+| Max Life | 20 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-NPC существует только для записи в Bestiary; событие реализовано логикой
-игрока. Текстура — портрет факела (`NPC_664` 14×180, разбиение на кадры
-не публикуется).
+The NPC exists only for the Bestiary entry; the event is implemented by player
+logic. The texture is a torch portrait (`NPC_664` 14×180, the frame split is
+not published).
 
-## Событие Torch God (не NPC)
+## Torch God event (not an NPC)
 
-- Запуск: ≥ 101 факела в области 41×41 тайл вокруг игрока под землёй, если
-  игрок не съел Torch God's Favor и не держит его в инвентаре.
-- Из факелов по одному летят огненные снаряды (3 в секунду, урон 40/80/120),
-  игрок получает Blackout; максимум 200 атак.
-- При ≥ 95 выстреливших факелов выдаётся **Torch God's Favor** (Item 5043):
-  переключатель, превращающий обычные факелы и костры в биомные варианты,
-  что повышает torch luck.
+- Trigger: ≥ 101 torches in a 41×41 tile area around the player underground, if
+  the player has not consumed Torch God's Favor and does not hold it in the inventory.
+- Torches fire flaming projectiles one by one (3 per second, damage 40/80/120),
+  the player gets Blackout; maximum 200 attacks.
+- At ≥ 95 torches fired, **Torch God's Favor** is awarded (Item 5043):
+  a toggle that turns regular torches and campfires into biome variants,
+  which raises torch luck.
 
-## Текстура
+## Texture
 
-- `NPC_664`: **14×180**, в проекте 10 кадров 14×18 (непроверенная сетка).
+- `NPC_664`: **14×180**, 10 frames of 14×18 in the project (unverified grid).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::torch_god`: 14×18 (провизорно), 20 HP, урон 0, defense 0,
-  KB resist 0, стационарен (`Ai::Pillar`).
-- Спрайт: `NPC_664` (14×18, 10 кадров).
+- `Npc::torch_god`: 14×18 (provisional), 20 HP, damage 0, defense 0,
+  KB resist 0, stationary (`Ai::Pillar`).
+- Sprite: `NPC_664` (14×18, 10 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Само событие, снаряды и награда не реализованы; NPC в игре не спавнится.
+- The event itself, the projectiles and the reward are not implemented; the NPC does not spawn in the game.

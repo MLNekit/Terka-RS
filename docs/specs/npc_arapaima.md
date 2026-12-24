@@ -1,54 +1,54 @@
 # Arapaima
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Arapaima` (внутренний id 202), общий `Ai::Swimmer`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Arapaima` (internal id 202), shared `Ai::Swimmer`.
 
-## Характеристики (Terraria NPC 157, Classic)
+## Characteristics (Terraria NPC 157, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Aquatic | высокая |
-| AI | Swimming AI | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 75 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 0% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | нет | высокая |
-| Хитбокс | не опубликован (в реализации 60×24) | не подтверждено |
-| Монеты | 5S | высокая |
+| Type | Aquatic | high |
+| AI | Swimming AI | high |
+| Max Life | 200 | high |
+| Contact damage | 75 | high |
+| Defense | 30 | high |
+| KB resist | 0% | high |
+| Immunities | Confused | high |
+| Debuff | none | high |
+| Hitbox | not published (60×24 in the implementation) | unconfirmed |
+| Coins | 5S | high |
 
-Дропы: только монеты и Arapaima Banner.
+Drops: coins and the Arapaima Banner only.
 
 ## AI
 
-- Swimming AI: плавает в воде, заметно быстрее большинства рыб.
-- Умеет выпрыгивать из воды и атаковать игрока на суше рядом с водой.
-- Преследует игрока в воде; на суше менее эффективен.
-- Ускорение, максимальная скорость и тайминги публично не описаны.
-- Снарядов нет; только контактный урон.
+- Swimming AI: swims in water, noticeably faster than most fish.
+- Able to leap out of water and attack the player on land near water.
+- Chases the player in water; less effective on land.
+- Acceleration, maximum speed and timings are not publicly described.
+- No projectiles; contact damage only.
 
-## Спавн
+## Spawn
 
-- Hardmode, Jungle и Underground Jungle, нужны водоёмы.
-- Веса, лимиты и минимальная глубина воды не документированы.
+- Hardmode, Jungle and Underground Jungle, water bodies are required.
+- Spawn weights, limits and minimum water depth are not documented.
 
-## Текстура
+## Texture
 
-- `NPC_157`: лист **84×168**, **6 кадров 84×28** (1 колонка).
-- Полезная область кадра: до 84×26 (нижние 2 строки пустые).
-- Семантика: 6-кадровый цикл плавания (мах хвоста, сдвиг тела).
+- `NPC_157`: sheet **84×168**, **6 frames 84×28** (1 column).
+- Usable frame area: up to 84×26 (the bottom 2 rows are empty).
+- Semantics: a 6-frame swimming cycle (tail swing, body shift).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::arapaima`: 60×24, 200 HP, урон 75, defense 30, KB resist 0.
-- AI: общий `Ai::Swimmer { timer }` (как у Piranha/Shark).
-- Спавн: подземный ростер (Jungle, Hardmode и водоёмы не смоделированы).
-- Спрайт: `NPC_157`, кадр 84×28, 6 кадров.
+- `Npc::arapaima`: 60×24, 200 HP, damage 75, defense 30, KB resist 0.
+- AI: shared `Ai::Swimmer { timer }` (same as Piranha/Shark).
+- Spawn: underground roster (Jungle, Hardmode and water bodies are not modelled).
+- Sprite: `NPC_157`, 84×28 frame, 6 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован.
-- Числовые параметры Swimming AI и частота кадров не подтверждены.
-- Прыжок из воды не реализован отдельно (общий Swimmer).
-- Веса спавна, лимиты и требования к водоёму не документированы.
+- Hitbox is not published.
+- The numeric Swimming AI parameters and frame rate are not confirmed.
+- Leaping out of water is not implemented separately (shared Swimmer).
+- Spawn weights, limits and water body requirements are not documented.

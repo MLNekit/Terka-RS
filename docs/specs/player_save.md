@@ -1,68 +1,68 @@
-# Сохранение игрока (.plr)
+# Player save (.plr)
 
-Статус: research (публичная вики и community-документация).
-Реализация: **частично** — `terraria-saves::plr` (AES-128-CBC, заголовок,
-метаданные).
+Status: research (public wiki and community documentation).
+Implementation: **partial** — `terraria-saves::plr` (AES-128-CBC, header,
+metadata).
 
-## Контейнер
+## Container
 
-- Файл зашифрован **AES-128-CBC**; ключ и IV — строка `h3y_gUyZ`
-  в кодировке UTF-16 LE (16 байт). Ключ публично известен и встроен в игру.
-- Payload дополняется нулями до границы блока (community-парсер TEdit
-  использует `PaddingMode.None`), а не PKCS7.
-- Официальной спецификации нет: terraria.wiki.gg описывает только страницу
-  Character (расширение `.plr`, имя хранится внутри файла). Поля документированы
-  community-парсерами (TEdit, gopheria, terra-plr, plr-parser, Hydra и др.).
-- Контрольной суммы/подписи в публичной документации нет (утверждение одного
-  проекта, средняя уверенность).
+- The file is encrypted with **AES-128-CBC**; the key and IV are the string `h3y_gUyZ`
+  in UTF-16 LE encoding (16 bytes). The key is publicly known and built into the game.
+- The payload is zero-padded to the block boundary (the community parser TEdit
+  uses `PaddingMode.None`), not PKCS7.
+- There is no official specification: terraria.wiki.gg describes only the Character
+  page (the `.plr` extension, the name is stored inside the file). The fields are documented by
+  community parsers (TEdit, gopheria, terra-plr, plr-parser, Hydra, etc.).
+- There is no checksum/signature in the public documentation (the claim of one
+  project, medium confidence).
 
-## Заголовок
+## Header
 
-1. `version` — int32, **версия формата**, не версия игры.
-2. Для `version >= 135` блок метаданных:
-   - `word` u64: младшие 7 байт — magic `relogic`, старший байт — тип файла
-     (**3** для игрока);
-   - `revision` u32 (сколько раз сохранялся);
-   - `flags` u64: `favorite` — бит 0.
+1. `version` — int32, the **format version**, not the game version.
+2. For `version >= 135`, a metadata block:
+   - `word` u64: the low 7 bytes are the magic `relogic`, the high byte is the file type
+     (**3** for a player);
+   - `revision` u32 (how many times the file has been saved);
+   - `flags` u64: `favorite` — bit 0.
 
-## Остальные поля (community-документация, не реализовано)
+## Remaining fields (community documentation, not implemented)
 
-Последовательный поток полей без таблицы секций; наличие зависит от версии:
-имя (.NET-строка), сложность (0 Classic, 1 Mediumcore, 2 Hardcore, 3 Journey),
-внешность (7 цветов RGB, hair, skinVariant, hideVisual и т.д.), статы
-(life/mana/max), флаги прогресса (extraAccessory, biome torches, aegis-фрукты,
-deaths, super cart и др.), инвентарь 50 + 4 монеты + 4 патрона, экипировка
-(броня 3, аксессуары 7, vanity, dye), miscEquip/miscDye (pet, light, mount,
-hook), хранилища (~40 слотов: Piggy Bank, Safe, Defender's Forge, Void Vault),
-loadouts (v269), баффы (44 слота на v269+), spawn points, Journey research
-и powers (v220), creative sacrifices (v218), temporary items (v214).
+A sequential stream of fields with no section table; presence depends on the version:
+name (.NET string), difficulty (0 Classic, 1 Mediumcore, 2 Hardcore, 3 Journey),
+appearance (7 RGB colors, hair, skinVariant, hideVisual, etc.), stats
+(life/mana/max), progress flags (extraAccessory, biome torches, aegis fruits,
+deaths, super cart, etc.), inventory 50 + 4 coins + 4 ammo, equipment
+(3 armor, 7 accessories, vanity, dye), miscEquip/miscDye (pet, light, mount,
+hook), storage (~40 slots: Piggy Bank, Safe, Defender's Forge, Void Vault),
+loadouts (v269), buffs (44 slots on v269+), spawn points, Journey research
+and powers (v220), creative sacrifices (v218), temporary items (v214).
 
-Пороговые версии: 10/17 (difficulty), 125, 128, 135, 138, 182, 214, 218, 220,
+Version thresholds: 10/17 (difficulty), 125, 128, 135, 138, 182, 214, 218, 220,
 229, 253, 254, 256, 260, 269, 282, 324.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `plr::KEY` (16 байт UTF-16LE), `plr::MAGIC`, `plr::PLAYER_FILE_TYPE`.
-- `plr::decrypt` / `plr::encrypt` (AES-128-CBC, нулевой padding).
-- `plr::parse` → `PlrFile`: версия, метаданные, имя, сложность, время игры,
-  внешность (hair/hairDye/skin), 4 стата, 7 цветов, для v≥124 экипировка
-  (20 слотов), красители (10) и основной инвентарь (58 слотов), misc-экипировка
-  и красители (5), банки 1–4 (по 40 слотов; favorite только в банке 4 с v≥255),
-  Void Vault, баффы (44 сырых слота на v≥252), spawn points, Journey-полномочия
-  (цикл `bool → u16 id → bool/f32`), super cart, три loadout-а, voice (пропуск),
-  crafting refunds и one-time dialogues.
-- `plr::write` сериализует `PlrFile` обратно в расшифрованный payload (зеркально `parse`); тест `character_core_roundtrips` проверяет побайтовое равенство `write(parse(x)) == x`.
-- Ошибки: `SaveError::BadPlayerMagic`, `BadPlayerFileType`, `BadPadding`,
+- `plr::KEY` (16 bytes UTF-16LE), `plr::MAGIC`, `plr::PLAYER_FILE_TYPE`.
+- `plr::decrypt` / `plr::encrypt` (AES-128-CBC, zero padding).
+- `plr::parse` → `PlrFile`: version, metadata, name, difficulty, play time,
+  appearance (hair/hairDye/skin), 4 stats, 7 colors, for v≥124 equipment
+  (20 slots), dyes (10) and the main inventory (58 slots), misc equipment
+  and dyes (5), banks 1–4 (40 slots each; favorite only in bank 4 from v≥255),
+  Void Vault, buffs (44 raw slots on v≥252), spawn points, Journey powers
+  (loop `bool → u16 id → bool/f32`), super cart, three loadouts, voice (skipped),
+  crafting refunds and one-time dialogues.
+- `plr::write` serializes `PlrFile` back into the decrypted payload (mirroring `parse`); the test `character_core_roundtrips` checks byte-for-byte equality of `write(parse(x)) == x`.
+- Errors: `SaveError::BadPlayerMagic`, `BadPlayerFileType`, `BadPadding`,
   `UnsupportedCreativePower`.
-- 4 unit-теста (полное чтение и запись персонажа, не-игрок, мусор,
-  старый формат).
+- 4 unit tests (full character read and write, non-player, garbage,
+  old format).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Полная раскладка полей для всех версий не документирована; массив баннеров
-  публично не описан.
-- Нет эталонного реального `.plr` в проекте: тесты синтетические
-  (шифрование тем же публичным ключом).
-- Запись поддержана полностью для v≥124; более старые layout'ы
-  экипировки не разбираются и потому не переписываются.
-- Совпадение с реальным файлом сохранения не проверено.
+- The full field layout for all versions is not documented; the banner array
+  is not publicly described.
+- There is no reference real `.plr` in the project: the tests are synthetic
+  (encrypted with the same public key).
+- Writing is fully supported for v≥124; older equipment
+  layouts are not parsed and therefore not rewritten.
+- Matching against a real save file has not been verified.

@@ -1,49 +1,49 @@
 # Selenian
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Selenian` (внутренний id 390), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Selenian` (internal id 390), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 419, Classic)
+## Characteristics (Terraria NPC 419, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Lunar Events (Solar), Hardmode | высокая |
-| AI | Fighter AI + вращающийся выпад | высокая |
-| Max Life | 800 | высокая |
-| Контактный урон | 90 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40) | низкая |
+| Type | Enemy, Lunar Events (Solar), Hardmode | high |
+| AI | Fighter AI + spinning lunge | high |
+| Max Life | 800 | high |
+| Contact damage | 90 | high |
+| Defense | 30 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (18×40 in the project) | low |
 
-Монет нет; только баннер. Иммунитет к Shimmering.
+No coins; banner only. Immune to Shimmering.
 
 ## AI
 
-- Быстро бежит к игроку с двумя огненными клинками, периодически
-  сворачивается и делает вращающийся выпад (до приземления), кулдаун 1.1 с,
-  скорость ~31 mph.
-- В спин-фазе получаемый неотражаемый урон ×3. Отражает пули, стрелы,
-  дротики и многие снаряды (не ракеты); отражённые наносят 50% урона
-  без пробития и дебаффов.
-- Expert/Master: масштабирование статов.
+- Runs quickly at the player with two fiery blades, periodically
+  curls up and performs a spinning lunge (until landing), cooldown 1.1 s,
+  speed ~31 mph.
+- In the spin phase the non-reflectable damage taken is ×3. Reflects bullets, arrows,
+  darts and many projectiles (not rockets); reflected ones deal 50% damage
+  with no piercing and no debuffs.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Зона Solar Pillar: доля 9/56, без лимита.
+- Solar Pillar zone: share 9/56, no limit.
 
-## Текстура
+## Texture
 
-- `NPC_419`: лист **76×1224**, **17 кадров 76×72** (проверено по альфа-каналу:
-  17 полос с шагом 72; отчёт предполагал 18×68).
+- `NPC_419`: sheet **76×1224**, **17 frames 76×72** (verified via the alpha channel:
+  17 strips with a 72 step; the report assumed 18×68).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::selenian`: 18×40 (провизорно), 800 HP, урон 90, defense 30,
+- `Npc::selenian`: 18×40 (provisional), 800 HP, damage 90, defense 30,
   KB resist 0.60.
-- AI: переиспользован `Ai::Skeleton`; спин-выпад и отражение снарядов
-  не смоделированы.
-- Спрайт: `NPC_419` (76×72, 17 кадров).
+- AI: `Ai::Skeleton` reused; the spin lunge and projectile reflection
+  are not modelled.
+- Sprite: `NPC_419` (76×72, 17 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и точные тайминги не публикуются.
+- Hitbox and exact timings are not published.

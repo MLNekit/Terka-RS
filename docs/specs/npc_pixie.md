@@ -1,50 +1,50 @@
 # Pixie
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Pixie` (внутренний id 330), общий `Ai::Flying`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Pixie` (internal id 330), shared `Ai::Flying`.
 
-## Характеристики (Terraria NPC 75, Classic)
+## Characteristics (Terraria NPC 75, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, The Hallow, Hardmode | высокая |
-| AI | Hovering AI (парит ≤ ~4 тайлов над землёй, взбирается по стенам) | высокая |
-| Max Life | 150 | высокая |
-| Контактный урон | 55 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 40% | высокая |
-| Хитбокс | не публикуется (в проекте 20×20 провизорно) | низкая |
-| Дебафф | Silenced 10% 7 с; Slow 12.5% 15 с | высокая |
-| Монеты | 3S 50C | средняя |
+| Type | Flying Enemy, The Hallow, Hardmode | high |
+| AI | Hovering AI (hovers ≤ ~4 tiles above the ground, climbs walls) | high |
+| Max Life | 150 | high |
+| Contact damage | 55 | high |
+| Defense | 20 | high |
+| KB resist | 40% | high |
+| Hitbox | not published (20×20 provisional in the project) | low |
+| Debuff | Silenced 10% 7 s; Slow 12.5% 15 s | high |
+| Coins | 3S 50C | medium |
 
-Дропы: Pixie Dust 1–3 (100%), Fast Clock 1%, Megaphone 1%,
-Enchanted Pixie Dust 0.5% (после мех-босса), баннер. Иммунитет к Confused.
-Снарядов нет.
+Drops: Pixie Dust 1–3 (100%), Fast Clock 1%, Megaphone 1%,
+Enchanted Pixie Dust 0.5% (after a mech boss), banner. Immune to Confused.
+No projectiles.
 
 ## AI
 
-- Парит и покачивается, взбирается по стенам к игроку.
-- Точные скорости и тайминги Hovering AI не публикуются.
-- Expert/Master: масштабирование статов и длительностей дебаффов.
+- Hovers and bobs, climbs walls toward the player.
+- Exact Hovering AI speeds and timings are not published.
+- Expert/Master: stat scaling and debuff durations.
 
-## Спавн
+## Spawn
 
-- Часто в Hallow на поверхности в Hardmode; веса не публикуются.
+- Common in the Hallow on the surface in Hardmode; weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_75`: лист **54×136**, **4 кадра 54×34** (1 колонка; вывод по высоте).
+- `NPC_75`: sheet **54×136**, **4 frames of 54×34** (1 column; inferred from height).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::pixie`: 20×20 (провизорно), 150 HP, урон 55, defense 20,
+- `Npc::pixie`: 20×20 (provisional), 150 HP, damage 55, defense 20,
   KB resist 0.40.
-- AI: общий `Ai::Flying` (ограничение высоты парения не моделируется).
-- Контакт: Silenced 7 с (1/10) и Slow 15 с (1/8).
-- Спрайт: `NPC_75` (54×34, 4 кадра).
-- Спавн: Hallow-биом не моделируется, естественного спавна нет; Hardmode-флаг.
+- AI: shared `Ai::Flying` (the hover height limit is not modeled).
+- Contact: Silenced 7 s (1/10) and Slow 15 s (1/8).
+- Sprite: `NPC_75` (54×34, 4 frames).
+- Spawn: the Hallow biome is not modeled, so there is no natural spawn; Hardmode flag.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и параметры Hovering AI не публикуются.
-- Дропы не добавлены.
+- Hitbox and Hovering AI parameters are not published.
+- Drops are not added.

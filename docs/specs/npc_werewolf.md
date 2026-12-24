@@ -1,60 +1,60 @@
 # Werewolf
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Werewolf` (внутренний id 224), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::Werewolf` (internal id 224), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 104, Classic)
+## Stats (Terraria NPC 104, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Fighter, ночной враг | высокая |
-| AI | Fighter AI (aiStyle 3) | высокая |
-| Max Life | 350 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 38 | высокая |
-| KB resist | 60% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | Bleeding 20% (45 с) | высокая |
-| Хитбокс | не опубликован (в реализации 38×52 по видимому контенту) | не подтверждено |
-| Монеты | 10S | средняя |
+| Type | Fighter, night enemy | high |
+| AI | Fighter AI (aiStyle 3) | high |
+| Max Life | 350 | high |
+| Contact damage | 70 | high |
+| Defense | 38 | high |
+| KB resist | 60% | high |
+| Immunities | Confused | high |
+| Debuff | Bleeding 20% (45 s) | high |
+| Hitbox | not published (38×52 in the implementation, from visible content) | unconfirmed |
+| Coins | 10S | medium |
 
-Дропы: Moon Charm 1.67%, Adhesive Bandage 1%, баннер.
-Silver Bullets наносят ему 3× урон.
+Drops: Moon Charm 1.67%, Adhesive Bandage 1%, banner.
+Silver Bullets deal 3× damage to it.
 
 ## AI
 
-- Fighter AI: ходит под гравитацией, коллизия с тайлами, прыгает через
-  препятствия; вблизи делает выпад к игроку. Открывает двери.
-- Максимальная скорость 10 mph (≈2 px/тик по данным вики).
-- Ускорение, тайминги прыжков и дальность выпада не опубликованы.
-- Снарядов нет; только контактный урон.
+- Fighter AI: walks under gravity, tile collision, jumps over
+  obstacles; at close range it lunges at the player. Opens doors.
+- Max speed 10 mph (≈2 px/tick per wiki data).
+- Acceleration, jump timings, and lunge range are not published.
+- No projectiles; contact damage only.
 
-## Спавн
+## Spawn
 
-- Hardmode, поверхность, **ночь + полнолуние**.
-- Blood Moon только если совпадает с полнолунием.
-- Веса и лимиты не опубликованы.
+- Hardmode, surface, **night + full moon**.
+- Blood Moon only if it coincides with a full moon.
+- Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_104`: лист **40×896**, **16 кадров 40×56** (1 колонка).
-- Полезная ширина 34–38 px, высота 50–52 px.
-- Семантика по общему правилу Fighter: 0 покой, 1 воздух, 2–15 ходьба.
+- `NPC_104`: sheet **40×896**, **16 frames 40×56** (1 column).
+- Useful width 34–38 px, height 50–52 px.
+- Semantics by the general Fighter rule: 0 idle, 1 air, 2–15 walk.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::werewolf`: 38×52, 350 HP, урон 70, defense 38, KB resist 0.60.
-- AI: общий `Ai::Skeleton { jump_timer }` (fighter с дверями).
-- Контакт: шанс 1/5 наложить Bleeding (45 с); объединено с Angry Fish
-  в одном матче `damage_player`.
-- Спавн: добавлен в `FOREST_NIGHT`; `requires_hardmode(Werewolf)` = true.
-  Фаза луны не моделируется.
-- Спрайт: `NPC_104`, кадр 40×56, 16 кадров.
+- `Npc::werewolf`: 38×52, 350 HP, damage 70, defense 38, KB resist 0.60.
+- AI: shared `Ai::Skeleton { jump_timer }` (fighter with doors).
+- Contact: 1/5 chance to apply Bleeding (45 s); combined with Angry Fish
+  in a single `damage_player` arm.
+- Spawn: added to `FOREST_NIGHT`; `requires_hardmode(Werewolf)` = true.
+  Moon phase is not modeled.
+- Sprite: `NPC_104`, frame 40×56, 16 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован.
-- Ускорение, прыжок и выпад не подтверждены.
-- Фаза луны и полнолуние не моделируются.
-- Значение монет в Master не подтверждено.
-- Семантика кадров выведена из общего правила Fighter и не измерена.
+- Hitbox is not published.
+- Acceleration, jump, and lunge are unconfirmed.
+- Moon phase and full moon are not modeled.
+- The coin value in Master is unconfirmed.
+- Frame semantics are inferred from the general Fighter rule and were not measured.

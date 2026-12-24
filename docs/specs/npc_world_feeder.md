@@ -1,52 +1,52 @@
 # World Feeder
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: сегментная система сервера (`GameState::add_world_feeder`),
+Status: research (public wiki + 1.4.6.2 installation read-only).
+Implementation: server segment system (`GameState::add_world_feeder`),
 `NpcType::WorldFeederHead/Body/Tail`.
 
-## Характеристики
+## Stats
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Общий пул HP (Classic/Expert/Master) | 500 / 1000 / 1500 |
-| Урон головы / тела / хвоста | 70 / 55 / 40 (Classic) |
-| Защита головы / тела / хвоста | 36 / 40 / 44 |
+| Shared HP pool (Classic/Expert/Master) | 500 / 1000 / 1500 |
+| Head / body / tail damage | 70 / 55 / 40 (Classic) |
+| Head / body / tail defense | 36 / 40 / 44 |
 | KB resist | 100% |
-| Иммунитеты | Confused, отбрасывание; жидкости, включая лаву |
+| Immunities | Confused, knockback; liquids, including lava |
 
-## Сегменты
+## Segments
 
-- Terraria NPC id: голова 98, тело 99, хвост 100.
-- Всего 22–27 (голова + 20–25 тел + хвост); в реализации 25.
-- Единый пул на особь; при 0 погибают все; дроп с головы.
+- Terraria NPC id: head 98, body 99, tail 100.
+- 22–27 total (head + 20–25 bodies + tail); in the implementation 25.
+- A single pool per worm; at 0 all die; drops from the head.
 
-## Движение
+## Movement
 
-- Worm AI: проходит сквозь блоки, без обычной гравитации, преследует игрока.
-- Точные скорость/ускорение не опубликованы.
+- Worm AI: passes through blocks, no normal gravity, chases the player.
+- Exact speed/acceleration not published.
 
-## Спавн и дропы
+## Spawn and drops
 
-- The Corruption / Underground Corruption, **только Hardmode**, без ограничения
-  глубины и времени суток; в Hardmode 75% спавнов вместо Devourer.
-- Дропы: монеты, Cursed Flame 100% (2–5), Meat Grinder 0.5%,
-  Eater Of Life 0.5%, Monster Meat 0.07%, Kite 4% при сильном ветре.
+- The Corruption / Underground Corruption, **Hardmode only**, with no depth or
+  time-of-day restriction; in Hardmode 75% of spawns instead of Devourer.
+- Drops: coins, Cursed Flame 100% (2–5), Meat Grinder 0.5%,
+  Eater Of Life 0.5%, Monster Meat 0.07%, Kite 4% in strong wind.
 
-## Текстуры
+## Textures
 
-| NPC | файл | холст | контент | кадров |
+| NPC | file | canvas | content | frames |
 |---|---|---|---|---|
-| 98 голова | NPC_98 | 34×48 | 34×38 | 1 |
-| 99 тело | NPC_99 | 34×48 | 26×26 | 1 |
-| 100 хвост | NPC_100 | 34×48 | 22×32 | 1 |
+| 98 head | NPC_98 | 34×48 | 34×38 | 1 |
+| 99 body | NPC_99 | 34×48 | 26×26 | 1 |
+| 100 tail | NPC_100 | 34×48 | 22×32 | 1 |
 
-## Реализация
+## Implementation
 
-- `Npc::world_feeder_head/body/tail`: хитбоксы по видимому контенту (34×38,
-  26×26, 22×32) — предварительно; без коллизии.
-- `add_world_feeder`: голова, 23 тела и хвост через `add_worm_chain`
-  (общий пул), голова летит к цели сквозь блоки.
-- Потолок `MAX_WORM_SEGMENTS` поднят с 10 до 26 под длинных червей.
-- Подземная таблица спавна сервера (Corruption и Hardmode не смоделированы).
-- Проверено: `a_world_feeder_spawns_as_a_long_chain` (25 NPC, один хвост),
-  обновлённый ростер подземного спавна; workspace-тесты и clippy зелёные.
+- `Npc::world_feeder_head/body/tail`: hitboxes by visible content (34×38,
+  26×26, 22×32) — preliminary; no collision.
+- `add_world_feeder`: head, 23 bodies and tail via `add_worm_chain`
+  (shared pool), the head flies toward the target through blocks.
+- The `MAX_WORM_SEGMENTS` ceiling is raised from 10 to 26 for long worms.
+- Server underground spawn table (Corruption and Hardmode not modeled).
+- Verified: `a_world_feeder_spawns_as_a_long_chain` (25 NPCs, one tail),
+  updated underground spawn roster; workspace tests and clippy green.

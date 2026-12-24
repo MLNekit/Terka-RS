@@ -1,43 +1,43 @@
 # Demolitionist
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Demolitionist` (внутренний id 340), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Demolitionist` (internal id 340), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 38, Classic)
+## Characteristics (Terraria NPC 38, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, торговец взрывчаткой | высокая |
-| AI | Passive AI (бросает гранаты) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 20 (граната) | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, explosives merchant | high |
+| AI | Passive AI (throws grenades) | high |
+| Max Life | 250 | high |
+| Damage | 20 (grenade) | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-## Магазин
+## Shop
 
 Grenade 75C, Bomb 3S, Dynamite 20S, Hellfire Arrow 1S (Hardmode),
 Land Mine 5G, Explosive Powder 12S, Portable Kiln/Mitey-Titey 25G,
-пилоны и условные бомбы. В проекте эти предметы пока не заведены, поэтому
-магазин пуст.
+pylons and conditional bombs. In the project these items are not defined yet, so the
+shop is empty.
 
-## Вселение
+## Move-in
 
-- Нужен валидный дом, взрывчатка в инвентаре игрока и Merchant.
-- В проекте взрывчатка как предмет отсутствует, поэтому проверяется только
-  наличие Merchant (задокументированное упрощение).
+- Requires a valid house, explosives in the player's inventory and the Merchant.
+- In the project explosives as an item are absent, so only the
+  presence of the Merchant is checked (documented simplification).
 
-## Текстура
+## Texture
 
-- `NPC_38`: лист **52×1400**, **25 кадров 52×56** (1 колонка; вывод по 1400/56).
+- `NPC_38`: sheet **52×1400**, **25 frames 52×56** (1 column; inferred from 1400/56).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::demolitionist`: 24×40 (провизорно), 250 HP, урон 20, defense 15,
+- `Npc::demolitionist`: 24×40 (provisional), 250 HP, damage 20, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Вселение: `update_town_npcs` (условие по взрывчатке не моделируется).
-- Спрайт: `NPC_38` (52×56, 25 кадров).
+- Move-in: `update_town_npcs` (the explosives condition is not modelled).
+- Sprite: `NPC_38` (52×56, 25 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Магазин взрывчатки и гранаты не реализованы: нет item-записей.
+- The explosives and grenade shop is not implemented: there are no item entries.

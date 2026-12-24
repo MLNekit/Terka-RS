@@ -80,10 +80,7 @@ pub fn load(path: &Path) -> Result<LoadedWorld, LoadError> {
 /// `time_override` is a fraction of the day/night cycle in `0.0..1.0`
 /// (`0.75` = midnight) and affects both the sky and the world lighting, so a
 /// frame rendered with it matches one from a world saved at that time.
-pub fn load_with_time(
-    path: &Path,
-    time_override: Option<f32>,
-) -> Result<LoadedWorld, LoadError> {
+pub fn load_with_time(path: &Path, time_override: Option<f32>) -> Result<LoadedWorld, LoadError> {
     let bytes = fs::read(path).map_err(|source| LoadError::Io {
         path: path.to_path_buf(),
         source,

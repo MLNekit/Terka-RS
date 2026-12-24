@@ -1,64 +1,63 @@
-# Mother Slime и Baby Slime
+# Mother Slime and Baby Slime
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `Npc::mother_slime`, `Npc::baby_slime` на существующем
-`Ai::Slime`; спавн детей при смерти обрабатывает сервер.
+Status: research (public wiki + 1.4.6.2 installation, read-only).
+Implementation: `Npc::mother_slime`, `Npc::baby_slime` on the existing
+`Ai::Slime`; spawning babies on death is handled by the server.
 
 ## Mother Slime
 
-| свойство | значение |
+| property | value |
 |---|---|
 | Terraria NPC id | 16 |
 | AI | Slime |
 | Max Life | 90 (Classic) |
-| Контактный урон | 20 |
+| Contact damage | 20 |
 | Defense | 7 |
 | KB resist | 40% |
-| Иммунитеты | Bleeding, Hemorrhage, Poisoned |
-| Спавн | Cavern layer, любая сложность (в Hardmode редко) |
-| Дропы | Gel 1–2 (100%), Slime Staff 0.01%, Compass 2%, монеты |
+| Immunities | Bleeding, Hemorrhage, Poisoned |
+| Spawn | Cavern layer, any difficulty (rare in Hardmode) |
+| Drops | Gel 1–2 (100%), Slime Staff 0.01%, Compass 2%, coins |
 
 ## Baby Slime
 
-| свойство | значение |
+| property | value |
 |---|---|
 | Terraria NPC id | −5 |
 | Max Life | 30 |
-| Контактный урон | 13 |
+| Contact damage | 13 |
 | Defense | 4 |
 | KB resist | 5% |
-| Спавн | только из смерти Mother Slime |
-| Дропы | Gel, Slime Staff 0.01%, бонусный дроп 5%, монеты |
+| Spawn | only from the death of Mother Slime |
+| Drops | Gel, Slime Staff 0.01%, bonus drop 5%, coins |
 
-## Поведение
+## Behavior
 
-- Оба используют Slime AI: прыжок к игроку, отдых после прыжка, ускорение в воде.
-- Mother Slime при смерти спавнит **1–3 Baby Slime** со смещением (точные
-  смещения и распределение количества не документированы; вики говорит 1–3,
-  таблица Slimes упрощает до трёх).
-- Наследование статов/размера/цвета детьми не подтверждено.
+- Both use Slime AI: jump toward the player, rest after a jump, accelerate in water.
+- On death Mother Slime spawns **1–3 Baby Slime** with an offset (exact
+  offsets and count distribution are not documented; the wiki says 1–3,
+  the Slimes table simplifies it to three).
+- Inheritance of stats/size/color by the babies is unconfirmed.
 
-## Текстуры
+## Textures
 
-- Mother Slime: NPC_16, 44×68, 2 кадра по 44×34.
-- Baby Slime: отдельного ассета `NPC_-5.xnb` в установке нет; геометрия
-  совпадает с верхними строками кадра NPC_1 (Blue Slime). В реализации
-  переиспользуется лист NPC_1 (кадр 32×26) до подтверждения оригинального
-  маппинга.
-- Хитбоксы официально не опубликованы: в реализации 44×34 и 32×24 по кадрам.
+- Mother Slime: NPC_16, 44×68, 2 frames of 44×34.
+- Baby Slime: there is no separate `NPC_-5.xnb` asset in the installation; the geometry
+  matches the top rows of the NPC_1 (Blue Slime) frame. The implementation
+  reuses the NPC_1 sheet (frame 32×26) until the original mapping is confirmed.
+- Hitboxes are not officially published: 44×34 and 32×24 in the implementation by frames.
 
-## Реализация
+## Implementation
 
-- `NpcType::MotherSlime = 114`, `BabySlime = 115`; Mother Slime в подземной
-  таблице спавна, Baby Slime естественно не спавнится.
-- Сервер при смерти Mother Slime рождает 1–3 Baby Slime (детерминированно
-  от `spawn_rng`) со смещением −20/0/+20 px.
-- Проверено: `a_mother_slime_sheds_baby_slimes_on_death` (1–3 ребёнка,
-  мать исчезла), обновлённый ростер подземного спавна; workspace-тесты и
-  clippy зелёные.
+- `NpcType::MotherSlime = 114`, `BabySlime = 115`; Mother Slime is in the underground
+  spawn table, Baby Slime does not spawn naturally.
+- On the death of Mother Slime the server spawns 1–3 Baby Slime (deterministically
+  from `spawn_rng`) with an offset of −20/0/+20 px.
+- Verified: `a_mother_slime_sheds_baby_slimes_on_death` (1–3 babies,
+  the mother is gone), updated underground spawn roster; workspace tests and
+  clippy are green.
 
-## Открытые вопросы
+## Open questions
 
-- Точные смещения и распределение количества детей.
-- Наследуют ли дети что-то от матери.
-- Официальные хитбоксы и точный ассет Baby Slime.
+- Exact offsets and distribution of the number of babies.
+- Whether the babies inherit anything from the mother.
+- Official hitboxes and the exact Baby Slime asset.

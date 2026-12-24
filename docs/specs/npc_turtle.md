@@ -1,38 +1,38 @@
 # Turtle
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Turtle` (внутренний id 438), общий `Ai::Critter`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::Turtle` (internal id 438), shared `Ai::Critter`.
 
-## Характеристики (Terraria NPC 616, Classic)
+## Stats (Terraria NPC 616, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, Forest, день, водоёмы | высокая |
-| AI | Passive AI | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | 22×20 (вторичные данные) | высокая |
+| Type | Critter, Forest, day, ponds | high |
+| AI | Passive AI | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 50% | high |
+| Hitbox | 22×20 (secondary data) | high |
 
-Ловится Bug Net; Turtle Cage; приманкой не служит. Не путать
-с Jungle Turtle (617) и Sea Turtle (625).
+Caught with a Bug Net; Turtle Cage; not used as bait. Do not confuse
+with Jungle Turtle (617) and Sea Turtle (625).
 
-## Спавн
+## Spawn
 
-- Forest на поверхности днём, в воде: нужен водоём глубиной ≥ 2 тайла
-  с grass/mowed grass на дне. Статуя даёт неловимых.
+- Forest on the surface during the day, in water: a pond is required with depth ≥ 2 tiles
+  with grass/mowed grass on the bottom. A statue yields uncatchable ones.
 
-## Текстура
+## Texture
 
-- `NPC_616`: лист **50×364**, **14 кадров 50×26** (1 колонка; 364 = 14 × 26).
+- `NPC_616`: sheet **50×364**, **14 frames 50×26** (1 column; 364 = 14 × 26).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::turtle`: 22×20 (вторичные данные), 5 HP, урон 0, defense 0,
+- `Npc::turtle`: 22×20 (secondary data), 5 HP, damage 0, defense 0,
   KB resist 0.50, `Ai::Critter`.
-- Спрайт: `NPC_616` (50×26, 14 кадров).
+- Sprite: `NPC_616` (50×26, 14 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн и поимка не реализованы.
+- Spawning and catching are not implemented.

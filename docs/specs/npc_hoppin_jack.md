@@ -1,49 +1,49 @@
 # Hoppin' Jack
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::HoppinJack` (внутренний id 336), общий `Ai::Slime`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::HoppinJack` (internal id 336), shared `Ai::Slime`.
 
-## Характеристики (Terraria NPC 304, Classic)
+## Characteristics (Terraria NPC 304, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Halloween/Graveyard, Hardmode | высокая |
-| AI | Slime AI (но не считается слизнем) | высокая |
-| Max Life | 175 | высокая |
-| Контактный урон | 80 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | 37×30 (вторичные данные) | средняя |
-| Дебафф | не публикуется | низкая |
-| Монеты | 5S | высокая |
+| Type | Enemy, Halloween/Graveyard, Hardmode | high |
+| AI | Slime AI (but not counted as a slime) | high |
+| Max Life | 175 | high |
+| Contact damage | 80 | high |
+| Defense | 20 | high |
+| KB resist | 50% | high |
+| Hitbox | 37×30 (secondary data) | medium |
+| Debuff | not published | low |
+| Coins | 5S | high |
 
-Дропы: только монеты и баннер (Gel не выпадает).
-Иммунитеты: Bleeding, Hemorrhage, Poisoned. Снарядов нет.
+Drops: coins and the banner only (no Gel).
+Immunities: Bleeding, Hemorrhage, Poisoned. No projectiles.
 
 ## AI
 
-- Прыгает к игроку: два обычных прыжка, затем высокий (до 3.56 и 6.42
-  тайла); кулдауны 1 с / 1.67 с падают до 0.17 / 0.28 с после урона.
-- Royal Gel его не успокаивает (не считается слизнем).
-- Expert/Master: масштабирование статов.
+- Jumps at the player: two regular jumps, then a high one (up to 3.56 and 6.42
+  tiles); cooldowns 1 s / 1.67 s drop to 0.17 / 0.28 s after taking damage.
+- Royal Gel does not pacify it (it is not counted as a slime).
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Forest ночью в сезон Halloween; Graveyard круглый год.
-  Веса и лимиты не публикуются.
+- Forest at night during the Halloween season; Graveyard year-round.
+  Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_304`: лист **48×80**, **2 кадра 48×40** (1 колонка; вывод по 80/2).
+- `NPC_304`: sheet **48×80**, **2 frames 48×40** (1 column; inferred from 80/2).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::hoppin_jack`: 37×30 (вторичные данные), 175 HP, урон 80,
+- `Npc::hoppin_jack`: 37×30 (secondary data), 175 HP, damage 80,
   defense 20, KB resist 0.50.
-- AI: общий `Ai::Slime` (цикл «2 обычных + высокий прыжок» не смоделирован).
-- Спрайт: `NPC_304` (48×40, 2 кадра).
-- Спавн: Halloween/Graveyard не моделируются; Hardmode-флаг true.
+- AI: shared `Ai::Slime` (the "2 regular + high jump" cycle is not modelled).
+- Sprite: `NPC_304` (48×40, 2 frames).
+- Spawn: Halloween/Graveyard are not modelled; the Hardmode flag is true.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Веса спавна, точные тайминги прыжков и дебаффы не публикуются.
+- Spawn weights, exact jump timings and debuffs are not published.

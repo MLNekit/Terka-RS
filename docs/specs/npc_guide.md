@@ -1,41 +1,41 @@
 # Guide
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Guide` (внутренний id 341), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Guide` (internal id 341), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 22, Classic)
+## Stats (Terraria NPC 22, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, стартовый | высокая |
-| AI | Passive AI (защищается луком) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 8 (стрелы) | высокая |
-| Defense | 30 (с 1.4.5.0; раньше 15) | высокая |
-| KB resist | 50% | высокая |
-| Магазин | нет | высокая |
+| Type | Town NPC, starting | high |
+| AI | Passive AI (defends with a bow) | high |
+| Max Life | 250 | high |
+| Damage | 8 (arrows) | high |
+| Defense | 30 (since 1.4.5.0; previously 15) | high |
+| KB resist | 50% | high |
+| Shop | none | high |
 
-## Поведение
+## Behavior
 
-- «Help» даёт советы по прогрессу, «Crafting» показывает рецепты предмета.
-- Guide Voodoo Doll позволяет атаковать его; смерть в Underworld
-  призывает Wall of Flesh.
-- Появляется при создании мира; переезжает в любой валидный дом.
+- "Help" gives progression advice, "Crafting" shows item recipes.
+- The Guide Voodoo Doll allows attacking him; death in the Underworld
+  summons the Wall of Flesh.
+- Appears when the world is created; moves into any valid house.
 
-## Текстура
+## Texture
 
-- `NPC_22`: лист **40×1456**, **26 кадров 40×56** (1 колонка; по прозрачным строкам).
+- `NPC_22`: sheet **40×1456**, **26 frames of 40×56** (1 column; by transparent rows).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::guide`: 24×40 (провизорно), 250 HP, урон 8, defense 30,
+- `Npc::guide`: 24×40 (provisional), 250 HP, damage 8, defense 30,
   KB resist 0.50, `Ai::TownNpc`.
-- Вселение: общий `update_town_npcs` (последним в списке, чтобы не занимать
-  дома тестов Truffle/Angler).
-- Спрайт: `NPC_22` (40×56, 26 кадров).
-- Стартовый NPC рядом с игроком не создаётся автоматически.
+- Settlement: shared `update_town_npcs` (last in the list so as not to occupy
+  houses in the Truffle/Angler tests).
+- Sprite: `NPC_22` (40×56, 26 frames).
+- The starting NPC next to the player is not created automatically.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Диалоги, советы, рецепты и Wall of Flesh через куклу не реализованы.
-- Хитбокс не публикуется.
+- Dialogue, advice, recipes and the Wall of Flesh via the doll are not implemented.
+- Hitbox is not published.

@@ -1,5 +1,7 @@
 # Rust build artifacts
 /target
+
+# Local caches (extracted assets, parity captures, temporary worlds)
 /.cache
 
 # Extracted game assets must never be committed
@@ -7,7 +9,37 @@
 *.png
 *.wav
 
-# Crash logs from running the original game as a behavioural reference
+# Release packaging output and logs
+/dist
+/logs
+*.log
 crashlog.txt
 client-crashlog.txt
 server-crashlog.txt
+
+# Original game data, saves and binaries must never be committed
+*.xnb
+*.xwb
+*.xsb
+*.xgs
+*.mp3
+*.ogg
+*.flac
+*.wld
+*.plr
+*.tmod
+*.exe
+*.dll
+*.pdb
+*.cs
+*.csproj
+*.sln
+steam_appid.txt
+appmanifest_*.acf
+
+# OS noise
+Thumbs.db
+.DS_Store
+
+# Save map files
+*.map

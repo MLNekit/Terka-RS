@@ -92,10 +92,7 @@ mod tests {
 
     #[test]
     fn the_chain_drops_at_most_one_item() {
-        let table = LootTable::new(
-            vec![entry(1, 1.0), entry(2, 1.0), entry(3, 1.0)],
-            vec![],
-        );
+        let table = LootTable::new(vec![entry(1, 1.0), entry(2, 1.0), entry(3, 1.0)], vec![]);
         let mut rng = SplitMix64::new(7);
         for _ in 0..10 {
             let drops = table.roll(&mut rng);

@@ -1,59 +1,59 @@
 # Ice Bat
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::IceBat` (внутренний id 220), общий `Ai::Bat`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::IceBat` (internal id 220), shared `Ai::Bat`.
 
-## Характеристики (Terraria NPC 150, Classic)
+## Characteristics (Terraria NPC 150, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Ice biome | высокая |
-| AI | Bat AI (тип 14) | высокая |
-| Max Life | 30 | высокая |
-| Контактный урон | 18 | высокая |
-| Defense | 6 | высокая |
-| KB resist | 20% | высокая |
-| Иммунитеты | Frostburn, Frostbite | высокая |
-| Хитбокс | не публикуется (в реализации 22×18, оценка семейства) | не подтверждено |
-| Свет | очень слабое свечение (цвет/радиус не публикуются) | средняя |
-| npcSlots | 0.5 | высокая |
-| Монеты | 2S 50C | средняя |
-| Дебаффы | Chilled 50% / 15 с; Frozen 2.86% / 1 с | высокая |
+| Type | Flying Enemy, Ice biome | high |
+| AI | Bat AI (type 14) | high |
+| Max Life | 30 | high |
+| Contact damage | 18 | high |
+| Defense | 6 | high |
+| KB resist | 20% | high |
+| Immunities | Frostburn, Frostbite | high |
+| Hitbox | not published (22×18 in the implementation, family estimate) | not confirmed |
+| Light | very faint glow (color/radius not published) | medium |
+| npcSlots | 0.5 | high |
+| Coins | 2S 50C | medium |
+| Debuffs | Chilled 50% / 15 s; Frozen 2.86% / 1 s | high |
 
-Дропы: Ice Cream 0.67%, Depth Meter 1%, Bat Bat 0.33%, баннер.
-В Hardmode становится крайне редким.
+Drops: Ice Cream 0.67%, Depth Meter 1%, Bat Bat 0.33%, banner.
+In Hardmode it becomes extremely rare.
 
 ## AI
 
-- Bat AI: хаотичный полёт к ближайшему игроку без гравитации, коллизия
-  с тайлами, отскоки, «хаотичная» фаза, подъём в жидкости.
-- Сквозь блоки не проходит.
-- Отдельной ветки AI нет: отличаются только статы, спрайт, дропы и биом.
-- Снарядов нет.
+- Bat AI: chaotic flight toward the nearest player without gravity, collision
+  with tiles, bounces, a "chaotic" phase, rising in liquid.
+- Does not pass through blocks.
+- No separate AI branch: only stats, sprite, drops and biome differ.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Ice biome (подземная Tundra, начиная со слоя Cavern), любое время.
-- Hardmode не требуется (наоборот, после Hardmode редок).
-- Вес в таблице спавна не публикуется; `npcSlots` 0.5.
+- Ice biome (underground Tundra, starting from the Cavern layer), any time.
+- Hardmode not required (on the contrary, it is rare after Hardmode).
+- The spawn table weight is not published; `npcSlots` 0.5.
 
-## Текстура
+## Texture
 
-- `NPC_150`: лист **52×192**, **4 кадра 52×48** (1 колонка).
-- Кадры 0/2 — крылья вверх, 1/3 — вниз; порядок 0→1→2→3 выведен
-  геометрически.
-- Альфа-маска полностью совпадает с `NPC_151` (Lava Bat): палитровая замена.
+- `NPC_150`: sheet **52×192**, **4 frames 52×48** (1 column).
+- Frames 0/2 — wings up, 1/3 — down; the order 0→1→2→3 is inferred
+  geometrically.
+- The alpha mask completely matches `NPC_151` (Lava Bat): palette swap.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::ice_bat`: 22×18, 30 HP, урон 18, defense 6, KB resist 0.20.
-- AI: общий `Ai::Bat { timer }`.
-- Контакт: 50% Chilled (15 с) и отдельный ролл ~2.86% на Frozen (1 с).
-- Спавн: подземный ростер (Snow biome не смоделирован).
-- Спрайт: `NPC_150`, кадр 52×48, 4 кадра.
+- `Npc::ice_bat`: 22×18, 30 HP, damage 18, defense 6, KB resist 0.20.
+- AI: shared `Ai::Bat { timer }`.
+- Contact: 50% Chilled (15 s) and a separate roll of ~2.86% for Frozen (1 s).
+- Spawn: underground roster (Snow biome is not modelled).
+- Sprite: `NPC_150`, frame 52×48, 4 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и масштаб отрисовки не публикуются.
-- Точный вес спавна, цвет/радиус свечения и порядок значений монет не подтверждены.
-- Семантика кадров (почему кадр 2 смещён на 10 px вниз) не доказана.
+- Hitbox and draw scale are not published.
+- Exact spawn weight, glow color/radius and the order of coin values are not confirmed.
+- Frame semantics (why frame 2 is shifted 10 px down) is not proven.

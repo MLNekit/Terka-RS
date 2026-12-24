@@ -1,47 +1,47 @@
 # Brain Suckler
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::BrainSuckler` (внутренний id 400), общий `Ai::Flying`
-без коллизии.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::BrainSuckler` (internal id 400), shared `Ai::Flying`
+without collision.
 
-## Характеристики (Terraria NPC 421, Classic)
+## Stats (Terraria NPC 421, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Lunar Events (Nebula), Hardmode | высокая |
-| AI | Star Cell/Brain Suckler AI (прицепляется к голове) | высокая |
-| Max Life | 330 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 34 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | не публикуется (в проекте 26×22) | низкая |
-| Дебафф | Obstructed 100%, пока не убит | высокая |
+| Type | Flying Enemy, Lunar Events (Nebula), Hardmode | high |
+| AI | Star Cell/Brain Suckler AI (latches onto the head) | high |
+| Max Life | 330 | high |
+| Contact damage | 70 | high |
+| Defense | 34 | high |
+| KB resist | 50% | high |
+| Hitbox | not published (26×22 in the project) | low |
+| Debuff | Obstructed 100% until killed | high |
 
-Монет нет; баннер. Иммунитеты: Confused, Shimmering. Снарядов нет.
+No coins; banner. Immunities: Confused, Shimmering. No projectiles.
 
 ## AI
 
-- Летает, проходит сквозь блоки, медленно подплывает и обычно
-  прицепляется к голове игрока, нанося частый урон и накладывая
-  Obstructed (тёмный экран + блокировка регенерации).
-- Если игрок телепортируется зеркалом, прицепляется вместе с ним.
-- Expert/Master: только масштабирование статов.
+- Flies, passes through blocks, slowly drifts up and usually
+  latches onto the player's head, dealing frequent damage and applying
+  Obstructed (darkened screen + blocked regeneration).
+- If the player teleports with a mirror, it latches on and travels with them.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Зона Nebula Pillar: шанс 3/11, без лимита.
+- Nebula Pillar zone: 3/11 chance, no limit.
 
-## Текстура
+## Texture
 
-- `NPC_421`: лист **50×252**, **6 кадров 50×42** (1 колонка).
+- `NPC_421`: sheet **50×252**, **6 frames of 50×42** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::brain_suckler`: 26×22 (провизорно), 330 HP, урон 70, defense 34,
-  KB resist 0.50, без коллизии, `Ai::Flying`.
-- Контакт: `BuffKind::Obstructed` 15 с (эффект затемнения пока не подключён).
-- Спрайт: `NPC_421` (50×42, 6 кадров).
+- `Npc::brain_suckler`: 26×22 (provisional), 330 HP, damage 70, defense 34,
+  KB resist 0.50, no collision, `Ai::Flying`.
+- Contact: `BuffKind::Obstructed` 15 s (the screen-darkening effect is not wired up yet).
+- Sprite: `NPC_421` (50×42, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Механика прицепки и точная длительность Obstructed не публикуются.
+- The latching mechanic and the exact Obstructed duration are not published.

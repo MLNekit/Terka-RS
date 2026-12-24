@@ -1,56 +1,56 @@
 # Pirate Crossbower
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::PirateCrossbower` (внутренний id 324), общий `Ai::SkeletonArcher`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::PirateCrossbower` (internal id 324), shared `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 215, Classic)
+## Stats (Terraria NPC 215, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Pirate Invasion, Hardmode | высокая |
-| AI | Fighter AI + арбалет | высокая |
-| Max Life | 350 | высокая |
-| Контактный урон | 35 | высокая |
-| Урон стрелы | 70 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 65% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40 провизорно) | низкая |
-| Дебафф | On Fire! только стрелой (1/3, 7 с) | высокая |
-| Монеты | 15S | высокая |
+| Type | Enemy, Pirate Invasion, Hardmode | high |
+| AI | Fighter AI + crossbow | high |
+| Max Life | 350 | high |
+| Contact damage | 35 | high |
+| Arrow damage | 70 | high |
+| Defense | 20 | high |
+| KB resist | 65% | high |
+| Hitbox | not published (18×40 provisional in the project) | low |
+| Debuff | On Fire! from arrows only (1/3, 7 s) | high |
+| Coins | 15S | high |
 
-Дропы пиратского пула (Coin Gun 0.025%, Cutlass 0.5%, Eye Patch и
-одежда по 0.2%, баннер и т.д.).
+Drops from the pirate pool (Coin Gun 0.025%, Cutlass 0.5%, Eye Patch and
+clothing 0.2% each, banner, etc.).
 
-## Снаряды
+## Projectiles
 
-- Flaming Arrow, Projectile 82: урон 70, 1/3 шанс поджога, скорость и
-  дальность не публикуются.
+- Flaming Arrow, Projectile 82: damage 70, 1/3 ignition chance, speed and
+  range are not published.
 
 ## AI
 
-- Fighter AI: ходит к игроку, периодически останавливается и стреляет.
-- Фаз нет; точные тайминги не публикуются.
-- Expert/Master: масштабирование статов и длительности дебаффа.
+- Fighter AI: walks toward the player, periodically stops and shoots.
+- No phases; exact timings are not published.
+- Expert/Master: scaling of stats and debuff duration.
 
-## Спавн
+## Spawn
 
-- Только Pirate Invasion: доли 8.35% / 8.79% / 8.64% / 9.09% по группам
-  A/B/C/D; 1 очко события.
+- Pirate Invasion only: shares 8.35% / 8.79% / 8.64% / 9.09% by groups
+  A/B/C/D; 1 event point.
 
-## Текстура
+## Texture
 
-- `NPC_215`: лист **60×1200**, **20 кадров 60×60** (1 колонка).
+- `NPC_215`: sheet **60×1200**, **20 frames 60×60** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::pirate_crossbower`: 18×40 (провизорно), 350 HP, урон 35,
+- `Npc::pirate_crossbower`: 18×40 (provisional), 350 HP, damage 35,
   defense 20, KB resist 0.65.
-- AI: переиспользован `Ai::SkeletonArcher`; сервер стреляет `Arrow`
-  (урон 70, 360 px/s, On Fire! 7 с с шансом 1/3). Отдельного «огненного»
-  вида снаряда нет.
-- Спавн: `PIRATE_ENEMIES` (6 записей), Hardmode-флаг.
-- Спрайт: `NPC_215` (60×60, 20 кадров).
+- AI: reused `Ai::SkeletonArcher`; the server shoots `Arrow`
+  (damage 70, 360 px/s, On Fire! 7 s with 1/3 chance). There is no separate "flaming"
+  projectile kind.
+- Spawn: `PIRATE_ENEMIES` (6 entries), Hardmode flag.
+- Sprite: `NPC_215` (60×60, 20 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, скорость стрелы и тайминги стрельбы не публикуются.
+- Hitbox, arrow speed and shooting timings are not published.

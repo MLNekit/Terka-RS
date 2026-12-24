@@ -1,37 +1,37 @@
 # Dragonfly
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Dragonfly` (внутренний id 424), общий `Ai::Bird`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Dragonfly` (internal id 424), shared `Ai::Bird`.
 
-## Характеристики (Terraria NPC 595–601, Classic)
+## Characteristics (Terraria NPC 595–601, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, поверхность, день | высокая |
-| AI | Dragonfly AI (короткий взлёт от игрока) | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | Critter, surface, day | high |
+| AI | Dragonfly AI (short flight away from the player) | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-Семь цветовых вариантов (NPC 595–601, Gold 601). Ловится Bug Net;
-Dragonfly Jar; bait power 20 (Gold 50); продажа 10S (Gold 10G).
+Seven color variants (NPC 595–601, Gold 601). Caught with Bug Net;
+Dragonfly Jar; bait power 20 (Gold 50); sells for 10S (Gold 10G).
 
-## Спавн
+## Spawn
 
-- Днём, ветер < 20 mph, рядом с cattail; цвет зависит от соседнего тайла
-  (песок/трава). Gold 1/400. Статуя даёт неловимых.
+- During the day, wind < 20 mph, near cattail; the color depends on the neighboring tile
+  (sand/grass). Gold 1/400. A statue spawns uncatchable ones.
 
-## Текстура
+## Texture
 
-- `NPC_597` (зелёный; все варианты одинаковой геометрии): **20×48**,
-  **4 кадра 20×12** (по полосам).
+- `NPC_597` (green; all variants have the same geometry): **20×48**,
+  **4 frames 20×12** (by strips).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::dragonfly`: 12×12 (провизорно), 5 HP, урон 0, defense 0, `Ai::Bird`.
-- Спрайт: `NPC_597` (20×12, 4 кадра).
+- `Npc::dragonfly`: 12×12 (provisional), 5 HP, damage 0, defense 0, `Ai::Bird`.
+- Sprite: `NPC_597` (20×12, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Остальные цвета, спавн и поимка не реализованы.
+- The other colors, spawn and catching are not implemented.

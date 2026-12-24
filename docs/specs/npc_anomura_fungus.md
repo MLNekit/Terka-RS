@@ -1,57 +1,57 @@
 # Anomura Fungus
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::AnomuraFungus` (внутренний id 260), `Ai::AnomuraFungus`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::AnomuraFungus` (internal id 260), `Ai::AnomuraFungus`.
 
-## Характеристики (Terraria NPC 257, Classic)
+## Characteristics (Terraria NPC 257, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Glowing Mushroom biome | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 230 | высокая |
-| Контактный урон | 38 | высокая |
-| Defense | 24 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | не публикуется (в реализации 32×22) | не подтверждено |
-| Дебафф | нет | средняя |
-| Монеты | 13S | высокая |
+| Type | Enemy, Glowing Mushroom biome | high |
+| AI | Fighter AI | high |
+| Max Life | 230 | high |
+| Contact damage | 38 | high |
+| Defense | 24 | high |
+| KB resist | 70% | high |
+| Hitbox | not published (32×22 in the implementation) | unconfirmed |
+| Debuff | none | medium |
+| Coins | 13S | high |
 
-Дропы: только баннер за 50 убийств.
+Drops: only the banner for 50 kills.
 
 ## AI
 
-- Fighter AI: ходит по земле к игроку, прыгает через препятствия,
-  не летает и не проходит сквозь блоки.
-- Скорость и тайминги не публикуются.
-- Expert/Master: только масштабирование статов и KB resist 73/76%.
-- Снарядов нет.
+- Fighter AI: walks along the ground toward the player, jumps over obstacles,
+  does not fly and does not pass through blocks.
+- Speed and timings are not published.
+- Expert/Master: stat scaling only and KB resist 73/76%.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Glowing Mushroom biome: на поверхности в любое время, под землёй
-  в Hardmode. Effective NPC count 0.3.
-- Spawn weight и лимиты не публикуются.
+- Glowing Mushroom biome: on the surface at any time, underground
+  in Hardmode. Effective NPC count 0.3.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_257`: лист **54×210**, **5 кадров 54×42** (1 колонка) — измерено
-  декодированием `NPC_257.xnb`.
+- `NPC_257`: sheet **54×210**, **5 frames of 54×42** (1 column) — measured
+  by decoding `NPC_257.xnb`.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::anomura_fungus`: 32×22 (провизорно), 230 HP, урон 38, defense 24,
+- `Npc::anomura_fungus`: 32×22 (provisional), 230 HP, damage 38, defense 24,
   KB resist 0.70.
-- `Ai::AnomuraFungus { jump_timer }`: `update_fighter` со спекой
-  `ANOMURA_FIGHTER` (120 px/s; скорость не документирована).
-- Спавн: добавлен в `UNDERGROUND`; флаг `hardmode` задан в записи реестра.
-- Спрайт: `NPC_257` (54×42, 5 кадров).
-- Первый NPC, добавленный через реестр: одна запись в реестре вместо пяти
-  match-веток.
+- `Ai::AnomuraFungus { jump_timer }`: `update_fighter` with the
+  `ANOMURA_FIGHTER` spec (120 px/s; speed is not documented).
+- Spawn: added to `UNDERGROUND`; the `hardmode` flag is set in the registry entry.
+- Sprite: `NPC_257` (54×42, 5 frames).
+- The first NPC added through the registry: one registry entry instead of five
+  match arms.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость и тайминги не публикуются.
-- Spawn weight и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Speed and timings are not published.
+- Spawn weight and limits are not published.
+- Animation frame semantics are unconfirmed.

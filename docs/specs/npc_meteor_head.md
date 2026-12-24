@@ -1,60 +1,60 @@
 # Meteor Head
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::MeteorHead` (внутренний id 165), `Ai::Flying` с
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::MeteorHead` (internal id 165), `Ai::Flying` with
 `no_collision`.
 
-## Характеристики (Terraria NPC 23, Classic)
+## Stats (Terraria NPC 23, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy | высокая |
-| AI | Flying AI (style 5) | высокая |
-| Max Life | 26 | высокая |
-| Контактный урон | 40 | высокая |
-| Defense | 6 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | ~22×22 (датамайн, официально не публикуется) | низкая |
-| Иммунитеты | Poisoned, Hemorrhage, On Fire!, Hellfire, Bleeding, Confused | высокая |
-| Дебафф | On Fire!, шанс 33%, 7 с | высокая |
-| Монеты | 80C | средняя |
-| Дропы | Meteorite 2%, The Sea of Silence 1% | высокая |
+| Type | Flying Enemy | high |
+| AI | Flying AI (style 5) | high |
+| Max Life | 26 | high |
+| Contact damage | 40 | high |
+| Defense | 6 | high |
+| KB resist | 60% | high |
+| Hitbox | ~22×22 (datamine, not officially published) | low |
+| Immunities | Poisoned, Hemorrhage, On Fire!, Hellfire, Bleeding, Confused | high |
+| Debuff | On Fire!, 33% chance, 7 s | high |
+| Coins | 80C | medium |
+| Drops | Meteorite 2%, The Sea of Silence 1% | high |
 
 ## AI
 
-- Летает, игнорирует гравитацию, **проходит сквозь твёрдые блоки**.
-- Наводится на игрока и медленно плывёт к нему; лицо повёрнуто к цели.
-- Ускорение, максимальная скорость и тайминги **не опубликованы**.
-- Снарядов нет; атака контактная. Визуальный огненный след (Dust 25),
-  урон от следа не подтверждён.
+- Flies, ignores gravity, **passes through solid blocks**.
+- Homes in on the player and drifts slowly toward them; its face is turned toward the target.
+- Acceleration, max speed and timings are **not published**.
+- No projectiles; contact attack. Visual fire trail (Dust 25);
+  trail damage is unconfirmed.
 
-## Спавн
+## Spawn
 
-- Meteorite-биом (≥75 блоков Meteorite), любая глубина.
-- Pre-Hardmode враг, продолжает спавниться в Hardmode.
-- Meteor Head перекрывает прочие спавны биома, кроме Ocean.
-- Spawn rate и max spawns зависят от слоя (например, Cavern: 1/96, max 9
-  в pre-Hardmode).
+- Meteorite biome (≥75 Meteorite blocks), any depth.
+- Pre-Hardmode enemy, continues to spawn in Hardmode.
+- Meteor Head overrides the biome's other spawns except Ocean.
+- Spawn rate and max spawns depend on layer (e.g., Cavern: 1/96, max 9
+  in pre-Hardmode).
 
-## Текстура
+## Texture
 
-- `NPC_23`: лист **26×56**, **2 кадра 26×28** (1 колонка).
-- Двухкадровая анимация пламени: различаются 48 из 728 px, все в верхней
-  «огненной» части; тело идентично. Период неизвестен.
+- `NPC_23`: sheet **26×56**, **2 frames of 26×28** (1 column).
+- Two-frame flame animation: 48 of 728 px differ, all in the upper
+  "fiery" part; the body is identical. Period is unknown.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::meteor_head`: 22×22, 26 HP, урон 40, defense 6, KB resist 0.60,
-  `no_collision = true`, AI — общий `Ai::Flying` (преследование цели).
-- Контактный On Fire!: шанс 1/3 на 7 с (детерминированный `SplitMix64`).
-- Спавн: добавлен в подземный ростер (метеоритный биом не смоделирован).
-- Спрайт: `NPC_23`, кадр 26×28, мерцание кадров 0–1.
+- `Npc::meteor_head`: 22×22, 26 HP, damage 40, defense 6, KB resist 0.60,
+  `no_collision = true`, AI — shared `Ai::Flying` (target pursuit).
+- Contact On Fire!: 1/3 chance for 7 s (deterministic `SplitMix64`).
+- Spawn: added to the underground roster (the meteorite biome is not modeled).
+- Sprite: `NPC_23`, 26×28 frame, flicker between frames 0–1.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс 22×22 из стороннего датамайна не подтверждён.
-- Скорости/ускорение полёта не известны; используется общая скорость
-  `Ai::Flying` (80 px/s).
-- Огненный след не реализован (только дебафф при контакте).
-- Метеоритный биом, spawn rate и лимиты не смоделированы.
-- Период двухкадровой анимации не подтверждён.
+- The 22×22 hitbox from a third-party datamine is unconfirmed.
+- Flight speeds/acceleration are unknown; the shared `Ai::Flying` speed
+  (80 px/s) is used.
+- Fire trail is not implemented (only the contact debuff).
+- Meteorite biome, spawn rate and caps are not modeled.
+- The two-frame animation period is unconfirmed.

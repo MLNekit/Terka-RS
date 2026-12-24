@@ -1,55 +1,55 @@
 # Flying Snake
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::FlyingSnake` (внутренний id 282), общий `Ai::Bat`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::FlyingSnake` (internal id 282), shared `Ai::Bat`.
 
-## Характеристики (Terraria NPC 226, Classic)
+## Characteristics (Terraria NPC 226, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Flying), Jungle Temple | высокая |
-| AI | Bat AI (стиль 14) | высокая |
-| Max Life | 260 | высокая |
-| Контактный урон | 85 | высокая |
-| Defense | 28 | высокая |
-| KB resist | 35% | высокая |
-| Хитбокс | не публикуется (в реализации 32×20) | не подтверждено |
-| Дебафф | нет (иммунитет к Confused) | высокая |
-| Монеты | 4S | средняя |
+| Type | Enemy (Flying), Jungle Temple | high |
+| AI | Bat AI (style 14) | high |
+| Max Life | 260 | high |
+| Contact damage | 85 | high |
+| Defense | 28 | high |
+| KB resist | 35% | high |
+| Hitbox | not published (32×20 in the implementation) | not confirmed |
+| Debuff | none (immune to Confused) | high |
+| Coins | 4S | medium |
 
-Дропы: Lizard Egg 0.1%, Lihzahrd Power Cell 2%, Solar Tablet Fragment 14.29%;
-баннер.
+Drops: Lizard Egg 0.1%, Lihzahrd Power Cell 2%, Solar Tablet Fragment 14.29%;
+banner.
 
 ## AI
 
-- Bat AI: «судорожно» летит к игроку рывками, как летучая мышь;
-  атакует контактным уроном.
-- Скорости и тайминги не публикуются.
-- Expert/Master: только масштабирование статов и KB resist 42/48%.
-- Снарядов нет.
+- Bat AI: flies "erratically" toward the player in dashes, like a bat;
+  attacks with contact damage.
+- Speeds and timings are not published.
+- Expert/Master: only stat scaling and KB resist 42/48%.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Jungle Temple у unsafe Lihzahrd Brick Wall; Hardmode не требуется.
-- Порядок выбора в храме: сначала Flying Snake (1/3), затем Lihzahrd.
-- Веса спавна и лимиты не публикуются.
+- Jungle Temple at unsafe Lihzahrd Brick Wall; Hardmode not required.
+- Selection order in the temple: Flying Snake first (1/3), then Lihzahrd.
+- Spawn weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_226`: лист **64×248**, **4 кадра 64×62** (1 колонка) — измерено
-  декодированием.
+- `NPC_226`: sheet **64×248**, **4 frames 64×62** (1 column) — measured
+  by decoding.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::flying_snake`: 32×20 (провизорно), 260 HP, урон 85, defense 28,
-  KB resist 0.35; переиспользует `Ai::Bat { timer }`.
-- Спавн: добавлена в `UNDERGROUND` (Jungle Temple не смоделирован),
-  без Hardmode-гейта.
-- Спрайт: `NPC_226` (64×62, 4 кадра).
+- `Npc::flying_snake`: 32×20 (provisional), 260 HP, damage 85, defense 28,
+  KB resist 0.35; reuses `Ai::Bat { timer }`.
+- Spawn: added to `UNDERGROUND` (Jungle Temple is not modelled),
+  with no Hardmode gate.
+- Sprite: `NPC_226` (64×62, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорости и тайминги Bat AI не публикуются.
-- Spawn weight и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Speeds and timings of Bat AI are not published.
+- Spawn weight and limits are not published.
+- Animation frame semantics are not confirmed.

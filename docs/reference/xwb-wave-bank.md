@@ -1,29 +1,29 @@
 # Terraria Wave Bank (`Wave Bank.xwb`)
 
-Исследовано на установке Terraria 1.4.6.2. Оригинальные данные не копируются в
-репозиторий.
+Investigated on a Terraria 1.4.6.2 installation. Original data is not copied into the
+repository.
 
-## Файл
+## File
 
-- `Content/Wave Bank.xwb`, 495 773 696 байт.
+- `Content/Wave Bank.xwb`, 495 773 696 bytes.
 - Signature `WBND` (little-endian XACT).
 - Tool version 46, header version 44.
-- Segment table (5 пар offset/length): bank data, entry metadata, seek tables,
+- Segment table (5 offset/length pairs): bank data, entry metadata, seek tables,
   entry names, wave data.
 
-## Заголовок банка
+## Bank header
 
-- Bank data начинается с offset 52.
+- Bank data starts at offset 52.
 - Flags `0x00080001`: streaming bank + seek tables.
 - 104 wave entries.
-- Имя банка: `Wave Bank`.
-- Entry metadata element size: 24 байта.
-- Entry name element size: 64 байта.
-- Alignment: 2048 байт.
+- Bank name: `Wave Bank`.
+- Entry metadata element size: 24 bytes.
+- Entry name element size: 64 bytes.
+- Alignment: 2048 bytes.
 
 ## Entry metadata
 
-Начинается с offset 148, 104 записи по 24 байта:
+Starts at offset 148, 104 records of 24 bytes each:
 
 ```
 u32 flags_and_duration
@@ -34,40 +34,40 @@ u32 loop_region_start
 u32 loop_region_length
 ```
 
-Первая запись: format `0x1815888a`, play length 2 797 620, loop length
-2 557 824. `mini_wave_format` декодируется как XACT ADPCM, 2 канала.
+First record: format `0x1815888a`, play length 2 797 620, loop length
+2 557 824. `mini_wave_format` decodes as XACT ADPCM, 2 channels.
 
 ## Wave data
 
 - Offset 4096.
-- Поле длины в заголовке: `0x011D8CD8`.
-- Фактическая длина до EOF: `495 769 600` = `0x1D8CD800`.
-- Наблюдение: `0x011D8CD8 << 8 == 0x1D8CD800`, то есть поле хранится в
-  256-байтовых единицах (или иначе кодирует длину). Для чтения используется
-  конец файла как граница, а entry offsets проверяются по размеру файла.
+- Length field in the header: `0x011D8CD8`.
+- Actual length to EOF: `495 769 600` = `0x1D8CD800`.
+- Observation: `0x011D8CD8 << 8 == 0x1D8CD800`, i.e. the field is stored in
+  256-byte units (or otherwise encodes the length). For reading, the
+  end of file is used as the boundary, and entry offsets are checked against the file size.
 
-## Реализовано
+## Implemented
 
-- Ленивый XWB reader: header, bank data, entry metadata, чтение волны по
-  индексу.
+- Lazy XWB reader: header, bank data, entry metadata, reading a wave by
+  index.
 - MS ADPCM decoder: grouped header, nibble stream, adaptation table.
-- Фактический block size: `(stored_block_align + 22) * channels` байт.
-- Entry 0 декодирован и воспроизведён примером `play_music` (exit 0).
+- Actual block size: `(stored_block_align + 22) * channels` bytes.
+- Entry 0 is decoded and played back by the `play_music` example (exit 0).
 
-## Реализовано в XSB
+## Implemented in XSB
 
 - XSB v46 header, simple cue table, cue-name offsets, sound entries.
 - Cue → sound → wave index: `Music_1 → 2`, `Music_2 → 1`, `Music_3 → 0`.
-- Loop-регионы XWB используются микшером через `play_looping`.
+- XWB loop regions are used by the mixer via `play_looping`.
 
-## Осталось
+## Remaining
 
-- XGS global settings: категории, громкости, приоритеты.
-- Сложные cues и variations.
-- Нет проверки спектрограммы/длительности против оригинального проигрывателя.
+- XGS global settings: categories, volumes, priorities.
+- Complex cues and variations.
+- No spectrogram/duration verification against the original player.
 
-## Следующий шаг
+## Next step
 
-1. Разобрать XGS для категорий и громкости.
-2. Поддержать сложные cues/variations.
-3. Сравнить декодированную волну с эталонным воспроизведением.
+1. Parse XGS for categories and volume.
+2. Support complex cues/variations.
+3. Compare the decoded wave against a reference playback.

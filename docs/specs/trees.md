@@ -1,107 +1,107 @@
-# Деревья
+# Trees
 
-Статус: частично (стили и кадры подтверждены, биомные группы частично)
-Источник: данные `RustTest.wld`, измеренные листы ассетов установки 1.4.6.2,
-поведенческий справочник версии 1.4.x.
+Status: partial (styles and frames confirmed, biome groups partially)
+Source: `RustTest.wld` data, measured asset sheets from the 1.4.6.2 installation,
+1.4.x behavior reference.
 
-## Данные мира
+## World data
 
-- Заголовок мира хранит `treeX[3]` и 13 tree-top variations (фиксированное число зон).
-- `areaId` зависит от грунта под стволом: лес делится на 4 зоны по `treeX`,
-  далее по одной зоне на биом (порча, джунгли, снег, hallow, crimson, песок,
-  грибы, ад).
-- Для лесного дерева (`грунт = трава`): `variation = variations[area]`;
-  стиль кроны: `0 → 0`, `5 → 10`, иначе `5 + variation`.
+- The world header stores `treeX[3]` and 13 tree-top variations (a fixed number of zones).
+- `areaId` depends on the soil under the trunk: the forest is split into 4 zones by `treeX`,
+  then one zone per biome (corruption, jungle, snow, hallow, crimson, sand,
+  mushroom, underworld).
+- For a forest tree (`soil = grass`): `variation = variations[area]`;
+  canopy style: `0 → 0`, `5 → 10`, otherwise `5 + variation`.
 - RustTest: `treeX = [2858, 4200, 4200]`, variations
-  `[2,4,0,0,1,5,0,2,3,2,5,2,0]`; для x=2089 → area 0 → variation 2 → стиль 7.
-- 4 legacy-значения стилей деревьев в заголовке на современном сейве не используются.
+  `[2,4,0,0,1,5,0,2,3,2,5,2,0]`; for x=2089 → area 0 → variation 2 → style 7.
+- The 4 legacy tree style values in the header are not used in a modern save.
 
-## Тайлы деревьев (id 5)
+## Tree tiles (id 5)
 
-- Ствол: источник `(frameX + 176·(group+1), frameY)`, размер 20×20, позиция
-  `(x·16 − 2, y·16)`; `group` определяется грунтом под стволом.
-- Крона: условие `frameX == 22 && frameY >= 198`; вариант из `frameY`:
-  `220 → 1`, `242 → 2`, иначе `0`; источник `(вариант·(topW+2), 0, topW, topH)`;
-  якорь — низ-центр клетки.
-- Ветвь: `frameX == 44` (правая) или `66` (левая) при `frameY >= 198`;
-  источник `(0 | 42, вариант·42, 40, 40)`;
-  позиция `(x·16 − 24, y·16 − 12)` для правой, `(x·16, y·16 − 12)` для левой.
+- Trunk: source `(frameX + 176·(group+1), frameY)`, size 20×20, position
+  `(x·16 − 2, y·16)`; `group` is determined by the soil under the trunk.
+- Canopy: condition `frameX == 22 && frameY >= 198`; variant from `frameY`:
+  `220 → 1`, `242 → 2`, otherwise `0`; source `(variant·(topW+2), 0, topW, topH)`;
+  anchor — bottom-center of the cell.
+- Branch: `frameX == 44` (right) or `66` (left) when `frameY >= 198`;
+  source `(0 | 42, variant·42, 40, 40)`;
+  position `(x·16 − 24, y·16 − 12)` for right, `(x·16, y·16 − 12)` for left.
 
-## Стили кроны по семействам
+## Canopy styles by family
 
-| семейство | areaId | variation → style |
+| family | areaId | variation → style |
 |---|---|---|
-| лес | 0–3 | `0→0`, `5→10`, иначе `5+v` |
-| порча | 4 | всегда 1 |
-| джунгли | 5 | база 2; `v==1 → 11`; ниже поверхности → 13 |
-| снег | 6 | база 4; `v==0 → 12` (18 при `x%10==0`); `v ∈ {2,3,32,4,42,5,7}` → 16/17: при чётной `v` 16 на левой половине мира (`x < maxTilesX/2`), 17 на правой; при нечётной — наоборот. Для ветвей `x` сдвигается на +1 (правая) или −1 (левая) |
-| hallow | 7 | `v ∈ {2,3} → 20`; `v==4 → 19`; иначе 3 |
-| crimson | 8 | всегда 5 |
-| грибы | 11 | всегда 14 |
-| пальма (323) | — | `palmTreeBiome 0..3` → `Tree_Tops_15`, строка = v; `4..7` → `Tree_Tops_21`, строка = v−4 |
-| гемы (583–589) | — | `22 + (тип − 583)` |
+| forest | 0–3 | `0→0`, `5→10`, otherwise `5+v` |
+| corruption | 4 | always 1 |
+| jungle | 5 | base 2; `v==1 → 11`; below the surface → 13 |
+| snow | 6 | base 4; `v==0 → 12` (18 when `x%10==0`); `v ∈ {2,3,32,4,42,5,7}` → 16/17: for even `v`, 16 in the left half of the world (`x < maxTilesX/2`), 17 in the right; for odd, the reverse. For branches `x` is shifted by +1 (right) or −1 (left) |
+| hallow | 7 | `v ∈ {2,3} → 20`; `v==4 → 19`; otherwise 3 |
+| crimson | 8 | always 5 |
+| mushroom | 11 | always 14 |
+| palm (323) | — | `palmTreeBiome 0..3` → `Tree_Tops_15`, row = v; `4..7` → `Tree_Tops_21`, row = v−4 |
+| gems (583–589) | — | `22 + (type − 583)` |
 | vanity (596/616) | — | 29 / 30 |
-| пепел (633) | 12 | 31 |
+| ash (633) | 12 | 31 |
 
-## Размеры кадра кроны
+## Canopy frame sizes
 
-| стиль | topW×topH | сетка листа |
+| style | topW×topH | sheet grid |
 |---|---|---|
-| 0,1,4–10,12,14–18 | 80×80 | 3×1, шаг 82 |
-| 2 | 114×96 | 3×1, шаг 116 |
-| 11, 13 | 116×96 | 3×1, шаг 118 |
-| 3 | 80×140 | 9×1, шаг 82 |
-| 19 | 120×140 | 9×1, шаг 122 |
-| 20 | 80×140 | 18×1, шаг 82 |
+| 0,1,4–10,12,14–18 | 80×80 | 3×1, stride 82 |
+| 2 | 114×96 | 3×1, stride 116 |
+| 11, 13 | 116×96 | 3×1, stride 118 |
+| 3 | 80×140 | 9×1, stride 82 |
+| 19 | 120×140 | 9×1, stride 122 |
+| 20 | 80×140 | 18×1, stride 82 |
 | 15 | 80×80 | 3×4 |
 | 21 | 114×98 | 3×4 |
 | 22–28, 31 | 116×96 | 3×1 |
 | 29, 30 | 118×96 | 3×1 |
 
-## Ряды `Tiles_5`
+## Rows of `Tiles_5`
 
-- frameY 0..110 (ряды 0–5): варианты сегментов ствола.
-- frameY 132..176 (ряды 6–8): корни/основание.
-- frameY 198..242 (ряды 9–11): верхушка/пень; вариант кроны: `220→1`, `242→2`, иначе 0.
-- Кадры сегментов вдоль ствола назначаются псевдослучайно: ряды не монотонны.
+- frameY 0..110 (rows 0–5): trunk segment variants.
+- frameY 132..176 (rows 6–8): roots/base.
+- frameY 198..242 (rows 9–11): top/stump; canopy variant: `220→1`, `242→2`, otherwise 0.
+- Segment frames along the trunk are assigned pseudo-randomly: the rows are not monotonic.
 
-## Биомные группы ствола (`Tiles_5`)
+## Trunk biome groups (`Tiles_5`)
 
-| группа | грунт (id) | биом |
+| group | soil (id) | biome |
 |---|---|---|
-| 0 | по умолчанию | лес |
-| 1 | 23 | порча |
-| 2 | 60 | джунгли (поверхность) |
+| 0 | default | forest |
+| 1 | 23 | corruption |
+| 2 | 60 | jungle (surface) |
 | 3 | 109, 492 | hallow |
-| 4 | 147, 161 | снег, лёд |
+| 4 | 147, 161 | snow, ice |
 | 5 | 199 | crimson |
-| 6 | — | джунгли ниже поверхности |
-| 7 | 70 | грибы |
+| 6 | — | jungle below the surface |
+| 7 | 70 | mushroom |
 
-## Константы
+## Constants
 
-| имя | значение | как измерено |
+| name | value | how measured |
 |---|---|---|
-| ширина биомной группы `Tiles_5` | 176 px | 64×12 ячеек 22×22, 8 групп |
-| кадр `Tree_Branches_*` | 42×42 | листы 84×126 |
-| лист `Tree_Tops_0` | 246×82 | 3×1 кадров 82×82 |
+| biome group width `Tiles_5` | 176 px | 64×12 cells 22×22, 8 groups |
+| frame `Tree_Branches_*` | 42×42 | sheets 84×126 |
+| sheet `Tree_Tops_0` | 246×82 | 3×1 frames 82×82 |
 
-## Граничные случаи
+## Edge cases
 
-- Пальмы (`type 323`):
-  - биом определяется грунтом под колонной: песок 53 → 0, 234 → 1, 116 → 2,
-    112 → 3; оазисные пальмы прибавляют 4 (проверка оазиса не реализована);
-  - ствол: источник `(frameX, 22·биом, 20, 20)`, позиция `(x·16 − 2, y·16)`;
-    сохранённый `frameY` ствола игнорируется;
-  - крона рисуется тайлом с `frameX` 88..132; колонка листа:
+- Palms (`type 323`):
+  - the biome is determined by the soil under the column: sand 53 → 0, 234 → 1, 116 → 2,
+    112 → 3; oasis palms add 4 (the oasis check is not implemented);
+  - trunk: source `(frameX, 22·biome, 20, 20)`, position `(x·16 − 2, y·16)`;
+    the saved `frameY` of the trunk is ignored;
+  - canopy is drawn by the tile with `frameX` 88..132; sheet column:
     88 → 0, 110 → 1, 132 → 2;
-  - биом 0..3: `Tree_Tops_15`, источник `(колонка·82, биом·82, 80, 80)`,
-    позиция `(x·16 − 32 + frameY, y·16 − 64)`;
-  - биом 4..7: `Tree_Tops_21`, источник `(колонка·116, (биом−4)·98, 114, 98)`,
-    позиция `(x·16 − 48 + frameY, y·16 − 80)`.
+  - biome 0..3: `Tree_Tops_15`, source `(column·82, biome·82, 80, 80)`,
+    position `(x·16 − 32 + frameY, y·16 − 64)`;
+  - biome 4..7: `Tree_Tops_21`, source `(column·116, (biome−4)·98, 114, 98)`,
+    position `(x·16 − 48 + frameY, y·16 − 80)`.
 
-## Открытые вопросы
+## Open questions
 
-- Семантика рядов 0..11 листа `Tiles_5`.
-- Правила кроны для нелесных биомов.
-- Точные `topW/topH` для всех стилей (у джунглей, hallow, гем-деревьев они свои).
+- Semantics of rows 0..11 of the `Tiles_5` sheet.
+- Canopy rules for non-forest biomes.
+- Exact `topW/topH` for all styles (jungle, hallow, gem trees have their own).

@@ -1,66 +1,67 @@
 # Armored Skeleton
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::ArmoredSkeleton` (внутренний id 226), общий
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::ArmoredSkeleton` (internal id 226), shared
 `Ai::Skeleton`, `BuffKind::BrokenArmor` (id 18).
 
-## Характеристики (Terraria NPC 77, Classic)
+## Stats (Terraria NPC 77, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy, Cavern, Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 260 | высокая |
-| Контактный урон | 40 | высокая |
-| Defense | 28 | высокая |
-| KB resist | 60% | высокая |
-| Иммунитеты | Bleeding, Hemorrhage, Poisoned | высокая |
-| Дебафф | Broken Armor, 1/6, 2 мин | высокая |
-| Хитбокс | не опубликован (в реализации 18×40, конвенция скелетов) | не подтверждено |
-| Монеты | 4S | высокая |
+| Type | Undead Enemy, Cavern, Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 260 | high |
+| Contact damage | 40 | high |
+| Defense | 28 | high |
+| KB resist | 60% | high |
+| Immunities | Bleeding, Hemorrhage, Poisoned | high |
+| Debuff | Broken Armor, 1/6, 2 min | high |
+| Hitbox | not published (implementation 18×40, skeleton convention) | unconfirmed |
+| Coins | 4S | high |
 
-Дропы: Armor Polish 1%, Beam Sword ~0.67%, баннер.
-Вариант Heavy Skeleton (id −15): 400 HP, урон 50, defense 32, спрайт с
-масштабом; не реализован (отрицательный id).
+Drops: Armor Polish 1%, Beam Sword ~0.67%, banner.
+The Heavy Skeleton variant (id −15): 400 HP, damage 50, defense 32, sprite with
+a scale; not implemented (negative id).
 
 ## AI
 
-- Fighter AI: ходит по земле, прыгает через препятствия и на высоту
-  игрока, гравитация и коллизия с тайлами.
-- Не кидает кости/снаряды (в отличие от Expert-вариантов обычного Skeleton).
-- Открывает двери только во время Blood Moon (или редко в Graveyard).
-- Тайминги скорости/прыжка не опубликованы.
+- Fighter AI: walks on the ground, jumps over obstacles and up to the player's
+  height, gravity and tile collision.
+- Does not throw bones/projectiles (unlike the Expert variants of the regular
+  Skeleton).
+- Opens doors only during a Blood Moon (or rarely in a Graveyard).
+- Speed/jump timings not published.
 
 ## Broken Armor
 
-- Шанс 1/6 при контакте, длительность 2 мин (Expert 4, Master 5).
-- Эффект: defense игрока уменьшается вдвое (реализовано в расчёте урона).
+- 1/6 chance on contact, duration 2 min (Expert 4, Master 5).
+- Effect: player defense is halved (implemented in damage calculation).
 
-## Спавн
+## Spawn
 
-- Cavern, Hardmode. Не Dungeon.
-- Веса и лимиты не опубликованы.
+- Cavern, Hardmode. Not Dungeon.
+- Weights and limits not published.
 
-## Текстура
+## Texture
 
-- `NPC_77`: лист **40×840**, **15 кадров 40×56** (1 колонка).
-- Полезная область x 4–35; высота 48–50 px.
-- Семантика по конвенции скелетов: 0 покой, 1 воздух, 2–14 ходьба.
+- `NPC_77`: sheet **40×840**, **15 frames 40×56** (1 column).
+- Useful area x 4–35; height 48–50 px.
+- Semantics per skeleton convention: 0 idle, 1 airborne, 2–14 walking.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::armored_skeleton`: 18×40, 260 HP, урон 40, defense 28, KB resist 0.60.
-- AI: общий `Ai::Skeleton { jump_timer }` (fighter с дверями).
-- Контакт: 1/6 шанс наложить `BrokenArmor` на 120 с.
-- `BuffKind::BrokenArmor`: при расчёте получаемого урона защита игрока
-  делится пополам.
-- Спавн: подземный ростер; `requires_hardmode(ArmoredSkeleton)` = true.
-- Спрайт: `NPC_77`, кадр 40×56, 15 кадров.
+- `Npc::armored_skeleton`: 18×40, 260 HP, damage 40, defense 28, KB resist 0.60.
+- AI: shared `Ai::Skeleton { jump_timer }` (fighter with doors).
+- Contact: 1/6 chance to apply `BrokenArmor` for 120 s.
+- `BuffKind::BrokenArmor`: when calculating incoming damage, player defense is
+  halved.
+- Spawn: underground roster; `requires_hardmode(ArmoredSkeleton)` = true.
+- Sprite: `NPC_77`, frame 40×56, 15 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован.
-- Скорость/прыжок и тайминги анимации не опубликованы.
-- Число ударов для дверей у этого NPC не опубликовано.
-- Какой именно предмет соответствует дропу 0.67%, не однозначно.
-- Heavy Skeleton (−15) не реализован.
+- Hitbox not published.
+- Speed/jump and animation timings not published.
+- The number of hits for doors for this NPC is not published.
+- Which exact item corresponds to the 0.67% drop is ambiguous.
+- Heavy Skeleton (−15) is not implemented.

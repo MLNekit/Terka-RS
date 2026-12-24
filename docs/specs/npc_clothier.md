@@ -1,44 +1,44 @@
 # Clothier
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Clothier` (внутренний id 350), общий `Ai::TownNpc`.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::Clothier` (internal id 350), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 54, Classic)
+## Stats (Terraria NPC 54, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, торговец одеждой | высокая |
-| AI | Passive AI (Skull) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 16 (Skull) | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, clothing vendor | high |
+| AI | Passive AI (Skull) | high |
+| Max Life | 250 | high |
+| Damage | 16 (Skull) | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-После спасения из Dungeon (Skeletron) это тот же персонаж, что Old Man.
-При смерти всегда дропает Red Hat; с Clothier Voodoo Doll ночью вызывает
+After being rescued from the Dungeon (Skeletron) this is the same character as the Old Man.
+On death he always drops the Red Hat; with the Clothier Voodoo Doll at night he summons
 Skeletron.
 
-## Магазин
+## Shop
 
-Black/Pink Thread 1G, Familiar-набор 1G, сезонные и лунные наряды,
-Graveyard-набор, Hardmode-наборы, пилоны. В проекте этих предметов нет,
-магазин пуст.
+Black/Pink Thread 1G, Familiar set 1G, seasonal and lunar outfits,
+Graveyard set, Hardmode sets, pylons. These items do not exist in the project,
+so the shop is empty.
 
-## Вселение
+## Moving in
 
-- Валидный дом и победа над Skeletron (трекер побед не ведётся;
-  условие не моделируется).
+- A valid house and defeating Skeletron (no boss-defeat tracker is kept;
+  the condition is not modeled).
 
-## Текстура
+## Texture
 
-- `NPC_54`: лист **48×1334**, **23 кадра 48×58** (1 колонка; 1334/58 = 23).
+- `NPC_54`: sheet **48×1334**, **23 frames of 48×58** (1 column; 1334/58 = 23).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::clothier`: 24×40 (провизорно), 250 HP, урон 16, defense 15,
+- `Npc::clothier`: 24×40 (provisional), 250 HP, damage 16, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Спрайт: `NPC_54` (48×58, 23 кадра).
+- Sprite: `NPC_54` (48×58, 23 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Магазин, Old Man и вызов Skeletron не реализованы.
+- The shop, Old Man and Skeletron summon are not implemented.

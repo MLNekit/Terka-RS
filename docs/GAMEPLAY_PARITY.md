@@ -1,86 +1,86 @@
-# Паритет геймплея
+# Gameplay Parity
 
-Оригинал: Terraria 1.4.6.2. Текущий фокус: игрок и коллизии.
+Original: Terraria 1.4.6.2. Current focus: player and collisions.
 
-## Игрок
+## Player
 
-| Элемент | Состояние | Примечание |
+| Element | State | Note |
 |---|---|---|
-| AABB-хитбокс | прототип | 20×42 px, точные размеры не сверены |
-| Гравитация, скорость падения | прототип | константы предварительные |
-| Ускорение/трение, бег | прототип | константы предварительные |
-| Прыжок | прототип | только с земли, latch против автопрыжка |
-| Коллизии пол/стена/потолок | реализовано | осевое разрешение, substeps |
-| Защита от tunneling | реализовано | шаг ≤ 8 px |
-| One-way платформы | реализовано | посадка сверху, спуск при `down` |
-| Склоны | реализовано | AABB против треугольника, SAT |
-| Плавный подъём по склонам | реализовано | step-up до 16 px только для slope-коллизии |
-| Half-block | не реализовано | отдельный флаг формата |
-| Двери | не реализовано | нет состояния открыто/закрыто |
-| Реестр свойств тайлов | частично | эвристика по frame-important bitset; платформы 19, 427, 435–439 |
-| Урон игроку, i-frames | реализовано | 0.5 s неуязвимости |
-| Отбрасывание, баффы | не реализовано | — |
+| AABB hitbox | prototype | 20×42 px, exact dimensions not verified |
+| Gravity, fall speed | prototype | preliminary constants |
+| Acceleration/friction, running | prototype | preliminary constants |
+| Jump | prototype | ground only, latch against auto-jump |
+| Floor/wall/ceiling collisions | implemented | axis-separated resolution, substeps |
+| Tunneling protection | implemented | step ≤ 8 px |
+| One-way platforms | implemented | landing from above, dropping down with `down` |
+| Slopes | implemented | AABB vs triangle, SAT |
+| Smooth step-up along slopes | implemented | step-up up to 16 px for slope collision only |
+| Half-block | not implemented | separate format flag |
+| Doors | not implemented | no open/closed state |
+| Tile property registry | partial | heuristic based on frame-important bitset; platforms 19, 427, 435–439 |
+| Damage to player, i-frames | implemented | 0.5 s invulnerability |
+| Knockback, buffs | not implemented | — |
 
-## NPC, снаряды и урон
+## NPCs, Projectiles, and Damage
 
-| Элемент | Состояние | Примечание |
+| Element | State | Note |
 |---|---|---|
-| NPC-ходок и slime | прототип | гравитация, патруль/прыжки к цели, разворот у стены, жизнь |
-| Летающий NPC (demon eye) | прототип | наведение на цель без гравитации |
-| Boss AI (Eye of Cthulhu) | прототип | hover над игроком, рывки, phase 2 ниже 50% жизни, призыв demon eye servant'ов |
-| Boss AI (King Slime) | прототип | прыжки к игроку, телепорт при большой дистанции, phase 2, призыв slime'ов |
-| Boss hazard projectile | прототип | Eye: 3-shot spread (урон 15); King Slime: 8-way radial (урон 12) |
-| Player HP sync | реализовано | `Player HP (16)` при изменении здоровья |
-| Loot-таблица NPC | реализовано | `ItemStack`, выпадение через `ItemDrop` при смерти |
-| Контактный урон NPC | реализовано | учитывает i-frames игрока |
-| Снаряд | реализовано | движение, время жизни, остановка о твёрдое, попадание в NPC |
-| Смерть NPC | реализовано | при life = 0 деактивируется |
-| AI конкретных NPC Terraria | частично | slime, demon eye, Eye of Cthulhu и King Slime; остальные AI ещё нет |
-| Выпадение добычи | не реализовано | — |
-| Клиентское отображение боя | прототип | NPC и снаряды цветными прямоугольниками |
+| NPC walker and slime | prototype | gravity, patrol/jumps toward the target, turning at walls, life |
+| Flying NPC (demon eye) | prototype | homing toward the target without gravity |
+| Boss AI (Eye of Cthulhu) | prototype | hovering above the player, dashes, phase 2 below 50% life, summoning demon eye servants |
+| Boss AI (King Slime) | prototype | jumps toward the player, teleport at long distance, phase 2, summoning slimes |
+| Boss hazard projectile | prototype | Eye: 3-shot spread (damage 15); King Slime: 8-way radial (damage 12) |
+| Player HP sync | implemented | `Player HP (16)` on health change |
+| NPC loot table | implemented | `ItemStack`, drop via `ItemDrop` on death |
+| NPC contact damage | implemented | respects player i-frames |
+| Projectile | implemented | movement, lifetime, stopping against solids, hitting NPCs |
+| NPC death | implemented | deactivates when life = 0 |
+| AI of specific Terraria NPCs | partial | slime, demon eye, Eye of Cthulhu and King Slime; other AIs not yet |
+| Loot drops | not implemented | — |
+| Client combat display | prototype | NPCs and projectiles as colored rectangles |
 
-## Инвентарь и оружие
+## Inventory and Weapons
 
-| Элемент | Состояние | Примечание |
+| Element | State | Note |
 |---|---|---|
-| Слоты инвентаря | реализовано | фиксированный размер, стекование по `max_stack` |
-| Переполнение | реализовано | остаток возвращается вызывающему |
-| Выбор слота | реализовано | клавиши 1–0 |
-| Реестр предметов | прототип | Training Bow и Torch; ID предварительные |
-| Cooldown оружия | реализовано | `use_time` из определения предмета |
-| Выстрел из оружия | реализовано | снаряд получает damage/speed оружия |
-| HUD инвентаря | прототип | hotbar, подсветка, текст и реальные иконки для известных item id |
-| Иконки предметов | реализовано | `Images/Item_*.xnb` через GPU-кэш: Wooden Bow 39, Torch 8, Gel 23 |
-| Текстовая HUD на шрифтах Terraria | прототип | `DynamicSpriteFont` Mouse_Text, ASCII/page 0, масштаб и цвет; HP, NPC, drops, выбранный предмет |
-| Подбор предметов | реализовано | `ItemDrop`: гравитация, pickup delay, частичный подбор; серверный подбор в `Inventory` |
-| Установка стен | реализовано | правый клик стеновым предметом (Wood Wall, id 45 → стена 1), синхронизация через `TileEdit`, пересчёт освещения |
-| Время жизни дропа | реализовано | настраиваемое, по умолчанию 300 s |
-| Boss loot | прототип | Eye of Cthulhu: Gel + Demonite Ore |
-| Выпадение добычи, крафт | не реализовано | — |
+| Inventory slots | implemented | fixed size, stacking by `max_stack` |
+| Overflow | implemented | remainder returned to caller |
+| Slot selection | implemented | keys 1–0 |
+| Item registry | prototype | Training Bow and Torch; preliminary IDs |
+| Weapon cooldown | implemented | `use_time` from the item definition |
+| Firing a weapon | implemented | projectile inherits the weapon's damage/speed |
+| Inventory HUD | prototype | hotbar, highlighting, text and real icons for known item ids |
+| Item icons | implemented | `Images/Item_*.xnb` via GPU cache: Wooden Bow 39, Torch 8, Gel 23 |
+| Text HUD using Terraria fonts | prototype | `DynamicSpriteFont` Mouse_Text, ASCII/page 0, scale and color; HP, NPCs, drops, selected item |
+| Item pickup | implemented | `ItemDrop`: gravity, pickup delay, partial pickup; server-side pickup in `Inventory` |
+| Wall placement | implemented | right-click with a wall item (Wood Wall, id 45 → wall 1), synchronization via `TileEdit`, lighting recalculation |
+| Drop lifetime | implemented | configurable, default 300 s |
+| Boss loot | prototype | Eye of Cthulhu: Gel + Demonite Ore |
+| Loot drops, crafting | not implemented | — |
 
-## Мир и погода
+## World and Weather
 
-| Элемент | Состояние | Примечание |
+| Element | State | Note |
 |---|---|---|
-| Цикл дождя | реализовано | серверный таймер: сушь 120–600 с, дождь 60–300 с, интенсивность 0.3–1.0 с плавным изменением; детерминирован seed'ом |
-| Синхронизация дождя | реализовано | поле `rain` в extension-сообщении `TimeSync` (id 244) |
-| Отображение дождя | реализовано | экранный слой капель, альфа пропорциональна интенсивности |
-| Состояние погоды из сейва | реализовано | `WorldInfo` читает дождь и песчаную бурю |
-| Ветер, песчаная буря | не реализовано | состояние читается, но не симулируется |
+| Rain cycle | implemented | server timer: dry 120–600 s, rain 60–300 s, intensity 0.3–1.0 with smooth transitions; deterministic by seed |
+| Rain synchronization | implemented | `rain` field in extension message `TimeSync` (id 244) |
+| Rain display | implemented | screen-space droplet layer, alpha proportional to intensity |
+| Weather state from save | implemented | `WorldInfo` reads rain and sandstorm |
+| Wind, sandstorm | not implemented | state is read but not simulated |
 
-## Проверка
+## Verification
 
-- `cargo test -p terraria-entities` покрывает падение, ходьбу, стену,
-  потолок, прыжок, tunneling, платформы, склоны и step-up, NPC, снаряды,
-  контактный урон и i-frames.
-- Клиент запускается на реальном мире и рисует игрока, NPC и снаряды поверх
-  тайлов.
-- Сравнение с оригиналом по числам и поведению ещё не выполнено: это
-  паритетная задача после появления эталонных измерений.
+- `cargo test -p terraria-entities` covers falling, walking, wall,
+  ceiling, jumping, tunneling, platforms, slopes and step-up, NPCs, projectiles,
+  contact damage and i-frames.
+- The client launches on a real world and draws the player, NPCs, and projectiles on top of
+  tiles.
+- Comparison with the original by numbers and behavior has not been performed yet: this is
+  a parity task after reference measurements appear.
 
-## Известные расхождения
+## Known Divergences
 
-- Свойства тайлов неполны: неизвестные блоки считаются твёрдыми, если они не
-  помечены frame-important. Это эвристика, а не данные оригинала.
-- Константы движения игрока предварительные.
-- Нет автоматического шага на 1 тайл вверх и обработки склонов при ходьбе.
+- Tile properties are incomplete: unknown blocks are considered solid if they are not
+  marked frame-important. This is a heuristic, not original data.
+- Player movement constants are preliminary.
+- No automatic 1-tile step-up and no slope handling while walking.

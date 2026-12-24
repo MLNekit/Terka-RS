@@ -1,42 +1,42 @@
-# 0011. Городские NPC
+# 0011. Town NPCs
 
-## Контекст
+## Context
 
-В проекте были только враждебные NPC. Truffle (оригинальный NPC 160) требует
-городской системы: passive AI, вселение по жилью с условием биома, магазин,
-защитная атака. Id-пространства разные: реестровый id Truffle (281) не равен
-оригинальному 160, который остаётся только id текстуры `NPC_160`.
+The project only had hostile NPCs. Truffle (original NPC 160) requires a
+town system: passive AI, move-in via housing with a biome condition, a shop,
+a defensive attack. The id spaces are different: the registry id of Truffle (281) is not equal to
+the original 160, which remains only the texture id `NPC_160`.
 
-## Решение
+## Decision
 
-- Переиспользовать `Npc` с новым `Ai::TownNpc(TownState)` вместо отдельной
-  сущности: у `Npc` уже есть физика, коллизия, сеть и рендер.
-- `TownState` хранит границы дома, таймер блуждания и кулдаун атаки.
-- Passive AI: гравитация, медленная ходьба, разворот у стены/границы дома,
-  без преследования игрока.
-- Жильё проверяется упрощённо: bounded flood fill вокруг игрока, комната по
-  площади/стенам/входу/полу; для грибных жителей требуется ≈100 тайлов
-  mushroom grass рядом с домом.
-- Вселение раз в 5 с: если вид доступен (Hardmode), живого нет и найден дом,
-  NPC появляется в доме. Бездомное состояние не моделируется.
-- Магазин: данные `shop_entries(kind)` + прогресс мира; сетевой обмен
-  extension-модулем `SHOP_SYNC` (id 255).
-- Truffle Spore: дружественный hazard, бьющий враждебных NPC, а не игроков.
+- Reuse `Npc` with a new `Ai::TownNpc(TownState)` instead of a separate
+  entity: `Npc` already has physics, collision, networking, and rendering.
+- `TownState` stores the house bounds, the wandering timer, and the attack cooldown.
+- Passive AI: gravity, slow walking, turning around at a wall/house boundary,
+  without chasing the player.
+- Housing is checked in a simplified way: bounded flood fill around the player, a room by
+  area/walls/entrance/floor; mushroom residents require ≈100 tiles of
+  mushroom grass near the house.
+- Move-in once every 5 s: if the species is available (Hardmode), none is alive, and a house is found,
+  the NPC appears in the house. The homeless state is not modeled.
+- Shop: `shop_entries(kind)` data + world progress; network exchange
+  by the `SHOP_SYNC` extension module (id 255).
+- Truffle Spore: a friendly hazard that hits hostile NPCs, not players.
 
-## Фазы
+## Phases
 
-0. ADR, спека, LEDGER.
-1. Фундамент: `Ai::TownNpc`, `Npc::truffle`, passive AI, исключение из
-   despawn/лимита, спрайт, golden.
-2. Housing + move-in + проброс Hardmode из сохранения.
-3. Магазин: данные, монеты, локальный UI.
-4. Сетевой магазин.
+0. ADR, spec, LEDGER.
+1. Foundation: `Ai::TownNpc`, `Npc::truffle`, passive AI, exclusion from
+   despawn/limit, sprite, golden.
+2. Housing + move-in + passing Hardmode through from the save.
+3. Shop: data, coins, local UI.
+4. Networked shop.
 5. Truffle Spore.
 
-## Последствия
+## Consequences
 
-- Оригинальные id из `.wld` (`TownNpc.id`) нельзя передавать в
-  `NpcType::from_id` — нужен явный маппинг.
-- Допущения (хитбокс, кулдаун спора, порог биома, правила жилья) помечаются
-  в LEDGER по ADR 0008.
-- `Truffle.hardmode() == true` меняет golden-список Hardmode.
+- Original ids from `.wld` (`TownNpc.id`) must not be passed to
+  `NpcType::from_id` — an explicit mapping is needed.
+- Assumptions (hitbox, spore cooldown, biome threshold, housing rules) are marked
+  in the LEDGER per ADR 0008.
+- `Truffle.hardmode() == true` changes the Hardmode golden list.

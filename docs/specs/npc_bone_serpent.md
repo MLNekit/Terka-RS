@@ -1,55 +1,55 @@
 # Bone Serpent
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: сегментная система сервера (`GameState::add_bone_serpent`),
+Status: research (public wiki + 1.4.6.2 installation, read-only).
+Implementation: server segment system (`GameState::add_bone_serpent`),
 `NpcType::BoneSerpentHead/Body/Tail`.
 
-## Характеристики (Classic)
+## Stats (Classic)
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Общий пул HP | 300 |
-| Урон головы / тела / хвоста | 36 / 20 / 16 |
-| Защита головы / тела / хвоста | 12 / 18 / 18 |
+| Shared HP pool | 300 |
+| Head / body / tail damage | 36 / 20 / 16 |
+| Head / body / tail defense | 12 / 18 / 18 |
 | KB resist | 100% |
-| Иммунитеты | Poisoned, On Fire!, Hellfire, Bleeding, Hemorrhage, Confused (набор стоит перепроверить) |
+| Immunities | Poisoned, On Fire!, Hellfire, Bleeding, Hemorrhage, Confused (the set needs rechecking) |
 
-## Сегменты
+## Segments
 
-- Terraria NPC id: голова 39, тело 40, хвост 41.
-- Всего 14–20 (голова + 12–18 тел + хвост); в реализации 17.
-- Единый пул на особь; дроп и счёт убийств с головы.
+- Terraria NPC ids: head 39, body 40, tail 41.
+- 14–20 in total (head + 12–18 bodies + tail); 17 in the implementation.
+- One pool per individual; drops and kill count come from the head.
 
-## Движение
+## Movement
 
-- Worm AI: проходит сквозь блоки, без гравитации, преследует игрока; лава не вредит.
-- Может выходить за пределы Underworld.
-- Точные скорость/ускорение не опубликованы (в 1.4.4 скорость повышали).
+- Worm AI: passes through blocks, no gravity, chases the player; lava does not hurt.
+- Can leave the Underworld.
+- Exact speed/acceleration are not published (in 1.4.4 the speed was increased).
 
-## Спавн и дропы
+## Spawn and drops
 
-- The Underworld, любое время суток, все сложности (pre-Hardmode).
-- Дропы: монеты, Hotdog 3.33%, Kite 6.67% при сильном ветре, баннер.
+- The Underworld, any time of day, all difficulties (pre-Hardmode).
+- Drops: coins, Hotdog 3.33%, Kite 6.67% in strong wind, banner.
 
-## Текстуры
+## Textures
 
-| NPC | файл | холст | контент | кадров |
+| NPC | file | canvas | content | frames |
 |---|---|---|---|---|
-| 39 голова | NPC_39 | 42×90 | 42×76 | 1 |
-| 40 тело | NPC_40 | 42×90 | 42×24 | 1 |
-| 41 хвост | NPC_41 | 42×90 | 22×24 | 1 |
+| 39 head | NPC_39 | 42×90 | 42×76 | 1 |
+| 40 body | NPC_40 | 42×90 | 42×24 | 1 |
+| 41 tail | NPC_41 | 42×90 | 22×24 | 1 |
 
-## Реализация
+## Implementation
 
-- `Npc::bone_serpent_head/body/tail`: хитбоксы по видимому контенту (42×76,
-  42×24, 22×24) — предварительно; без коллизии.
-- `add_bone_serpent`: голова, 15 тел и хвост через `add_worm_chain`
-  (общий пул), голова летит к цели сквозь блоки.
-- Подземная таблица спавна сервера (Underworld как биом не смоделирован).
-- Проверено: `a_bone_serpent_spawns_as_a_chain_with_a_tail` (17 NPC, один
-  хвост); workspace-тесты и clippy зелёные.
+- `Npc::bone_serpent_head/body/tail`: hitboxes match the visible content (42×76,
+  42×24, 22×24) — provisional; no collision.
+- `add_bone_serpent`: head, 15 bodies and tail via `add_worm_chain`
+  (shared pool), the head flies toward the target through blocks.
+- Server underground spawn table (Underworld as a biome is not modeled).
+- Verified: `a_bone_serpent_spawns_as_a_chain_with_a_tail` (17 NPCs, one
+  tail); workspace tests and clippy are green.
 
-## Ограничения
+## Limitations
 
-- Хитбоксы сегментов официально не опубликованы.
-- Точный набор иммунитетов требует перепроверки.
+- Segment hitboxes are not officially published.
+- The exact immunity set needs rechecking.

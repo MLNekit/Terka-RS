@@ -1,60 +1,60 @@
 # Angler Fish
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::AnglerFish` (внутренний id 209), общий `Ai::Swimmer`,
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::AnglerFish` (internal id 209), shared `Ai::Swimmer`,
 `BuffKind::Bleeding` (id 17).
 
-## Характеристики (Terraria NPC 102, Classic)
+## Stats (Terraria NPC 102, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Aquatic enemy, Hardmode | высокая |
-| AI | Swimming AI (16) | высокая |
-| Max Life | 90 | высокая |
-| Контактный урон | 80 | высокая |
-| Defense | 22 | высокая |
-| KB resist | 0% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | Bleeding, шанс 20%, 45 с | высокая |
-| Хитбокс | не опубликован (в реализации 38×24) | не подтверждено |
-| Монеты | 5S | высокая |
+| Type | Aquatic enemy, Hardmode | high |
+| AI | Swimming AI (16) | high |
+| Max Life | 90 | high |
+| Contact damage | 80 | high |
+| Defense | 22 | high |
+| KB resist | 0% | high |
+| Immunities | Confused | high |
+| Debuff | Bleeding, 20% chance, 45 s | high |
+| Hitbox | not published (in implementation 38×24) | unconfirmed |
+| Coins | 5S | high |
 
-Дропы: Robot Hat 0.4%, Adhesive Bandage 1%, баннер.
+Drops: Robot Hat 0.4%, Adhesive Bandage 1%, banner.
 
 ## AI
 
-- Swimming AI: плавает в воде, преследует игрока в воде; **быстрее Piranha**
-  (точное число px/s не опубликовано).
-- Вне воды бьётся (flop), остаётся опасным.
-- Приманка на голове даёт слабый свет.
-- Снарядов нет; только контактный урон + Bleeding.
-- Тайминги, ускорение и максимальная скорость не описаны.
+- Swimming AI: swims in water, chases the player in water; **faster than Piranha**
+  (exact px/s value not published).
+- Out of water it flops around and remains dangerous.
+- The lure on its head gives a faint light.
+- No projectiles; only contact damage + Bleeding.
+- Timings, acceleration and max speed are not described.
 
-## Спавн
+## Spawn
 
-- Hardmode, слой Cavern; в Jungle на любом слое.
-- Нужна вода; минимальная глубина не документирована.
-- Веса и лимиты не документированы.
+- Hardmode, Cavern layer; in Jungle on any layer.
+- Requires water; minimum depth is not documented.
+- Weights and limits are not documented.
 
-## Текстура
+## Texture
 
-- `NPC_102`: лист **48×168**, **6 кадров 48×28** (1 колонка).
-- Полезная область 38×26 (x 4..41); морда, вероятно, влево (приманка у левого края).
-- Семантика 6 кадров (цикл плавания) не подтверждена.
+- `NPC_102`: sheet **48×168**, **6 frames of 48×28** (1 column).
+- Content area 38×26 (x 4..41); the face is probably to the left (lure at the left edge).
+- The semantics of the 6 frames (swim cycle) are not confirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::angler_fish`: 38×24, 90 HP, урон 80, defense 22, KB resist 0.
-- AI: общий `Ai::Swimmer { timer }`.
-- Контакт: шанс 1/5 наложить `BuffKind::Bleeding` на 45 с.
-- `BuffKind::Bleeding` (id 17): блокирует естественную регенерацию (бафф
-  Regeneration и регенерацию от аксессуаров), пока активен.
-- Спавн: подземный ростер (вода, Cavern и Jungle не смоделированы).
+- `Npc::angler_fish`: 38×24, 90 HP, damage 80, defense 22, KB resist 0.
+- AI: shared `Ai::Swimmer { timer }`.
+- Contact: 1/5 chance to apply `BuffKind::Bleeding` for 45 s.
+- `BuffKind::Bleeding` (id 17): blocks natural regeneration (the
+  Regeneration buff and accessory regeneration) while active.
+- Spawn: underground roster (water, Cavern and Jungle are not modeled).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован.
-- Скорость относительно Piranha/Shark в px/s не подтверждена: общий
-  Swimmer использует одну скорость для всех рыб.
-- Веса спавна и требования к водоёму не документированы.
-- Тайминг анимации и назначение 6 кадров не подтверждены.
+- The hitbox is not published.
+- The speed relative to Piranha/Shark in px/s is not confirmed: the shared
+  Swimmer uses a single speed for all fish.
+- Spawn weights and water body requirements are not documented.
+- Animation timing and the purpose of the 6 frames are not confirmed.

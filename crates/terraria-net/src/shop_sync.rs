@@ -197,13 +197,7 @@ mod tests {
             npc_id: 1,
             kind: SHOP_CONTENTS,
             row: 0,
-            rows: vec![
-                ShopRow {
-                    item: 1,
-                    price: 1,
-                };
-                MAX_SHOP_ROWS + 1
-            ],
+            rows: vec![ShopRow { item: 1, price: 1 }; MAX_SHOP_ROWS + 1],
         };
         assert!(matches!(
             sync.to_frame(),
@@ -219,7 +213,10 @@ mod tests {
         frame.payload[7] = 0;
         assert!(matches!(
             ShopSync::parse(&frame),
-            Err(ShopSyncError::InvalidRow { index: 0, price: 20_000 })
+            Err(ShopSyncError::InvalidRow {
+                index: 0,
+                price: 20_000
+            })
         ));
     }
 

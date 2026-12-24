@@ -1,47 +1,47 @@
 # Doctor Bones
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::DoctorBones` (внутренний id 367), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::DoctorBones` (internal id 367), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 52, Classic)
+## Characteristics (Terraria NPC 52, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy (Zombie), pre-Hardmode, Jungle | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 500 | высокая |
-| Контактный урон | 20 | высокая |
-| Defense | 10 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40) | низкая |
-| Дебафф | не документирован | средняя |
-| Монеты | 10S | средняя |
+| Type | Undead Enemy (Zombie), pre-Hardmode, Jungle | high |
+| AI | Fighter AI | high |
+| Max Life | 500 | high |
+| Contact damage | 20 | high |
+| Defense | 10 | high |
+| KB resist | 50% | high |
+| Hitbox | not published (18×40 in the project) | low |
+| Debuff | not documented | medium |
+| Coins | 10S | medium |
 
-Дроп: Archaeologist's Hat (100%). Иммунитеты: Poisoned, Bleeding,
-Confused, Shimmering. Снарядов нет.
+Drops: Archaeologist's Hat (100%). Immunities: Poisoned, Bleeding,
+Confused, Shimmering. No projectiles.
 
 ## AI
 
-- Обычный зомби-Fighter; двери открывает только в Blood Moon.
-- Фаз и особых атак нет.
-- Expert/Master: масштабирование статов.
+- Regular zombie Fighter; opens doors only during a Blood Moon.
+- No phases or special attacks.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Ночь, блоки Jungle grass, любая глубина, редко; баннер после
-  10 убийств. Точный вес не публикуется.
+- Night, Jungle grass blocks, any depth, rare; banner after
+  10 kills. Exact weight is not published.
 
-## Текстура
+## Texture
 
-- `NPC_52`: лист **34×156**, **3 кадра 34×52** (по альфа-каналу).
+- `NPC_52`: sheet **34×156**, **3 frames of 34×52** (by alpha channel).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::doctor_bones`: 18×40 (провизорно), 500 HP, урон 20, defense 10,
+- `Npc::doctor_bones`: 18×40 (provisional), 500 HP, damage 20, defense 10,
   KB resist 0.50.
-- AI: переиспользован `Ai::Skeleton`.
-- Спрайт: `NPC_52` (34×52, 3 кадра).
+- AI: `Ai::Skeleton` reused.
+- Sprite: `NPC_52` (34×52, 3 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и вес спавна не публикуются; шляпа не добавлена.
+- Hitbox and spawn weight are not published; the hat is not added.

@@ -1,86 +1,86 @@
-# Necromancer и Shadow Beam
+# Necromancer and Shadow Beam
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `NpcType::Necromancer` (внутренний id 140), `Ai::Necromancer`,
-`ProjectileType::ShadowBeam` (внутренний id 29), `BuffKind::Slow`.
+Status: research (public wiki + 1.4.6.2 installation, read-only).
+Implementation: `NpcType::Necromancer` (internal id 140), `Ai::Necromancer`,
+`ProjectileType::ShadowBeam` (internal id 29), `BuffKind::Slow`.
 
-## Характеристики (Terraria NPC 283, Classic)
+## Characteristics (Terraria NPC 283, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Окружение | Dungeon, Undead Enemy | высокая |
-| AI | Caster AI (aiStyle 8) | высокая |
-| Max Life | 300 | высокая |
-| Контактный урон | 50 | высокая |
-| Defense | 18 | высокая |
-| KB resist | 45% | высокая |
-| Иммунитеты | Bleeding, Confused, Poisoned, Hemorrhage | высокая |
-| Хитбокс | 18×40 | высокая (справочник) |
-| Дебафф | Slow, 100%, 5–15 с | высокая |
-| Монеты / дропы | 15S; Shadowbeam Staff 5% | высокая |
+| Environment | Dungeon, Undead Enemy | high |
+| AI | Caster AI (aiStyle 8) | high |
+| Max Life | 300 | high |
+| Contact damage | 50 | high |
+| Defense | 18 | high |
+| KB resist | 45% | high |
+| Immunities | Bleeding, Confused, Poisoned, Hemorrhage | high |
+| Hitbox | 18×40 | high (reference) |
+| Debuff | Slow, 100%, 5–15 s | high |
+| Coins / drops | 15S; Shadowbeam Staff 5% | high |
 
-Armored Necromancer (NPC 284): 450 HP, урон 35, defense 24, тот же AI.
+Armored Necromancer (NPC 284): 450 HP, damage 35, defense 24, same AI.
 
 ## AI
 
-- Только телепорт, без ходьбы.
-- Первый телепорт сразу после спавна; далее каждые **7.5 с**.
-- После телепорта **5 Shadow Beam**: первый через **1.67 с**, остальные через
-  **0.83 с**.
-- Удар: 50% шанс отменить оставшиеся выстрелы и сократить кулдаун телепорта
-  до 1 с.
-- Нет валидной точки — паттерн атаки сбрасывается без телепорта.
-- Точка: квадрат 41×41 тайл вокруг позиции игрока (предсказание 0.33 с),
-  **>5 тайлов** от игрока, твёрдая неактивированная опора, свободная площадка
-  3×4 над ней, без лавы, unsafe Dungeon Wall прямо над опорой.
+- Teleport only, no walking.
+- First teleport immediately after spawn; then every **7.5 s**.
+- After teleporting, **5 Shadow Beam**: the first after **1.67 s**, the rest after
+  **0.83 s**.
+- On hit: 50% chance to cancel the remaining shots and shorten the teleport cooldown
+  to 1 s.
+- No valid point — the attack pattern resets without teleporting.
+- Point: a 41×41-tile square around the player's position (0.33 s prediction),
+  **>5 tiles** from the player, solid unactuated support, a free 3×4 area
+  above it, no lava, unsafe Dungeon Wall directly above the support.
 
 ## Shadow Beam (Projectile 290)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| AI | aiStyle 48 (Ray), extraUpdates 100 | высокая |
-| Размер | 4×4 px | высокая |
-| Урон | 60 (Classic) | высокая |
-| Гравитация | нет | высокая |
-| Блоки | не проходит: отражается от твёрдых тайлов | высокая |
-| Максимальная дистанция | 112.5 тайла | высокая |
-| Отскоки | точное число не опубликовано (~10–16 по сообществу) | низкая |
-| Отражение | зеркальное по оси столкновения | средняя |
-| Текстура | `Projectile_290` → 1×1 px (луч рисуется процедурно) | средняя |
+| AI | aiStyle 48 (Ray), extraUpdates 100 | high |
+| Size | 4×4 px | high |
+| Damage | 60 (Classic) | high |
+| Gravity | none | high |
+| Blocks | does not pass: reflects off solid tiles | high |
+| Maximum distance | 112.5 tiles | high |
+| Bounces | exact count not published (~10–16 per the community) | low |
+| Reflection | mirrored along the collision axis | medium |
+| Texture | `Projectile_290` → 1×1 px (the beam is drawn procedurally) | medium |
 
-## Спавн
+## Spawn
 
-- Dungeon, Hardmode, только после Plantera; шанс 1/7 на «чужой» стене,
-  чаще на Dungeon Brick Wall; `npcSlots = 2`.
+- Dungeon, Hardmode, only after Plantera; chance 1/7 on a "foreign" wall,
+  more often on Dungeon Brick Wall; `npcSlots = 2`.
 
-## Текстура NPC
+## NPC Texture
 
-- `NPC_283`: лист 40×168, 3 кадра 40×56 (1 колонка); полезная ширина
-  x=2..33. Семантика: 0 — покой, 1 — каст, 2 — воздух/телепорт
-  (средняя уверенность).
+- `NPC_283`: sheet 40×168, 3 frames of 40×56 (1 column); useful width
+  x=2..33. Semantics: 0 — idle, 1 — cast, 2 — air/teleport
+  (medium confidence).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::necromancer`: 18×40, 300 HP, урон 50, defense 18, KB resist 0.45.
-- `Ai::Necromancer { attack_timer, shots, teleport_timer }`: телепорт при
-  спавне и каждые 7.5 с, 5 лучей (1.67 с, затем 0.83 с); удар с шансом 50%
-  сбрасывает выстрелы и ставит телепорт через 1 с (детерминированный
-  `SplitMix64` от состояния NPC).
-- Телепорт использует общий поиск 41×41 (см. `npc_dark_caster.md`) с
-  минимумом 5 тайлов; стена принимается из набора 7–9/17–19.
-- `ProjectileType::ShadowBeam`: hazard 4×4, урон 60, скорость 600 px/s
-  (время жизни 3 с ≈ 112.5 тайла), рикошет по осям от твёрдых тайлов,
-  накладывает `BuffKind::Slow` на 5 с.
-- `BuffKind::Slow` (id 5) уменьшает скорость передвижения игрока вдвое.
-- Спавн: Necromancer добавлен в подземный/подземельный ростер (гейтинг
-  по Hardmode/Plantera пока не смоделирован).
-- Спрайты: `NPC_283` (3 кадра), `Projectile_290` (квад 4×4 растягивает
-  единственный пиксель).
+- `Npc::necromancer`: 18×40, 300 HP, damage 50, defense 18, KB resist 0.45.
+- `Ai::Necromancer { attack_timer, shots, teleport_timer }`: teleport on
+  spawn and every 7.5 s, 5 beams (1.67 s, then 0.83 s); a hit with 50% chance
+  resets the shots and schedules a teleport in 1 s (deterministic
+  `SplitMix64` from the NPC state).
+- Teleport uses the shared 41×41 search (see `npc_dark_caster.md`) with a
+  minimum of 5 tiles; the wall is accepted from the set 7–9/17–19.
+- `ProjectileType::ShadowBeam`: hazard 4×4, damage 60, speed 600 px/s
+  (lifetime 3 s ≈ 112.5 tiles), ricochets along axes off solid tiles,
+  applies `BuffKind::Slow` for 5 s.
+- `BuffKind::Slow` (id 5) halves the player's movement speed.
+- Spawn: Necromancer added to the underground/dungeon roster (Hardmode/Plantera
+  gating is not yet modeled).
+- Sprites: `NPC_283` (3 frames), `Projectile_290` (a 4×4 quad stretches
+  the single pixel).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Предсказание позиции игрока (0.33 с) и проверка actuator не реализованы.
-- Различие unsafe/safe стен не проверяется.
-- Точное число отскоков луча не подтверждено; ограничение — время жизни.
-- Скорость hostile-луча отдельно не опубликована (принято 600 px/s).
-- Гейтинг спавна по прогрессу не смоделирован.
+- Player position prediction (0.33 s) and the actuator check are not implemented.
+- The distinction between unsafe/safe walls is not checked.
+- The exact number of beam bounces is unconfirmed; the limit is the lifetime.
+- The hostile beam's speed is not published separately (600 px/s is assumed).
+- Spawn gating by progress is not modeled.

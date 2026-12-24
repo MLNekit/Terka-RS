@@ -1,75 +1,75 @@
 # Cursed Skull
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::CursedSkull` (внутренний id 143), `Ai::CursedSkull`,
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::CursedSkull` (internal id 143), `Ai::CursedSkull`,
 `BuffKind::Cursed` (id 6).
 
-## Характеристики (Terraria NPC 34, Classic)
+## Stats (Terraria NPC 34, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy, Flying Enemy | высокая |
-| AI | Cursed Skull AI (aiStyle 10) | высокая |
-| Max Life | 40 | высокая |
-| Контактный урон | 35 | высокая |
-| Defense | 6 | высокая |
-| KB resist | 80% | высокая |
-| Иммунитеты | Bleeding, Confused, Poisoned, Hemorrhage | высокая |
-| Хитбокс | не опубликован (в реализации 26×28 по видимому контенту) | не подтверждено |
-| Дебафф | Cursed, 33% при контакте, 4 с | высокая |
-| Монеты | 1S 50C | высокая |
+| Type | Undead Enemy, Flying Enemy | high |
+| AI | Cursed Skull AI (aiStyle 10) | high |
+| Max Life | 40 | high |
+| Contact damage | 35 | high |
+| Defense | 6 | high |
+| KB resist | 80% | high |
+| Immunities | Bleeding, Confused, Poisoned, Hemorrhage | high |
+| Hitbox | not published (implementation 26×28 by visible content) | unconfirmed |
+| Debuff | Cursed, 33% on contact, 4 s | high |
+| Coins | 1S 50C | high |
 
-Дропы: Bone 1–3 (97.09%), Golden Key 1.52%, Tally Counter 1%,
+Drops: Bone 1–3 (97.09%), Golden Key 1.52%, Tally Counter 1%,
 Bone Wand 0.4%, Cream Soda 1.43%, Nazar 1% (Expert).
 
 ## AI
 
-- Летающий, без гравитации, **проходит сквозь тайлы** (noTileCollide).
-- Медленно дрейфует к игроку, кружит вокруг него, затем выполняет рывок-
-  атаку; после контакта часто держится чуть вне досягаемости.
-- Точные ускорения, максимальные скорости, амплитуда покачивания и
-  тайминги фаз **публично не опубликованы**. В реализации: дрейф 90 px/s
-  вне 400 px, орбита 120 px/s (2 с), рывок 300 px/s (0.6 с), сглаживание
-  скорости 3/с — гипотезы.
+- Flying, no gravity, **passes through tiles** (noTileCollide).
+- Slowly drifts toward the player, circles around them, then performs a
+  dash attack; after contact it often stays just out of reach.
+- Exact accelerations, max speeds, wobble amplitude and phase timings are
+  **not published publicly**. Implementation: drift 90 px/s outside 400 px,
+  orbit 120 px/s (2 s), dash 300 px/s (0.6 s), speed smoothing 3/s — hypotheses.
 
-## Снаряды
+## Projectiles
 
-- Нет: только контактный урон и шанс Cursed.
+- None: contact damage and the Cursed chance only.
 
-## Спавн
+## Spawn
 
-- Подземелье (Dungeon), любая глубина в его пределах.
-- Pre-Hardmode враг, продолжает спавниться и в Hardmode.
-- Чаще всего на участках с Brick-стенами (unsafe 7/8/9); особого лимита нет.
+- Dungeon, at any depth within it.
+- Pre-Hardmode enemy, continues to spawn in Hardmode as well.
+- Most often in areas with Brick walls (unsafe 7/8/9); no special limit.
 
-## Текстура
+## Texture
 
-- `NPC_34`: лист **28×90**, **3 кадра 28×30** (1 колонка).
-- Полезная область кадра 26×28; все три кадра геометрически идентичны
-  (по 560 непрозрачных пикселей), различаются только палитрой
-  (костяная, сине-серая, красно-розовая) — чистые palette-swap'ы.
-- Семантика кадров **не подтверждена** (перелив палитры, варианты
-  Подземелья или остатки). В реализации кадры циклируются.
+- `NPC_34`: sheet **28×90**, **3 frames 28×30** (1 column).
+- Useful frame area 26×28; all three frames are geometrically identical
+  (560 opaque pixels each) and differ only in palette
+  (bone, blue-gray, red-pink) — pure palette-swaps.
+- Frame semantics **not confirmed** (palette cycling, Dungeon variants, or
+  leftovers). In the implementation the frames are cycled.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::cursed_skull`: 26×28, 40 HP, урон 35, defense 6, KB resist 0.80,
+- `Npc::cursed_skull`: 26×28, 40 HP, damage 35, defense 6, KB resist 0.80,
   `no_collision = true`.
-- `Ai::CursedSkull { timer, dashing }`: фазы орбиты и рывка, дрейф к цели
-  вне 400 px; удержание внутри мира по границам (не по тайлам).
-- Контактный дебафф: `damage_player` с 1/3 шансом накладывает Cursed на
-  4 с (детерминированный `SplitMix64` от позиции игрока и id NPC).
-- `BuffKind::Cursed` (id 6): `Player::can_use_items()` возвращает false,
-  пока дебафф активен. Клиент при этом не использует предметы левой кнопкой
-  (стрельба, добыча, установка/использование) и не ставит блоки правой, но
-  движение, двери, сундуки и проводка остаются доступны. Серверной
-  валидации пока нет.
-- Спавн: добавлен в подземный ростер.
-- Спрайт: `NPC_34`, кадр 28×30, 3 кадра.
+- `Ai::CursedSkull { timer, dashing }`: orbit and dash phases, drift toward
+  the target outside 400 px; containment within the world by boundaries (not
+  by tiles).
+- Contact debuff: `damage_player` applies Cursed for 4 s with a 1/3 chance
+  (deterministic `SplitMix64` from the player position and NPC id).
+- `BuffKind::Cursed` (id 6): `Player::can_use_items()` returns false while
+  the debuff is active. In this state the client does not use items with the
+  left button (shooting, mining, placing/using) and does not place blocks with
+  the right button, but movement, doors, chests and wiring remain available.
+  No server-side validation yet.
+- Spawn: added to the underground roster.
+- Sprite: `NPC_34`, frame 28×30, 3 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- AI-числа и тайминги фаз не подтверждены (не опубликованы).
-- Хитбокс не опубликован.
-- Эффект Cursed реализован клиентской блокировкой (серверной проверки нет).
-- Семантика 3 кадров текстуры не подтверждена.
+- AI numbers and phase timings are not confirmed (not published).
+- Hitbox not published.
+- The Cursed effect is implemented as a client-side lock (no server check).
+- Semantics of the 3 texture frames not confirmed.

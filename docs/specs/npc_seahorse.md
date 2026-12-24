@@ -1,36 +1,36 @@
 # Seahorse
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Seahorse` (внутренний id 373), общий `Ai::Swimmer`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::Seahorse` (internal id 373), shared `Ai::Swimmer`.
 
-## Характеристики (Terraria NPC 626, Classic)
+## Stats (Terraria NPC 626, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter (Aquatic), Ocean | высокая |
-| AI | Seahorse AI (рывки в воде) | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | Critter (Aquatic), Ocean | high |
+| AI | Seahorse AI (darts in water) | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-Gold Seahorse — NPC 627 (1/400). Ловится Bug Net; клетка Seahorse Cage;
-приманкой не служит; продаётся за 15 серебра.
+Gold Seahorse — NPC 627 (1/400). Caught with Bug Net; Seahorse Cage;
+not used as bait; sells for 15 silver.
 
-## Спавн
+## Spawn
 
-- Ocean, в воде. Вес и лимит не публикуются.
+- Ocean, in water. Weight and cap are not published.
 
-## Текстура
+## Texture
 
-- `NPC_626`: лист **20×132**, **6 кадров 20×22** (пустые строки каждые 22).
+- `NPC_626`: sheet **20×132**, **6 frames of 20×22** (empty rows every 22).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::seahorse`: 14×18 (провизорно), 5 HP, урон 0, defense 0,
+- `Npc::seahorse`: 14×18 (provisional), 5 HP, damage 0, defense 0,
   `Ai::Swimmer`.
-- Спрайт: `NPC_626` (20×22, 6 кадров).
+- Sprite: `NPC_626` (20×22, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн, поимка и золотой вариант не реализованы.
+- Spawning, catching and the golden variant are not implemented.

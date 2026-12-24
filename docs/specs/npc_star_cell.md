@@ -1,46 +1,46 @@
 # Star Cell
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::StarCell` и `NpcType::MiniStarCell` (внутренние id
-387/388), `Ai::FlyingShooter` и `Ai::Critter`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::StarCell` and `NpcType::MiniStarCell` (internal ids
+387/388), `Ai::FlyingShooter` and `Ai::Critter`.
 
-## Характеристики (Terraria NPC 405/406, Classic)
+## Stats (Terraria NPC 405/406, Classic)
 
-| параметр | Star Cell (405) | Mini (406) |
+| parameter | Star Cell (405) | Mini (406) |
 |---|---|---|
 | Max Life | 300 | 300 |
-| Контактный урон | 120 | 70 |
+| Contact damage | 120 | 70 |
 | Defense | 50 | 0 |
 | KB resist | 70% | 60% |
 
-Монет нет; баннеры. Иммунитеты: Confused, Shimmering. Снарядов нет.
+No coins; banners. Immunities: Confused, Shimmering. No projectiles.
 
 ## AI
 
-- Star Cell летает без гравитации и коллизий, медленно плывёт к игроку,
-  ускоряется при погоне.
-- При смерти распадается на Mini Star Cells (число зависит от числа живых
-  клеток: 4 при 0–3, 3 при 4–6, 2 при 7–9, 1 при ≥10).
-- Mini неподвижна и через несколько секунд вырастает обратно в Star Cell.
+- Star Cell flies without gravity or collision, drifts slowly toward the player,
+  speeds up when chasing.
+- On death it splits into Mini Star Cells (the number depends on the number of living
+  cells: 4 at 0–3, 3 at 4–6, 2 at 7–9, 1 at ≥10).
+- The Mini is immobile and after a few seconds grows back into a Star Cell.
 
-## Спавн
+## Spawn
 
-- Зона Stardust Pillar: доля 1/8, без лимита.
+- Stardust Pillar zone: a 1/8 share, no limit.
 
-## Текстура
+## Texture
 
-- `NPC_405`: **52×54**, 4 кадра; `NPC_406`: **30×30**, 2 кадра.
+- `NPC_405`: **52×54**, 4 frames; `NPC_406`: **30×30**, 2 frames.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::star_cell`: 40×40 (провизорно), 300 HP, урон 120, defense 50,
-  KB resist 0.70, без коллизии, `Ai::FlyingShooter`.
-- `Npc::mini_star_cell`: 20×20 (провизорно), 300 HP, урон 70, KB resist 0.60,
+- `Npc::star_cell`: 40×40 (provisional), 300 HP, damage 120, defense 50,
+  KB resist 0.70, no collision, `Ai::FlyingShooter`.
+- `Npc::mini_star_cell`: 20×20 (provisional), 300 HP, damage 70, KB resist 0.60,
   `Ai::Critter`.
-- При смерти Star Cell сервер спавнит 2 Mini Star Cells (упрощение формулы).
-- Спрайты: `NPC_405` (52×54, 4), `NPC_406` (30×30, 2).
+- On Star Cell death the server spawns 2 Mini Star Cells (simplified formula).
+- Sprites: `NPC_405` (52×54, 4), `NPC_406` (30×30, 2).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Рост Mini обратно в Star Cell не реализован.
-- Хитбокс и точные тайминги не публикуются.
+- The Mini growing back into a Star Cell is not implemented.
+- Hitbox and exact timings are not published.

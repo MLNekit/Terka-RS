@@ -1,79 +1,79 @@
 # Mourning Wood
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::MourningWood` (внутренний id 296), `Ai::MourningWood`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::MourningWood` (internal id 296), `Ai::MourningWood`.
 
-## Характеристики (Terraria NPC 325, Classic)
+## Stats (Terraria NPC 325, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Boss (мини-босс), Pumpkin Moon, Hardmode, post-Plantera | высокая |
-| AI | Mourning Wood AI | высокая |
-| Max Life | 14000 | высокая |
-| Контактный урон | 120 | высокая |
-| Defense | 34 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не публикуется (в реализации 60×80) | не подтверждено |
-| Дебафф | не указан | средняя |
-| Монеты | 1G | средняя |
+| Type | Boss (mini-boss), Pumpkin Moon, Hardmode, post-Plantera | high |
+| AI | Mourning Wood AI | high |
+| Max Life | 14000 | high |
+| Contact damage | 120 | high |
+| Defense | 34 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (60×80 in the implementation) | unconfirmed |
+| Debuff | not specified | medium |
+| Coins | 1G | medium |
 
-Дропы: Spooky Wood 15–30 (100%), один из 5 предметов (Spooky Hook,
-Spooky Twig, Stake Launcher, Cursed Sapling, Necromantic Scroll), трофей
-с волны 15, Witch's Broom (Expert+), Relic и Hexxed Branch (Master).
-Иммунитеты: Poisoned, Hemorrhage, Confused, Bleeding, Shimmering.
-75 очков Pumpkin Moon.
+Drops: Spooky Wood 15–30 (100%), one of 5 items (Spooky Hook,
+Spooky Twig, Stake Launcher, Cursed Sapling, Necromantic Scroll), a trophy
+from wave 15, Witch's Broom (Expert+), Relic and Hexxed Branch (Master).
+Immunities: Poisoned, Hemorrhage, Confused, Bleeding, Shimmering.
+75 Pumpkin Moon points.
 
-## Снаряды (Terraria Projectile 325–328)
+## Projectiles (Terraria Projectile 325–328)
 
-| снаряд | id | урон |
+| projectile | id | damage |
 |---|---|---|
-| Flaming Wood | 325 | 100 (150 при <25% HP) |
-| Greek Fire | 326–328 | 80 (100 при <25% HP) |
+| Flaming Wood | 325 | 100 (150 at <25% HP) |
+| Greek Fire | 326–328 | 80 (100 at <25% HP) |
 
-- Flaming Wood: летит по прямой, проходит сквозь блоки и воду.
-- Greek Fire: под гравитацией, лежит на земле и жжёт при касании,
-  не проходит сквозь воду.
-- Дебаффы не указаны; скорости и паттерны залпов не публикуются.
+- Flaming Wood: flies in a straight line, passes through blocks and water.
+- Greek Fire: affected by gravity, lies on the ground and burns on contact,
+  does not pass through water.
+- Debuffs are not specified; speeds and volley patterns are not published.
 
 ## AI
 
-- Чередует залп Flaming Wood и струю Greek Fire.
-- Ходит по поверхности, не прыгает; при спавне внутри блоков фазится
-  к игроку (как Wraith), затем выходит на открытое место.
-- Чем ниже HP, тем быстрее двигается.
-- Перед атакой замирает на месте (совет вики).
-- Не деспавнится после смерти всех игроков.
-- Expert/Master: только масштабирование статов и дропы.
-- Тайминги, углы и скорости AI не публикуются.
+- Alternates a volley of Flaming Wood and a stream of Greek Fire.
+- Walks on the surface, does not jump; when spawning inside blocks it phases
+  toward the player (like Wraith), then moves to open ground.
+- The lower the HP, the faster it moves.
+- Before attacking it freezes in place (wiki tip).
+- Does not despawn after all players die.
+- Expert/Master: only stat scaling and drops.
+- AI timings, angles and speeds are not published.
 
-## Спавн
+## Spawn
 
-- Pumpkin Moon начиная с волны 6; лимит 2 одновременно.
+- Pumpkin Moon starting from wave 6; a limit of 2 at once.
 
-## Текстура
+## Texture
 
-- `NPC_325`: лист **248×1880**; в проекте принята гипотеза 8 кадров
-  `248×235`.
-- Снаряды: Flaming Wood `14×38`, Greek Fire `14×16` / `12×14` / `6×12`.
+- `NPC_325`: sheet **248×1880**; the project adopted the hypothesis of 8 frames
+  of `248×235`.
+- Projectiles: Flaming Wood `14×38`, Greek Fire `14×16` / `12×14` / `6×12`.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::mourning_wood`: 60×80 (провизорно), 14000 HP, урон 120, defense 34,
+- `Npc::mourning_wood`: 60×80 (provisionally), 14000 HP, damage 120, defense 34,
   KB resist 1.0.
-- `Ai::MourningWood { attack_timer }`: ходит 60 px/s с гравитацией
-  (без прыжков), атака раз в 1.5 с.
-- Сервер: 50/50 Flaming Wood (урон 100) или Greek Fire (урон 80,
-  гравитация 720), 300 px/s.
-- Новые `ProjectileType`: Flaming Wood (61), Greek Fire (62).
-- Спавн: добавлен в `PUMPKIN_MOON_ENEMIES` (4 записи); Hardmode-флаг
-  в записи реестра.
-- Спрайт: `NPC_325` (гипотеза 8 кадров).
+- `Ai::MourningWood { attack_timer }`: walks at 60 px/s with gravity
+  (no jumps), attacks once per 1.5 s.
+- Server: 50/50 Flaming Wood (damage 100) or Greek Fire (damage 80,
+  gravity 720), 300 px/s.
+- New `ProjectileType`: Flaming Wood (61), Greek Fire (62).
+- Spawn: added to `PUMPKIN_MOON_ENEMIES` (4 entries); a Hardmode flag
+  in the registry entry.
+- Sprite: `NPC_325` (hypothesis of 8 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Точные тайминги, скорости и паттерны залпов не публикуются.
-- Чередование атак упрощено до случайного 50/50.
-- Фазирование при спавне и рост скорости от потери HP не реализованы точно.
-- Дебаффы снарядов не подтверждены.
-- Нарезка кадров `NPC_325` не подтверждена.
+- Hitbox is not published.
+- Exact timings, speeds and volley patterns are not published.
+- Attack alternation is simplified to a random 50/50.
+- Phasing on spawn and speed growth from HP loss are not implemented precisely.
+- Projectile debuffs are unconfirmed.
+- The frame slicing of `NPC_325` is unconfirmed.

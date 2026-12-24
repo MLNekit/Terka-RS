@@ -123,7 +123,9 @@ fn shop_rows_are_requested_and_bought() {
         thread::sleep(Duration::from_millis(2));
     }
 
-    let index = server.spawn_npc(NpcType::Truffle.spawn(50.0, 50.0)).unwrap();
+    let index = server
+        .spawn_npc(NpcType::Truffle.spawn(50.0, 50.0))
+        .unwrap();
     let net_id = server.game().npcs()[index].net_id();
 
     sender

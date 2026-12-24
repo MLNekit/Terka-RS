@@ -1,85 +1,85 @@
 # Salamander
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Salamander` (внутренний id 182), `Ai::Salamander`,
-`ProjectileType::PoisonSpit` (внутренний id 41).
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Salamander` (internal id 182), `Ai::Salamander`,
+`ProjectileType::PoisonSpit` (internal id 41).
 
-## Варианты
+## Variants
 
-Оригинал: NPC 498–506 — девять вариантов одного врага, отличающихся **только
-палитрой** (alpha-маски текстур идентичны; статы, хитбокс, AI, биом и дропы
-общие). В проекте реализован один тип с базовой текстурой `NPC_498`:
-внутренний id space прототипа не обязан повторять 9 косметических id.
+Original: NPC 498–506 — nine variants of one enemy differing **only
+in palette** (texture alpha masks are identical; stats, hitbox, AI, biome and drops
+are shared). The project implements one type with the base texture `NPC_498`:
+the prototype's internal id space does not have to repeat 9 cosmetic ids.
 
-## Характеристики (Classic)
+## Stats (Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| AI | Fighter AI | высокая |
-| Max Life | 65 | высокая |
-| Контактный урон | 18 | высокая |
-| Урон снаряда | 14 | высокая |
-| Defense | 10 | высокая |
-| KB resist | 55% | высокая |
-| Хитбокс | 24×44 | высокая |
-| Дебафф | Poisoned (через снаряд) | высокая |
-| Монеты | 1S 20C | высокая |
+| AI | Fighter AI | high |
+| Max Life | 65 | high |
+| Contact damage | 18 | high |
+| Projectile damage | 14 | high |
+| Defense | 10 | high |
+| KB resist | 55% | high |
+| Hitbox | 24×44 | high |
+| Debuff | Poisoned (via projectile) | high |
+| Coins | 1S 20C | high |
 
-Дропы: Rally 6.5%, Potato Chips 1.33%, Depth Meter 1.25%, Compass 1.23%.
+Drops: Rally 6.5%, Potato Chips 1.33%, Depth Meter 1.25%, Compass 1.23%.
 
 ## AI
 
-- Fighter AI: ходит, прыгает, обычная гравитация и коллизия; **двери не
-  открывает**.
-- Атака: на земле при прямой видимости и дистанции **<190 px** начинает
-  цикл **70 тиков**; выстрел ровно один, на **35-м тике** (0.58 с).
-- Во время плевка стоит (скорость ×0.5, затем ×0.9/тик) и смотрит на цель.
-- Сброс: прыжок/падение, получение удара или конец таймера.
-- Скорость снаряда **7 px/тик (420 px/s)**; прицел в центр игрока со
-  смещением −8 px, упреждением по высоте и разбросом ±12 px.
-- Ходьба 60 px/s, ускорение 0.07 px/тик².
+- Fighter AI: walks, jumps, normal gravity and collision; **does not
+  open doors**.
+- Attack: on the ground with direct line of sight and distance **<190 px**
+  starts a **70-tick** cycle; exactly one shot, at the **35th tick** (0.58 s).
+- During the spit it stands still (speed ×0.5, then ×0.9/tick) and faces the target.
+- Reset: jump/fall, taking a hit, or the end of the timer.
+- Projectile speed **7 px/tick (420 px/s)**; aims at the player's center with
+  an offset of −8 px, height lead, and ±12 px spread.
+- Walking 60 px/s, acceleration 0.07 px/tick².
 
 ## Poison Spit (Projectile 572)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_572` → 16×16, **полностью прозрачная** | измерено |
-| Хитбокс | 10×10 | высокая |
-| Скорость | 420 px/s (задаётся NPC) | высокая |
-| Урон | 14 (Classic) | высокая |
-| Гравитация | нет | высокая |
-| Блоки | сталкивается и уничтожается | высокая |
-| Дебафф | Poisoned, шанс 66%, 2–4 с | высокая |
-| Визуал | невидим: рисуется зелёной пылью (Dust 40) | высокая |
+| Texture | `Projectile_572` → 16×16, **fully transparent** | measured |
+| Hitbox | 10×10 | high |
+| Speed | 420 px/s (set by the NPC) | high |
+| Damage | 14 (Classic) | high |
+| Gravity | none | high |
+| Blocks | collides and is destroyed | high |
+| Debuff | Poisoned, chance 66%, 2–4 s | high |
+| Visuals | invisible: rendered as green dust (Dust 40) | high |
 
-## Спавн
+## Spawn
 
-- Cavern, обычный спавн; эксклюзивность тройки Crawdad/Giant Shelly/
-  Salamander: мир выбирает 2 из 3.
-- В подземной ветке: 1/3 на таблицу тройки, 1/2 на семейство, 1/3 на
-  вариант → 1/18 на конкретный вариант.
+- Cavern, normal spawn; exclusivity of the Crawdad/Giant Shelly/
+  Salamander trio: the world picks 2 of 3.
+- In the underground branch: 1/3 for the trio table, 1/2 for the family, 1/3 for
+  the variant → 1/18 for a specific variant.
 
-## Текстура NPC
+## NPC texture
 
-- `NPC_498..506`: листы **40×594**, **11 кадров 40×54** (1 колонка).
-- Кадры 0–7 — ходьба, 8–9 — плевок, 10 — воздух.
+- `NPC_498..506`: sheets **40×594**, **11 frames 40×54** (1 column).
+- Frames 0–7 — walking, 8–9 — spit, 10 — airborne.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::salamander`: 24×44, 65 HP, урон 18, defense 10, KB resist 0.55.
-- `Ai::Salamander { jump_timer, attack_timer, fired }`: ходьба через
-  `update_ground_fighter` (без дверей); при цели в 190 px и в зоне
-  видимости запускается 70-тиковый цикл; `take_ranged_attack` отдаёт один
-  выстрел на середине цикла.
-- `ProjectileType::PoisonSpit`: hazard 10×10, 420 px/s, урон 14,
-  без гравитации, сталкивается с тайлами, шанс 2/3 на Poisoned 3 с.
-- Спавн: подземный ростер.
-- Спрайты: `NPC_498` (11 кадров; ходьба 0–7, воздух 10), `Projectile_572`
-  (невидимый, как в оригинале).
+- `Npc::salamander`: 24×44, 65 HP, damage 18, defense 10, KB resist 0.55.
+- `Ai::Salamander { jump_timer, attack_timer, fired }`: walking via
+  `update_ground_fighter` (no doors); with the target within 190 px and in
+  line of sight a 70-tick cycle starts; `take_ranged_attack` yields one
+  shot in the middle of the cycle.
+- `ProjectileType::PoisonSpit`: hazard 10×10, 420 px/s, damage 14,
+  no gravity, collides with tiles, 2/3 chance of Poisoned for 3 s.
+- Spawn: underground roster.
+- Sprites: `NPC_498` (11 frames; walk 0–7, airborne 10), `Projectile_572`
+  (invisible, as in the original).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Остальные 8 палитровых вариантов не представлены отдельными типами.
-- Кадры плевка 8–9 не воспроизводятся отдельной анимацией.
-- Пыль (Dust 40) не рисуется.
-- Точная вариация дропа монет по прогрессу мира не подтверждена.
+- The other 8 palette variants are not represented by separate types.
+- Spit frames 8–9 are not played as a separate animation.
+- Dust (Dust 40) is not drawn.
+- Exact coin drop variation by world progression is unconfirmed.

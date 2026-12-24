@@ -1,42 +1,42 @@
 # Witch Doctor
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::WitchDoctor` (внутренний id 349), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::WitchDoctor` (internal id 349), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 228, Classic)
+## Characteristics (Terraria NPC 228, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, торговец, Lihzahrd | высокая |
-| AI | Passive AI (Poison Dart) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 20 (Poison Dart) | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, merchant, Lihzahrd | high |
+| AI | Passive AI (Poison Dart) | high |
+| Max Life | 250 | high |
+| Damage | 20 (Poison Dart) | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-## Магазин
+## Shop
 
-Imbuing Station 7G, Blowgun 5G, водные фонтаны 4G, Cauldron 1G50S
-(Halloween), Tiki Totem 2P (Jungle, Hardmode), Leaf Wings 1P50G (после
-Plantera), Vial of Venom 15S, Tiki-броня 50G, Pygmy Necklace 20G (ночь),
-Hercules Beetle 40G, Bewitching Table 10G (нужен Wizard), пилоны.
-В проекте этих предметов нет, магазин пуст.
+Imbuing Station 7G, Blowgun 5G, Water Fountains 4G, Cauldron 1G50S
+(Halloween), Tiki Totem 2P (Jungle, Hardmode), Leaf Wings 1P50G (after
+Plantera), Vial of Venom 15S, Tiki Armor 50G, Pygmy Necklace 20G (night),
+Hercules Beetle 40G, Bewitching Table 10G (requires Wizard), pylons.
+In the project these items are absent, the shop is empty.
 
-## Вселение
+## Move-in
 
-- Валидный дом и победа над Queen Bee (трекер побед не ведётся).
+- Valid house and victory over Queen Bee (no boss-kill tracker is kept).
 
-## Текстура
+## Texture
 
-- `NPC_228`: лист **50×1456**, **26 кадров 50×56** (проверено по альфа-каналу
-  System.Drawing: 26 полос с шагом 56).
+- `NPC_228`: sheet **50×1456**, **26 frames 50×56** (checked against the
+  System.Drawing alpha channel: 26 strips with a step of 56).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::witch_doctor`: 24×40 (провизорно), 250 HP, урон 20, defense 15,
+- `Npc::witch_doctor`: 24×40 (provisional), 250 HP, damage 20, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Спрайт: `NPC_228` (50×56, 26 кадров).
+- Sprite: `NPC_228` (50×56, 26 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Магазин, Poison Dart и условие вселения не реализованы.
+- The shop, Poison Dart and the move-in condition are not implemented.

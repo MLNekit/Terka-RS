@@ -1,71 +1,71 @@
-# Corrupt Slime и Slimeling
+# Corrupt Slime and Slimeling
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::CorruptSlime` (внутренний id 257), `NpcType::Slimeling`
-(id 258), общий `Ai::Slime`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::CorruptSlime` (internal id 257), `NpcType::Slimeling`
+(id 258), shared `Ai::Slime`.
 
-## Характеристики (Terraria NPC 81 и Slimeling, Classic)
+## Stats (Terraria NPC 81 and Slimeling, Classic)
 
 Corrupt Slime:
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Slime), Corruption/Underground Corruption, Hardmode | высокая |
-| AI | Slime AI | высокая |
-| Max Life | 170 | высокая |
-| Контактный урон | 55 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | 44×33 (вторичные данные, scale 1.1) | средняя |
-| Дебафф | Darkness, шанс 25%, 15 с | высокая |
-| Монеты | 4S | высокая |
+| Type | Enemy (Slime), Corruption/Underground Corruption, Hardmode | high |
+| AI | Slime AI | high |
+| Max Life | 170 | high |
+| Contact damage | 55 | high |
+| Defense | 20 | high |
+| KB resist | 0% | high |
+| Hitbox | 44×33 (secondary data, scale 1.1) | medium |
+| Debuff | Darkness, 25% chance, 15 s | high |
+| Coins | 4S | high |
 
-Slimeling: 90 HP, 45 урона, defense 10, KB resist −20%, хитбокс 24×18,
-scale 0.6, тот же Darkness (25%, 15 с).
+Slimeling: 90 HP, 45 damage, defense 10, KB resist −20%, hitbox 24×18,
+scale 0.6, same Darkness (25%, 15 s).
 
-Дропы: Gel 2–4 (100%), Meat Grinder 0.5%, Blindfold 1%, Monster Meat 0.07%;
-баннер. Иммунитеты: Bleeding, Hemorrhage, Poisoned.
+Drops: Gel 2–4 (100%), Meat Grinder 0.5%, Blindfold 1%, Monster Meat 0.07%;
+banner. Immunities: Bleeding, Hemorrhage, Poisoned.
 
 ## AI
 
-- Slime AI: прыгает к игроку, держится на воде и быстрее двигается в ней,
-  запрыгивает на платформы, но не спрыгивает с них.
-- Днём на поверхности пассивен, пока не получит урон.
-- Expert/Master: только масштабирование статов.
+- Slime AI: hops toward the player, stays on water and moves faster in it,
+  jumps up onto platforms but does not jump down from them.
+- Passive on the surface during the day until damaged.
+- Expert/Master: stat scaling only.
 
-## Разделение
+## Splitting
 
-- При смерти Corrupt Slime появляются **2–3 Slimeling**; точное распределение
-  не публикуется.
-- Дети при появлении могут ненадолго «проходить» сквозь блоки.
+- On death, a Corrupt Slime spawns **2–3 Slimelings**; the exact distribution
+  is not published.
+- On spawn, the children may briefly "pass" through blocks.
 
-## Спавн
+## Spawn
 
-- Corrupt Slime: Corruption и Underground Corruption, только Hardmode;
-  spawn weight и лимиты не публикуются.
-- Slimeling: естественного спавна нет, появляется только из родителя.
+- Corrupt Slime: Corruption and Underground Corruption, Hardmode only;
+  spawn weight and caps are not published.
+- Slimeling: no natural spawning, appears only from its parent.
 
-## Текстура
+## Texture
 
-- `NPC_81`: лист **44×68**, **2 кадра 44×34** (1 колонка) — измерено
-  декодированием.
-- Отдельной текстуры для Slimeling нет (`NPC_-1.xnb` отсутствует): оригинал
-  рисует его той же текстурой с масштабом 0.6.
+- `NPC_81`: sheet **44×68**, **2 frames of 44×34** (1 column) — measured
+  by decoding.
+- There is no separate texture for Slimeling (`NPC_-1.xnb` is absent): the original
+  draws it with the same texture at scale 0.6.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::corrupt_slime`: 44×33, 170 HP, урон 55, defense 20;
-  `Npc::slimeling`: 24×18, 90 HP, урон 45, defense 10; оба `Ai::Slime`.
-- Контактный дебафф Darkness (шанс 1/4, 15 с) для обоих.
-- Разделение: сервер при смерти Corrupt Slime спавнит 2–3 Slimeling через
-  общий механизм «babies» (раньше он был жёстко привязан к Baby Slime).
-- Спавн: Corrupt Slime добавлен в `UNDERGROUND` + `requires_hardmode`;
-  Slimeling доступен только из родителя.
-- Спрайты: оба используют `NPC_81` (44×34, 2 кадра).
+- `Npc::corrupt_slime`: 44×33, 170 HP, damage 55, defense 20;
+  `Npc::slimeling`: 24×18, 90 HP, damage 45, defense 10; both `Ai::Slime`.
+- Contact debuff Darkness (1/4 chance, 15 s) for both.
+- Splitting: on Corrupt Slime death the server spawns 2–3 Slimelings via the
+  shared "babies" mechanism (previously hard-wired to Baby Slime).
+- Spawn: Corrupt Slime added to `UNDERGROUND` + `requires_hardmode`;
+  Slimeling is available only from its parent.
+- Sprites: both use `NPC_81` (44×34, 2 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбоксы вторичны или не публикуются.
-- Точное распределение 2 против 3 Slimeling не публикуется.
-- Масштаб 0.6 для Slimeling не применяется.
-- Spawn weight и лимиты не публикуются.
+- Hitboxes are secondary or not published.
+- The exact 2-versus-3 Slimeling distribution is not published.
+- Scale 0.6 for Slimeling is not applied.
+- Spawn weight and caps are not published.

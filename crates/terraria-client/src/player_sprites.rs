@@ -42,9 +42,7 @@ const WALK_END: u32 = 19;
 /// Pixels travelled per walk frame.
 const WALK_PIXELS_PER_FRAME: f32 = 5.0;
 /// Atlas column of the front arm, indexed by body frame.
-const ARM_X: [u32; 20] = [
-    2, 3, 4, 5, 6, 2, 3, 4, 4, 4, 4, 3, 3, 3, 5, 6, 6, 5, 3, 3,
-];
+const ARM_X: [u32; 20] = [2, 3, 4, 5, 6, 2, 3, 4, 4, 4, 4, 3, 3, 3, 5, 6, 6, 5, 3, 3];
 
 /// Pose of an item-use animation.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -367,12 +365,7 @@ fn layers(pose: Pose) -> Vec<Layer> {
 /// Sprite cell of a player with `bounds` as its hitbox.
 #[must_use]
 fn cell(bounds: Rect) -> Rect {
-    Rect::new(
-        bounds.x + OFFSET_X,
-        bounds.y + OFFSET_Y,
-        CELL,
-        CELL_HEIGHT,
-    )
+    Rect::new(bounds.x + OFFSET_X, bounds.y + OFFSET_Y, CELL, CELL_HEIGHT)
 }
 
 /// Source rectangle of an atlas cell.
@@ -447,7 +440,10 @@ pub fn sprites_for(
         rotation: 0.0,
         pivot: (0.0, 0.0),
     };
-    let center = (bounds.x + bounds.width / 2.0, bounds.y + bounds.height / 2.0);
+    let center = (
+        bounds.x + bounds.width / 2.0,
+        bounds.y + bounds.height / 2.0,
+    );
     let composite = look
         .animation
         .filter(|animation| animation.pose != UsePose::Standard);
@@ -580,7 +576,15 @@ mod tests {
     #[test]
     fn poses_follow_movement() {
         let standing = Pose::new(true, 0.0, 0.0, &PlayerLook::default(), 1.0);
-        assert_eq!(standing, Pose { body: 0, legs: 0, hair: 0, blink: 0 });
+        assert_eq!(
+            standing,
+            Pose {
+                body: 0,
+                legs: 0,
+                hair: 0,
+                blink: 0
+            }
+        );
         let jumping = Pose::new(false, 0.0, 0.0, &PlayerLook::default(), 1.0);
         assert_eq!(jumping.body, JUMP_FRAME);
         assert_eq!(jumping.hair, 0);
@@ -593,7 +597,12 @@ mod tests {
 
     #[test]
     fn swing_poses_run_through_frames_one_to_three() {
-        let swing = |phase| ItemAnimation { phase, aim: (1.0, 0.0), shoot: false, pose: UsePose::Standard };
+        let swing = |phase| ItemAnimation {
+            phase,
+            aim: (1.0, 0.0),
+            shoot: false,
+            pose: UsePose::Standard,
+        };
         assert_eq!(swing(1.0).frame(1.0), 1);
         assert_eq!(swing(0.5).frame(1.0), 2);
         assert_eq!(swing(0.1).frame(1.0), 3);
@@ -601,14 +610,28 @@ mod tests {
         assert!(swing(1.0).item_rotation(1.0) < -2.0);
         assert!(swing(0.0).item_rotation(1.0) > 1.4);
         // Legs keep their own pose while using an item.
-        let pose = Pose::new(true, 40.0, 80.0, &PlayerLook { animation: Some(swing(0.5)), ..PlayerLook::default() }, 1.0);
+        let pose = Pose::new(
+            true,
+            40.0,
+            80.0,
+            &PlayerLook {
+                animation: Some(swing(0.5)),
+                ..PlayerLook::default()
+            },
+            1.0,
+        );
         assert_eq!(pose.body, 2);
         assert!((WALK_START..=WALK_END).contains(&pose.legs));
     }
 
     #[test]
     fn shoot_poses_follow_the_aim() {
-        let shoot = |aim| ItemAnimation { phase: 0.5, aim, shoot: true, pose: UsePose::Standard };
+        let shoot = |aim| ItemAnimation {
+            phase: 0.5,
+            aim,
+            shoot: true,
+            pose: UsePose::Standard,
+        };
         assert_eq!(shoot((1.0, 0.0)).frame(1.0), 3);
         assert_eq!(shoot((0.0, -1.0)).frame(1.0), 2);
         assert_eq!(shoot((0.0, 1.0)).frame(1.0), 4);
@@ -651,7 +674,10 @@ mod tests {
         // Drinking keeps the neutral body frame and swings the item.
         assert_eq!(drink.frame(1.0), 0);
         assert!(drink.item_rotation(1.0) > 0.6);
-        let done = ItemAnimation { phase: 0.0, ..drink };
+        let done = ItemAnimation {
+            phase: 0.0,
+            ..drink
+        };
         assert!(done.item_rotation(1.0) < -1.2);
     }
 
@@ -722,7 +748,12 @@ mod tests {
 
     #[test]
     fn layers_mirror_the_arm_offsets() {
-        let pose = Pose { body: 7, legs: 7, hair: 1, blink: 0 };
+        let pose = Pose {
+            body: 7,
+            legs: 7,
+            hair: 1,
+            blink: 0,
+        };
         let right = (back_arm(pose, 1.0), front_arm(pose, 1.0));
         let left = (back_arm(pose, -1.0), front_arm(pose, -1.0));
         assert_eq!(right.0[0].offset, (6.0, 2.0));
@@ -772,6 +803,10 @@ mod tests {
         });
         let is_hair = |layer: &Layer| layer.stem == "Player_Hair_1";
         assert_eq!(list.iter().position(is_hair), Some(0));
-        assert!(list.iter().rposition(is_hair).is_some_and(|index| index > 5));
+        assert!(
+            list.iter()
+                .rposition(is_hair)
+                .is_some_and(|index| index > 5)
+        );
     }
 }

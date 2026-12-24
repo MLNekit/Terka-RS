@@ -1,61 +1,61 @@
 # Dungeon Spirit
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::DungeonSpirit` (внутренний id 244), `Ai::DungeonSpirit`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::DungeonSpirit` (internal id 244), `Ai::DungeonSpirit`.
 
-## Характеристики (Terraria NPC 288, Classic)
+## Stats (Terraria NPC 288, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Flying), Dungeon, Hardmode, post-Plantera | высокая |
-| AI | Dungeon Spirit AI (стиль 56) | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 80% | высокая |
-| Хитбокс | 20×20 (вторичный источник) | средняя |
-| Дебафф | не накладывает; сам иммунен ко всем дебаффам, кроме whip | высокая |
-| Монеты | 5S | высокая |
+| Type | Enemy (Flying), Dungeon, Hardmode, post-Plantera | high |
+| AI | Dungeon Spirit AI (style 56) | high |
+| Max Life | 200 | high |
+| Contact damage | 70 | high |
+| Defense | 30 | high |
+| KB resist | 80% | high |
+| Hitbox | 20×20 (secondary source) | medium |
+| Debuff | none applied; immune to all debuffs except whip itself | high |
+| Coins | 5S | high |
 
-Дроп: Ectoplasm 1–2 (100%), баннер за 50 убийств.
+Drop: Ectoplasm 1–2 (100%), banner at 50 kills.
 
 ## AI
 
-- Летает, игнорирует гравитацию и проходит сквозь блоки.
-- Летит напрямую к игроку, набирая инерцию; испускает синеватые частицы.
-- Снарядов нет: атака только контактная.
-- Точные ускорение, максимальная скорость и скорость поворота не публикуются.
-- Expert/Master: только масштабирование статов и KB resist 82/84%.
+- Flies, ignores gravity and passes through blocks.
+- Flies straight toward the player, building inertia; emits bluish particles.
+- No projectiles: contact attack only.
+- Exact acceleration, max speed and turn rate are not published.
+- Expert/Master: only stat scaling and KB resist 82/84%.
 
-## Появление
+## Appearance
 
-- Естественного спавна нет: появляется из останков убитого врага Подземелья
-  при условиях (Hardmode post-Plantera; враг с >100 max HP; дропает монеты;
-  убит у натуральной Dungeon Brick Wall; не другой Dungeon Spirit).
-- Шанс 1/13 (Expert 1/9), зависит от luck ближайшего игрока.
-- В проекте не смоделировано: нет определения биома Dungeon.
+- No natural spawn: appears from the remains of a killed Dungeon enemy
+  under certain conditions (Hardmode post-Plantera; enemy with >100 max HP;
+  drops coins; killed against a natural Dungeon Brick Wall; not another Dungeon Spirit).
+- Chance 1/13 (Expert 1/9), depends on the nearest player's luck.
+- Not modeled in the project: there is no Dungeon biome detection.
 
-## Текстура
+## Texture
 
-- `NPC_288`: лист **28×102**, **3 кадра 28×34** (1 колонка) — измерено
-  декодированием `NPC_288.xnb`.
-- 2×2-дублирование пикселей (логический кадр 14×17).
-- Семантика 3 кадров (цикл парения) не подтверждена.
+- `NPC_288`: sheet **28×102**, **3 frames 28×34** (1 column) — measured by
+  decoding `NPC_288.xnb`.
+- 2×2 pixel duplication (logical frame 14×17).
+- Semantics of the 3 frames (hover cycle) are unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::dungeon_spirit`: 20×20, 200 HP, урон 70, defense 30, KB resist 0.80,
+- `Npc::dungeon_spirit`: 20×20, 200 HP, damage 70, defense 30, KB resist 0.80,
   `no_collision`.
-- `Ai::DungeonSpirit`: преследование с инерцией (ускорение 360 px/s²,
-  максимум 240 px/s), сквозь блоки, ограничение только границами мира.
-- Естественного спавна нет (как у оригинала), в спавн-таблицы не добавлен;
-  доступен через отладочный `--spawn-npc`.
-- Спрайт: `NPC_288` (28×34, 3 кадра).
+- `Ai::DungeonSpirit`: pursuit with inertia (acceleration 360 px/s²,
+  max 240 px/s), through blocks, limited only by world bounds.
+- No natural spawn (as in the original), not added to spawn tables;
+  accessible via the debug `--spawn-npc`.
+- Sprite: `NPC_288` (28×34, 3 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точные AI-параметры не публикуются — используются проектные значения.
-- Хитбокс вторичен.
-- Механика появления из останков не смоделирована.
-- Семантика кадров анимации не подтверждена.
-- Дроп Ectoplasm не реализован (как и дропы в целом).
+- Exact AI parameters are not published — project values are used.
+- Hitbox is secondary.
+- The appearance-from-remains mechanic is not modeled.
+- Frame animation semantics are unconfirmed.
+- Ectoplasm drop is not implemented (as are drops in general).

@@ -1,71 +1,71 @@
 # Spiked Jungle Slime
 
-Статус: research (публичная вики + установка 1.4.6.2 + справочник 1.4.6.2).
-Реализация: `NpcType::SpikedJungleSlime` (внутренний id 218), `Ai::SpikedSlime`,
-`ProjectileType::JungleSpike` (внутренний id 46).
+Status: research (public wiki + 1.4.6.2 installation + 1.4.6.2 reference).
+Implementation: `NpcType::SpikedJungleSlime` (internal id 218), `Ai::SpikedSlime`,
+`ProjectileType::JungleSpike` (internal id 46).
 
-## Характеристики (Terraria NPC 204, Classic)
+## Stats (Terraria NPC 204, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| AI | Slime AI | высокая |
-| Max Life | 65 | высокая |
-| Контактный урон | 28 | высокая |
-| Урон шипа | 26 | высокая |
-| Defense | 8 | высокая |
-| KB resist | 0% | высокая |
-| Иммунитеты | Bleeding, Hemorrhage, Poisoned | высокая |
-| Хитбокс | **24×18** | высокая |
-| Дебафф | Poisoned от шипа: 25% → 20 с, 37.5% → 5 с | высокая |
+| AI | Slime AI | high |
+| Max Life | 65 | high |
+| Contact damage | 28 | high |
+| Spike damage | 26 | high |
+| Defense | 8 | high |
+| KB resist | 0% | high |
+| Immunities | Bleeding, Hemorrhage, Poisoned | high |
+| Hitbox | **24×18** | high |
+| Debuff | Poisoned from a spike: 25% → 20 s, 37.5% → 5 s | high |
 
-Дропы: Gel 1–2 (100%), Stinger 50%, Slime Staff 0.01%, монеты 3S.
+Drops: Gel 1–2 (100%), Stinger 50%, Slime Staff 0.01%, coins 3S.
 
 ## AI
 
-- Slime AI: прыжки к игроку, пауза после прыжка, плавание, не проваливается
-  сквозь платформы.
-- Стрельба: на земле, не в воде, при линии видимости и без Royal Gel.
-  Classic: 1 шип, кулдаун 65 тиков (1.08 с), дальность <400 px.
-  Expert: веер из 5 шипов при <200 px, кулдаун 80 тиков; 200–400 px — одиночный.
-- Скорость шипа: 7 px/тик (420 px/s); прицел в игрока с разбросом.
+- Slime AI: jumps at the player, pauses after a jump, swims, does not fall through
+  platforms.
+- Shooting: on the ground, not in water, with line of sight and without Royal Gel.
+  Classic: 1 spike, cooldown 65 ticks (1.08 s), range <400 px.
+  Expert: a fan of 5 spikes at <200 px, cooldown 80 ticks; 200–400 px — a single spike.
+- Spike speed: 7 px/tick (420 px/s); aimed at the player with spread.
 
 ## Jungle Spike (Projectile 176)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_176` → 10×20, 1 кадр | высокая |
-| Хитбокс | 6×6 | высокая |
-| AI | 1 (arrow-like) | высокая |
-| Блоки | сталкивается | высокая |
-| Гравитация | не подтверждена | низкая |
-| Дебафф | Poisoned (см. выше) | высокая |
+| Texture | `Projectile_176` → 10×20, 1 frame | high |
+| Hitbox | 6×6 | high |
+| AI | 1 (arrow-like) | high |
+| Blocks | collides | high |
+| Gravity | unconfirmed | low |
+| Debuff | Poisoned (see above) | high |
 
-## Спавн
+## Spawn
 
-- Underground Jungle; время суток не ограничено.
-- Pre-Hardmode, но таблица статов содержит Hardmode-значения.
-- Веса и лимиты не опубликованы.
+- Underground Jungle; time of day is unrestricted.
+- Pre-Hardmode, but the stat table contains Hardmode values.
+- Weights and limits are not published.
 
-## Текстура NPC
+## NPC Texture
 
-- `NPC_204`: лист **40×32**, **2 кадра 40×32** (1 колонка, 2 ряда).
-- Кадр 0 полезен 40×28, кадр 1 — 36×30; семантика (покой/прыжок) гипотетична.
-- Визуальный кадр 40×32 больше хитбокса 24×18.
+- `NPC_204`: sheet **40×32**, **2 frames 40×32** (1 column, 2 rows).
+- Frame 0 useful area 40×28, frame 1 — 36×30; semantics (rest/jump) are hypothetical.
+- The visual frame 40×32 is larger than the hitbox 24×18.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::spiked_jungle_slime`: 24×18, 65 HP, урон 28, defense 8, KB resist 0.
-- `Ai::SpikedSlime { jump_timer, attack_timer, aiming }`: движение через
-  общий `update_slime`, стрельба при цели <400 px, на земле и в зоне
-  видимости; кулдаун 65 тиков.
-- `ProjectileType::JungleSpike`: hazard 6×6, 420 px/s, урон 26, сталкивается
-  с тайлами; Poisoned по роллу 2/8 на 20 с, 3/8 на 5 с, иначе ничего.
-- Спавн: подземный ростер (Underground Jungle не смоделирован).
-- Спрайты: `NPC_204` (2 кадра), `Projectile_176` (10×20, поворот по скорости).
+- `Npc::spiked_jungle_slime`: 24×18, 65 HP, damage 28, defense 8, KB resist 0.
+- `Ai::SpikedSlime { jump_timer, attack_timer, aiming }`: movement via
+  the shared `update_slime`, shooting when the target is <400 px, on the ground and in
+  line of sight; cooldown 65 ticks.
+- `ProjectileType::JungleSpike`: hazard 6×6, 420 px/s, damage 26, collides
+  with tiles; Poisoned on a 2/8 roll for 20 s, 3/8 for 5 s, otherwise nothing.
+- Spawn: underground roster (Underground Jungle is not modeled).
+- Sprites: `NPC_204` (2 frames), `Projectile_176` (10×20, rotated by velocity).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Гравитация и время жизни шипа не подтверждены.
-- Expert-веер из 5 шипов не реализован (моделируется Classic).
-- Точные прыжки Slime AI для NPC 204 не подтверждены.
-- Семантика двух кадров NPC и темп анимации не подтверждены.
+- The spike's gravity and lifetime are unconfirmed.
+- The Expert fan of 5 spikes is not implemented (Classic is modeled).
+- The exact Slime AI jumps for NPC 204 are unconfirmed.
+- The semantics of the two NPC frames and the animation tempo are unconfirmed.

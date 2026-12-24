@@ -1,48 +1,48 @@
 # Crawltipede
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::CrawltipedeHead/Body/Tail` (внутренние id 384–386),
-через `GameState::add_worm_chain`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::CrawltipedeHead/Body/Tail` (internal ids 384–386),
+via `GameState::add_worm_chain`.
 
-## Характеристики (Terraria NPC 412–414, Classic)
+## Stats (Terraria NPC 412–414, Classic)
 
-| сегмент | Life | Контактный урон | Defense |
+| segment | Life | Contact damage | Defense |
 |---|---|---|---|
 | Head (412) | 10000 | 120 | 1000 |
 | Body (413) | 10000 | 80 | 1000 |
 | Tail (414) | 10000 | 50 | 0 |
 
-Общий пул здоровья червя; хвост — единственная уязвимая часть и получает
-**×10 урона**. KB resist противоречив в источниках (100% против 0).
-Монет нет; только баннер. Иммунитеты: Confused, Shimmering.
+Shared health pool of the worm; the tail is the only vulnerable part and takes
+**×10 damage**. KB resist is contradictory across sources (100% vs 0).
+No coins; banner only. Immunities: Confused, Shimmering.
 
 ## AI
 
-- Worm AI без гравитации и коллизий, 31 сегмент. Целится только в **игрока
-  в воздухе** (прямоугольник 5×16 тайлов), игроков на земле игнорирует.
-- Очень высокая скорость и резкие повороты.
-- Expert/Master: масштабирование статов.
+- Worm AI without gravity or collisions, 31 segments. Targets only a **player
+  in the air** (rectangle 5×16 tiles), ignores players on the ground.
+- Very high speed and sharp turns.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Зона Solar Pillar: шанс 1/7, максимум 1.
+- Solar Pillar zone: chance 1/7, maximum 1.
 
-## Текстура
+## Texture
 
-- `NPC_412/413/414`: по **44×60**, один кадр.
+- `NPC_412/413/414`: **44×60** each, one frame.
 
-## Реализация в проекте
+## Implementation in the project
 
-- Head: 20×20, 10000 HP, урон 120, defense 1000, без коллизии, `Ai::Flying`.
-- Body: 20×20, 10000 HP, урон 80, defense 1000, `Ai::WormSegment`.
-- Tail: 20×20, 10000 HP, урон 50, defense 0, `Ai::WormSegment`; в
-  `take_damage` любой урон умножается на 10 для хвоста.
-- Спавн: `add_worm_chain(CrawltipedeHead, CrawltipedeBody, Some(CrawltipedeTail), ...)`.
-- Спрайты: `NPC_412/413/414` (44×60, 1 кадр).
+- Head: 20×20, 10000 HP, damage 120, defense 1000, no collision, `Ai::Flying`.
+- Body: 20×20, 10000 HP, damage 80, defense 1000, `Ai::WormSegment`.
+- Tail: 20×20, 10000 HP, damage 50, defense 0, `Ai::WormSegment`; in
+  `take_damage` any damage is multiplied by 10 for the tail.
+- Spawn: `add_worm_chain(CrawltipedeHead, CrawltipedeBody, Some(CrawltipedeTail), ...)`.
+- Sprites: `NPC_412/413/414` (44×60, 1 frame).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Неуязвимость головы/тела смоделирована defense 1000, а не полным
-  иммунитетом.
-- Прицеливание только по игроку в воздухе не реализовано: червь следует
-  за игроком всегда.
+- Head/body invulnerability is modeled with defense 1000 rather than full
+  immunity.
+- Targeting only a player in the air is not implemented: the worm follows
+  the player always.

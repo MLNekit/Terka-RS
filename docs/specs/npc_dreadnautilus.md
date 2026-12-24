@@ -1,75 +1,75 @@
 # Dreadnautilus
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Dreadnautilus` (внутренний id 270), `Ai::Dreadnautilus`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Dreadnautilus` (internal id 270), `Ai::Dreadnautilus`.
 
-## Характеристики (Terraria NPC 618, Classic)
+## Characteristics (Terraria NPC 618, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Aquatic), Blood Moon, Hardmode | высокая |
-| AI | Dreadnautilus AI (стиль 117) | высокая |
-| Max Life | 7000 | высокая |
-| Контактный урон | 55 | высокая |
-| Урон Blood Nautilus Shot | 60 | высокая |
-| Defense | 24 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не публикуется (в реализации 120×100) | не подтверждено |
-| Дебафф | не указан | средняя |
-| Монеты | 2G | высокая |
+| Type | Enemy (Aquatic), Blood Moon, Hardmode | high |
+| AI | Dreadnautilus AI (style 117) | high |
+| Max Life | 7000 | high |
+| Contact damage | 55 | high |
+| Blood Nautilus Shot damage | 60 | high |
+| Defense | 24 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (120×100 in the implementation) | unconfirmed |
+| Debuff | not specified | medium |
+| Coins | 2G | high |
 
-Дропы: Chum Bucket 50%, Sanguine Staff 50% (100% в Expert),
-Blood Moon Monolith 10%, Bloody Tear 50% (100% в Expert); баннер
-за 10 убийств. Иммунитет к Confused.
+Drops: Chum Bucket 50%, Sanguine Staff 50% (100% in Expert),
+Blood Moon Monolith 10%, Bloody Tear 50% (100% in Expert); banner
+for 10 kills. Immune to Confused.
 
 ## AI
 
-- Цикл атак: спрей → рывок → спрей → призыв (2,1,2,3, …).
-- Рывок: поворот, заряд 1.5 с (в это время отражает снаряды), рывок 3 с,
-  кружение вокруг игрока.
-- Спрей: заряд 1.5 с, затем три быстрых спрея Blood Nautilus Shot с откатом
-  назад.
-- Призыв: до 3 Blood Tears, из каждой появляется Blood Squid; лимит
-  `2 + 3 × число Dreadnautilus`.
-- Улетает и исчезает на рассвете (4:30).
-- Expert/Master: только статы и гарантированные дропы.
+- Attack cycle: spray → dash → spray → summon (2,1,2,3, …).
+- Dash: turn, charge 1.5 s (reflects projectiles during this time), dash 3 s,
+  circling around the player.
+- Spray: charge 1.5 s, then three quick sprays of Blood Nautilus Shot with
+  recoil backwards.
+- Summon: up to 3 Blood Tears, each spawns a Blood Squid; limit
+  `2 + 3 × number of Dreadnautilus`.
+- Flies away and disappears at dawn (4:30).
+- Expert/Master: stats and guaranteed drops only.
 
-## Снаряды
+## Projectiles
 
-- **Blood Nautilus Shot** (Projectile 814): урон 60/100/150, 10×10,
-  игнорирует блоки.
-- **Blood Tears** (813): маркер призыва, 32×32, текстура совпадает
-  с Blood Shot (811).
+- **Blood Nautilus Shot** (Projectile 814): damage 60/100/150, 10×10,
+  ignores blocks.
+- **Blood Tears** (813): summon marker, 32×32, texture matches
+  Blood Shot (811).
 
-## Спавн
+## Spawn
 
-- Только рыбалка в Blood Moon (Hardmode): 1/6 шанс врага вместо рыбы
-  (1/3 с Chum Caster), затем Dreadnautilus 1/10 среди Hardmode-врагов.
-- Естественного спавна в таблицах нет: рыбалка не смоделирована.
+- Only by fishing during a Blood Moon (Hardmode): 1/6 chance of an enemy instead
+  of a fish (1/3 with Chum Caster), then Dreadnautilus 1/10 among Hardmode enemies.
+- There is no natural spawn in the tables: fishing is not modeled.
 
-## Текстуры
+## Textures
 
-- `NPC_618`: лист **150×528**, **4 кадра 150×132** (1 колонка) — измерено.
-- `Projectile_814`: 72×72; `Projectile_811` и `813` идентичны (72×72).
+- `NPC_618`: sheet **150×528**, **4 frames of 150×132** (1 column) — measured.
+- `Projectile_814`: 72×72; `Projectile_811` and `813` are identical (72×72).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::dreadnautilus`: 120×100 (провизорно), 7000 HP, урон 55, defense 24,
+- `Npc::dreadnautilus`: 120×100 (provisional), 7000 HP, damage 55, defense 24,
   KB resist 1.0.
-- `Ai::Dreadnautilus { phase, timer, fired }`: цикл фаз 0 заряд (1.5 с,
-  120 px/s) → 1 рывок (1.0 с, 420 px/s) → 2 спрей (1.5 с); в фазе спрея
-  атака срабатывает один раз.
-- Снаряд: `ProjectileType::BloodNautilusShot` (814) — веер из трёх, урон 60,
-  300 px/s, хитбокс 10×10, сквозь блоки; при спрее поддерживается до 3 Blood
-  Squid.
-- Спавн: рыбалка не смоделирована, NPC доступен через `--spawn-npc`;
-  Hardmode-флаг в записи реестра.
-- Спрайты: `NPC_618` (150×132, 4 кадра), `Projectile_814` (72×72).
+- `Ai::Dreadnautilus { phase, timer, fired }`: phase cycle 0 charge (1.5 s,
+  120 px/s) → 1 dash (1.0 s, 420 px/s) → 2 spray (1.5 s); in the spray phase
+  the attack fires once.
+- Projectile: `ProjectileType::BloodNautilusShot` (814) — fan of three, damage 60,
+  300 px/s, hitbox 10×10, through blocks; during spray up to 3 Blood
+  Squid are maintained.
+- Spawn: fishing is not modeled, the NPC is available via `--spawn-npc`;
+  Hardmode flag in the registry entry.
+- Sprites: `NPC_618` (150×132, 4 frames), `Projectile_814` (72×72).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Последовательность атак упрощена до трёхфазного цикла.
-- Отражание снарядов при заряде не реализовано.
-- Рыбалка не смоделирована.
-- Точные скорости снарядов не публикуются.
+- Hitbox is not published.
+- The attack sequence is simplified to a three-phase cycle.
+- Reflecting projectiles while charging is not implemented.
+- Fishing is not modeled.
+- Exact projectile speeds are not published.

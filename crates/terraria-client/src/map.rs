@@ -218,9 +218,7 @@ fn classify(tile: &Tile, height: usize, y: usize) -> (MapClassification, u16) {
         let kind = match tile.liquid_kind {
             LiquidKind::Lava => MapClassification::Lava,
             LiquidKind::Honey => MapClassification::Honey,
-            LiquidKind::Water | LiquidKind::Shimmer | LiquidKind::None => {
-                MapClassification::Water
-            }
+            LiquidKind::Water | LiquidKind::Shimmer | LiquidKind::None => MapClassification::Water,
         };
         return (kind, 0);
     }
@@ -340,7 +338,10 @@ mod tests {
         let mut map = MapState::new(20, 10);
         let explored = map.reveal(&world, &lighting, (0, 0, 19, 9), 7);
         assert_eq!(explored, 7);
-        assert_eq!(map.cell(0, 0).map(|cell| cell.classification), Some(MapClassification::SkyOrHell));
+        assert_eq!(
+            map.cell(0, 0).map(|cell| cell.classification),
+            Some(MapClassification::SkyOrHell)
+        );
     }
 
     #[test]

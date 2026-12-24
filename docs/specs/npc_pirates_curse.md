@@ -1,44 +1,44 @@
 # Pirate's Curse
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::PiratesCurse` (внутренний id 323), общий `Ai::Flying`
-с отключённой коллизией.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::PiratesCurse` (internal id 323), shared `Ai::Flying`
+with collision disabled.
 
-## Характеристики (Terraria NPC 662, Classic)
+## Characteristics (Terraria NPC 662, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead/Flying Enemy, Pirate Invasion, Hardmode | высокая |
-| AI | Pirate's Curse AI (проходит сквозь блоки) | высокая |
-| Max Life | 500 | высокая |
-| Контактный урон | 75 | высокая |
-| Defense | 22 | высокая |
-| KB resist | 80% | высокая |
-| Хитбокс | не публикуется (в проекте 24×40 провизорно) | низкая |
-| Дебафф | нет; иммунен ко всем, кроме whip-дебаффов | высокая |
-| Монеты/дропы | нет | высокая |
+| Type | Undead/Flying Enemy, Pirate Invasion, Hardmode | high |
+| AI | Pirate's Curse AI (passes through blocks) | high |
+| Max Life | 500 | high |
+| Contact damage | 75 | high |
+| Defense | 22 | high |
+| KB resist | 80% | high |
+| Hitbox | not published (24×40 provisionally in the project) | low |
+| Debuff | none; immune to all except whip debuffs | high |
+| Coins/drops | none | high |
 
 ## AI
 
-- Летает сквозь блоки, медленно дрейфует к игроку, полностью игнорирует
-  ловушки. Исчезает, если игрок умер.
-- Появляется по одному при смерти Pirate Captain и не входит в волны.
-- Фаз нет; скорости и тайминги не публикуются.
-- Expert/Master: только масштабирование статов.
+- Flies through blocks, slowly drifts toward the player, completely ignores
+  traps. Disappears if the player dies.
+- Appears one at a time on Pirate Captain death and is not part of the waves.
+- No phases; speeds and timings are not published.
+- Expert/Master: only stat scaling.
 
-## Текстура
+## Texture
 
-- `NPC_662`: лист **50×232**, **4 кадра 50×58** (1 колонка).
+- `NPC_662`: sheet **50×232**, **4 frames 50×58** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::pirates_curse`: 24×40 (провизорно), 500 HP, урон 75, defense 22,
+- `Npc::pirates_curse`: 24×40 (provisional), 500 HP, damage 75, defense 22,
   KB resist 0.80, `no_collision`, AI `Flying`.
-- Спавн: при смерти Pirate Captain в цикле обработки смертей добавляется
-  в `babies` (как Slimelings у Corrupt Slime).
-- Спрайт: `NPC_662` (50×58, 4 кадра).
+- Spawn: on Pirate Captain death, in the death-processing loop it is added
+  to `babies` (like Slimelings for Corrupt Slime).
+- Sprite: `NPC_662` (50×58, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и тайминги не публикуются; исчезновение при смерти игрока
-  не моделируется отдельно.
+- Hitbox and timings are not published; disappearing on player death
+  is not modelled separately.

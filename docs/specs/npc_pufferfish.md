@@ -1,56 +1,56 @@
 # Pufferfish
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Pufferfish` (внутренний id 208), общий `Ai::Swimmer`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::Pufferfish` (internal id 208), shared `Ai::Swimmer`.
 
-## Характеристики (Terraria NPC 688, Classic)
+## Stats (Terraria NPC 688, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter (не враг) | высокая |
-| Max Life | 5 | высокая |
-| Контактный урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 50% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | нет | высокая |
-| Хитбокс | **32×16** | высокая |
-| Гравитация | нет (`noGravity`) | высокая |
-| Дропы/монеты | нет (ловится Bug Net, предмет 5511) | высокая |
+| Type | Critter (not hostile) | high |
+| Max Life | 5 | high |
+| Contact damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 50% | high |
+| Immunities | Confused | high |
+| Debuff | none | high |
+| Hitbox | **32×16** | high |
+| Gravity | none (`noGravity`) | high |
+| Drops/coins | none (caught with Bug Net, item 5511) | high |
 
-Введён в 1.4.5.0. Bestiary засчитывается по близости, а не по убийству.
+Introduced in 1.4.5.0. Bestiary registration counts by proximity, not by killing it.
 
 ## AI
 
-- Swimming AI (16): плавает в воде влево/вправо, разворачивается у стены,
-  лёгкий зигзаг.
-- Вне воды **надувается** (кадра 4–5) и, надувшись, всплывает к поверхности;
-  надувается и при ударе.
-- Точные скорости и тайминги не документированы.
-- Следует ли за игроком в воде, по сводке AI не исключено, но не подтверждено.
+- Swimming AI (16): swims left/right in water, turns at walls,
+  slight zigzag.
+- Out of water it **puffs up** (frames 4–5) and, once puffed, rises to the surface;
+  it also puffs up when hit.
+- Exact speeds and timings are undocumented.
+- Whether it follows the player in water is not ruled out by the AI summary, but is unconfirmed.
 
-## Спавн
+## Spawn
 
-- Ocean, в воде; Hardmode не требуется; «редкий криттер».
-- Веса, лимиты, время и погода не документированы.
+- Ocean, in water; Hardmode not required; a "rare critter".
+- Weights, caps, time and weather are undocumented.
 
-## Текстура
+## Texture
 
-- `NPC_688`: лист **46×252**, **6 кадров 46×42** (1 колонка).
-- Кадры 0–3 — обычное плавание (контент ровно в хитбоксе 32×16),
-  4–5 — надутое состояние (спрайт 42×38 больше хитбокса).
+- `NPC_688`: sheet **46×252**, **6 frames of 46×42** (1 column).
+- Frames 0–3 — normal swimming (content exactly within the 32×16 hitbox),
+  4–5 — puffed state (sprite 42×38 is larger than the hitbox).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::Pufferfish`: 32×16, 5 HP, урон 0, defense 0, KB resist 0.50.
-- AI: общий `Ai::Swimmer { timer }`.
-- Спавн: подземный ростер (Ocean и вода не смоделированы).
-- Спрайт: `NPC_688`, кадр 46×42, 6 кадров (анимация общего цикла; кадры
-  надувания отдельно не выбираются).
+- `Npc::Pufferfish`: 32×16, 5 HP, damage 0, defense 0, KB resist 0.50.
+- AI: shared `Ai::Swimmer { timer }`.
+- Spawn: underground roster (Ocean and water are not modeled).
+- Sprite: `NPC_688`, 46×42 frame, 6 frames (shared cycle animation; puffing frames
+  are not selected separately).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Надувание и всплытие отдельно не реализованы.
-- Точная семантика и тайминг кадров не подтверждены.
-- Изменяется ли хитбокс при надувании, не документировано.
-- Веса и лимиты спавна не документированы.
+- Puffing up and rising are not implemented separately.
+- Exact frame semantics and timing are unconfirmed.
+- Whether the hitbox changes when puffed is undocumented.
+- Spawn weights and caps are undocumented.

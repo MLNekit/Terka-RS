@@ -1,62 +1,62 @@
 # Martian Officer
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::MartianOfficer` (внутренний id 308), `Ai::MartianOfficer`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::MartianOfficer` (internal id 308), `Ai::MartianOfficer`.
 
-## Характеристики (Terraria NPC 383, Classic)
+## Stats (Terraria NPC 383, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Martian Madness, Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 300 | высокая |
-| Контактный урон | 75 | высокая |
-| Defense | 50 | высокая |
-| KB resist | 75% | высокая |
-| Хитбокс | не публикуется (в проекте 28×42 провизорно) | низкая |
-| Дебафф | нет | средняя |
-| Монеты | 12S | высокая |
+| Type | Enemy, Martian Madness, Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 300 | high |
+| Contact damage | 75 | high |
+| Defense | 50 | high |
+| KB resist | 75% | high |
+| Hitbox | not published (28×42 provisional in the project) | low |
+| Debuff | none | medium |
+| Coins | 12S | high |
 
-Дропы: Martian Conduit Plating 8–20 (12.5%), Laser Drill 0.13%,
+Drops: Martian Conduit Plating 8–20 (12.5%), Laser Drill 0.13%,
 Anti-Gravity Hook 0.13%, Charged Blaster Cannon 0.13%, Martian Uniform
-(3 части по 0.5%), баннер. Снарядов нет.
+(3 pieces at 0.5% each), banner. No projectiles.
 
 ## Bubble Shield (NPC 384)
 
-- Отдельный NPC-щит: 1000 HP, defense 20, урон 0, KB resist 0%,
-  иммунитет почти ко всем дебаффам, без Expert-баффа.
-- Пока щит цел, офицер неуязвим (иммунитет к лаве и отбрасыванию).
-- После разрушения щита офицер уязвим; если не убить его за ~3 с,
-  щит восстанавливается полностью, а HP офицера не восстанавливается.
+- Separate shield NPC: 1000 HP, defense 20, damage 0, KB resist 0%,
+  immune to almost all debuffs, no Expert buff.
+- While the shield is intact, the officer is invulnerable (immune to lava and knockback).
+- After the shield is destroyed the officer is vulnerable; if it is not killed within ~3 s,
+  the shield is fully restored, while the officer's HP is not restored.
 
 ## AI
 
-- Пеший fighter: преследует игрока, прыгает через препятствия.
-- Фаз как у боссов нет; вся специфика — цикл щита.
-- Expert/Master: только масштабирование статов; щит не усиливается.
+- On-foot fighter: chases the player, jumps over obstacles.
+- No boss-like phases; all the specifics are the shield cycle.
+- Expert/Master: stat scaling only; the shield is not strengthened.
 
-## Спавн
+## Spawn
 
-- Только Martian Madness, post-Golem. Доли по группам: A 44/315,
+- Martian Madness only, post-Golem. Shares by groups: A 44/315,
   B 1/7, C 176/945, D 4/21.
 
-## Текстура
+## Texture
 
-- `NPC_383`: лист **32×414**, по высоте кадра 46 → **9 кадров 32×46**
-  (1 колонка; сетка кадров не публикуется).
-- `NPC_384` (щит): 48×52, полупрозрачный диск.
+- `NPC_383`: sheet **32×414**, frame height 46 → **9 frames 32×46**
+  (1 column; the frame grid is not published).
+- `NPC_384` (shield): 48×52, semi-transparent disc.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::martian_officer`: 28×42 (провизорно), 300 HP, урон 75, defense 50,
+- `Npc::martian_officer`: 28×42 (provisional), 300 HP, damage 75, defense 50,
   KB resist 0.75.
-- Щит смоделирован состоянием `Ai::MartianOfficer { shield_life, shield_timer,
-  shielded }`: 1000 HP, defense 20, восстановление через 3 с после разрушения.
-- Спрайт: `NPC_383` (32×46, 9 кадров); щит отдельно не рисуется.
-- Спавн: `MARTIAN_MADNESS_ENEMIES`, Hardmode-флаг.
+- The shield is modeled by the `Ai::MartianOfficer { shield_life, shield_timer,
+  shielded }` state: 1000 HP, defense 20, restoration 3 s after destruction.
+- Sprite: `NPC_383` (32×46, 9 frames); the shield is not drawn separately.
+- Spawn: `MARTIAN_MADNESS_ENEMIES`, Hardmode flag.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс офицера и щита не публикуются; тайминги Fighter AI тоже.
-- Щит не существует как отдельный NPC с отдельным спрайтом.
-- Точная длительность до реактивации в текущей версии неизвестна (3 с).
+- The officer's and shield's hitboxes are not published; Fighter AI timings neither.
+- The shield does not exist as a separate NPC with a separate sprite.
+- The exact delay before reactivation in the current version is unknown (3 s).

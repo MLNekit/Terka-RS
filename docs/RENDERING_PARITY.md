@@ -1,83 +1,83 @@
-# Паритет рендеринга
+# Rendering Parity
 
-Оригинал: Terraria 1.4.6.2. Реализация: `terraria-client` на `wgpu` 31 и `winit` 0.30.
+Original: Terraria 1.4.6.2. Implementation: `terraria-client` on `wgpu` 31 and `winit` 0.30.
 
-## Что уже воспроизведено
+## What has already been reproduced
 
-- Окно 1280×720, ортографическая камера в мировых пикселях (тайл = 16 px).
-- Nearest-neighbor сэмплирование, sRGB-текстуры, без сглаживания.
-- Тайлы и стены рисуются из оригинальных XNB-атласов через `AssetCache`.
-- Размер ячейки атласа измерен: 18×18 px = 16×16 контента + 2 px паддинга
-  (подтверждено alpha-структурой `Tiles_0` и размерами `Wall_1`).
-- Для frame-important блоков используются сохранённые `frameX`/`frameY`
-  (они уже в координатах 18-пиксельной сетки).
-- Стены рисуются до блоков; для отсутствующих текстур есть debug-fallback.
-- Все 16 005 XNB установки декодируются; в первом вьюпорте загружено
-  10 уникальных текстур без ошибок.
-- Базовое освещение: per-tile RGB, небесный свет, затухание через блоки/стены,
-  BFS от факелов и лавы; свет умножается на цвет тайла при рендере.
-- Текстовая HUD на декодированном `DynamicSpriteFont` (Mouse_Text): глифы
-  берутся из page 0, применяются glyph/crop/kerning-метрики, масштаб и цвет.
-- Иконки предметов из `Images/Item_*.xnb` в hotbar; текстуры кэшируются на
-  GPU, масштабируются с сохранением пропорций и рисуются отдельными draw
-  calls по уникальным item id.
-- Небо по времени суток: градиент зенит/горизонт, ночной цвет измерен по
-  захвату оригинала; небесный свет в освещении масштабируется временем
+- Window 1280×720, orthographic camera in world pixels (tile = 16 px).
+- Nearest-neighbor sampling, sRGB textures, no antialiasing.
+- Tiles and walls are drawn from original XNB atlases via `AssetCache`.
+- Atlas cell size measured: 18×18 px = 16×16 content + 2 px padding
+  (confirmed by the alpha structure of `Tiles_0` and the dimensions of `Wall_1`).
+- For frame-important blocks, the stored `frameX`/`frameY` are used
+  (they are already in 18-pixel grid coordinates).
+- Walls are drawn before blocks; missing textures have a debug fallback.
+- All 16,005 XNB files of the installation decode; in the first viewport,
+  10 unique textures were loaded without errors.
+- Basic lighting: per-tile RGB, sky light, attenuation through blocks/walls,
+  BFS from torches and lava; light is multiplied by tile color during rendering.
+- Text HUD on decoded `DynamicSpriteFont` (Mouse_Text): glyphs
+  are taken from page 0; glyph/crop/kerning metrics, scale, and color are applied.
+- Item icons from `Images/Item_*.xnb` in the hotbar; textures are cached on the
+  GPU, scaled while preserving aspect ratio, and drawn in separate draw
+  calls by unique item id.
+- Sky by time of day: zenith/horizon gradient, night color measured from
+  a capture of the original; sky light in lighting is scaled by time
   (`Lighting::compute_with_sky`).
-- Параллакс-фон из `Background_*`; набор слоёв и смещения уточняются через
-  `terraria-parity locate` (bg_7 подтверждён в `(581,13)` при спавне).
-- Деревья по данным сейва: стиль кроны из tree-top variations, вариант кроны
-  из `frameY`, ветви из `frameX 44/66`, ствол 20×20 в биомной группе `Tiles_5`.
-- Звёздное поле ночью: детерминированное по хэшу ячеек, яркость в измеренном
-  диапазоне эталона.
+- Parallax background from `Background_*`; the set of layers and offsets are being refined via
+  `terraria-parity locate` (bg_7 confirmed at `(581,13)` at spawn).
+- Trees from save data: crown style from tree-top variations, crown variant
+  from `frameY`, branches from `frameX 44/66`, trunk 20×20 in biome group `Tiles_5`.
+- Star field at night: deterministic by cell hash, brightness in the measured
+  range of the reference.
 
-## Известные расхождения
+## Known discrepancies
 
-- Framing обычных блоков — neighbor-эвристика 3×3, а не точный алгоритм Terraria.
-- Сетка кадров стен не восстановлена; источник выбирается эвристикой и
-  ограничивается размерами текстуры.
-- Освещение первое приближение: per-tile, без точной модели Terraria
-  (пиксельные переходы, цветовые источники, поглощение стенами).
-- Нет облаков, луны, теней, жидкостной анимации, частиц и погодных эффектов.
-- Коэффициенты параллакса и вертикальные якоря слоёв фона эвристические;
-  реальный набор слоёв ещё идентифицируется по эталону.
-- Нет батчинга в один atlas: один draw call на уникальную текстуру.
-- Игрок рисуется цветным прямоугольником, а не анимированным спрайтом.
-- Текстовая HUD ограничена ASCII/page 0 одного шрифта; нет полного набора
-  языков, эффектов и точной раскладки оригинального UI.
-- Эталонные кадры оригинала захвачены для дня и ночи (`.cache/parity/`,
-  не коммитятся); текущее сравнение world-only с исключённой областью игрока:
-  ночь mean 4.194, день mean 13.287 (см. `docs/PARITY_TESTING.md`).
+- Framing of ordinary blocks is a 3×3 neighbor heuristic, not the exact Terraria algorithm.
+- The wall frame grid has not been recovered; the source is selected by a heuristic and
+  constrained by texture dimensions.
+- Lighting is a first approximation: per-tile, without the exact Terraria model
+  (pixel transitions, color sources, wall absorption).
+- No clouds, moon, shadows, liquid animation, particles, or weather effects.
+- Parallax coefficients and vertical anchors of background layers are heuristic;
+  the actual set of layers is still being identified against the reference.
+- No batching into a single atlas: one draw call per unique texture.
+- The player is drawn as a colored rectangle instead of an animated sprite.
+- Text HUD is limited to ASCII/page 0 of one font; there is no full set of
+  languages, effects, or exact layout of the original UI.
+- Reference frames of the original were captured for day and night (`.cache/parity/`,
+  not committed); the current world-only comparison with the player area excluded:
+  night mean 4.194, day mean 13.287 (see `docs/PARITY_TESTING.md`).
 
-## Как проверяется
+## How it is verified
 
-- `cargo test -p terraria-client` — камера, UV, порядок слоёв, загрузка мира.
+- `cargo test -p terraria-client` — camera, UV, layer order, world loading.
 - `cargo run -p terraria-client -- --world <world> --install <game> --frames 2`
-  выводит число загруженных/отсутствующих текстур и draw calls.
-- `terraria-tools assets check --all` проверяет декодирование ассетов.
-- `terraria-client --screenshot <out.png>` рендерит один кадр в offscreen-
-  текстуру, читает её обратно и сохраняет PNG без показа окна.
+  prints the number of loaded/missing textures and draw calls.
+- `terraria-tools assets check --all` verifies asset decoding.
+- `terraria-client --screenshot <out.png>` renders one frame into an offscreen
+  texture, reads it back, and saves a PNG without showing a window.
 - `terraria-parity image <expected.png> <actual.png> [--diff out.png]
-  [--bands N] [--regions N] [--ignore x,y,w,h]` сравнивает скриншоты: размеры,
-  число различающихся пикселей, mean/max расхождения, bounding box, среднюю
-  дельту по полосам и крупнейшие связные области различий с цветами и
-  знаковым смещением; при различиях возвращает ненулевой код.
-- `terraria-parity locate <reference.png> <template.png>` находит положение
-  текстуры в эталоне по нормированной корреляции.
-- `terraria-parity world <expected.wld> <actual.wld>` сравнивает миры по
-  тайлам и печатает координаты и поля расхождений.
+  [--bands N] [--regions N] [--ignore x,y,w,h]` compares screenshots: dimensions,
+  number of differing pixels, mean/max deltas, bounding box, average
+  delta by band, and the largest connected regions of difference with colors and
+  signed offset; returns a non-zero code when differences exist.
+- `terraria-parity locate <reference.png> <template.png>` finds the position of
+  a texture in the reference by normalized correlation.
+- `terraria-parity world <expected.wld> <actual.wld>` compares worlds by
+  tiles and prints coordinates and fields of discrepancies.
 
-## Как устроен паритетный прогон
+## How the parity run works
 
-Оригинал запускается только для захвата эталона (изолированный `-savedirectory`,
-фиксированное разрешение, копия мира). Дальше сравнение идёт против статичных
-PNG: наш клиент рендерит кадр без окна, без сущностей, игрока и физики
-(`--screenshot --no-hud --no-entities --ticks 0`), `terraria-parity` измеряет
-расхождения. Подробности и протокол: `docs/PARITY_TESTING.md`.
+The original is launched only to capture the reference (isolated `-savedirectory`,
+fixed resolution, copy of the world). After that, comparison proceeds against static
+PNGs: our client renders a frame without a window and without entities, player, or physics
+(`--screenshot --no-hud --no-entities --ticks 0`), and `terraria-parity` measures
+discrepancies. Details and protocol: `docs/PARITY_TESTING.md`.
 
-## Следующие шаги
+## Next steps
 
-1. Идентифицировать реальный набор фоновых слоёв и их смещения по эталону.
-2. Добавить облака и луну, затем сравнить ночное и дневное небо.
-3. Восстановить точный tile framing и wall framing по поведению оригинала.
-4. Перейти от draw-per-texture к атласу/батчингу после профилирования.
+1. Identify the actual set of background layers and their offsets against the reference.
+2. Add clouds and the moon, then compare the night and day sky.
+3. Recover exact tile framing and wall framing from the original's behavior.
+4. Move from draw-per-texture to an atlas/batching after profiling.

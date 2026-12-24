@@ -1535,9 +1535,7 @@ struct MimicPhase {
     timer: f32,
 }
 
-
 impl NpcType {
-
     /// Boss summoned by an item id, if any.
     ///
     /// Item ids follow the client item registry (15 = Slime Crown,
@@ -2645,11 +2643,13 @@ impl Npc {
         match self.ai {
             Ai::Mimic {
                 revealed: false, ..
-            } => Some(if NpcType::from_id(self.id) == Some(NpcType::PresentMimic) {
-                0
-            } else {
-                MIMIC_DISGUISE_FRAME
-            }),
+            } => Some(
+                if NpcType::from_id(self.id) == Some(NpcType::PresentMimic) {
+                    0
+                } else {
+                    MIMIC_DISGUISE_FRAME
+                },
+            ),
             Ai::Mimic {
                 revealed: true,
                 timer,
@@ -2663,8 +2663,7 @@ impl Npc {
                 Some(base + (timer * 12.0) as u32 % 5)
             }
             Ai::GiantShelly { phase } if matches!(phase.state, TortoiseState::Charge) => {
-                let progress =
-                    (SHELLY_CHARGE_TIME - phase.timer).max(0.0) / SHELLY_CHARGE_TIME;
+                let progress = (SHELLY_CHARGE_TIME - phase.timer).max(0.0) / SHELLY_CHARGE_TIME;
                 Some(5 + (progress * 6.0) as u32 % 6)
             }
             // The Wandering Eye shows its mouth form below half health.
@@ -4187,9 +4186,7 @@ impl Npc {
         let mut hornet = Self::new(id, x, y, 34.0, 32.0, 220, 70);
         hornet.defense = 22;
         hornet.knockback_resist = 0.50;
-        hornet.ai = Ai::Hornet {
-            attack_timer: 1.0,
-        };
+        hornet.ai = Ai::Hornet { attack_timer: 1.0 };
         hornet
     }
 
@@ -6791,7 +6788,10 @@ impl Npc {
                 *attack_timer = 0.5;
                 true
             }
-            Ai::BloodSquid { attack_timer, aiming } => {
+            Ai::BloodSquid {
+                attack_timer,
+                aiming,
+            } => {
                 if !*aiming || *attack_timer > 0.0 {
                     return false;
                 }
@@ -6856,7 +6856,11 @@ impl Npc {
                 *attack_timer = SNIPER_CYCLE;
                 true
             }
-            Ai::Demon { attack_timer, aiming, .. } => {
+            Ai::Demon {
+                attack_timer,
+                aiming,
+                ..
+            } => {
                 if !*aiming || *attack_timer > 0.0 {
                     return false;
                 }
@@ -7431,9 +7435,7 @@ impl Npc {
     pub fn anchor(&self) -> Option<(f32, f32)> {
         match self.ai {
             Ai::Plant {
-                anchor_x,
-                anchor_y,
-                ..
+                anchor_x, anchor_y, ..
             } => Some((anchor_x, anchor_y)),
             _ => None,
         }
@@ -7770,7 +7772,12 @@ impl Npc {
             ^ u64::from(self.x.to_bits())
             ^ (u64::from(self.y.to_bits()) << 32)
             ^ (u64::try_from(self.life()).unwrap_or(0) << 48);
-        if let Ai::Nailhead { shots, attack_timer, .. } = &mut self.ai {
+        if let Ai::Nailhead {
+            shots,
+            attack_timer,
+            ..
+        } = &mut self.ai
+        {
             let mut rng = SplitMix64::new(nail_seed);
             if rng.next_u64().is_multiple_of(3) {
                 *shots = 3 + (rng.next_u64() % 3) as u8;
@@ -7844,9 +7851,7 @@ impl Npc {
         }
         let spot = player.bounds();
         let mut rng = SplitMix64::new(
-            u64::from(self.id)
-                ^ u64::from(spot.x.to_bits())
-                ^ (u64::from(spot.y.to_bits()) << 32),
+            u64::from(self.id) ^ u64::from(spot.x.to_bits()) ^ (u64::from(spot.y.to_bits()) << 32),
         );
         let roll = |rng: &mut SplitMix64, one_in: u64| rng.next_u64().is_multiple_of(one_in);
         let buffs = player.buffs_mut();
@@ -8041,13 +8046,7 @@ impl Npc {
                 attack_timer,
                 ..
             } => {
-                self.update_spiked_slime(
-                    dt,
-                    world,
-                    registry,
-                    target,
-                    (jump_timer, attack_timer),
-                );
+                self.update_spiked_slime(dt, world, registry, target, (jump_timer, attack_timer));
             }
             Ai::Flying => self.update_flying(dt, world, registry, target),
             Ai::BloodSquid { attack_timer, .. } => {
@@ -8163,24 +8162,15 @@ impl Npc {
                     attack_timer: (attack_timer - dt).max(0.0),
                 };
             }
-            Ai::ElfCopter {
-                attack_timer,
-                ..
-            } => {
+            Ai::ElfCopter { attack_timer, .. } => {
                 self.update_elf_copter(dt, world, registry, target, attack_timer);
             }
             Ai::PirateCaptain {
                 jump_timer,
                 attack_timer,
             } => {
-                let jump = self.update_fighter(
-                    dt,
-                    world,
-                    registry,
-                    target,
-                    jump_timer,
-                    CHARGER_FIGHTER,
-                );
+                let jump =
+                    self.update_fighter(dt, world, registry, target, jump_timer, CHARGER_FIGHTER);
                 self.ai = Ai::PirateCaptain {
                     jump_timer: jump,
                     attack_timer: (attack_timer - dt).max(0.0),
@@ -8204,14 +8194,8 @@ impl Npc {
                 self.update_goblin_warlock(dt, world, target, attack_timer);
             }
             Ai::SporeZombie { jump_timer } => {
-                let timer = self.update_fighter(
-                    dt,
-                    world,
-                    registry,
-                    target,
-                    jump_timer,
-                    SPORE_FIGHTER,
-                );
+                let timer =
+                    self.update_fighter(dt, world, registry, target, jump_timer, SPORE_FIGHTER);
                 self.ai = Ai::SporeZombie { jump_timer: timer };
             }
             Ai::Lihzahrd { jump_timer } => {
@@ -8274,10 +8258,7 @@ impl Npc {
                 );
             }
             Ai::TownNpc(state) => self.update_town_npc(dt, world, registry, state),
-            Ai::Gastropod {
-                attack_timer,
-                ..
-            } => {
+            Ai::Gastropod { attack_timer, .. } => {
                 self.update_gastropod(dt, world, registry, target, attack_timer);
             }
             Ai::SeaSnail { jump_timer } => {
@@ -8288,10 +8269,7 @@ impl Npc {
             Ai::AngryNimbus { attack_timer, .. } => {
                 self.update_angry_nimbus(dt, world, registry, target, attack_timer);
             }
-            Ai::IchorSticker {
-                attack_timer,
-                ..
-            } => {
+            Ai::IchorSticker { attack_timer, .. } => {
                 self.update_ichor_sticker(dt, world, registry, target, attack_timer);
             }
             Ai::Bat { timer } => self.update_bat(dt, world, registry, target, timer),
@@ -8308,13 +8286,7 @@ impl Npc {
                 shots,
                 ..
             } => {
-                self.update_red_devil(
-                    dt,
-                    world,
-                    registry,
-                    target,
-                    (timer, attack_timer, shots),
-                );
+                self.update_red_devil(dt, world, registry, target, (timer, attack_timer, shots));
             }
             Ai::Zombie { jump_timer } => {
                 self.update_zombie(dt, world, registry, target, jump_timer);
@@ -8530,14 +8502,7 @@ impl Npc {
                 attack_timer,
                 ..
             } => {
-                self.update_skeleton_archer(
-                    dt,
-                    world,
-                    registry,
-                    target,
-                    jump_timer,
-                    attack_timer,
-                );
+                self.update_skeleton_archer(dt, world, registry, target, jump_timer, attack_timer);
             }
             Ai::DarkCaster {
                 attack_timer,
@@ -8631,16 +8596,28 @@ impl Npc {
                 );
             }
             Ai::Lamia { jump_timer } => {
-                let timer =
-                    self.update_ground_fighter(dt, world, registry, target, jump_timer, LAMIA_FIGHTER);
+                let timer = self.update_ground_fighter(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    jump_timer,
+                    LAMIA_FIGHTER,
+                );
                 self.ai = Ai::Lamia { jump_timer: timer };
             }
             Ai::Derpling { jump_timer } => {
                 self.update_derpling(dt, world, registry, target, jump_timer);
             }
             Ai::AntlionCharger { jump_timer } => {
-                let timer =
-                    self.update_ground_fighter(dt, world, registry, target, jump_timer, CHARGER_FIGHTER);
+                let timer = self.update_ground_fighter(
+                    dt,
+                    world,
+                    registry,
+                    target,
+                    jump_timer,
+                    CHARGER_FIGHTER,
+                );
                 self.ai = Ai::AntlionCharger { jump_timer: timer };
             }
             Ai::Salamander {
@@ -8994,7 +8971,8 @@ impl Npc {
     }
 
     /// Blood Squid AI: flying movement plus blood shots.
-    fn update_blood_squid(        &mut self,
+    fn update_blood_squid(
+        &mut self,
         dt: f32,
         world: &World,
         registry: &TileRegistry,
@@ -9202,12 +9180,7 @@ impl Npc {
     }
 
     /// Dungeon Spirit AI: chases the target with momentum, through blocks.
-    fn update_dungeon_spirit(
-        &mut self,
-        dt: f32,
-        world: &World,
-        target: Option<(f32, f32)>,
-    ) {
+    fn update_dungeon_spirit(&mut self, dt: f32, world: &World, target: Option<(f32, f32)>) {
         let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
         let (tx, ty) = target.unwrap_or(center);
         let (dx, dy) = (tx - center.0, ty - center.1);
@@ -9398,7 +9371,11 @@ impl Npc {
         let (tx, ty) = target.unwrap_or(center);
         let (dx, dy) = (tx - center.0, ty - center.1);
         let length = (dx * dx + dy * dy).sqrt().max(1.0);
-        let speed = if phase == 1 { DREAD_DASH_SPEED } else { DREAD_CRUISE };
+        let speed = if phase == 1 {
+            DREAD_DASH_SPEED
+        } else {
+            DREAD_CRUISE
+        };
         let smooth = (3.0 * dt).min(1.0);
         self.vx += (dx / length * speed - self.vx) * smooth;
         self.vy += (dy / length * speed - self.vy) * smooth;
@@ -9578,8 +9555,7 @@ impl Npc {
                 GRANITE_SHIELD_COOLDOWN
             };
         }
-        let timer =
-            self.update_fighter(dt, world, registry, target, jump_timer, GRANITE_FIGHTER);
+        let timer = self.update_fighter(dt, world, registry, target, jump_timer, GRANITE_FIGHTER);
         // The shield only works while it stands on something.
         if !self.on_ground {
             shielded = false;
@@ -9881,8 +9857,7 @@ impl Npc {
                     } else {
                         self.x - TILE
                     };
-                    let above =
-                        rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
+                    let above = rect_collision(probe_x, self.y - TILE, TILE, TILE, world, registry);
                     self.vy = if above.blocked() {
                         -SKELETON_LOW_JUMP_SPEED
                     } else {
@@ -10293,11 +10268,12 @@ impl Npc {
     ) {
         let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
         let (target_x, target_y) = target.unwrap_or(center);
-        let visible = target.is_none() || line_of_sight(world, registry, center, (target_x, target_y));
+        let visible =
+            target.is_none() || line_of_sight(world, registry, center, (target_x, target_y));
         // Keep phasing until the body is fully out of the blocks: sight can
         // return while the hitbox still overlaps a wall.
-        let inside_block = rect_collision(self.x, self.y, self.width, self.height, world, registry)
-            .blocked();
+        let inside_block =
+            rect_collision(self.x, self.y, self.width, self.height, world, registry).blocked();
         if visible && !inside_block {
             blocked = 0.0;
             phasing = false;
@@ -10310,10 +10286,7 @@ impl Npc {
         self.no_collision = phasing;
         let (dx, dy) = (target_x - center.0, target_y - center.1);
         let distance = (dx * dx + dy * dy).sqrt().max(1.0);
-        let desired = (
-            dx / distance * PIGRON_SPEED,
-            dy / distance * PIGRON_SPEED,
-        );
+        let desired = (dx / distance * PIGRON_SPEED, dy / distance * PIGRON_SPEED);
         let smooth = (PIGRON_SMOOTH * dt).min(1.0);
         self.vx += (desired.0 - self.vx) * smooth;
         self.vy += (desired.1 - self.vy) * smooth;
@@ -10465,9 +10438,8 @@ impl Npc {
             self.update_fighter(dt, world, registry, target, jump_timer, CRAWDAD_FIGHTER)
         };
         let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
-        let adjacent = target.is_some_and(|(tx, ty)| {
-            (tx - center.0).abs() <= 20.0 && (ty - center.1).abs() <= 20.0
-        });
+        let adjacent = target
+            .is_some_and(|(tx, ty)| (tx - center.0).abs() <= 20.0 && (ty - center.1).abs() <= 20.0);
         if claw_timer <= 0.0 && adjacent && self.on_ground {
             claw_timer = CRAWDAD_CLAW_TIME;
         }
@@ -10569,8 +10541,7 @@ impl Npc {
         let center = (self.x + self.width / 2.0, self.y + self.height / 2.0);
         let aiming = target.is_some_and(|(tx, ty)| {
             let (dx, dy) = (tx - center.0, ty - center.1);
-            dx * dx + dy * dy <= range * range
-                && line_of_sight(world, registry, center, (tx, ty))
+            dx * dx + dy * dy <= range * range && line_of_sight(world, registry, center, (tx, ty))
         });
         if aiming && self.on_ground {
             self.vx = 0.0;
@@ -10767,9 +10738,7 @@ impl Npc {
         // indices with a seed taken from this NPC's state.
         let mut order: Vec<usize> = (0..count).collect();
         let mut rng = SplitMix64::new(
-            u64::from(self.id)
-                ^ (u64::from(self.x.to_bits()) << 16)
-                ^ u64::from(self.y.to_bits()),
+            u64::from(self.id) ^ (u64::from(self.x.to_bits()) << 16) ^ u64::from(self.y.to_bits()),
         );
         for i in (1..count).rev() {
             let j = (rng.next_u64() % (i as u64 + 1)) as usize;
@@ -10783,7 +10752,14 @@ impl Npc {
             let index = index as i32;
             let tx = center.0 - CASTER_TELEPORT_HALF + index % side;
             let ty = center.1 - CASTER_TELEPORT_HALF + index / side;
-            if self.teleport_spot(world, registry, target, (tx, ty), min_tiles, require_dungeon_wall) {
+            if self.teleport_spot(
+                world,
+                registry,
+                target,
+                (tx, ty),
+                min_tiles,
+                require_dungeon_wall,
+            ) {
                 return true;
             }
         }
@@ -10898,8 +10874,8 @@ impl Npc {
             // The head tilts toward a target above, clamped to ±0.8 rad;
             // otherwise its rotation is left frozen.
             if target_y < center.1 {
-                let raw = (target_y - center.1).atan2(target_x - center.0)
-                    + std::f32::consts::FRAC_PI_2;
+                let raw =
+                    (target_y - center.1).atan2(target_x - center.0) + std::f32::consts::FRAC_PI_2;
                 self.rotation = raw.clamp(-0.8, 0.8);
                 // Sand only flies up, within range and line of sight.
                 aiming = raw > -1.2
@@ -11040,7 +11016,10 @@ impl Npc {
     ) {
         let (anchor_x, anchor_y) = anchor;
         // A plant dies when its anchor tile is gone.
-        let (ax, ay) = ((anchor_x / TILE).max(0.0) as usize, (anchor_y / TILE).max(0.0) as usize);
+        let (ax, ay) = (
+            (anchor_x / TILE).max(0.0) as usize,
+            (anchor_y / TILE).max(0.0) as usize,
+        );
         if world.tile(ax, ay).is_none_or(|tile| !tile.is_active()) {
             self.active = false;
             return;
@@ -11317,8 +11296,8 @@ impl Npc {
                 && cooldown <= 0.0
             {
                 let dx = target_x - center.0;
-                let distance = ((target_x - center.0).powi(2) + (target_y - center.1).powi(2))
-                    .sqrt();
+                let distance =
+                    ((target_x - center.0).powi(2) + (target_y - center.1).powi(2)).sqrt();
                 let facing_target = (dx > 0.0) == (self.direction > 0.0);
                 if distance < MEDUSA_START
                     && facing_target
@@ -11360,8 +11339,8 @@ impl Npc {
                 let distance = (dx * dx + dy * dy).sqrt();
                 // Within ±45° of horizontal, or very close.
                 let angle = dy.atan2(dx.abs());
-                let in_cone =
-                    distance < MEDUSA_REACH && (angle.abs() <= std::f32::consts::FRAC_PI_4 || distance < 30.0);
+                let in_cone = distance < MEDUSA_REACH
+                    && (angle.abs() <= std::f32::consts::FRAC_PI_4 || distance < 30.0);
                 if in_cone && line_of_sight(world, registry, center, (target_x, target_y)) {
                     gaze = true;
                 }
@@ -11384,7 +11363,10 @@ impl Npc {
     #[must_use]
     pub fn take_gaze(&mut self) -> Option<f32> {
         let low = self.life * 3 < self.max_life;
-        let Ai::Medusa { phase, timer, gaze, .. } = &mut self.ai else {
+        let Ai::Medusa {
+            phase, timer, gaze, ..
+        } = &mut self.ai
+        else {
             return None;
         };
         if *phase != MedusaPhase::Gaze || !std::mem::take(gaze) {
@@ -11410,11 +11392,7 @@ impl Npc {
                     && (target_y - center.1).abs() <= self.height / 2.0 + 100.0
             });
             // A nearby player, damage or any movement reveals the chest.
-            if near
-                || self.life < self.max_life
-                || self.vx.abs() > 0.001
-                || self.vy.abs() > 0.001
-            {
+            if near || self.life < self.max_life || self.vx.abs() > 0.001 || self.vy.abs() > 0.001 {
                 phase.revealed = true;
             }
         }

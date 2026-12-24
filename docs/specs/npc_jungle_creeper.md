@@ -1,52 +1,52 @@
 # Jungle Creeper
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::JungleCreeper` (внутренний id 199), `Ai::Climber`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::JungleCreeper` (internal id 199), `Ai::Climber`.
 
-## Характеристики (Terraria NPC 236/237, Classic)
+## Characteristics (Terraria NPC 236/237, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Max Life | 400 | высокая |
-| Контактный урон | 100 | высокая |
-| Defense | 28 | высокая |
-| KB resist | 75% | высокая |
-| Иммунитеты | Bleeding, Hemorrhage, Poisoned | высокая |
-| Хитбокс | не публичен (в реализации 50×20, оценка семейства) | не подтверждено |
-| Дебафф | Acid Venom, 10%, 4 с | высокая |
-| Снаряд | Web Spit (472), только Expert: 36 урона, Webbed 0.5–2.5 с | высокая |
-| Монеты | 10S | высокая |
+| Max Life | 400 | high |
+| Contact damage | 100 | high |
+| Defense | 28 | high |
+| KB resist | 75% | high |
+| Immunities | Bleeding, Hemorrhage, Poisoned | high |
+| Hitbox | not published (50×20 in the implementation, family estimate) | unconfirmed |
+| Debuff | Acid Venom, 10%, 4 s | high |
+| Projectile | Web Spit (472), Expert only: 36 damage, Webbed 0.5–2.5 s | high |
+| Coins | 10S | high |
 
-Дропы: только монеты и баннер.
+Drops: coins and the banner only.
 
 ## AI
 
-- На земле Fighter AI, на стене Spider AI (переключение по фоновой стене).
-- Лазает по стенам, включая потолок; проходит платформы; не пролезает в шахту
-  шириной 2 тайла.
-- В оригинале земной и стенный варианты — разные id (236/237).
-- Web Spit: кулдаун 3 с, пауза без цели/линии огня, +0.33–1 с при уроне.
-- Точные скорости и ускорения не публичны.
+- Fighter AI on the ground, Spider AI on a wall (switches based on the background wall).
+- Climbs walls, including the ceiling; passes through platforms; cannot fit
+  into a shaft 2 tiles wide.
+- In the original, the ground and wall variants are different ids (236/237).
+- Web Spit: 3 s cooldown, pause when there is no target/line of fire, +0.33–1 s on damage.
+- Exact speeds and accelerations are not published.
 
-## Текстуры
+## Textures
 
-- `NPC_236` (земля): лист **84×140**, **5 кадров 84×28** (1 колонка).
-- `NPC_237` (стена): лист **60×248**, **4 кадра 60×62** (1 колонка).
-- Семантика кадров не подтверждена (циклы ходьбы и лазания).
+- `NPC_236` (ground): sheet **84×140**, **5 frames 84×28** (1 column).
+- `NPC_237` (wall): sheet **60×248**, **4 frames 60×62** (1 column).
+- Frame semantics are not confirmed (walking and climbing cycles).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::jungle_creeper`: 50×20, 400 HP, урон 100, defense 28, KB resist 0.75.
-- AI: `Ai::Climber` (общий с пауками): лазание по фоновым стенам, ходьба
-  без них.
-- Клиент: земная текстура `NPC_236` и стенная `NPC_237` через `wall_sprite`.
-- Контакт: шанс 10% наложить Acid Venom (4 с).
-- Спавн: подземный ростер (Underground Jungle и Hardmode не смоделированы).
+- `Npc::jungle_creeper`: 50×20, 400 HP, damage 100, defense 28, KB resist 0.75.
+- AI: `Ai::Climber` (shared with spiders): climbs background walls, walks
+  without them.
+- Client: the ground texture `NPC_236` and the wall texture `NPC_237` via `wall_sprite`.
+- Contact: 10% chance to apply Acid Venom (4 s).
+- Spawn: underground roster (Underground Jungle and Hardmode are not modelled).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публичен.
-- Web Spit (Expert) не реализован.
-- Скорости/ускорения Fighter/Spider AI не подтверждены.
-- Семантика кадров обоих листов не подтверждена.
-- Отличается ли урон варианта «на стене», не подтверждено.
+- Hitbox is not published.
+- Web Spit (Expert) is not implemented.
+- Fighter/Spider AI speeds/accelerations are not confirmed.
+- The frame semantics of both sheets are not confirmed.
+- Whether the "on the wall" variant's damage differs is not confirmed.

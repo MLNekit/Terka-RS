@@ -1,48 +1,48 @@
 # Blazing Wheel
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::BlazingWheel` (внутренний id 375), общий `Ai::Climber`.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::BlazingWheel` (internal id 375), shared `Ai::Climber`.
 
-## Характеристики (Terraria NPC 72, Classic)
+## Stats (Terraria NPC 72, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Invincible, Dungeon | высокая |
-| AI | Blazing Wheel AI: катится по стенам/полу/потолку | высокая |
-| Max Life | 100 | высокая |
-| Контактный урон | 24 | высокая |
-| Defense | 100 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | 40×40 (вторичные данные: в проекте 40×40) | средняя |
-| Дебафф | нет (даже On Fire! не накладывает) | высокая |
+| Type | Enemy, Invincible, Dungeon | high |
+| AI | Blazing Wheel AI: rolls along walls/floor/ceiling | high |
+| Max Life | 100 | high |
+| Contact damage | 24 | high |
+| Defense | 100 | high |
+| KB resist | 100% | high |
+| Hitbox | 40×40 (secondary data: 40×40 in the project) | medium |
+| Debuff | none (does not even apply On Fire!) | high |
 
-Монет и дропов нет. Снарядов нет. Он неуязвим в оригинале.
+No coins or drops. No projectiles. It is invincible in the original.
 
 ## AI
 
-- Катится по поверхности твёрдых блоков с высокой скоростью, проходит
-  сквозь открытые двери, сквозь платформы проваливается.
-- При 2–3 тайлах свободного пространства исчезает; если убрать все блоки
-  под ним, летит к ближайшей твёрдой поверхности.
-- Не ограничен биомом Dungeon; Expert/Master меняют только life/damage.
+- Rolls along the surface of solid blocks at high speed, passes
+  through open doors, and falls through platforms.
+- It despawns when there are 2–3 tiles of free space; if all blocks
+  under it are removed, it flies to the nearest solid surface.
+- Not restricted to the Dungeon biome; Expert/Master only change life/damage.
 
-## Спавн
+## Spawn
 
-- Dungeon, чаще в зонах с tiled-стенами. Веса не публикуются.
+- Dungeon, more often in areas with tiled walls. Weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_72`: лист **34×144**, **4 кадра 34×36** (по профилю непрозрачных строк).
+- `NPC_72`: sheet **34×144**, **4 frames of 34×36** (by the opaque-row profile).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::blazing_wheel`: 40×40, 100 HP, урон 24, defense 100, KB resist 1.0,
+- `Npc::blazing_wheel`: 40×40, 100 HP, damage 24, defense 100, KB resist 1.0,
   `Ai::Climber`.
-- Неуязвимость смоделирована очень высокой защитой (не полной
-  неуязвимостью) — упрощение.
-- Спрайт: `NPC_72` (34×36, 4 кадра).
+- Invincibility is modeled with very high defense (not complete
+  invincibility) — a simplification.
+- Sprite: `NPC_72` (34×36, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Качение по поверхностям и исчезновение в тесных зонах упрощены
-  до поведения Climber; точные скорости не публикуются.
+- Rolling along surfaces and despawning in tight spaces are simplified
+  to Climber behavior; exact speeds are not published.

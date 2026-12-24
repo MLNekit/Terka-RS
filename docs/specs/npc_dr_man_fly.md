@@ -1,78 +1,78 @@
 # Dr. Man Fly
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::DrManFly` (внутренний id 235), `Ai::DrManFly`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::DrManFly` (internal id 235), `Ai::DrManFly`.
 
-## Характеристики (Terraria NPC 468, Classic)
+## Stats (Terraria NPC 468, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Solar Eclipse, Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 500 | высокая |
-| Контактный урон | 65 | высокая |
-| Defense | 24 | высокая |
-| KB resist | 40% | высокая |
-| Хитбокс | 18×40 (данные вики-модуля) | средняя |
-| Дебафф | не документирован | не подтверждено |
-| Монеты | 13S | высокая |
+| Type | Enemy, Solar Eclipse, Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 500 | high |
+| Contact damage | 65 | high |
+| Defense | 24 | high |
+| KB resist | 40% | high |
+| Hitbox | 18×40 (wiki module data) | medium |
+| Debuff | not documented | unconfirmed |
+| Coins | 13S | high |
 
-Дропы: Toxic Flask 2.5%, Dr. Man Fly Mask и Lab Coat по 2%, баннер
-(25 убийств). Впервые появился в 1.3.0.1.
+Drops: Toxic Flask 2.5%, Dr. Man Fly Mask and Lab Coat 2% each, banner
+(25 kills). First appeared in 1.3.0.1.
 
-## Снаряд
+## Projectile
 
-- Flask, Terraria Projectile **501** (не путать с облаками оружия Toxic Flask,
-  510–513).
-- Урон 100 / 200 / 300 (Classic/Expert/Master).
-- Летит по дуге; при попадании оставляет облако токсичного газа с уроном
-  по площади.
-- Дебафф не документирован; точные скорость и тайминги не опубликованы.
+- Flask, Terraria Projectile **501** (not to be confused with the Toxic Flask
+  weapon clouds, 510–513).
+- Damage 100 / 200 / 300 (Classic/Expert/Master).
+- Flies along an arc; on impact leaves a toxic gas cloud with area
+  damage.
+- Debuff is not documented; exact speed and timings are not published.
 
 ## AI
 
-- Fighter AI: идёт к игроку, прыгает через препятствия, открывает двери.
-- Двигается заметно медленнее большинства врагов Solar Eclipse.
-- Перед броском на мгновение замирает на месте, затем бросает флакон.
-- Кулдаун броска, скорость снаряда и паттерн прицеливания не опубликованы.
-- Специфичных Expert/Master-механик не описано (только масштабирование
-  жизни/урона и KB resist 46/52%).
+- Fighter AI: walks toward the player, jumps over obstacles, opens doors.
+- Moves noticeably slower than most Solar Eclipse enemies.
+- Before throwing it freezes in place for a moment, then throws the flask.
+- Throw cooldown, projectile speed and aiming pattern are not published.
+- No specific Expert/Master mechanics are described (only scaling of
+  life/damage and KB resist 46/52%).
 
-## Спавн
+## Spawn
 
-- Solar Eclipse, поверхность, Hardmode, после Plantera.
-- Spawn weight и лимиты экземпляров не публикуются.
+- Solar Eclipse, surface, Hardmode, after Plantera.
+- Spawn weight and instance limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_468`: лист **40×1040**, **20 кадров 40×52** (1 колонка) — измерено
-  декодированием `NPC_468.xnb`.
-- 2×2-дублирование пикселей (логический кадр 20×26) — проверено.
-- Семантика 20 кадров: предположительно стандартный цикл Fighter AI.
-- `Projectile_501` (Flask): **14×14**, один кадр, 2×2-дублирование.
-- `Projectile_510` (Toxic Cloud): **18×18**, один кадр.
+- `NPC_468`: sheet **40×1040**, **20 frames 40×52** (1 column) — measured by
+  decoding `NPC_468.xnb`.
+- 2×2 pixel duplication (logical frame 20×26) — verified.
+- Semantics of the 20 frames: presumably the standard Fighter AI cycle.
+- `Projectile_501` (Flask): **14×14**, one frame, 2×2 duplication.
+- `Projectile_510` (Toxic Cloud): **18×18**, one frame.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::dr_man_fly`: 18×40, 500 HP, урон 65, defense 24, KB resist 0.40.
-- `Ai::DrManFly { jump_timer, attack_timer, aiming }`: медленный fighter
-  (70 px/s, ускорение 180); при цели в радиусе 400 px и прямой видимости
-  останавливается; по таймеру (2 с) бросает флакон.
-- `ProjectileType::Flask`: hazard с гравитацией 720 px/s²; при попадании
-  в игрока, тайл или по истечении жизни оставляет `ProjectileType::ToxicGas`.
-- `ProjectileType::ToxicGas`: неподвижное облако 48×48, жизнь 2 с, урон 60
-  (один хит на игрока).
-- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(DrManFly)` = true.
-- Спрайты: NPC_468 (40×52, 20 кадров); Flask — Projectile_501; газ —
-  Projectile_510 (гипотеза).
+- `Npc::dr_man_fly`: 18×40, 500 HP, damage 65, defense 24, KB resist 0.40.
+- `Ai::DrManFly { jump_timer, attack_timer, aiming }`: slow fighter
+  (70 px/s, acceleration 180); when the target is within 400 px and in line
+  of sight it stops; on a timer (2 s) it throws the flask.
+- `ProjectileType::Flask`: hazard with gravity 720 px/s²; on hitting
+  a player, a tile or at the end of its lifetime it leaves `ProjectileType::ToxicGas`.
+- `ProjectileType::ToxicGas`: stationary cloud 48×48, lifetime 2 s, damage 60
+  (one hit per player).
+- Spawn: added to `SOLAR_ECLIPSE`, `requires_hardmode(DrManFly)` = true.
+- Sprites: NPC_468 (40×52, 20 frames); Flask — Projectile_501; gas —
+  Projectile_510 (hypothesis).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Кулдаун броска, скорость снаряда и точный паттерн не опубликованы —
-  используются проектные значения.
-- Урон газа, его площадь и длительность — проектные значения.
-- Точный id облака газа от вражеского флакона не документирован (взят
-  Projectile_510 как представитель набора Toxic Cloud).
-- Дебафф флакона не подтверждён.
-- Семантика 20 кадров анимации не подтверждена.
-- Spawn weight и лимиты не публикуются.
+- Throw cooldown, projectile speed and the exact pattern are not published —
+  project values are used.
+- Gas damage, area and duration are project values.
+- The exact id of the gas cloud from the enemy flask is not documented
+  (Projectile_510 is taken as a representative of the Toxic Cloud set).
+- The flask's debuff is unconfirmed.
+- The semantics of the 20 animation frames are unconfirmed.
+- Spawn weight and limits are not published.

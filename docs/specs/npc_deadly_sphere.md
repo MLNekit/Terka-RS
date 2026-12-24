@@ -1,62 +1,62 @@
 # Deadly Sphere
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::DeadlySphere` (внутренний id 234), `Ai::DeadlySphere`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::DeadlySphere` (internal id 234), `Ai::DeadlySphere`.
 
-## Характеристики (Terraria NPC 467, Classic)
+## Stats (Terraria NPC 467, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Solar Eclipse, Hardmode | высокая |
-| AI | летающий AI с фазами сближения и рывка (aiStyle 85) | средняя |
-| Max Life | 350 | высокая |
-| Контактный урон | 100 | высокая |
-| Defense | 80 | высокая |
-| KB resist | 30% | высокая |
-| Хитбокс | не публикуется (в реализации 34×34) | не подтверждено |
-| Дебафф | не накладывает | средняя |
-| Монеты | 9S | высокая |
+| Type | Enemy, Solar Eclipse, Hardmode | high |
+| AI | flying AI with approach and dash phases (aiStyle 85) | medium |
+| Max Life | 350 | high |
+| Contact damage | 100 | high |
+| Defense | 80 | high |
+| KB resist | 30% | high |
+| Hitbox | not published (implementation uses 34×34) | unconfirmed |
+| Debuff | none applied | medium |
+| Coins | 9S | high |
 
-Дропы: Deadly Sphere Staff 3.33%, баннер (25 убийств).
+Drops: Deadly Sphere Staff 3.33%, banner (25 kills).
 
 ## AI
 
-- Летает без гравитации.
-- Фаза сближения: движется к игроку, **проходя сквозь блоки**.
-- Фаза рывка: при сближении разгоняется и совершает быстрый рывок к игроку;
-  в этой фазе сквозь блоки не проходит, старается держаться над игроком.
-- Точные тайминги, ускорение, скорость и радиус обнаружения не публикуются.
-- Снарядов не выпускает (шипы — часть анимации).
+- Flies without gravity.
+- Approach phase: moves toward the player, **passing through blocks**.
+- Dash phase: when close it accelerates and performs a fast dash at the player;
+  in this phase it does not pass through blocks and tries to stay above the player.
+- Exact timings, acceleration, speed and detection radius are not published.
+- Does not fire projectiles (spikes are part of the animation).
 
-## Спавн
+## Spawn
 
-- Solar Eclipse, поверхность, Hardmode, после Plantera.
-- Вес спавна и лимит экземпляров не публикуются.
+- Solar Eclipse, surface, Hardmode, after Plantera.
+- Spawn weight and instance limit are not published.
 
-## Текстура
+## Texture
 
-- `NPC_467`: лист **46×598**, **13 кадров 46×46** (1 колонка) — измерено
-  декодированием `NPC_467.xnb` в `46x598 frames=13`.
-- 2×2-дублирование пикселей (логический кадр 23×23) — проверено по первому
-  кадру.
-- Разбиение кадров на используемую и вторую форму (7 + 6) не подтверждено.
+- `NPC_467`: sheet **46×598**, **13 frames 46×46** (1 column) — measured by
+  decoding `NPC_467.xnb` as `46x598 frames=13`.
+- 2×2 pixel duplication (logical frame 23×23) — verified on the first
+  frame.
+- Splitting frames into the used form and the second form (7 + 6) is unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::deadly_sphere`: 34×34, 350 HP, урон 100, defense 80, KB resist 0.30,
-  `no_collision` по умолчанию.
+- `Npc::deadly_sphere`: 34×34, 350 HP, damage 100, defense 80, KB resist 0.30,
+  `no_collision` by default.
 - `Ai::DeadlySphere { timer, dashing }`:
-  - сближение: плавно тянется к цели со скоростью 100 px/s, сквозь блоки;
-  - рывок: при дистанции <150 px разгоняется до 400 px/s на 0.5 с с
-    коллизией тайлов, затем пауза 1.5 с;
-  - `no_collision` выставляется в соответствии с фазой.
-- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(DeadlySphere)` = true.
-- Спрайт: `NPC_467`, кадр 46×46, 13 кадров.
+  - approach: smoothly pulls toward the target at 100 px/s, through blocks;
+  - dash: at distance <150 px accelerates to 400 px/s for 0.5 s with
+    tile collision, then a 1.5 s pause;
+  - `no_collision` is set according to the phase.
+- Spawn: added to `SOLAR_ECLIPSE`, `requires_hardmode(DeadlySphere)` = true.
+- Sprite: `NPC_467`, frame 46×46, 13 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- AI-константы (скорость сближения, ускорение рывка, интервал, радиус
-  обнаружения) не подтверждены — используются проектные значения.
-- Скорость и порядок 13-кадровой анимации не подтверждены.
-- Вес спавна и лимит экземпляров не публикуются.
+- Hitbox is not published.
+- AI constants (approach speed, dash acceleration, interval, detection
+  radius) are unconfirmed — project values are used.
+- Speed and order of the 13-frame animation are unconfirmed.
+- Spawn weight and instance limit are not published.

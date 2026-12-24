@@ -1,51 +1,52 @@
 # Umbrella Slime
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::UmbrellaSlime` (внутренний id 303), общий `Ai::Slime`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::UmbrellaSlime` (internal id 303), shared `Ai::Slime`.
 
-## Характеристики (Terraria NPC 225, Classic)
+## Stats (Terraria NPC 225, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Slime, Rain + Day (surface), pre-Hardmode | высокая |
-| AI | Slime AI | высокая |
-| Max Life | 35 | высокая |
-| Контактный урон | 10 | высокая |
-| Defense | 5 | высокая |
-| KB resist | 25% | высокая |
-| Хитбокс | не публикуется (в проекте 24×18 провизорно) | низкая |
-| Дебафф | нет | высокая |
-| Монеты | 2S | высокая |
+| Type | Enemy, Slime, Rain + Day (surface), pre-Hardmode | high |
+| AI | Slime AI | high |
+| Max Life | 35 | high |
+| Contact damage | 10 | high |
+| Defense | 5 | high |
+| KB resist | 25% | high |
+| Hitbox | not published (project 24×18 provisional) | low |
+| Debuff | none | high |
+| Coins | 2S | high |
 
-Дропы: Gel 2–6 (97.78%; таблица Slimes говорит 2–5), Umbrella Hat 2.22%,
-баннер. Иммунитет к Bleeding, Hemorrhage, Poisoned. Royal Gel делает пассивным.
-Expert/Master: прогрессия Pre-HM → HM → Post-Plantera (вторичные данные).
+Drops: Gel 2–6 (97.78%; the Slimes table says 2–5), Umbrella Hat 2.22%,
+banner. Immune to Bleeding, Hemorrhage, Poisoned. Royal Gel makes it passive.
+Expert/Master: Pre-HM → HM → Post-Plantera progression (secondary data).
 
 ## AI
 
-- Slime AI: прыгает к игроку, плавает, запрыгивает на платформы.
-  Утверждение «может спрыгивать с платформ» помечено на вики как [Verify].
-- Зонт косметический, механик не описано; фаз и снарядов нет.
-- Тайминги прыжков не публикуются.
+- Slime AI: jumps toward the player, swims, hops onto platforms.
+  The claim "can jump down from platforms" is marked on the wiki as [Verify].
+- The umbrella is cosmetic, no mechanic is described; no phases or projectiles.
+- Jump timings are not published.
 
-## Спавн
+## Spawn
 
-- Во время дождя днём на поверхности. Веса и лимиты не публикуются.
-- В проекте: добавляется в пул при `weather.is_raining()` на поверхности
-  (Snow исключён по аналогии с Angry Nimbus; Blizzard-спавн не подтверждён).
+- During rain in the daytime on the surface. Weights and limits not published.
+- In the project: added to the pool when `weather.is_raining()` on the surface
+  (Snow excluded by analogy with Angry Nimbus; Blizzard spawning not confirmed).
 
-## Текстура
+## Texture
 
-- `NPC_225`: лист **48×120**, Color. Сетка кадров не хранится в ассете;
-  2 колонки × 4 ряда (кадр 24×30, 8 кадров) — вывод по аналогии, не факт.
+- `NPC_225`: sheet **48×120**, Color. The frame grid is not stored in the
+  asset; 2 columns × 4 rows (frame 24×30, 8 frames) — an inference by analogy,
+  not a fact.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::umbrella_slime`: 24×18 (провизорно), 35 HP, урон 10, defense 5,
+- `Npc::umbrella_slime`: 24×18 (provisional), 35 HP, damage 10, defense 5,
   KB resist 0.25.
-- Спрайт: `NPC_225` (24×30, 2×4).
+- Sprite: `NPC_225` (24×30, 2×4).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован; сетка кадров не подтверждена.
-- Umbrella Hat и прогрессия Expert/Master не реализованы.
+- Hitbox not published; frame grid not confirmed.
+- Umbrella Hat and Expert/Master progression are not implemented.

@@ -1,23 +1,23 @@
-# ADR-0003: XNB и LZX
+# ADR-0003: XNB and LZX
 
-- Статус: принято
-- Дата: 2026-12-20
+- Status: accepted
+- Date: 2026-12-20
 
-## Контекст
+## Context
 
-Контент Terraria поставляется в XNB (XNA 4.0 Content Pipeline), большинство файлов
-сжаты LZX (XMemCompress). Нужен собственный разбор контейнера и надёжная декомпрессия.
+Terraria content is shipped in XNB (XNA 4.0 Content Pipeline), and most files
+are compressed with LZX (XMemCompress). We need our own container parser and reliable decompression.
 
-## Решение
+## Decision
 
-- Контейнер и ридеры (Texture2D и др.) реализуем сами в `terraria-assets`: побайтовый
-  контроль размеров, никаких паник на повреждённых данных.
-- Декомпрессию LZX берём из крейта `lzxd` (MIT/Apache-2.0): он проверен на XNB,
-  поддерживает кадры по 32 KiB и окно 64 KiB. Собственный LZX-декодер не пишем,
-  пока нет причины (лицензионной или производительностной).
-- LZ4-вариант XNB отклоняем: Terraria его не использует.
+- We implement the container and readers (Texture2D, etc.) ourselves in `terraria-assets`: byte-by-byte
+  size checks, no panics on corrupted data.
+- We take LZX decompression from the `lzxd` crate (MIT/Apache-2.0): it has been verified on XNB,
+  supports 32 KiB frames and a 64 KiB window. We do not write our own LZX decoder
+  while there is no reason (licensing or performance).
+- We reject the LZ4 variant of XNB: Terraria does not use it.
 
-## Последствия
+## Consequences
 
-- Меньше риска ошибок в сложном алгоритме.
-- Зависимость зафиксирована в workspace; при необходимости заменяется без изменения API.
+- Less risk of bugs in a complex algorithm.
+- The dependency is pinned in the workspace; if needed, it can be replaced without changing the API.

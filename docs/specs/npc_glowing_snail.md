@@ -1,37 +1,37 @@
 # Glowing Snail
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::GlowingSnail` (внутренний id 413), общий `Ai::Critter`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::GlowingSnail` (internal id 413), shared `Ai::Critter`.
 
-## Характеристики (Terraria NPC 360, Classic)
+## Stats (Terraria NPC 360, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, Glowing Mushroom biome | высокая |
-| AI | Snail AI (ползает) | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | Critter, Glowing Mushroom biome | high |
+| AI | Snail AI (crawls) | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-Ловится Bug Net; Glowing Snail Cage; bait power 15; продаётся за 50S;
+Caught with Bug Net; Glowing Snail Cage; bait power 15; sells for 50S;
 Effective NPC count 0.5.
 
-## Спавн
+## Spawn
 
-- Surface/underground Glowing Mushroom biome, «uncommon»; чаще под землёй.
-  Может появиться в Blood Moon. Статуя (20%) даёт неловимых.
+- Surface/underground Glowing Mushroom biome, "uncommon"; more often underground.
+  Can appear during Blood Moon. Statue (20%) gives uncatchable ones.
 
-## Текстура
+## Texture
 
-- `NPC_360`: лист **42×144**, **6 кадров 42×24** (1 колонка; вывод по размерам).
+- `NPC_360`: sheet **42×144**, **6 frames 42×24** (1 column; inferred from dimensions).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::glowing_snail`: 20×14 (провизорно), 5 HP, урон 0, defense 0,
+- `Npc::glowing_snail`: 20×14 (provisional), 5 HP, damage 0, defense 0,
   `Ai::Critter`.
-- Спрайт: `NPC_360` (42×24, 6 кадров).
+- Sprite: `NPC_360` (42×24, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн, поимка и приманка не реализованы.
+- Spawn, catching and bait are not implemented.

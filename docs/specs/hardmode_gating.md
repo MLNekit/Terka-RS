@@ -1,43 +1,43 @@
 # Hardmode gating
 
-Статус: реализовано. Источник списка Hardmode-врагов — поспецифичные спеки
-NPC в `docs/specs/` (каждая отмечает Hardmode, если вики его указывает).
+Status: implemented. The source for the Hardmode enemy list is the per-NPC
+specs in `docs/specs/` (each marks Hardmode where the wiki indicates it).
 
-## Зачем
+## Why
 
-До этого витка все враги спавнились всегда, включая Hardmode-only (Wraith,
-Pigron, Paladin, Necromancer, Ice Golem и др.), что делало спавн-таблицы
-неточными. Оригинал переключает мир в Hardmode после победы над Wall of
-Flesh.
+Before this iteration, all enemies spawned at all times, including
+Hardmode-only ones (Wraith, Pigron, Paladin, Necromancer, Ice Golem, etc.),
+which made spawn tables inaccurate. The original switches the world into
+Hardmode after defeating the Wall of Flesh.
 
-## Реализация
+## Implementation
 
-- `GameState::hardmode: bool` (по умолчанию false), доступ через
+- `GameState::hardmode: bool` (defaults to false), accessed via
   `hardmode()` / `set_hardmode(bool)`.
-- `requires_hardmode(kind) -> bool` — первый проход по спекам: Wraith,
+- `requires_hardmode(kind) -> bool` — first pass over the specs: Wraith,
   Ice Elemental, Ice Golem, Pigron (3), Necromancer, Paladin, Bone Lee,
   Diabolist (2), Ragged Caster (2), Giant Cursed Skull, Skeleton
   Commando/Sniper, Tactical Skeleton, Basilisk, Dune Splicer, Desert Spirit,
   Lamia (2), Ghoul (4), Sand Poacher, Clown, Medusa, World Feeder, Mimic,
   Corruptor, Giant/Ice Tortoise, Wyvern, Giant Bat/Flying Fox, Derpling.
-- `GameState::allowed_spawns(table)` фильтрует таблицу спавна до Hardmode;
-  таблица, состоящая только из Hardmode-врагов, сохраняется как есть.
-- `enemy_type()` выбирает из отфильтрованного пула (общий для биомных и
-  событийных таблиц).
+- `GameState::allowed_spawns(table)` filters the spawn table down to Hardmode;
+  a table consisting only of Hardmode enemies is kept as-is.
+- `enemy_type()` picks from the filtered pool (shared by biome and event
+  tables).
 
-## Проверка
+## Verification
 
-- `hardmode_gates_hardmode_enemies`: Wraith отфильтрован до Hardmode и
-  возвращается после `set_hardmode(true)`; Dark Caster не фильтруется.
-- `underground_spawns_use_the_underground_table` дополнительно требует,
-  чтобы до Hardmode не заспавнилось ни одного Hardmode-only врага.
-- Полный `cargo test --workspace` и clippy зелёные.
+- `hardmode_gates_hardmode_enemies`: Wraith is filtered out before Hardmode and
+  returns after `set_hardmode(true)`; Dark Caster is not filtered.
+- `underground_spawns_use_the_underground_table` additionally requires that
+  before Hardmode no Hardmode-only enemy has spawned.
+- Full `cargo test --workspace` and clippy are green.
 
-## Ограничения
+## Limitations
 
-- Переключение в игре: смерть **Wall of Flesh** (NPC 50) в серверном тике
-  включает Hardmode; также доступен `set_hardmode` для тестов и инструментов.
-- Список Hardmode-врагов неполон: он покрывает описанные спеки, остальные
-  враги пока считаются доступными всегда.
-- Биомная принадлежность (Corruption/Crimson/Hallow/Underground Desert
-  и т.п.) по-прежнему не моделируется; фильтрация только по Hardmode.
+- In-game switching: the death of **Wall of Flesh** (NPC 50) in a server tick
+  enables Hardmode; `set_hardmode` is also available for tests and tools.
+- The Hardmode enemy list is incomplete: it covers the described specs; the
+  remaining enemies are still treated as always available.
+- Biome membership (Corruption/Crimson/Hallow/Underground Desert, etc.) is
+  still not modeled; filtering is by Hardmode only.

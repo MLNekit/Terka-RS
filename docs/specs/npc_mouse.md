@@ -1,37 +1,37 @@
 # Mouse
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Mouse` (внутренний id 364), общий `Ai::Critter`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Mouse` (internal id 364), shared `Ai::Critter`.
 
-## Характеристики (Terraria NPC 300, Classic)
+## Stats (Terraria NPC 300, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter | высокая |
-| AI | Passive AI | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | Critter | high |
+| AI | Passive AI | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-Gold Mouse — NPC 447 (1/400). Ловится Bug Net; клетка Mouse Cage;
-приманкой не служит. Враги мышей не трогают.
+Gold Mouse — NPC 447 (1/400). Caught with Bug Net; Mouse Cage cage;
+not used as bait. Enemies do not attack mice.
 
-## Спавн
+## Spawn
 
-- Underground/Cavern, кроме Ice, Crimson, Corruption, Jungle, Hallow;
-  чаще у unsafe Living Wood Walls; town NPC снижают спавн.
+- Underground/Cavern, except Ice, Crimson, Corruption, Jungle, Hallow;
+  more often near unsafe Living Wood Walls; town NPCs reduce spawns.
 
-## Текстура
+## Texture
 
-- `NPC_300`: лист **20×96**, **6 кадров 20×16** (вывод по пропорциям).
+- `NPC_300`: sheet **20×96**, **6 frames 20×16** (inferred from proportions).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::mouse`: 16×12 (провизорно), 5 HP, урон 0, defense 0.
-- AI: общий `Ai::Critter`.
-- Спрайт: `NPC_300` (20×16, 6 кадров).
+- `Npc::mouse`: 16×12 (provisional), 5 HP, damage 0, defense 0.
+- AI: shared `Ai::Critter`.
+- Sprite: `NPC_300` (20×16, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн, поимка и золотой вариант не реализованы.
+- Spawn, catching and the golden variant are not implemented.

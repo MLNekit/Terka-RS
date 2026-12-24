@@ -1,64 +1,64 @@
-# Medusa и окаменение (Stoned)
+# Medusa and petrification (Stoned)
 
-Статус: research (вики + установка 1.4.6.2; часть чисел из справочника 1.4.5.6,
-помечена). Реализация: `Npc::medusa`, `Ai::Medusa`, `BuffKind::Stoned`.
+Status: research (wiki + 1.4.6.2 installation; some numbers are from the 1.4.5.6 reference,
+marked). Implementation: `Npc::medusa`, `Ai::Medusa`, `BuffKind::Stoned`.
 
 ## Medusa (Terraria NPC 480)
 
-| свойство | значение |
+| property | value |
 |---|---|
-| AI | Fighter AI (наземный, ходит/прыгает) |
+| AI | Fighter AI (ground, walks/jumps) |
 | Max Life | 400 (Classic) |
-| Контактный урон | 30 |
+| Contact damage | 30 |
 | Defense | 20 |
 | KB resist | 85% |
-| Иммунитеты | Confused |
-| Хитбокс | 18×40 (из справочника 1.4.5.6, официально не опубликован) |
-| Скорость | 1.5 px/тик при полном HP, до 3.5 перед смертью |
+| Immunities | Confused |
+| Hitbox | 18×40 (from the 1.4.5.6 reference, not officially published) |
+| Speed | 1.5 px/tick at full HP, up to 3.5 before death |
 
-## Окаменение
+## Petrification
 
-- Старт атаки: игрок строго < 900 px, прямая видимость, Medusa на земле и
-  смотрит в сторону игрока.
-- Замах 20 тиков, затем окно взгляда 180 тиков (240 при HP < 1/3).
-- Наложение каждый тик окна: игрок < 700 px, в пределах ±45° от горизонтали
-  (или < 30 px), игрок смотрит на Medusa, Medusa смотрит на игрока, есть
-  линия видимости.
-- Дебафф **Stoned** (buff id 156), длительность `60 + остаток взгляда` тиков
-  (при HP < 1/3 `90 + остаток`), урон при наложении 20.
-- Stoned блокирует движение, прыжок и использование предметов, но гравитация
-  продолжает действовать; урон от падения повышен.
-- Кулдаун после взгляда 300 тиков (240 при HP < 1/3), после сброса 180;
-  удар сбрасывает атаку.
+- Attack start: player strictly < 900 px, direct line of sight, Medusa on the ground and
+  facing the player.
+- Windup 20 ticks, then a gaze window of 180 ticks (240 at HP < 1/3).
+- Application every tick of the window: player < 700 px, within ±45° of horizontal
+  (or < 30 px), the player looks at Medusa, Medusa looks at the player, a line of
+  sight exists.
+- Debuff **Stoned** (buff id 156), duration `60 + remaining gaze` ticks
+  (at HP < 1/3 `90 + remaining`), damage on application 20.
+- Stoned blocks movement, jumping and item use, but gravity
+  still applies; fall damage is increased.
+- Cooldown after the gaze 300 ticks (240 at HP < 1/3), after a reset 180;
+  a hit resets the attack.
 
-## Спавн и дропы
+## Spawn and drops
 
-- Hardmode, Marble Cave в Cavern layer; одновременно одна естественная Medusa.
-- Дропы: Medusa Head 4%, Pocket Mirror 2.5% (5% Expert), Pizza 2%, монеты.
+- Hardmode, Marble Cave in the Cavern layer; one natural Medusa at a time.
+- Drops: Medusa Head 4%, Pocket Mirror 2.5% (5% Expert), Pizza 2%, coins.
 
-## Текстура
+## Texture
 
-- NPC_480, 46×1550, 25 кадров по 46×62.
-- Кадры: idle 0–7, воздух 8, ходьба 10–20, атака/взгляд 21–24.
+- NPC_480, 46×1550, 25 frames of 46×62.
+- Frames: idle 0–7, air 8, walking 10–20, attack/gaze 21–24.
 
-## Реализация
+## Implementation
 
-- `NpcType::Medusa = 133`, 18×40, 400 HP, урон 30, защита 20, KB resist 0.85.
-- `Ai::Medusa { phase, timer, cooldown, gaze }` с фазами Idle/Windup/Gaze:
-  ходьба со скоростью от HP, замах 20 тиков, окно взгляда 3/4 с, проверка
-  дистанции и конуса ±45° с линией видимости, кулдаун 5 с, удар сбрасывает.
-- `Npc::take_gaze() -> Option<f32>` возвращает длительность окаменения; сервер
-  применяет Stoned ближайшему игроку, который смотрит на Medusa, и наносит
-  20 урона; в одиночной игре то же делает клиент.
-- `BuffKind::Stoned` (id 4) блокирует ввод игрока.
-- Лист NPC_480 (25 кадров), подземная таблица спавна (Marble Cave не смоделирован).
-- Проверено: `medusa_petrifies_a_target_in_front` (взгляд накладывается,
-  длительность 1–4 с), `stoned_blocks_movement`; workspace-тесты и clippy зелёные.
+- `NpcType::Medusa = 133`, 18×40, 400 HP, damage 30, defense 20, KB resist 0.85.
+- `Ai::Medusa { phase, timer, cooldown, gaze }` with phases Idle/Windup/Gaze:
+  walking at a speed based on HP, windup 20 ticks, gaze window 3/4 s, check of
+  distance and the ±45° cone with line of sight, cooldown 5 s, a hit resets it.
+- `Npc::take_gaze() -> Option<f32>` returns the petrification duration; the server
+  applies Stoned to the nearest player looking at Medusa and deals
+  20 damage; in single-player the client does the same.
+- `BuffKind::Stoned` (id 4) blocks player input.
+- NPC_480 sheet (25 frames), underground spawn table (Marble Cave is not modelled).
+- Verified: `medusa_petrifies_a_target_in_front` (the gaze is applied,
+  duration 1–4 s), `stoned_blocks_movement`; workspace tests and clippy are green.
 
-## Ограничения
+## Limitations
 
-- Угол взгляда игрока приближён его направлением (в оригинале учитывается
-  направление взгляда мышью).
-- Урон от падения под Stoned не усилен; визуальный «каменный» вид игрока
-  не реализован.
-- Точные тайминги и хитбокс из версии 1.4.5.6 не сверены с 1.4.6.2.
+- The player's gaze angle is approximated by their facing direction (the original takes into account
+  the mouse look direction).
+- Fall damage under Stoned is not increased; the visual "stone" look of the player
+  is not implemented.
+- Exact timings and the hitbox from version 1.4.5.6 have not been checked against 1.4.6.2.

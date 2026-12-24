@@ -1,64 +1,64 @@
 # Ghoul
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Ghoul` / `VileGhoul` / `TaintedGhoul` / `DreamerGhoul`
-(внутренние id 161–164), `Ai::Skeleton` (общий fighter).
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Ghoul` / `VileGhoul` / `TaintedGhoul` / `DreamerGhoul`
+(internal ids 161–164), `Ai::Skeleton` (shared fighter).
 
-## Варианты (Terraria NPC 524–527)
+## Variants (Terraria NPC 524–527)
 
-| вариант | id | биом | HP | урон | def | KB | дебафф |
+| variant | id | biome | HP | damage | def | KB | debuff |
 |---|---|---|---|---|---|---|---|
 | Ghoul | 524 | Underground Desert | 180 | 50 | 26 | 40% | — |
-| Vile Ghoul | 525 | + Corruption | 250 | 60 | 30 | 50% | Cursed Inferno, 7 с |
-| Tainted Ghoul | 526 | + Crimson | 220 | 64 | 32 | 50% | Ichor, 7 с |
-| Dreamer Ghoul | 527 | + Hallow | 300 | 54 | 32 | 60% | Confused, 14 с |
+| Vile Ghoul | 525 | + Corruption | 250 | 60 | 30 | 50% | Cursed Inferno, 7 s |
+| Tainted Ghoul | 526 | + Crimson | 220 | 64 | 32 | 50% | Ichor, 7 s |
+| Dreamer Ghoul | 527 | + Hallow | 300 | 54 | 32 | 60% | Confused, 14 s |
 
-Различия не только в палитре: у вариантов разные статы, дебаффы и дропы
-(Ancient Cloth 10% у всех; Cursed Flame / Ichor / Dark Shard / Light Shard
-по биому). Все четыре: Fighter AI, иммунитет Shimmering, один баннер.
+The differences are not just palette: the variants have different stats, debuffs and drops
+(Ancient Cloth 10% for all; Cursed Flame / Ichor / Dark Shard / Light Shard
+by biome). All four: Fighter AI, Shimmering immunity, one banner.
 
 ## AI
 
-- Fighter AI (как Zombie): ходит по земле, прыгает через препятствия и на
-  высоту игрока, проходит платформы.
-- Рывков, полёта и телепорта нет.
-- Открывает ли двери: вероятно нет (Ghoul не входит в список Fighter AI,
-  открывающих двери), но не подтверждено.
-- Точные скорости и тайминги прыжка не публикуются.
+- Fighter AI (like Zombie): walks along the ground, jumps over obstacles and
+  to the player's height, passes through platforms.
+- No dashes, flight or teleport.
+- Opens doors? Probably not (Ghoul is not in the list of Fighter AI that
+  open doors), but unconfirmed.
+- Exact speeds and jump timings are not published.
 
-## Спавн
+## Spawn
 
-- Hardmode; Underground Desert с вариацией по биому игрока
-  (обычный / Corruption / Crimson / Hallow).
-- Нужны unsafe песчаные/песчаниковые стены; события нет.
-- Веса и лимиты не опубликованы.
+- Hardmode; Underground Desert with variation by the player's biome
+  (normal / Corruption / Crimson / Hallow).
+- Requires unsafe sand/sandstone walls; no event.
+- Weights and limits are not published.
 
-## Текстуры
+## Textures
 
-- `NPC_524..527`: листы **36×416**, **8 кадров 36×52** (1 колонка).
-- Полезная область до 36×48; варианты 525–527 имеют одинаковую альфу,
-  524 отличается 12 непрозрачными пикселями в кадрах 6–7.
-- Семантика кадров: цикл ходьбы (гипотеза).
+- `NPC_524..527`: sheets **36×416**, **8 frames 36×52** (1 column).
+- Usable area up to 36×48; variants 525–527 have the same alpha,
+  524 differs by 12 opaque pixels in frames 6–7.
+- Frame semantics: walk cycle (hypothesis).
 
-## Реализация в проекте
+## Implementation in the project
 
 - `Npc::ghoul`/`vile_ghoul`/`tainted_ghoul`/`dreamer_ghoul`: 30×48
-  (хитбокс не опубликован), статы из таблицы.
-- Контактные дебаффы в `damage_player`: Cursed Inferno (7 с),
-  Ichor (7 с), Confused (14 с).
-- `BuffKind::CursedInferno` (id 8): урон −3 HP/с, как On Fire.
-- `BuffKind::Ichor` (id 9): тип и таймер есть, эффект (снижение defense)
-  пока не реализован.
-- `BuffKind::Confused` (id 10): инвертирует горизонтальное управление
-  игрока в `Player::update`.
-- Спавн: все четыре варианта в подземном ростере (биомы не смоделированы).
-- Спрайты: `NPC_524..527`, кадр 36×52; анимация idle 0, ходьба 2–7,
-  воздух 1.
+  (hitbox not published), stats from the table.
+- Contact debuffs in `damage_player`: Cursed Inferno (7 s),
+  Ichor (7 s), Confused (14 s).
+- `BuffKind::CursedInferno` (id 8): damage −3 HP/s, like On Fire.
+- `BuffKind::Ichor` (id 9): type and timer exist, effect (defense reduction)
+  not implemented yet.
+- `BuffKind::Confused` (id 10): inverts the player's horizontal movement
+  controls in `Player::update`.
+- Spawn: all four variants in the underground roster (biomes are not modeled).
+- Sprites: `NPC_524..527`, frame 36×52; idle animation 0, walk 2–7,
+  air 1.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован (30×48 — по видимому контенту).
-- Ускорение/скорость прыжка общие со скелетным fighter-ом.
-- Открывание дверей не проверено; используется общий fighter-код.
-- Эффект Ichor не реализован.
-- Семантика 8 кадров и точные веса спавна не подтверждены.
+- Hitbox is not published (30×48 by visible content).
+- Jump acceleration/speed are shared with the skeleton fighter.
+- Door opening is unverified; the shared fighter code is used.
+- The Ichor effect is not implemented.
+- Semantics of the 8 frames and exact spawn weights are unconfirmed.

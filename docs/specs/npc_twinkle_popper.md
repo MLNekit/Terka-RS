@@ -1,48 +1,48 @@
 # Twinkle Popper
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::TwinklePopper` и `NpcType::Twinkle` (внутренние id
-396/397), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::TwinklePopper` and `NpcType::Twinkle` (internal ids
+396/397), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 409/410, Classic)
+## Characteristics (Terraria NPC 409/410, Classic)
 
-| параметр | Twinkle Popper (409) | Twinkle (410) |
+| parameter | Twinkle Popper (409) | Twinkle (410) |
 |---|---|---|
 | Max Life | 800 | 200 |
-| Контактный урон | 70 | 80 |
+| Contact damage | 70 | 80 |
 | Defense | 40 | 10 |
 | KB resist | 60% | 70% |
-| Хитбокс | 34×42 (вторичные) | 22×22 (вторичные) |
+| Hitbox | 34×42 (secondary) | 22×22 (secondary) |
 
-Монет нет; только баннеры. Иммунитет к Shimmering.
+No coins; banners only. Immune to Shimmering.
 
 ## AI
 
-- Popper медленно ходит (~10 mph), при игроке ≤43.75 тайлов и прямой
-  видимости останавливается и раз в секунду «выплёвывает» Twinkle
-  (не в прыжке/падении).
-- Twinkle быстро бегает (~31 mph), взрывается через ~4 с или под игроком,
-  выпуская 3 искры (Projectile 538, ~0.87 с). Убитый до взрыва не взрывается.
+- The Popper walks slowly (~10 mph); with the player at ≤43.75 tiles and a clear
+  line of sight, it stops and once per second "spits out" a Twinkle
+  (not while jumping/falling).
+- The Twinkle runs fast (~31 mph), explodes after ~4 s or under the player,
+  releasing 3 sparks (Projectile 538, ~0.87 s). If killed before exploding it does not explode.
 
-## Спавн
+## Spawn
 
-- Зона Stardust Pillar: Popper шанс 2/8, без лимита; Twinkle не спавнится
-  естественно.
+- Stardust Pillar zone: Popper chance 2/8, no limit; Twinkle does not spawn
+  naturally.
 
-## Текстура
+## Texture
 
-- `NPC_409`: **46×420**, 11 кадров по 38 px (проверено по альфа-каналу).
-- `NPC_410`: **26×100**, 5 кадров по 20 px.
+- `NPC_409`: **46×420**, 11 frames of 38 px (verified via the alpha channel).
+- `NPC_410`: **26×100**, 5 frames of 20 px.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::twinkle_popper`: 34×42 (вторичные данные), 800 HP, урон 70,
+- `Npc::twinkle_popper`: 34×42 (secondary data), 800 HP, damage 70,
   defense 40, KB resist 0.60, `Ai::Skeleton`.
-- `Npc::twinkle`: 22×22 (вторичные данные), 200 HP, урон 80, defense 10,
+- `Npc::twinkle`: 22×22 (secondary data), 200 HP, damage 80, defense 10,
   KB resist 0.70, `Ai::Skeleton`.
-- Спавн Twinkle из Popper и взрыв с искрами не реализованы.
-- Спрайты: `NPC_409` (46×38, 11), `NPC_410` (26×20, 5).
+- The Twinkle spawn from the Popper and the explosion with sparks are not implemented.
+- Sprites: `NPC_409` (46×38, 11), `NPC_410` (26×20, 5).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и тайминги не публикуются; спавн потомства и взрыв не смоделированы.
+- Hitbox and timings are not published; offspring spawning and the explosion are not modelled.

@@ -1136,7 +1136,8 @@ impl Renderer {
     fn ensure_sprite_textures(&mut self, sprites: &[EntitySprite]) {
         for sprite in sprites {
             let key = sprite.texture;
-            if self.sprite_textures.contains_key(&key) || self.missing_sprite_textures.contains(&key)
+            if self.sprite_textures.contains_key(&key)
+                || self.missing_sprite_textures.contains(&key)
             {
                 continue;
             }
@@ -1445,12 +1446,7 @@ impl TreeStyles {
     /// Builds the lookup from the world header's tree boundaries, styles,
     /// surface layer and width.
     #[must_use]
-    pub fn new(
-        tree_x: [i32; 3],
-        variations: &[i32],
-        world_surface: f64,
-        max_tiles_x: i32,
-    ) -> Self {
+    pub fn new(tree_x: [i32; 3], variations: &[i32], world_surface: f64, max_tiles_x: i32) -> Self {
         Self {
             tree_x,
             variations: variations.to_vec(),
@@ -1627,7 +1623,7 @@ fn tree_base(world: &World, x: usize, y: usize) -> (u16, usize) {
 fn tree_group(world: &World, x: usize, y: usize, styles: &TreeStyles) -> usize {
     let (ground, floor_y) = tree_base(world, x, y);
     match ground {
-        23 => 1,        // corrupt grass
+        23 => 1, // corrupt grass
         60 => {
             // Jungle trees use a different group underground.
             if floor_y as f64 > styles.world_surface {
@@ -1678,7 +1674,11 @@ fn tree_branch_cell(
     // Branch styles look at the column beside the tile.
     let column = if right { x + 1 } else { x.saturating_sub(1) };
     let (ground, floor_y) = tree_base(world, x, y);
-    Some((right, tree_frame(tile), styles.style(column, ground, floor_y)))
+    Some((
+        right,
+        tree_frame(tile),
+        styles.style(column, ground, floor_y),
+    ))
 }
 
 fn build_grouped_vertices(
@@ -1718,16 +1718,58 @@ fn build_grouped_vertices(
                         // Palm trunks are 20x20 with the row of their biome,
                         // two pixels left of the tile.
                         let biome = palm_biome(world, x, y);
-                        push_sprite(groups.entry(key).or_default(), x as f32 * TILE_SIZE - 2.0, y as f32 * TILE_SIZE, x as f32 * TILE_SIZE + 18.0, y as f32 * TILE_SIZE + 20.0, info.width as f32, info.height as f32, f32::from(tile.frame_x.max(0)), f32::from(biome) * 22.0, 20.0, 20.0, false, lit.tint);
+                        push_sprite(
+                            groups.entry(key).or_default(),
+                            x as f32 * TILE_SIZE - 2.0,
+                            y as f32 * TILE_SIZE,
+                            x as f32 * TILE_SIZE + 18.0,
+                            y as f32 * TILE_SIZE + 20.0,
+                            info.width as f32,
+                            info.height as f32,
+                            f32::from(tile.frame_x.max(0)),
+                            f32::from(biome) * 22.0,
+                            20.0,
+                            20.0,
+                            false,
+                            lit.tint,
+                        );
                     } else if tile.block == 5 {
                         // Trunk cells are 20x20, drawn in the group of the
                         // biome two pixels left of the tile.
                         let group = tree_group(world, x, y, styles);
-                        push_sprite(groups.entry(key).or_default(), x as f32 * TILE_SIZE - 2.0, y as f32 * TILE_SIZE, x as f32 * TILE_SIZE + 18.0, y as f32 * TILE_SIZE + 20.0, info.width as f32, info.height as f32, sx + 176.0 * (group + 1) as f32, sy, 20.0, 20.0, false, lit.tint);
+                        push_sprite(
+                            groups.entry(key).or_default(),
+                            x as f32 * TILE_SIZE - 2.0,
+                            y as f32 * TILE_SIZE,
+                            x as f32 * TILE_SIZE + 18.0,
+                            y as f32 * TILE_SIZE + 20.0,
+                            info.width as f32,
+                            info.height as f32,
+                            sx + 176.0 * (group + 1) as f32,
+                            sy,
+                            20.0,
+                            20.0,
+                            false,
+                            lit.tint,
+                        );
                     } else if tile.is_half_block() {
                         // The original samples the upper half of the frame and
                         // draws it in the lower half of the tile.
-                        push_sprite(groups.entry(key).or_default(), x as f32 * TILE_SIZE, y as f32 * TILE_SIZE + TILE_SIZE / 2.0, x as f32 * TILE_SIZE + TILE_SIZE, y as f32 * TILE_SIZE + TILE_SIZE, info.width as f32, info.height as f32, sx, sy, TILE_SIZE, TILE_SIZE / 2.0, false, lit.tint);
+                        push_sprite(
+                            groups.entry(key).or_default(),
+                            x as f32 * TILE_SIZE,
+                            y as f32 * TILE_SIZE + TILE_SIZE / 2.0,
+                            x as f32 * TILE_SIZE + TILE_SIZE,
+                            y as f32 * TILE_SIZE + TILE_SIZE,
+                            info.width as f32,
+                            info.height as f32,
+                            sx,
+                            sy,
+                            TILE_SIZE,
+                            TILE_SIZE / 2.0,
+                            false,
+                            lit.tint,
+                        );
                     } else {
                         push_quad(groups.entry(key).or_default(), x, y, &lit, sx, sy);
                     }
@@ -1776,7 +1818,21 @@ fn push_tree_foliage(
             // frameY shifts the canopy horizontally; it is bottom-anchored.
             let left = x as f32 * TILE_SIZE - canopy.offset_x + f32::from(tile.frame_y.max(0));
             let top = y as f32 * TILE_SIZE + 16.0 + canopy.offset_y - canopy.height;
-            push_sprite(groups.entry(key).or_default(), left, top, left + canopy.width, top + canopy.height, info.width as f32, info.height as f32, column * (canopy.width + 2.0), canopy.row, canopy.width, canopy.height, false, lit.tint);
+            push_sprite(
+                groups.entry(key).or_default(),
+                left,
+                top,
+                left + canopy.width,
+                top + canopy.height,
+                info.width as f32,
+                info.height as f32,
+                column * (canopy.width + 2.0),
+                canopy.row,
+                canopy.width,
+                canopy.height,
+                false,
+                lit.tint,
+            );
         }
     }
     if let Some(style) = tree_top_style(world, x, y, styles) {
@@ -1789,7 +1845,21 @@ fn push_tree_foliage(
             let frame = tree_frame(tile) as f32;
             let center_x = x as f32 * TILE_SIZE + TILE_SIZE / 2.0;
             let bottom = y as f32 * TILE_SIZE + TILE_SIZE;
-            push_sprite(groups.entry(key).or_default(), center_x - top_w / 2.0, bottom - top_h, center_x + top_w / 2.0, bottom, info.width as f32, info.height as f32, frame * (top_w + 2.0), 0.0, top_w, top_h, false, lit.tint);
+            push_sprite(
+                groups.entry(key).or_default(),
+                center_x - top_w / 2.0,
+                bottom - top_h,
+                center_x + top_w / 2.0,
+                bottom,
+                info.width as f32,
+                info.height as f32,
+                frame * (top_w + 2.0),
+                0.0,
+                top_w,
+                top_h,
+                false,
+                lit.tint,
+            );
         }
     }
     if let Some((right, frame, style)) = tree_branch_cell(world, x, y, styles) {
@@ -1806,7 +1876,21 @@ fn push_tree_foliage(
                 x as f32 * TILE_SIZE
             };
             let top = y as f32 * TILE_SIZE - 12.0;
-            push_sprite(groups.entry(key).or_default(), left, top, left + 40.0, top + 40.0, info.width as f32, info.height as f32, source_x, frame as f32 * 42.0, 40.0, 40.0, false, lit.tint);
+            push_sprite(
+                groups.entry(key).or_default(),
+                left,
+                top,
+                left + 40.0,
+                top + 40.0,
+                info.width as f32,
+                info.height as f32,
+                source_x,
+                frame as f32 * 42.0,
+                40.0,
+                40.0,
+                false,
+                lit.tint,
+            );
         }
     }
 }
@@ -1957,7 +2041,21 @@ fn push_backgrounds(
         let top = bottom - height;
         let mut x = -pan.rem_euclid(width);
         while x < viewport_width {
-            push_sprite(out, x, top, x + width, top + height, width, height, 0.0, 0.0, width, height, false, [tint[0], tint[1], tint[2], 1.0]);
+            push_sprite(
+                out,
+                x,
+                top,
+                x + width,
+                top + height,
+                width,
+                height,
+                0.0,
+                0.0,
+                width,
+                height,
+                false,
+                [tint[0], tint[1], tint[2], 1.0],
+            );
             x += width;
         }
         let end = out.len() as u32;
@@ -1997,10 +2095,25 @@ fn push_rain(out: &mut Vec<Vertex>, camera: &Camera, intensity: f32, time: f32, 
             if chance >= intensity {
                 continue;
             }
-            let x = col as f32 * RAIN_CELL + ((hash >> 8) & 0xff) as f32 / 256.0 * RAIN_CELL + slant;
+            let x =
+                col as f32 * RAIN_CELL + ((hash >> 8) & 0xff) as f32 / 256.0 * RAIN_CELL + slant;
             let base = row as f32 * RAIN_CELL + ((hash >> 16) & 0xff) as f32 / 256.0 * RAIN_CELL;
             let y = (base + fall).rem_euclid(span) - RAIN_LENGTH;
-            push_sprite(out, x, y, x + 2.0, y + RAIN_LENGTH, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, false, [0.55, 0.65, 0.85, 0.5 * intensity]);
+            push_sprite(
+                out,
+                x,
+                y,
+                x + 2.0,
+                y + RAIN_LENGTH,
+                1.0,
+                1.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                false,
+                [0.55, 0.65, 0.85, 0.5 * intensity],
+            );
         }
     }
 }
@@ -2040,8 +2153,8 @@ fn cloud_field(camera: &Camera, wind: f32) -> Vec<(u16, f32, f32, f32)> {
             let offset_y = ((hash >> 16) & 0xff) as f32 / 256.0 * CLOUD_CELL.1;
             let scale = 0.7 + ((hash >> 24) & 0xff) as f32 / 255.0 * 0.6;
             // The wind pushes the whole field sideways.
-            let x = col as f32 * CLOUD_CELL.0 + offset_x - pan_x + viewport_width / 2.0
-                + wind * 48.0;
+            let x =
+                col as f32 * CLOUD_CELL.0 + offset_x - pan_x + viewport_width / 2.0 + wind * 48.0;
             let y = row as f32 * CLOUD_CELL.1 + offset_y - pan_y + viewport_height / 2.0;
             if y < 0.0 || y >= horizon {
                 continue;
@@ -2069,7 +2182,21 @@ fn push_clouds(
         let start = out.len() as u32;
         let width = info.width as f32 * scale;
         let height = info.height as f32 * scale;
-        push_sprite(out, x, y, x + width, y + height, info.width as f32, info.height as f32, 0.0, 0.0, info.width as f32, info.height as f32, false, tint);
+        push_sprite(
+            out,
+            x,
+            y,
+            x + width,
+            y + height,
+            info.width as f32,
+            info.height as f32,
+            0.0,
+            0.0,
+            info.width as f32,
+            info.height as f32,
+            false,
+            tint,
+        );
         let end = out.len() as u32;
         draws.push((key, start..end));
     }
@@ -2130,7 +2257,21 @@ fn push_stars(out: &mut Vec<Vertex>, camera: &Camera, alpha: f32) {
             } else {
                 1.0
             };
-            push_sprite(out, x, y, x + size, y + size, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, false, [brightness, brightness, brightness, alpha]);
+            push_sprite(
+                out,
+                x,
+                y,
+                x + size,
+                y + size,
+                1.0,
+                1.0,
+                0.0,
+                0.0,
+                1.0,
+                1.0,
+                false,
+                [brightness, brightness, brightness, alpha],
+            );
         }
     }
 }
@@ -2258,10 +2399,7 @@ fn rotate_point(point: (f32, f32), pivot: (f32, f32), angle: f32) -> (f32, f32) 
     }
     let (sin, cos) = angle.sin_cos();
     let (dx, dy) = (point.0 - pivot.0, point.1 - pivot.1);
-    (
-        pivot.0 + dx * cos - dy * sin,
-        pivot.1 + dx * sin + dy * cos,
-    )
+    (pivot.0 + dx * cos - dy * sin, pivot.1 + dx * sin + dy * cos)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2280,19 +2418,7 @@ fn push_rect(
     let frame_w = FRAME.min(width);
     let frame_h = FRAME.min(height);
     push_sprite(
-        out,
-        x0,
-        y0,
-        x1,
-        y1,
-        width,
-        height,
-        source_x,
-        source_y,
-        frame_w,
-        frame_h,
-        false,
-        info.tint,
+        out, x0, y0, x1, y1, width, height, source_x, source_y, frame_w, frame_h, false, info.tint,
     );
 }
 
@@ -2524,8 +2650,9 @@ mod tests {
         // The same sheet on both sides of another one keeps three runs, so
         // the middle sprite stays on top.
         let sprites = [sprite(1, false), sprite(2, false), sprite(1, true)];
-        let runs =
-            build_sprite_vertices(&sprites, |key| (key != SpriteKey::Npc(9)).then_some((64, 80)));
+        let runs = build_sprite_vertices(&sprites, |key| {
+            (key != SpriteKey::Npc(9)).then_some((64, 80))
+        });
         assert_eq!(runs.len(), 3);
         assert_eq!(runs[0].0, SpriteKey::Npc(1));
         assert_eq!(runs[0].1.len(), 6);
@@ -2533,9 +2660,8 @@ mod tests {
         assert_eq!(runs[2].0, SpriteKey::Npc(1));
         assert_eq!(runs[2].1.len(), 6);
         // Adjacent quads of one sheet still share a run.
-        let merged = build_sprite_vertices(&[sprite(1, false), sprite(1, true)], |_| {
-            Some((64, 80))
-        });
+        let merged =
+            build_sprite_vertices(&[sprite(1, false), sprite(1, true)], |_| Some((64, 80)));
         assert_eq!(merged.len(), 1);
         assert_eq!(merged[0].1.len(), 12);
     }
@@ -2548,8 +2674,7 @@ mod tests {
 
     #[test]
     fn flipped_sprites_mirror_their_uvs() {
-        let runs =
-            build_sprite_vertices(&[sprite(1, false), sprite(1, true)], |_| Some((64, 80)));
+        let runs = build_sprite_vertices(&[sprite(1, false), sprite(1, true)], |_| Some((64, 80)));
         let quads = &runs[0].1;
         assert_eq!(quads[0].uv[0], 0.0);
         // The flipped quad starts from the frame's right edge.
@@ -2614,7 +2739,8 @@ mod tests {
         let camera = Camera::new(64, 64);
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(1), info(288, 270));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
+        let groups =
+            build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
         let vertices = groups.get(&TextureKey::Block(1)).unwrap();
         assert_eq!(vertices.len(), 6);
         assert!((vertices[0].uv[0] - 18.0 / 288.0).abs() < 0.0001);
@@ -2635,7 +2761,8 @@ mod tests {
         let camera = Camera::new(64, 64);
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Wall(2), info(468, 180));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
+        let groups =
+            build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
         let first = groups[&TextureKey::Wall(2)][0];
         assert!((first.uv[0] - 18.0 / 468.0).abs() < 0.0001);
         assert!((first.uv[1] - 18.0 / 180.0).abs() < 0.0001);
@@ -2657,7 +2784,8 @@ mod tests {
         let camera = Camera::new(64, 64);
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(1), info(288, 270));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
+        let groups =
+            build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
         let first = groups[&TextureKey::Block(1)][0];
         assert!((first.uv[0] - 36.0 / 288.0).abs() < 0.0001);
         assert!((first.uv[1] - 18.0 / 270.0).abs() < 0.0001);
@@ -2761,9 +2889,7 @@ mod tests {
         infos.insert(TextureKey::TreeTop(15), info(246, 82));
         let groups =
             build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
-        let canopy = groups
-            .get(&TextureKey::TreeTop(15))
-            .expect("palm canopy");
+        let canopy = groups.get(&TextureKey::TreeTop(15)).expect("palm canopy");
         // frameX 110 is column 1 of the sheet.
         assert!((canopy[0].uv[0] - 82.0 / 246.0).abs() < 0.0001);
     }
@@ -2955,7 +3081,8 @@ mod tests {
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(3), info(288, 270));
         infos.insert(TextureKey::Wall(2), info(468, 180));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
+        let groups =
+            build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
         let keys: Vec<_> = groups.keys().copied().collect();
         assert_eq!(keys, [TextureKey::Wall(2), TextureKey::Block(3)]);
     }
@@ -2978,7 +3105,8 @@ mod tests {
         let mut infos = HashMap::new();
         infos.insert(TextureKey::Block(3), info(288, 270));
         infos.insert(TextureKey::Wall(2), info(468, 180));
-        let groups = build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
+        let groups =
+            build_grouped_vertices(&world, &camera, &infos, None, None, &TreeStyles::default());
         let keys: Vec<_> = groups.keys().copied().collect();
         assert_eq!(
             keys,

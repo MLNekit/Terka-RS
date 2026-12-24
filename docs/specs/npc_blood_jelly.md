@@ -1,64 +1,64 @@
 # Blood Jelly
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::BloodJelly` (внутренний id 212), общий
-`Ai::Jellyfish` через `Npc::jellyfish`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::BloodJelly` (internal id 212), shared
+`Ai::Jellyfish` via `Npc::jellyfish`.
 
-## Характеристики (Terraria NPC 242, Classic)
+## Stats (Terraria NPC 242, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Aquatic, Hardmode | высокая |
-| AI | Jellyfish AI | высокая |
-| Max Life | 150 | высокая |
-| Контактный урон | 75 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 0% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | нет (только Green накладывает Silenced) | высокая |
-| Хитбокс | не опубликован (в реализации 26×26 семейства; визуал до 46×50) | гипотеза |
-| Монеты | 8S (20S, вероятно, Expert) | средняя |
+| Type | Aquatic, Hardmode | high |
+| AI | Jellyfish AI | high |
+| Max Life | 150 | high |
+| Contact damage | 75 | high |
+| Defense | 20 | high |
+| KB resist | 0% | high |
+| Immunities | Confused | high |
+| Debuff | none (only Green applies Silenced) | high |
+| Hitbox | not published (implementation 26×26 family default; visual up to 46×50) | hypothesis |
+| Coins | 8S (20S probably Expert) | medium |
 
-Дропы: Monster Meat 0.07% (в The Constant 0.2%), баннер. Glowstick/
-Jellyfish Necklace не дропает.
+Drops: Monster Meat 0.07% (0.2% in The Constant), banner. Does not drop
+Glowstick/Jellyfish Necklace.
 
 ## AI
 
-- Jellyfish AI: рывками к центру видимого игрока; скорость гасится
-  ×0.98/тик, при низкой скорости выполняется рывок.
-- Вне воды двигаться/преследовать не может, не умирает.
-- Может выпрыгивать из воды к игроку.
-- Электризация (Expert+): 120 тиков неуязвимости и контрудара ×1.3.
-- Скорость рывка для Blood Jelly отдельно не опубликована (у семейства
-  7 px/тик; 9 у Green).
-- Свет: испускает (цвет не опубликован).
+- Jellyfish AI: dashes toward the center of the visible player; speed decays
+  by ×0.98/tick, and when speed is low a dash is performed.
+- Cannot move/chase out of water, does not die.
+- Can leap out of water toward the player.
+- Electrification (Expert+): 120 ticks of invulnerability and ×1.3 counter-damage.
+- Dash speed for Blood Jelly is not published separately (7 px/tick for the
+  family; 9 for Green).
+- Light: emits light (color not published).
 
-## Спавн
+## Spawn
 
 - Underground Crimson; Ocean + The Crimson.
-- Hardmode обязателен; блоки должны быть погружены более чем на 1 тайл
-  воды, Crimson-блоки под водой не обязательны (достаточно игрока в
-  Crimson).
-- Веса и лимиты не опубликованы.
+- Hardmode required; blocks must be submerged more than 1 tile of water,
+  Crimson blocks underwater are not required (the player being in the Crimson
+  is enough).
+- Weights and limits not published.
 
-## Текстура
+## Texture
 
-- `NPC_242`: лист **50×392**, **7 кадров 50×56** (1 колонка).
-- Кадры 0–3 — обычная пульсация, 4–6 — электризация (щупальца шире).
+- `NPC_242`: sheet **50×392**, **7 frames 50×56** (1 column).
+- Frames 0–3 — normal pulsation, 4–6 — electrification (tentacles wider).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::blood_jelly`: 26×26, 150 HP, урон 75, defense 20, KB resist 0
-  (общий `Npc::jellyfish`).
-- AI: общий `Ai::Jellyfish { drift, vertical }`.
-- Электризация не моделируется (Classic).
-- Monster Meat не добавлен: item id не заведён в проекте.
-- Спавн: подземный ростер (Crimson и вода не смоделированы).
+- `Npc::blood_jelly`: 26×26, 150 HP, damage 75, defense 20, KB resist 0
+  (shared `Npc::jellyfish`).
+- AI: shared `Ai::Jellyfish { drift, vertical }`.
+- Electrification is not modeled (Classic).
+- Monster Meat not added: the item id is not registered in the project.
+- Spawn: underground roster (Crimson and water are not modeled).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован.
-- Скорость рывка, затухание и тайминг кадров не подтверждены.
-- Цвет света не подтверждён.
-- Строка монет вики неоднозначна.
-- Monster Meat не реализован.
+- Hitbox not published.
+- Dash speed, damping and frame timing not confirmed.
+- Light color not confirmed.
+- The wiki's coin row is ambiguous.
+- Monster Meat is not implemented.

@@ -1,25 +1,25 @@
 # Crimera
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `Npc::crimera` на общем `Ai::Flying`.
+Status: research (public wiki + install 1.4.6.2 read-only).
+Implementation: `Npc::crimera` on the shared `Ai::Flying`.
 
-## Характеристики (Classic)
+## Stats (Classic)
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Terraria NPC id | 173 (варианты −22 Little, −23 Big) |
-| AI | Flying AI (style 5), та же процедура, что у Eater of Souls |
+| Terraria NPC id | 173 (variants −22 Little, −23 Big) |
+| AI | Flying AI (style 5), the same procedure as Eater of Souls |
 | Max HP | 40 |
-| Контактный урон | 22 |
+| Contact damage | 22 |
 | Defense | 8 |
 | KB resist | 50% Classic (55% Expert, 60% Master) |
-| Иммунитеты | Confused |
-| Хитбокс | 30×30 |
-| Гравитация / коллизия | нет гравитации / есть коллизия с блоками |
+| Immunities | Confused |
+| Hitbox | 30×30 |
+| Gravity / collision | no gravity / collides with blocks |
 
-## Варианты
+## Variants
 
-| вариант | id | scale | HP | урон | защита |
+| variant | id | scale | HP | damage | defense |
 |---|---|---|---|---|---|
 | Crimera | 173 | 1.00 | 40 | 22 | 8 |
 | Little Crimera | −22 | 0.85 | 34 | 18 | 6 |
@@ -27,31 +27,31 @@
 
 ## AI
 
-- Преследование ближайшего игрока с колебательным дрейфом; в радиусе 150 px
-  добавляется 0.007×направление на цель.
-- Max speed 4 px/tick (240 px/s), ускорение 0.02 px/tick².
-- Отличие от Eater of Souls: в Expert у Eater ускорение повышается до 0.035,
-  у Crimera остаётся 0.02.
-- Отскок от блоков с коэффициентом 0.4; в воде поднимается вверх.
-- Дневного деспавна нет; атака только контактная.
+- Pursues the nearest player with oscillating drift; within 150 px
+  it adds 0.007×direction toward the target.
+- Max speed 4 px/tick (240 px/s), acceleration 0.02 px/tick².
+- Difference from Eater of Souls: in Expert the Eater's acceleration rises to 0.035,
+  while Crimera stays at 0.02.
+- Bounces off blocks with a factor of 0.4; in water it rises upward.
+- No daytime despawn; contact-only attack.
 
-## Спавн и дропы
+## Spawn and drops
 
-- The Crimson / Underground Crimson по Crimson-плиткам, любая глубина и время.
-- Дропы: монеты, Vertebra 33.33%, Burger 1%, Tentacle Spike 0.19%,
-  Monster Meat 0.07%, баннер; Ancient Shadow armor не выпадает.
+- The Crimson / Underground Crimson on Crimson tiles, any depth and time.
+- Drops: coins, Vertebra 33.33%, Burger 1%, Tentacle Spike 0.19%,
+  Monster Meat 0.07%, banner; Ancient Shadow armor does not drop.
 
-## Текстура
+## Texture
 
-- NPC_173, 42×160, 2 кадра по 42×80 (между кадрами 4 прозрачные строки).
-- Анимация: 8 тиков на кадр, цикл 0↔1; варианты используют тот же лист
-  с масштабом.
+- NPC_173, 42×160, 2 frames of 42×80 (4 transparent rows between frames).
+- Animation: 8 ticks per frame, cycle 0↔1; variants use the same sheet
+  with scaling.
 
-## Реализация
+## Implementation
 
-- `NpcType::Crimera = 120`, 30×30, 40 HP, урон 22, защита 8, KB resist 0.50,
-  `Ai::Flying` (прямое преследование).
-- Лист NPC_173, подземная таблица спавна (Crimson как биом не смоделирован).
-- Варианты Little/Big не добавлены: в модели NPC нет масштаба.
-- Проверено: `crimera_stats_match_the_original`, обновлённый ростер подземного
-  спавна; workspace-тесты и clippy зелёные.
+- `NpcType::Crimera = 120`, 30×30, 40 HP, damage 22, defense 8, KB resist 0.50,
+  `Ai::Flying` (direct pursuit).
+- Sheet NPC_173, underground spawn table (Crimson as a biome is not modeled).
+- Little/Big variants are not added: the NPC model has no scale.
+- Verified: `crimera_stats_match_the_original`, the updated underground
+  spawn roster; workspace tests and clippy are green.

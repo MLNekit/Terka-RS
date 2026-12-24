@@ -1,59 +1,59 @@
 # Spore Bat
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SporeBat` (внутренний id 222), общий `Ai::Bat`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::SporeBat` (internal id 222), shared `Ai::Bat`.
 
-## Характеристики (Terraria NPC 634, Classic)
+## Stats (Terraria NPC 634, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Glowing Mushroom | высокая |
-| AI | Bat AI (тип 14) | высокая |
-| Max Life | 16 (как у Cave Bat) | высокая |
-| Контактный урон | 13 | высокая |
-| Defense | 2 | высокая |
-| KB resist | 20% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | Feral Bite 10% (только Expert/Master) | высокая |
-| Хитбокс | не публикуется (в реализации 22×18, оценка семейства) | не подтверждено |
-| Монеты | 90C | высокая |
+| Type | Flying Enemy, Glowing Mushroom | high |
+| AI | Bat AI (type 14) | high |
+| Max Life | 16 (same as Cave Bat) | high |
+| Contact damage | 13 | high |
+| Defense | 2 | high |
+| KB resist | 20% | high |
+| Immunities | Confused | high |
+| Debuff | Feral Bite 10% (Expert/Master only) | high |
+| Hitbox | not published (22×18 in implementation, family estimate) | unconfirmed |
+| Coins | 90C | high |
 
-Дропы: Shroomerang 2.5%, Depth Meter 1%, Bat Bat 0.33%, баннер.
+Drops: Shroomerang 2.5%, Depth Meter 1%, Bat Bat 0.33%, banner.
 
 ## AI
 
-- Bat AI: хаотичный полёт к ближайшему игроку без гравитации, коллизия
-  с тайлами, отскоки, «хаотичная» фаза, подъём в жидкости.
-- Отдельной ветки AI нет: от Cave Bat отличается биомом, палитрой и дропами.
-- Снарядов нет; шлейфа нет.
-- Свет не документирован.
+- Bat AI: chaotic flight toward the nearest player without gravity, tile
+  collision, bounces, a "chaotic" phase, rising through liquids.
+- No separate AI branch: it differs from Cave Bat in biome, palette and drops.
+- No projectiles; no trail.
+- Light is undocumented.
 
-## Спавн
+## Spawn
 
-- Подземный Glowing Mushroom biome (игрок должен быть в биоме, порог
-  ~100 грибных тайлов по данным 1.4.0.5).
-- Hardmode не требуется; время любое.
-- Вес, `npcSlots` и лимиты не документированы.
+- Underground Glowing Mushroom biome (the player must be in the biome, threshold
+  ~100 mushroom tiles according to 1.4.0.5 data).
+- Hardmode not required; any time.
+- Weight, `npcSlots` and caps are undocumented.
 
-## Текстура
+## Texture
 
-- `NPC_634`: лист **44×160**, **5 кадров 44×32** (1 колонка).
-- Кадр 3 попиксельно идентичен кадру 1; кадр 4 (висящая поза) не
-  используется.
-- Альфа-маска отличается от Cave Bat / Jungle Bat на 168 px: это не чистая
-  палитровая замена.
+- `NPC_634`: sheet **44×160**, **5 frames of 44×32** (1 column).
+- Frame 3 is pixel-identical to frame 1; frame 4 (hanging pose) is not
+  used.
+- The alpha mask differs from Cave Bat / Jungle Bat by 168 px: this is not a pure
+  palette swap.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::spore_bat`: 22×18, 16 HP, урон 13, defense 2, KB resist 0.20.
-- AI: общий `Ai::Bat { timer }`.
-- Feral Bite не добавлен (только Expert; проект моделирует Classic).
-- Спавн: подземный ростер (Glowing Mushroom не смоделирован).
-- Спрайт: `NPC_634`, кадр 44×32, 5 кадров.
+- `Npc::spore_bat`: 22×18, 16 HP, damage 13, defense 2, KB resist 0.20.
+- AI: shared `Ai::Bat { timer }`.
+- Feral Bite is not added (Expert only; the project models Classic).
+- Spawn: underground roster (Glowing Mushroom is not modeled).
+- Sprite: `NPC_634`, 44×32 frame, 5 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, origin и масштаб не публикуются.
-- Свет не подтверждён.
-- Точный вес спавна и порог грибных тайлов для 1.4.6.2 не подтверждены.
-- Темп кадров и точные позы не измерены.
+- Hitbox, origin and scale are not published.
+- Light is unconfirmed.
+- The exact spawn weight and mushroom tile threshold for 1.4.6.2 are unconfirmed.
+- Frame rate and exact poses have not been measured.

@@ -1,49 +1,50 @@
 # Ghost
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Ghost` (внутренний id 334), общий `Ai::Wraith`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Ghost` (internal id 334), shared `Ai::Wraith`.
 
-## Характеристики (Terraria NPC 316, Classic)
+## Stats (Terraria NPC 316, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy, Graveyard/Cavern | высокая |
-| AI | Hovering AI (парит сквозь блоки) | высокая |
-| Max Life | 50 | высокая |
-| Контактный урон | 15 | высокая |
-| Defense | 4 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | не публикуется (в проекте 24×36) | низкая |
-| Дебафф | не публикуется | низкая |
-| Монеты | 90C | высокая |
+| Type | Undead Enemy, Graveyard/Cavern | high |
+| AI | Hovering AI (hovers through blocks) | high |
+| Max Life | 50 | high |
+| Contact damage | 15 | high |
+| Defense | 4 | high |
+| KB resist | 50% | high |
+| Hitbox | not published (project 24×36) | low |
+| Debuff | not published | low |
+| Coins | 90C | high |
 
-Дропы: только баннер. Иммунитеты: Bleeding, Confused, Poisoned, On Fire!,
-Ichor, Shadowflame, Frostburn, Hellfire, Cursed Inferno и др.
-Снарядов нет.
+Drops: banner only. Immunities: Bleeding, Confused, Poisoned, On Fire!,
+Ichor, Shadowflame, Frostburn, Hellfire, Cursed Inferno and others.
+No projectiles.
 
 ## AI
 
-- Плавает сквозь твёрдые тайлы к игроку (как Wraith), максимум 10 mph.
-- Из надгробия: шанс 1/8 (Expert 1/4, Master 1/2) при < 2 живых Ghost.
-- Фаз нет; тайминги не публикуются.
-- Expert/Master: масштабирование статов и KB resist.
+- Floats through solid tiles toward the player (like Wraith), max 10 mph.
+- From a gravestone: 1/8 chance (Expert 1/4, Master 1/2) when < 2 living
+  Ghosts.
+- No phases; timings not published.
+- Expert/Master: stat scaling and KB resist.
 
-## Спавн
+## Spawn
 
-- Graveyard mini-biome на поверхности и в Cavern; веса не публикуются.
+- Graveyard mini-biome on the surface and in the Cavern; weights not published.
 
-## Текстура
+## Texture
 
-- `NPC_316`: лист **40×224**, **4 кадра 40×56** (1 колонка; вывод по 224/4).
+- `NPC_316`: sheet **40×224**, **4 frames 40×56** (1 column; inferred from 224/4).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::ghost`: 24×36 (провизорно), 50 HP, урон 15, defense 4,
-  KB resist 0.50, без коллизии, `Ai::Wraith`.
-- Спрайт: `NPC_316` (40×56, 4 кадра).
-- Спавн: Graveyard-биом не моделируется; Hardmode-флаг false.
+- `Npc::ghost`: 24×36 (provisional), 50 HP, damage 15, defense 4,
+  KB resist 0.50, no collision, `Ai::Wraith`.
+- Sprite: `NPC_316` (40×56, 4 frames).
+- Spawn: the Graveyard biome is not modeled; Hardmode flag is false.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и строковое internal name не публикуются.
-- Спавн из надгробий не реализован.
+- Hitbox and string internal name are not published.
+- Spawning from gravestones is not implemented.

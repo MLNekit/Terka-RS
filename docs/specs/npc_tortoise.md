@@ -1,55 +1,55 @@
-# Giant Tortoise и Ice Tortoise
+# Giant Tortoise and Ice Tortoise
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `Npc::giant_tortoise`/`ice_tortoise`, `Ai::Tortoise`.
+Status: research (public wiki + 1.4.6.2 installation read-only).
+Implementation: `Npc::giant_tortoise`/`ice_tortoise`, `Ai::Tortoise`.
 
-## Характеристики (Classic)
+## Characteristics (Classic)
 
-| свойство | Giant Tortoise | Ice Tortoise |
+| property | Giant Tortoise | Ice Tortoise |
 |---|---|---|
 | Terraria NPC id | 153 | 154 |
-| AI | Tortoise AI (style 39) | то же |
+| AI | Tortoise AI (style 39) | same |
 | Max Life | 470 | 400 |
-| Контактный урон | 80 | 55 |
-| Урон рывка | 160 | 110 |
-| Defense | 30 (60 в рывке) | 28 (56 в рывке) |
+| Contact damage | 80 | 55 |
+| Dash damage | 160 | 110 |
+| Defense | 30 (60 while dashing) | 28 (56 while dashing) |
 | KB resist | 70% | 70% |
-| Хитбокс | 46×32 | 46×32 |
-| Спавн | Hardmode, Jungle / Underground Jungle | Hardmode, Ice biome (подземный снег) |
-| Дропы | Turtle Shell 8.33%, монеты | Frozen Turtle Shell 2%, Ice Sickle 1%, Milkshake 1.33%, монеты |
+| Hitbox | 46×32 | 46×32 |
+| Spawn | Hardmode, Jungle / Underground Jungle | Hardmode, Ice biome (underground snow) |
+| Drops | Turtle Shell 8.33%, coins | Frozen Turtle Shell 2%, Ice Sickle 1%, Milkshake 1.33%, coins |
 
-## AI: цикл рывка
+## AI: dash cycle
 
-- Состояния: ходьба и поворот к игроку → втягивание в панцирь (0.5 с) →
-  вращение/рывок (1.5 с, направление фиксируется в момент втягивания) →
-  торможение до остановки → выход из панциря (0.5 с) → кулдаун.
-- Кулдаун по умолчанию 6.67 с; 1.33 с при дистанции > 12.5 тайлов и прямой
-  видимости; 0.61 с при > 37.5 тайлов. Удар по NPC сбрасывает кулдаун и
-  отменяет рывок.
-- В воде после рывка цикл начинается заново без паузы.
-- Скорость/ускорение рывка публично не документированы.
+- States: walking and turning toward the player → retracting into the shell (0.5 s) →
+  spinning/dashing (1.5 s, direction is fixed at the moment of retraction) →
+  braking to a stop → coming out of the shell (0.5 s) → cooldown.
+- Default cooldown 6.67 s; 1.33 s at distance > 12.5 tiles and direct
+  line of sight; 0.61 s at > 37.5 tiles. A hit on the NPC resets the cooldown and
+  cancels the dash.
+- In water, after a dash the cycle starts again without a pause.
+- Dash speed/acceleration are not publicly documented.
 
-## Текстуры
+## Textures
 
-- NPC_153 и NPC_154: по 72×384, 8 кадров по 72×48.
-- Кадры 0–5 ходьба, 6 частичное втягивание, 7 полный панцирь (для вращения).
+- NPC_153 and NPC_154: 72×384 each, 8 frames of 72×48.
+- Frames 0–5 walking, 6 partial retraction, 7 full shell (for spinning).
 
-## Реализация
+## Implementation
 
-- Хитбокс 46×32, статы Classic, KB resist 0.70, `Ai::Tortoise(TortoisePhase)`
-  с состояниями Walk/Retract/Charge/Recover.
-- Walk: ползёт к цели со скоростью 60 px/s; по истечении кулдауна фиксирует
-  направление на цель и переходит в Retract. Charge: 240 px/s в фиксированном
-  направлении (обе скорости не документированы), затем Recover.
-- Кулдаун пересчитывается по дистанции и линии видимости при старте рывка.
-- Удар отменяет рывок и сбрасывает кулдаун.
-- Листы NPC_153/154 (8 кадров), подземная таблица спавна (Jungle/Ice как биомы
-  не смоделированы).
-- Проверено: `the_tortoise_leaps_at_the_target` (за 500 тиков скорость
-  превышает 200 px/s, то есть рывок состоялся); workspace-тесты и clippy зелёные.
+- Hitbox 46×32, Classic stats, KB resist 0.70, `Ai::Tortoise(TortoisePhase)`
+  with states Walk/Retract/Charge/Recover.
+- Walk: crawls toward the target at 60 px/s; once the cooldown expires it fixes
+  the direction toward the target and switches to Retract. Charge: 240 px/s in the fixed
+  direction (neither speed is documented), then Recover.
+- The cooldown is recalculated by distance and line of sight at the start of the dash.
+- A hit cancels the dash and resets the cooldown.
+- NPC_153/154 sheets (8 frames), underground spawn table (Jungle/Ice as biomes
+  are not modelled).
+- Verified: `the_tortoise_leaps_at_the_target` (within 500 ticks the speed
+  exceeds 200 px/s, i.e. the dash happened); workspace tests and clippy are green.
 
-## Ограничения
+## Limitations
 
-- Двойная защита и двойной урон во время рывка не реализованы.
-- Точные скорость/ускорение, коррекция в полёте и поведение в воде не
-  реализованы.
+- Double defense and double damage during the dash are not implemented.
+- Exact speed/acceleration, mid-air correction and behavior in water are not
+  implemented.

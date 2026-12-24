@@ -1,47 +1,47 @@
 # Slimer
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Slimer` (внутренний id 441), общий `Ai::Bat`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Slimer` (internal id 441), shared `Ai::Bat`.
 
-## Характеристики (Terraria NPC 121, Classic)
+## Stats (Terraria NPC 121, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy + Slime, Corruption, Hardmode | высокая |
-| AI | Bat AI (крылатая форма) → Slime AI (бескрылая, NPC −2) | высокая |
-| Max Life | 60 (крылатая) / 90 (бескрылая) | высокая |
-| Контактный урон | 45 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 20% (крылатая) / −20% (бескрылая) | высокая |
-| Дебафф | Darkness (бескрылая форма) 15 с | средняя |
+| Type | Flying Enemy + Slime, Corruption, Hardmode | high |
+| AI | Bat AI (winged form) → Slime AI (wingless, NPC −2) | high |
+| Max Life | 60 (winged) / 90 (wingless) | high |
+| Contact damage | 45 | high |
+| Defense | 20 | high |
+| KB resist | 20% (winged) / −20% (wingless) | high |
+| Debuff | Darkness (wingless form) 15 s | medium |
 
-Дропы: Gel 2–4 (100%), Meat Grinder 0.5%, Monster Meat 0.07%,
-Blindfold 1% (распределение между формами не опубликовано).
-Иммунитеты: Bleeding, Poisoned, Hemorrhage.
+Drops: Gel 2–4 (100%), Meat Grinder 0.5%, Monster Meat 0.07%,
+Blindfold 1% (the distribution between forms is not published).
+Immunities: Bleeding, Poisoned, Hemorrhage.
 
 ## AI
 
-- Крылатая форма хаотично летает к игроку (Bat AI), при исчерпании HP
-  «падает» и продолжает бой без крыльев (Slime AI). Точные тайминги
-  трансформации не публикуются.
-- Expert/Master: масштабирование статов и KB resist.
+- The winged form flies chaotically toward the player (Bat AI); when HP runs out
+  it «falls» and continues the fight without wings (Slime AI). Exact transformation
+  timings are not published.
+- Expert/Master: stat scaling and KB resist.
 
-## Спавн
+## Spawn
 
-- Только Hardmode, Corruption/Underground Corruption. Вес не публикуется.
+- Hardmode only, Corruption/Underground Corruption. Weight is not published.
 
-## Текстура
+## Texture
 
-- `NPC_121`: лист **90×168**, **4 кадра 90×42** (проверено по альфа-каналу:
-  4 полосы).
+- `NPC_121`: sheet **90×168**, **4 frames 90×42** (verified via the alpha channel:
+  4 stripes).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::slimer`: 40×24 (провизорно), 60 HP, урон 45, defense 20,
+- `Npc::slimer`: 40×24 (provisionally), 60 HP, damage 45, defense 20,
   KB resist 0.20, `Ai::Bat`.
-- Спрайт: `NPC_121` (90×42, 4 кадра).
+- Sprite: `NPC_121` (90×42, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Трансформация в бескрылую форму и Darkness не реализованы; хитбокс
-  не публикуется.
+- Transformation into the wingless form and Darkness are not implemented; the hitbox
+  is not published.

@@ -573,12 +573,12 @@ mod tests {
         let mut map = map();
         map.revision = 17;
         map.favorite = 0x1234_5678_9abc;
-        map.world_name = "Другой мир".to_string();
+        map.world_name = "Another world".to_string();
         map.world_id = -5;
         let parsed = MapFile::parse(&map.write().unwrap()).unwrap();
         assert_eq!(parsed.revision, 17);
         assert_eq!(parsed.favorite, 0x1234_5678_9abc);
-        assert_eq!(parsed.world_name, "Другой мир");
+        assert_eq!(parsed.world_name, "Another world");
         assert_eq!(parsed.world_id, -5);
         assert_eq!(parsed.version, 0xBC);
     }

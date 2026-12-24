@@ -1,46 +1,46 @@
 # Vortexian
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Vortexian` (внутренний id 394), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Vortexian` (internal id 394), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 429, Classic)
+## Characteristics (Terraria NPC 429, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Lunar Events (Vortex), Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 700 | высокая |
-| Контактный урон | 90 | высокая |
-| Defense | 34 | высокая |
-| KB resist | 40% | высокая |
-| Хитбокс | 22×56 (вторичные данные) | средняя |
+| Type | Enemy, Lunar Events (Vortex), Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 700 | high |
+| Contact damage | 90 | high |
+| Defense | 34 | high |
+| KB resist | 40% | high |
+| Hitbox | 22×56 (secondary data) | medium |
 
-Монет нет; только баннер. Иммунитет к Shimmering.
+No coins; banner only. Immune to Shimmering.
 
 ## AI
 
-- Наземный шагающий солдат (~20 mph), преследует игрока.
-- При смерти оставляет портал, который через 1.5 с бьёт молнией в место, где был
-  игрок (урон 100). Позиция портала проверяется по правилам (20 тайлов,
-  >7 тайлов над игроком, прямая видимость и т.д.).
-- Expert/Master: только масштабирование статов.
+- Ground walking soldier (~20 mph), pursues the player.
+- On death leaves a portal that after 1.5 s strikes lightning at the place where the
+  player was (damage 100). The portal position is checked by rules (20 tiles,
+  >7 tiles above the player, direct line of sight, etc.).
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Зона Vortex Pillar: шанс 4/9, максимум 4.
+- Vortex Pillar zone: chance 4/9, maximum 4.
 
-## Текстура
+## Texture
 
-- `NPC_429`: лист **46×660**, **10 кадров 46×66** (1 колонка).
+- `NPC_429`: sheet **46×660**, **10 frames of 46×66** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::vortexian`: 22×56 (вторичные данные), 700 HP, урон 90,
+- `Npc::vortexian`: 22×56 (secondary data), 700 HP, damage 90,
   defense 34, KB resist 0.40.
-- AI: переиспользован `Ai::Skeleton`; молния-портал при смерти
-  не реализована.
-- Спрайт: `NPC_429` (46×66, 10 кадров).
+- AI: reused `Ai::Skeleton`; the portal lightning on death
+  is not implemented.
+- Sprite: `NPC_429` (46×66, 10 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, тайминги и параметры молнии не публикуются.
+- Hitbox, timings, and lightning parameters are not published.

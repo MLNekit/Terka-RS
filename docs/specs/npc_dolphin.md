@@ -1,35 +1,35 @@
 # Dolphin
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Dolphin` (внутренний id 371), общий `Ai::Swimmer`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Dolphin` (internal id 371), shared `Ai::Swimmer`.
 
-## Характеристики (Terraria NPC 615, Classic)
+## Characteristics (Terraria NPC 615, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter (Aquatic), Ocean | высокая |
-| AI | Swimming AI (плавает, прыгает над водой) | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 50% | высокая |
+| Type | Critter (Aquatic), Ocean | high |
+| AI | Swimming AI (swims, leaps above water) | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 50% | high |
 
-Не ловится Bug Net (нет предмета, клетки и bait power), дропов нет.
+Cannot be caught with the Bug Net (no item, cage or bait power), no drops.
 
-## Спавн
+## Spawn
 
-- Ocean. Шанс, глубина воды и лимиты не публикуются.
+- Ocean. Chance, water depth and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_615`: лист **66×210**, **5 кадров 66×42** (210/42 = 5).
+- `NPC_615`: sheet **66×210**, **5 frames 66×42** (210/42 = 5).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::dolphin`: 40×20 (провизорно), 5 HP, урон 0, defense 0,
+- `Npc::dolphin`: 40×20 (provisional), 5 HP, damage 0, defense 0,
   KB resist 0.50, `Ai::Swimmer`.
-- Спрайт: `NPC_615` (66×42, 5 кадров).
+- Sprite: `NPC_615` (66×42, 5 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн в океане и прыжок над водой не моделируются.
+- Spawning in the Ocean and leaping above water are not modelled.

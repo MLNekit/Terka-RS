@@ -1,44 +1,44 @@
 # Stylist
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Stylist` (внутренний id 352), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Stylist` (internal id 352), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 353, Classic)
+## Characteristics (Terraria NPC 353, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, парикмахер | высокая |
-| AI | Passive AI (Stylish Scissors) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 10 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, hairdresser | high |
+| AI | Passive AI (Stylish Scissors) | high |
+| Max Life | 250 | high |
+| Damage | 10 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-Webbed Stylist (NPC 354) — спасённая форма из Spider Nest (Cavern).
-При смерти 12.5% шанс выдать Stylish Scissors.
+Webbed Stylist (NPC 354) — the rescued form from a Spider Nest (Cavern).
+On death, a 12.5% chance to drop Stylish Scissors.
 
-## Магазин и услуги
+## Shop and services
 
-Hair Dyes (Depth 5G, Life 5G при 400 HP, Mana, Money 10G при 1 платине,
+Hair Dyes (Depth 5G, Life 5G at 400 HP, Mana, Money 10G at 1 platinum,
 Time, Team, Party 7G50S, Biome, Speed, Rainbow 15G, Martian/Twilight 30G),
-Gentleman's Beard 5G, Hair Dye Remover 2G, Pretty Mirror 1G, пилоны.
-Стрижка 10G, покраска 2G (с happiness-множителем). В проекте этих
-предметов и услуг нет.
+Gentleman's Beard 5G, Hair Dye Remover 2G, Pretty Mirror 1G, pylons.
+Haircut 10G, hair dye 2G (with the happiness multiplier). The project has none
+of these items or services.
 
-## Вселение
+## Housing
 
-- Валидный дом; сначала спасается Webbed Stylist. Не моделируется.
+- A valid house; Webbed Stylist is rescued first. Not modelled.
 
-## Текстура
+## Texture
 
-- `NPC_353`: лист **40×1288**, **23 кадра 40×56** (1 колонка; 1288/56 = 23).
+- `NPC_353`: sheet **40×1288**, **23 frames 40×56** (1 column; 1288/56 = 23).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::stylist`: 24×40 (провизорно), 250 HP, урон 10, defense 15,
+- `Npc::stylist`: 24×40 (provisional), 250 HP, damage 10, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Спрайт: `NPC_353` (40×56, 23 кадра).
+- Sprite: `NPC_353` (40×56, 23 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Webbed Stylist, услуги стрижки и магазин не реализованы.
+- Webbed Stylist, haircut services and the shop are not implemented.

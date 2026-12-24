@@ -1,59 +1,59 @@
 # Blood Eel
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::BloodEelHead` (внутренний id 271),
-`NpcType::BloodEelBody` (272), `NpcType::BloodEelTail` (273); движение ведёт
-общий серверный worm-механизм.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::BloodEelHead` (internal id 271),
+`NpcType::BloodEelBody` (272), `NpcType::BloodEelTail` (273); movement is driven by
+the shared server-side worm mechanism.
 
-## Характеристики (Terraria NPC 621/622/623, Classic)
+## Characteristics (Terraria NPC 621/622/623, Classic)
 
-| сегмент | Life | Урон | Defense |
+| segment | Life | Damage | Defense |
 |---|---|---|---|
 | Head | 6000 | 90 | 0 |
 | Body | 6000 | 60 | 30 |
 | Tail | 6000 | 50 | 40 |
 
-- Тип: Enemy (Flying/Burrowing/Aquatic), Blood Moon, Hardmode.
-- AI: Worm AI (стиль 6): проходит сквозь блоки, без гравитации.
-- KB resist 100%. Иммунитет к Confused.
-- Хитбокс головы 28×28 (вторичные данные); тела и хвоста не публикуются.
-- Всего 17 сегментов; здоровье общее (пул головы).
-- Монеты: 75S (только с головы).
-- Дропы: Chum Bucket 50%, Drippler Crippler 12.5%, Haemorrhaxe 12.5%,
+- Type: Enemy (Flying/Burrowing/Aquatic), Blood Moon, Hardmode.
+- AI: Worm AI (style 6): passes through blocks, no gravity.
+- KB resist 100%. Immune to Confused.
+- Head hitbox 28×28 (secondary data); body and tail hitboxes are not published.
+- 17 segments in total; shared health (the head's pool).
+- Coins: 75S (from the head only).
+- Drops: Chum Bucket 50%, Drippler Crippler 12.5%, Haemorrhaxe 12.5%,
   Bloody Tear 4%.
 
 ## AI
 
-- Цепь сегментов: голова ведёт, тело и хвост следуют по её траектории.
-- Свободно летает сквозь блоки и быстро преследует игрока (по вики заметно
-  быстрее Wyvern).
-- Утром уходит вниз и исчезает.
-- Expert/Master: только масштабирование статов.
-- Снарядов нет.
+- Segment chain: the head leads, the body and tail follow its trajectory.
+- Flies freely through blocks and quickly chases the player (noticeably
+  faster than Wyvern according to the wiki).
+- At dawn it descends and despawns.
+- Expert/Master: stat scaling only.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Только рыбалка в воде во время Blood Moon в Hardmode: 1/6 шанс врага
-  вместо рыбы (1/3 с Chum Caster), затем среди четырёх Hardmode-врагов
-  по 22.5%.
+- Fishing in water during a Blood Moon in Hardmode only: 1/6 chance for an enemy
+  instead of a fish (1/3 with Chum Caster), then among four Hardmode enemies
+  at 22.5% each.
 
-## Текстуры
+## Textures
 
-- `NPC_621`, `NPC_622`, `NPC_623`: каждая **38×74**, один кадр — измерено.
+- `NPC_621`, `NPC_622`, `NPC_623`: each **38×74**, one frame — measured.
 
-## Реализация в проекте
+## Implementation in the project
 
-- Сегменты: 28×28, KB resist 1.0, `no_collision`, `Ai::Flying` (движение
-  задаёт серверный worm-код); head — 6000 HP и 90 урона, body — defense 30
-  и 60 урона, tail — defense 40 и 50 урона.
-- `GameState::add_blood_eel`: 15 тел и хвост (17 сегментов, общий пул головы).
-- Спавн: рыбалка не смоделирована; червь доступен через `add_blood_eel`
-  (тест и будущая рыбалка), записи реестра помечены Hardmode.
-- Спрайты: `NPC_621`/`622`/`623` (38×74).
+- Segments: 28×28, KB resist 1.0, `no_collision`, `Ai::Flying` (movement
+  is set by the server worm code); head — 6000 HP and 90 damage, body — defense 30
+  and 60 damage, tail — defense 40 and 50 damage.
+- `GameState::add_blood_eel`: 15 bodies and a tail (17 segments, shared head pool).
+- Spawn: fishing is not modelled; the worm is available via `add_blood_eel`
+  (tests and future fishing), registry entries are marked Hardmode.
+- Sprites: `NPC_621`/`622`/`623` (38×74).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбоксы тела и хвоста не публикуются.
-- Скорость и константы Worm AI не публикуются.
-- Рыбалка не смоделирована.
-- Семантика кадров анимации не подтверждена.
+- Body and tail hitboxes are not published.
+- Speed and Worm AI constants are not published.
+- Fishing is not modelled.
+- The semantics of the animation frames are not confirmed.

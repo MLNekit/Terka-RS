@@ -23,12 +23,7 @@ pub fn render(map: &MapFile) -> Vec<u8> {
 
 /// RGBA color of one map cell at row `y` of `height`.
 #[must_use]
-pub fn cell_rgba(
-    classification: MapClassification,
-    light: u8,
-    y: usize,
-    height: usize,
-) -> [u8; 4] {
+pub fn cell_rgba(classification: MapClassification, light: u8, y: usize, height: usize) -> [u8; 4] {
     let color = shade(base_color(classification, y, height), light);
     [color[0], color[1], color[2], 255]
 }

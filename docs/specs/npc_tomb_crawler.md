@@ -1,68 +1,68 @@
 # Tomb Crawler
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::TombCrawlerHead` / `TombCrawlerBody` / `TombCrawlerTail`
-(внутренние id 190/191/192), Worm AI (голова `Ai::Flying`, сегменты
-`Ai::WormSegment`), цепочка через `GameState::add_tomb_crawler`.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::TombCrawlerHead` / `TombCrawlerBody` / `TombCrawlerTail`
+(internal ids 190/191/192), Worm AI (head `Ai::Flying`, segments
+`Ai::WormSegment`), a chain via `GameState::add_tomb_crawler`.
 
-## Идентификация
+## Identification
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Terraria NPC id | 513 голова, 514 тело, 515 хвост |
-| Внутренние имена | TombCrawlerHead/Body/Tail |
-| Тип | Burrowing Enemy, Worm AI |
+| Terraria NPC id | 513 head, 514 body, 515 tail |
+| Internal names | TombCrawlerHead/Body/Tail |
+| Type | Burrowing Enemy, Worm AI |
 
-## Характеристики (Classic)
+## Stats (Classic)
 
-| свойство | голова | тело | хвост |
+| property | head | body | tail |
 |---|---|---|---|
-| Max Life (общий пул) | 60 | 60 | 60 |
-| Контактный урон | 18 | 7 | 7 |
+| Max Life (shared pool) | 60 | 60 | 60 |
+| Contact damage | 18 | 7 | 7 |
 | Defense | 0 | 12 | 14 |
 
-Прочее: KB resist 100% (Worm AI), иммунитет Confused, проходит сквозь блоки
-(включая песок), без гравитации. Хитбоксы сегментов не опубликованы.
-Дропы: Sturdy Fossil 1–2 (50%), монеты 1S 30C, баннер.
+Other: KB resist 100% (Worm AI), immune to Confused, passes through blocks
+(including sand), no gravity. Segment hitboxes are not published.
+Drops: Sturdy Fossil 1–2 (50%), coins 1S 30C, banner.
 
 ## AI
 
-- Worm AI: голова ведёт цепочку, сегменты тянутся за ней; преследует
-  игрока тараном.
-- Ныряния в песок как отдельного поведения нет: червь просто проходит
-  сквозь блоки.
-- 7–10 сегментов; не делится, при исчерпании пула гибнут все.
-- В песчаную бурю агрессивнее и может спавниться на поверхности пустыни.
-- Точные константы Worm AI не опубликованы.
+- Worm AI: the head leads the chain, the segments trail behind it; it chases
+  the player by ramming.
+- There is no separate sand-burrowing behavior: the worm simply passes
+  through blocks.
+- 7–10 segments; it does not split, and when the pool is exhausted they all die.
+- During a Sandstorm it is more aggressive and can spawn on the desert surface.
+- Exact Worm AI constants are not published.
 
-## Спавн
+## Spawn
 
-- Underground Desert (от 100 тайлов ниже поверхности), поверхность пустыни
-  в Sandstorm.
-- Pre-Hardmode (страница не помечает Hardmode-only).
-- Одновременно не более 1 Tomb Crawler.
-- Спец-шанс 1/65 (1/55 в cavern, 1/32 в нижних 2/3 зоны).
-- Требования: нет городских NPC рядом, нет safe-стены у центра игрока,
-  игрок недавно двигался (Shadow Candle снимает).
+- Underground Desert (from 100 tiles below the surface), desert surface
+  during a Sandstorm.
+- Pre-Hardmode (the page does not mark it as Hardmode-only).
+- No more than 1 Tomb Crawler at a time.
+- Special chance 1/65 (1/55 in the cavern, 1/32 in the lower 2/3 of the zone).
+- Requirements: no town NPCs nearby, no safe wall at the player's center,
+  the player has moved recently (a Shadow Candle removes this).
 
-## Текстуры
+## Textures
 
-- `NPC_513/514/515`: листы **26×32**, по **1 кадру** (анимации нет).
-- Полезная область: голова 26×28 @ (0,2); тело и хвост 26×20 @ (0,10).
+- `NPC_513/514/515`: sheets **26×32**, **1 frame** each (no animation).
+- Content area: head 26×28 @ (0,2); body and tail 26×20 @ (0,10).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::tomb_crawler_head`: 26×28, 60 HP, урон 18, defense 0, KB resist 1.0;
-  `tomb_crawler_body`: 26×20, урон 7, defense 12; `tomb_crawler_tail`:
-  26×20, урон 7, defense 14. Хитбоксы по видимому контенту.
-- `GameState::add_tomb_crawler`: цепочка «голова + 8 тел + хвост»
-  (10 сегментов, в диапазоне 7–10) через общий `add_worm_chain`.
-- Спавн: `TombCrawlerHead` в подземном ростере; диспетчер создаёт цепочку.
-- Спрайты: `NPC_513/514/515`, один кадр.
+- `Npc::tomb_crawler_head`: 26×28, 60 HP, damage 18, defense 0, KB resist 1.0;
+  `tomb_crawler_body`: 26×20, damage 7, defense 12; `tomb_crawler_tail`:
+  26×20, damage 7, defense 14. Hitboxes follow the visible content.
+- `GameState::add_tomb_crawler`: the chain "head + 8 bodies + tail"
+  (10 segments, within the 7–10 range) via the shared `add_worm_chain`.
+- Spawn: `TombCrawlerHead` in the underground roster; the dispatcher creates the chain.
+- Sprites: `NPC_513/514/515`, one frame.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбоксы сегментов не опубликованы.
-- Константы Worm AI, лимит «1 особь» и бонус в бурю не подтверждены/не
-  смоделированы.
-- Спавн в Hardmode явно не подтверждён источником.
+- Segment hitboxes are not published.
+- Worm AI constants, the "1 individual" limit and the storm bonus are not confirmed/not
+  modeled.
+- Hardmode spawning is not explicitly confirmed by the source.

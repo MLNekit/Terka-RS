@@ -1,61 +1,61 @@
 # Sword Rusty Armored Bones
 
-Статус: research (публичная вики + установка 1.4.6.2; семейство описано в отчёте
-по Armored Bones).
-Реализация: `NpcType::RustyArmoredBonesSword` (внутренний id 247), `Ai::ArmoredBones`.
+Status: research (public wiki + 1.4.6.2 install; the family is described in the
+Armored Bones report).
+Implementation: `NpcType::RustyArmoredBonesSword` (internal id 247), `Ai::ArmoredBones`.
 
-## Характеристики (Terraria NPC 271, Classic)
+## Stats (Terraria NPC 271, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Undead), Dungeon, Hardmode, post-Plantera | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 450 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 40 | высокая |
-| KB resist | 75% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | Bleeding 33%, 20 с или Slow 22%, 5 с — только один | высокая |
-| Монеты | 10S | высокая |
+| Type | Enemy (Undead), Dungeon, Hardmode, post-Plantera | high |
+| AI | Fighter AI | high |
+| Max Life | 450 | high |
+| Contact damage | 70 | high |
+| Defense | 40 | high |
+| KB resist | 75% | high |
+| Hitbox | not published (18×40 in implementation) | unconfirmed |
+| Debuff | Bleeding 33%, 20 s or Slow 22%, 5 s — only one | high |
+| Coins | 10S | high |
 
-Дропы семейства (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
-0.33%, Keybrand 0.5%, Morning Star 0.5%), Rusty дополнительно Adhesive
-Bandage 1%; баннер за 50 убийств.
+Family drops (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
+0.33%, Keybrand 0.5%, Morning Star 0.5%); Rusty additionally drops Adhesive
+Bandage 1%; banner for 50 kills.
 
 ## AI
 
-- Fighter AI: преследует игрока, прыгает, ходит по платформам, открывает
-  двери и Tall Gates.
-- Меч в руках — вариант спрайта, отдельной атаки нет.
-- Expert/Master: только статы, KB resist 78/80%, длительности дебаффов.
-- Снарядов нет.
+- Fighter AI: pursues the player, jumps, walks on platforms, opens
+  doors and Tall Gates.
+- The sword in hand is a sprite variant, there is no separate attack.
+- Expert/Master: stats only, KB resist 78/80%, debuff durations.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Hardmode Dungeon, только после Plantera; Rusty чаще у slab walls.
-- Spawn weight и лимиты не публикуются.
+- Hardmode Dungeon, only after Plantera; Rusty are more common at slab walls.
+- Spawn weight and caps are not published.
 
-## Текстура
+## Texture
 
-- `NPC_271`: лист **40×872**, **15 кадров 40×58** (1 колонка) — измерено
-  декодированием `NPC_271.xnb`.
-- 2×2-дублирование пикселей (логический кадр 20×29).
-- Семантика кадров не подтверждена.
+- `NPC_271`: sheet **40×872**, **15 frames of 40×58** (1 column) — measured
+  by decoding `NPC_271.xnb`.
+- 2×2 pixel duplication (logical frame 20×29).
+- Frame semantics are unconfirmed.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::rusty_armored_bones_sword`: 18×40 (провизорно), 450 HP, урон 70,
+- `Npc::rusty_armored_bones_sword`: 18×40 (provisional), 450 HP, damage 70,
   defense 40, KB resist 0.75.
-- `Ai::ArmoredBones { jump_timer }`: `update_fighter` со спекой
-  `CHARGER_FIGHTER`.
-- Контактный дебафф общий с остальными Rusty-вариантами (Bleeding 1/3 20 с,
-  иначе Slow 2/9 5 с).
-- Спавн: добавлен в `UNDERGROUND`,
+- `Ai::ArmoredBones { jump_timer }`: `update_fighter` with the
+  `CHARGER_FIGHTER` spec.
+- The contact debuff is shared with the other Rusty variants (Bleeding 1/3 20 s,
+  otherwise Slow 2/9 5 s).
+- Spawn: added to `UNDERGROUND`,
   `requires_hardmode(RustyArmoredBonesSword)` = true.
-- Спрайт: `NPC_271` (40×58, 15 кадров).
+- Sprite: `NPC_271` (40×58, 15 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость ходьбы, spawn weight и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Walk speed, spawn weight and caps are not published.
+- Animation frame semantics are unconfirmed.

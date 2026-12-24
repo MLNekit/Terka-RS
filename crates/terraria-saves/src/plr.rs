@@ -1013,7 +1013,10 @@ mod tests {
         data.extend_from_slice(&0i32.to_le_bytes()); // tax (v>=128)
         data.extend_from_slice(&0i32.to_le_bytes()); // deaths PvE (v>=254)
         data.extend_from_slice(&0i32.to_le_bytes()); // deaths PvP
-        for value in [10u8, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210] {
+        for value in [
+            10u8, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190,
+            200, 210,
+        ] {
             data.push(value);
         }
         for item in 1..=20 {
@@ -1117,7 +1120,10 @@ mod tests {
         assert_eq!(plr.hair, 12);
         assert_eq!(plr.hair_dye, 2);
         assert_eq!(plr.skin_variant, 7);
-        assert_eq!((plr.life, plr.life_max, plr.mana, plr.mana_max), (400, 500, 100, 200));
+        assert_eq!(
+            (plr.life, plr.life_max, plr.mana, plr.mana_max),
+            (400, 500, 100, 200)
+        );
         assert_eq!(plr.colors[0], [10, 20, 30]);
         assert_eq!(plr.colors[6], [190, 200, 210]);
         assert_eq!(plr.armor.len(), ARMOR_SLOTS);

@@ -1,43 +1,43 @@
 # Vortex Pillar
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::VortexPillar` (внутренний id 410), `Ai::Pillar`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::VortexPillar` (internal id 410), `Ai::Pillar`.
 
-## Характеристики (Terraria NPC 422, Classic)
+## Stats (Terraria NPC 422, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Celestial Pillar, Lunar Events | высокая |
-| AI | Celestial Pillar AI | высокая |
-| Max Life | 20000 | высокая |
-| Контактный урон | 0 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | 130×270 (вторичные данные) | средняя |
-| Урон Vortex Lightning | 100 | высокая |
+| Type | Celestial Pillar, Lunar Events | high |
+| AI | Celestial Pillar AI | high |
+| Max Life | 20000 | high |
+| Contact damage | 0 | high |
+| Defense | 20 | high |
+| KB resist | 100% | high |
+| Hitbox | 130×270 (secondary data) | medium |
+| Vortex Lightning damage | 100 | high |
 
-Иммунен ко всем дебаффам, кроме whip.
+Immune to all debuffs except whip.
 
-## Механика
+## Mechanics
 
-- Щит: 100 убийств врагов столпа (50 после Moon Lord).
-- Собственная атака: портал над игроком выпускает молнию или двух
-  Alien Hornets. Единственный столп, чьи враги и снаряды не проходят
-  сквозь блоки.
-- Ростер: Alien Hornet 2/9, Alien Queen 1/9 (max 3), Storm Diver 2/9
-  (max 3), Vortexian 4/9 (max 4), Alien Larva не спавнится сам.
-- Дроп: Vortex Fragment, 12–60 Classic / 24–100 Expert+.
+- Shield: 100 kills of the pillar's enemies (50 after Moon Lord).
+- Own attack: a portal above the player fires lightning or two
+  Alien Hornets. The only pillar whose enemies and projectiles do not pass
+  through blocks.
+- Roster: Alien Hornet 2/9, Alien Queen 1/9 (max 3), Storm Diver 2/9
+  (max 3), Vortexian 4/9 (max 4), Alien Larva does not spawn on its own.
+- Drop: Vortex Fragment, 12–60 Classic / 24–100 Expert+.
 
-## Текстура
+## Texture
 
-- `NPC_422`: **174×364**, один кадр.
+- `NPC_422`: **174×364**, one frame.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::vortex_pillar`: 130×270 (вторичные данные), 20000 HP, урон 0,
-  defense 20, KB resist 1.0, без коллизии, `Ai::Pillar`.
-- Спрайт: `NPC_422` (174×364, 1 кадр).
+- `Npc::vortex_pillar`: 130×270 (secondary data), 20000 HP, damage 0,
+  defense 20, KB resist 1.0, no collision, `Ai::Pillar`.
+- Sprite: `NPC_422` (174×364, 1 frame).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Щит и портал-молния не смоделированы.
+- The shield and portal lightning are not modeled.

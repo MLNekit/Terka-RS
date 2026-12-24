@@ -1,60 +1,60 @@
 # Floaty Gross
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::FloatyGross` (внутренний id 255), `Ai::Wraith`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::FloatyGross` (internal id 255), `Ai::Wraith`.
 
-## Характеристики (Terraria NPC 182, Classic)
+## Stats (Terraria NPC 182, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Flying, Undead), Underground Crimson, Hardmode | высокая |
-| AI | Hovering AI (стиль 22), проходит сквозь блоки | высокая |
-| Max Life | 240 | высокая |
-| Контактный урон | 65 | высокая |
-| Defense | 18 | высокая |
-| KB resist | 30% | высокая |
-| Хитбокс | не публикуется (в реализации 30×50) | не подтверждено |
-| Дебафф | Weak, шанс 4%, 2 мин | высокая |
-| Монеты | 5S | высокая |
+| Type | Enemy (Flying, Undead), Underground Crimson, Hardmode | high |
+| AI | Hovering AI (style 22), passes through blocks | high |
+| Max Life | 240 | high |
+| Contact damage | 65 | high |
+| Defense | 18 | high |
+| KB resist | 30% | high |
+| Hitbox | not published (implementation uses 30×50) | unconfirmed |
+| Debuff | Weak, chance 4%, 2 min | high |
+| Coins | 5S | high |
 
-Дропы: Vertebra 33.33%, Meat Grinder 0.5%, Vitamins 1%, Monster Meat 0.07%,
-Eater of Life 0.5%; баннер за 50 убийств. Иммунитеты: Bleeding, Confused,
+Drops: Vertebra 33.33%, Meat Grinder 0.5%, Vitamins 1%, Monster Meat 0.07%,
+Eater of Life 0.5%; banner at 50 kills. Immunities: Bleeding, Confused,
 Poisoned, Hemorrhage.
 
 ## AI
 
-- Hovering AI: копирует Fighter AI, но парит над землёй; проходит сквозь
-  блоки, как Wraith.
-- Горизонтальная скорость до ~10 mph (общие данные для стиля 22, вторично).
-- Тайминги, ускорения и фазы не публикуются.
-- Expert/Master: только статы и KB resist 37/44%.
-- Снарядов нет.
+- Hovering AI: copies Fighter AI but hovers above the ground; passes through
+  blocks like a Wraith.
+- Horizontal speed up to ~10 mph (general data for style 22, secondary).
+- Timings, accelerations and phases are not published.
+- Expert/Master: only stats and KB resist 37/44%.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Underground Crimson, Hardmode; особые правила спавна (отсутствие town NPC
-  рядом, условия движения игрока и т.п.) не смоделированы.
-- Spawn weight и лимиты не публикуются.
+- Underground Crimson, Hardmode; special spawn rules (no town NPC
+  nearby, player movement conditions, etc.) are not modeled.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_182`: лист **34×440**, **5 кадров 34×88** (1 колонка) — измерено
-  декодированием `NPC_182.xnb`.
-- Семантика кадров не подтверждена.
+- `NPC_182`: sheet **34×440**, **5 frames 34×88** (1 column) — measured by
+  decoding `NPC_182.xnb`.
+- Frame semantics are unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::floaty_gross`: 30×50 (провизорно), 240 HP, урон 65, defense 18,
-  KB resist 0.30, `no_collision`; используется общий `Ai::Wraith`.
-- Контактный дебафф Weak (шанс 1/25, 120 с). В проект добавлен
-  `BuffKind::Weak` (id 19), эффект пока не подключён.
-- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(FloatyGross)` = true.
-- Спрайт: `NPC_182` (34×88, 5 кадров).
+- `Npc::floaty_gross`: 30×50 (provisional), 240 HP, damage 65, defense 18,
+  KB resist 0.30, `no_collision`; the shared `Ai::Wraith` is used.
+- Contact debuff Weak (chance 1/25, 120 s). `BuffKind::Weak` (id 19) was added
+  to the project, the effect is not hooked up yet.
+- Spawn: added to `UNDERGROUND`, `requires_hardmode(FloatyGross)` = true.
+- Sprite: `NPC_182` (34×88, 5 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорости и тайминги не публикуются.
-- `Weak` не имеет игрового эффекта (только метаданные и сетевой id).
-- Семантика кадров анимации не подтверждена.
-- Дропы не реализованы.
+- Hitbox is not published.
+- Speeds and timings are not published.
+- `Weak` has no gameplay effect (metadata and network id only).
+- Frame animation semantics are unconfirmed.
+- Drops are not implemented.

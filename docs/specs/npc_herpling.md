@@ -1,59 +1,59 @@
 # Herpling
 
-Статус: research (публичная вики + установка 1.4.6.2 + поведенческий справочник).
-Реализация: `NpcType::Herpling` (внутренний id 194), общий `Ai::Derpling`
-(Herpling AI, стиль 41).
+Status: research (public wiki + 1.4.6.2 installation + behavior reference).
+Implementation: `NpcType::Herpling` (internal id 194), shared `Ai::Derpling`
+(Herpling AI, style 41).
 
-## Характеристики (Terraria NPC 174, Classic)
+## Stats (Terraria NPC 174, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Hardmode | высокая |
-| AI | Herpling AI (стиль 41) | высокая |
-| Max Life | 220 | высокая |
-| Контактный урон | 65 | высокая |
-| Defense | 26 | высокая |
-| KB resist | 70% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | нет | высокая |
-| Хитбокс | 52×26 (справочник 1.4.5.6, официально не публикуется) | высокая |
-| Монеты | 4S 50C | высокая |
+| Type | Enemy, Hardmode | high |
+| AI | Herpling AI (style 41) | high |
+| Max Life | 220 | high |
+| Contact damage | 65 | high |
+| Defense | 26 | high |
+| KB resist | 70% | high |
+| Immunities | Confused | high |
+| Debuff | none | high |
+| Hitbox | 52×26 (reference 1.4.5.6, not officially published) | high |
+| Coins | 4S 50C | high |
 
-Дропы: Meat Grinder 0.5%, Monster Meat 0.07%, баннер.
+Drops: Meat Grinder 0.5%, Monster Meat 0.07%, banner.
 
 ## AI
 
-- Herpling AI: наземный прыгун с обычной гравитацией и коллизией; не
-  летает и не проходит сквозь блоки.
-- Разгоняется серией низких прыжков и «стрейфит» в воздухе к игроку;
-  каждый 4-й прыжок выше и дальше.
-- Уточнения справочника: заряд прыжка +5/такт (бонус за дистанцию до +30),
-  обычный прыжок −5, сильный −9, управление в воздухе +0.2 к X при
-  |X| < 3, трение ×0.8, гравитация 0.3 px/такт², макс. падение 10.
-- Снарядов нет; только контактный урон.
+- Herpling AI: ground jumper with normal gravity and collision; does not
+  fly and does not pass through blocks.
+- Accelerates via a series of low jumps and air "strafing" toward the player;
+  every 4th jump is higher and longer.
+- Reference details: jump charge +5/tick (distance bonus up to +30),
+  normal jump −5, strong −9, air control +0.2 to X when
+  |X| < 3, friction ×0.8, gravity 0.3 px/tick², max fall 10.
+- No projectiles; contact damage only.
 
-## Спавн
+## Spawn
 
-- The Crimson (поверхностный и подземный), Hardway обязателен.
-- Crimson grass, Crimstone, Red Ice, Crimsand; Crimtane в Underground Crimson.
-- Шанс в Crimson-ветке зависит от цепочки условий; точные веса не публикуются.
+- The Crimson (surface and underground), Hardmode required.
+- Crimson grass, Crimstone, Red Ice, Crimsand; Crimtane in Underground Crimson.
+- The chance in the Crimson branch depends on a chain of conditions; exact weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_174`: лист **70×230**, **5 кадров 70×46** (1 колонка).
-- Кадры по состоянию: 0 — на земле, 1 — подъём, 2 — вершина, 3 — падение,
-  4 — только в Bestiary.
+- `NPC_174`: sheet **70×230**, **5 frames 70×46** (1 column).
+- Frames by state: 0 — on ground, 1 — rising, 2 — apex, 3 — falling,
+  4 — Bestiary only.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::herpling`: 52×26, 220 HP, урон 65, defense 26, KB resist 0.70.
-- AI: переиспользован `Ai::Derpling` (тот же Herpling AI); константы прыжка
-  упрощены и общие с Derpling, отличаются статы.
-- Спавн: подземный ростер (Crimson не смоделирован).
-- Спрайт: `NPC_174`, кадр 70×46; анимация idle 0, подъём/падение 2, ходьба 1–3.
+- `Npc::herpling`: 52×26, 220 HP, damage 65, defense 26, KB resist 0.70.
+- AI: `Ai::Derpling` reused (the same Herpling AI); jump constants
+  simplified and shared with Derpling, stats differ.
+- Spawn: underground roster (Crimson not modeled).
+- Sprite: `NPC_174`, frame 70×46; animation idle 0, rise/fall 2, walk 1–3.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точные константы прыжков Herpling (отличные от Derpling) не перенесены.
-- Хитбокс официально не публикуется.
-- Веса спавна и лимиты не опубликованы.
+- Exact Herpling jump constants (different from Derpling) were not ported.
+- Hitbox is not officially published.
+- Spawn weights and limits are not published.

@@ -1,68 +1,68 @@
 # Lost Girl → Nymph
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `Npc::lost_girl`, `Npc::nymph`, `Npc::transform`, `Ai::LostGirl`,
+Status: research (public wiki + 1.4.6.2 installation, read-only).
+Implementation: `Npc::lost_girl`, `Npc::nymph`, `Npc::transform`, `Ai::LostGirl`,
 `Ai::Nymph`.
 
 ## Lost Girl (Terraria NPC 195)
 
-| свойство | значение |
+| property | value |
 |---|---|
-| AI | Lost Girl AI: стоит неподвижно и не атакует |
+| AI | Lost Girl AI: stands still and does not attack |
 | Max Life | 250 (Classic) |
-| Контактный урон | 10 |
+| Contact damage | 10 |
 | Defense | 30 |
 | KB resist | 50% |
-| Иммунитеты | Confused |
-| Монеты | 2 Gold |
+| Immunities | Confused |
+| Coins | 2 Gold |
 
 ## Nymph (Terraria NPC 196)
 
-| свойство | значение |
+| property | value |
 |---|---|
 | AI | Fighter AI |
 | Max Life | 300 (Classic) |
-| Контактный урон | 35 |
+| Contact damage | 35 |
 | Defense | 16 |
 | KB resist | 60% |
-| Скорость | 10 mph ≈ 120 px/s |
-| Баннер | каждые 25 убийств |
+| Speed | 10 mph ≈ 120 px/s |
+| Banner | every 25 kills |
 
-## Превращение
+## Transformation
 
-Срабатывает при любом из условий:
-- Lost Girl получила урон (`life < lifeMax`);
-- игрок ближе 12.5 тайлов (200 px) и есть линия видимости;
-- Lost Girl движется (падение, отбрасывание).
+Triggers on any of the conditions:
+- Lost Girl took damage (`life < lifeMax`);
+- the player is within 12.5 tiles (200 px) and there is a line of sight;
+- Lost Girl is moving (falling, knocked back).
 
-Меняются id, имя, статы и AI; обратного превращения нет. Сохраняется ли
-текущее HP при смене `lifeMax` — гипотеза (реализовано как сохранение).
+The id, name, stats and AI change; there is no reverse transformation. Whether the
+current HP is preserved when `lifeMax` changes — a hypothesis (implemented as preserved).
 
-## Спавн и дропы
+## Spawn and drops
 
-- Cavern, любое время, любая сложность, шанс ~1/160.
-- Metal Detector 50% (100% Expert), монеты, баннер.
+- Cavern, any time, any difficulty, chance ~1/160.
+- Metal Detector 50% (100% Expert), coins, banner.
 
-## Текстуры
+## Textures
 
-- Lost Girl: NPC_195, 20×322, 7 кадров по 20×46; все кадры идентичны
-  (статичный лист).
-- Nymph: NPC_196, 38×784, 14 кадров по 38×56 (12 уникальных).
+- Lost Girl: NPC_195, 20×322, 7 frames of 20×46; all frames are identical
+  (static sheet).
+- Nymph: NPC_196, 38×784, 14 frames of 38×56 (12 unique).
 
-## Реализация
+## Implementation
 
-- `NpcType::LostGirl = 121`, `Nymph = 122`; `Npc::transform(kind)` заменяет
-  сущность, сохраняя позицию, скорость, `net_id`, направление и текущее HP.
-- `Ai::LostGirl`: проверяет урон, движение и близкую цель с линией видимости;
-  при срабатывании вызывает `transform(NpcType::Nymph)`.
-- `Ai::Nymph`: общий fighter-AI со скоростью 120 px/s.
-- Листы NPC_195 (1 статичный кадр) и NPC_196 (12 кадров), подземный спавн.
-- Проверено: `the_lost_girl_reveals_the_nymph` (далёкая цель не меняет форму,
-  близкая превращает, HP сохраняется 250 из 300); workspace-тесты и clippy
-  зелёные.
+- `NpcType::LostGirl = 121`, `Nymph = 122`; `Npc::transform(kind)` replaces
+  the entity while preserving position, velocity, `net_id`, direction and current HP.
+- `Ai::LostGirl`: checks damage, movement and a nearby target with a line of sight;
+  when triggered it calls `transform(NpcType::Nymph)`.
+- `Ai::Nymph`: shared fighter AI with speed 120 px/s.
+- Sheets NPC_195 (1 static frame) and NPC_196 (12 frames), underground spawn.
+- Verified: `the_lost_girl_reveals_the_nymph` (a distant target does not transform it,
+  a nearby one transforms it, HP is preserved as 250 of 300); workspace tests and clippy
+  are green.
 
-## Ограничения
+## Limitations
 
-- Хитбоксы 20×42 — предварительные (официально не опубликованы).
-- Визуальный эффект превращения и потеря иммунитета к Confused не подтверждены.
-- Точная частота спавна pre-Hardmode/Hardmode не подтверждена.
+- Hitboxes 20×42 are provisional (not officially published).
+- The visual transformation effect and the loss of Confused immunity are unconfirmed.
+- The exact spawn rate pre-Hardmode/Hardmode is unconfirmed.

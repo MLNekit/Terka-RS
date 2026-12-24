@@ -1,54 +1,54 @@
 # Squid
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Squid` (внутренний id 279), общий `Ai::Jellyfish`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Squid` (internal id 279), shared `Ai::Jellyfish`.
 
-## Характеристики (Terraria NPC 221, Classic)
+## Stats (Terraria NPC 221, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Aquatic), Ocean | высокая |
-| AI | Jellyfish AI (стиль 18) | высокая |
-| Max Life | 30 | высокая |
-| Контактный урон | 20 | высокая |
-| Defense | 2 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | не публикуется (в реализации 20×24) | не подтверждено |
-| Дебафф | нет | высокая |
-| Монеты | 1S | высокая |
+| Type | Enemy (Aquatic), Ocean | high |
+| AI | Jellyfish AI (style 18) | high |
+| Max Life | 30 | high |
+| Contact damage | 20 | high |
+| Defense | 2 | high |
+| KB resist | 0% | high |
+| Hitbox | not published (20×24 in implementation) | unconfirmed |
+| Debuff | none | high |
+| Coins | 1S | high |
 
-Дропы: Black Ink (100%), баннер за 50 убийств. Иммунитет к Confused.
+Drops: Black Ink (100%), banner for 50 kills. Immunity to Confused.
 
 ## AI
 
-- Jellyfish AI: дрейфует туда-сюда под водой; если игрок в воде, делает
-  короткие рывки-толчки в его сторону.
-- Вне воды не может ни двигаться, ни преследовать игрока.
-- Может выпрыгивать из воды.
-- В Expert Mode не «электризуется» (вместе с Fungo Fish).
-- Точные тайминги, скорость и дистанция агрессии не публикуются.
-- Expert/Master: только масштабирование статов.
+- Jellyfish AI: drifts back and forth under water; if the player is in water, it makes
+  short dashes/pushes toward them.
+- Out of water it can neither move nor chase the player.
+- Can jump out of the water.
+- Does not "electrify" in Expert Mode (along with Fungo Fish).
+- Exact timings, speed and aggro distance are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Ocean, редкий враг (≈1/18 ролл с оговорками, что реальный шанс ниже).
-- Вес спавна и лимиты не публикуются.
+- Ocean, rare enemy (≈1/18 roll with the caveat that the real chance is lower).
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_221`: лист **40×352** — измерено; разбиение на 8 кадров по `40×44`
-  выведено (официально не публикуется).
+- `NPC_221`: sheet **40×352** — measured; splitting into 8 frames of `40×44`
+  is derived (not officially published).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::squid`: 20×24 (провизорно), 30 HP, урон 20, defense 2; используется
-  общий `Ai::Jellyfish { drift, vertical }`.
-- Спавн: добавлен в `UNDERGROUND` (Ocean не смоделирован).
-- Спрайт: `NPC_221` (40×44, 8 кадров).
+- `Npc::squid`: 20×24 (provisional), 30 HP, damage 20, defense 2; the shared
+  `Ai::Jellyfish { drift, vertical }` is used.
+- Spawn: added to `UNDERGROUND` (Ocean is not modeled).
+- Sprite: `NPC_221` (40×44, 8 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Разбиение кадров текстуры не подтверждено.
-- Веса и лимиты спавна не публикуются.
-- Тайминги и скорость AI не публикуются.
+- Hitbox is not published.
+- Texture frame splitting is unconfirmed.
+- Spawn weights and limits are not published.
+- AI timings and speed are not published.

@@ -3,8 +3,8 @@
 // Rolls are bounded small integers converted to f32 for chances.
 #![allow(clippy::cast_precision_loss)]
 
-use terraria_core::SplitMix64;
 use terraria_core::LiquidKind;
+use terraria_core::SplitMix64;
 use terraria_entities::fishing::{
     Bobber, BobberEvent, BobberState, FishingContext, FishingGear, MainReward, MoonPhase,
     bait_loss_chance, bait_power, bait_reward, can_fish, catch_item, catch_kind, coin_reward,
@@ -145,7 +145,12 @@ pub fn quest_reward_items(
         MainReward::Set(set) => granted.extend(set.into_iter().map(|item| (item, 1))),
         MainReward::Potions(item, count) => granted.push((item, count)),
     }
-    let mut copper = coin_reward(completed, day.wrapping_mul(7).wrapping_add(completed), false, false);
+    let mut copper = coin_reward(
+        completed,
+        day.wrapping_mul(7).wrapping_add(completed),
+        false,
+        false,
+    );
     for (item, value) in [
         (town::items::PLATINUM_COIN, 1_000_000),
         (town::items::GOLD_COIN, 10_000),
@@ -205,7 +210,11 @@ mod tests {
                 break;
             }
         }
-        assert_eq!(session.state(), BobberState::Biting, "no bite in 10000 ticks");
+        assert_eq!(
+            session.state(),
+            BobberState::Biting,
+            "no bite in 10000 ticks"
+        );
         let catch = session.reel().expect("no catch while biting");
         assert_ne!(catch.item, 0);
     }

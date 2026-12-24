@@ -1,65 +1,64 @@
 # Present Mimic
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::PresentMimic` (внутренний id 293), общий `Ai::Mimic`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::PresentMimic` (internal id 293), shared `Ai::Mimic`.
 
-## Характеристики (Terraria NPC 341, Classic)
+## Stats (Terraria NPC 341, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Frost Moon, Hardmode | высокая |
-| AI | Mimic AI (стиль 25) | высокая |
-| Max Life | 900 | высокая |
-| Контактный урон | 100 | высокая |
-| Defense | 32 | высокая |
-| KB resist | 75% | высокая |
-| Хитбокс | 24×24 (вторичные данные вики-модуля) | средняя |
-| Дебафф | не указан | средняя |
-| Монеты | 20S | высокая |
+| Type | Enemy, Frost Moon, Hardmode | high |
+| AI | Mimic AI (style 25) | high |
+| Max Life | 900 | high |
+| Contact damage | 100 | high |
+| Defense | 32 | high |
+| KB resist | 75% | high |
+| Hitbox | 24×24 (secondary data from the wiki module) | medium |
+| Debuff | not specified | medium |
+| Coins | 20S | high |
 
-Дропы: Heart 5–10 (100%), Present (100% во время Christmas), баннер.
-Иммунитеты: Poisoned, Bleeding, On Fire!, Hellfire, Confused.
+Drops: Heart 5–10 (100%), Present (100% during Christmas), banner.
+Immunities: Poisoned, Bleeding, On Fire!, Hellfire, Confused.
 
 ## AI
 
-- Маскируется под неподвижный подарок; раскрывается при приближении
-  игрока или получении урона (для обычных мимиков радиус ≈7 тайлов).
-- После раскрытия прыгает в сторону игрока и преследует его.
-- Появляется за экраном и ждёт, пока игрок подойдёт или ударит, поэтому
-  встречается реже других врагов Frost Moon.
-- Не убегает на рассвете.
-- Отдельных фаз и альтернативных атак не опубликовано.
-- Expert/Master: только масштабирование статов и очков волны.
-- Снарядов нет.
+- Disguises itself as a motionless gift; reveals itself when the player
+  approaches or it takes damage (for regular mimics the radius is ≈7 tiles).
+- After revealing, it jumps toward the player and chases them.
+- Spawns off-screen and waits until the player approaches or hits it, hence it
+  appears less often than other Frost Moon enemies.
+- Does not flee at dawn.
+- No separate phases or alternative attacks published.
+- Expert/Master: stat and wave-point scaling only.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Frost Moon: может появиться на любой волне вместо подходящего волне
-  врага, если живых Present Mimic меньше четырёх.
-- Веса и точный шанс не публикуются.
+- Frost Moon: can appear on any wave in place of a wave-appropriate enemy if
+  there are fewer than four living Present Mimics.
+- Weights and the exact chance are not published.
 
-## Текстура
+## Texture
 
-- `NPC_341`: лист **32×288**, **9 кадров 32×32** (1 колонка) — измерено;
-  кадр 0 — закрытая коробка с бантом, дальше раскрытие и зубы.
+- `NPC_341`: sheet **32×288**, **9 frames 32×32** (1 column) — measured;
+  frame 0 is a closed box with a bow, followed by opening and teeth.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::present_mimic`: 24×24 (вторичные данные), 900 HP, урон 100,
-  defense 32, KB resist 0.75; переиспользует `Ai::Mimic` (маскировка,
-  раскрытие, прыжки).
-- `frame_override` теперь учитывает тип: Present Mimic показывает кадр 0
-  в маскировке и кадры 1–5 при раскрытии, обычный Mimic сохраняет прежнее
-  поведение.
-- Спавн: добавлен в `FROST_MOON_ENEMIES` (7 записей); Hardmode-флаг
-  в записи реестра.
-- Спрайт: `NPC_341` (32×32, 9 кадров).
+- `Npc::present_mimic`: 24×24 (secondary data), 900 HP, damage 100,
+  defense 32, KB resist 0.75; reuses `Ai::Mimic` (disguise, reveal, jumps).
+- `frame_override` now accounts for type: Present Mimic shows frame 0 while
+  disguised and frames 1–5 when revealed, the regular Mimic keeps the previous
+  behavior.
+- Spawn: added to `FROST_MOON_ENEMIES` (7 entries); Hardmode flag in the
+  registry entry.
+- Sprite: `NPC_341` (32×32, 9 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс вторичен.
-- Радиус раскрытия именно для Present Mimic не публикуется (используется
-  общий для мимиков).
-- Лимит в 4 живых мимика и веса спавна не реализованы.
-- Контактный дебафф не подтверждён.
-- Семантика кадров анимации не подтверждена.
+- The hitbox is secondary.
+- The reveal radius specifically for Present Mimic is not published (the
+  shared mimic one is used).
+- The limit of 4 living mimics and the spawn weights are not implemented.
+- The contact debuff is not confirmed.
+- Frame animation semantics not confirmed.

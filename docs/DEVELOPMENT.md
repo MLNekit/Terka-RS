@@ -1,25 +1,29 @@
-# Разработка
+# Development
 
-## Окружение
+## Environment
 
-- Windows 10/11, PowerShell (`pwsh`).
-- Rust stable (проверено на 1.100.0). Тулчейн на этой машине:
-  `C:\Users\Nikita\.cargo\bin` (не в PATH по умолчанию):
+- Windows 10/11 with PowerShell (`pwsh`) is the primary supported development environment.
+- Rust **1.95+** (stable, edition 2024). Verified with Rust 1.100. Install from
+  <https://rustup.rs> or make sure the toolchain `bin` directory is on `PATH`:
 
 ```powershell
 $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
 ```
 
-- Кэш Cargo держим внутри проекта, чтобы ничего не создавать за пределами рабочей папки:
+- Optional: keep the Cargo cache inside a project-local folder to avoid touching the user profile:
 
 ```powershell
-$env:CARGO_HOME = "E:\Documents\MyAPP\rust_terraria\.cache\cargo"
+$env:CARGO_HOME = "$PWD\.cache\cargo"
 ```
 
-- Игра для чтения данных: `D:\SteamLibrary\steamapps\common\Terraria`
-  (`$env:TERRARIA_DIR`), tModLoader: `D:\SteamLibrary\steamapps\common\tModLoader`.
+- Original game data (read-only) for real-data tests and running the client. The standard Steam
+  location on Windows is `...\steamapps\common\Terraria`. Point `TERRARIA_DIR` at it:
 
-## Команды
+```powershell
+$env:TERRARIA_DIR = "D:\SteamLibrary\steamapps\common\Terraria"
+```
+
+## Commands
 
 ```powershell
 cargo build --workspace
@@ -27,47 +31,81 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
 cargo doc --workspace --no-deps
+
+# Release launcher and client
+cargo build --release -p terraria-launcher -p terraria-client
+
+# Launcher GUI (with an explicit installation and source checkout)
+cargo run -p terraria-launcher -- --install $env:TERRARIA_DIR --source .
+
+# Headless launcher checks (debug build prints to the terminal)
+cargo run -p terraria-launcher -- --install $env:TERRARIA_DIR --check
 ```
 
-## Уровни тестов
+Run `pwsh -File scripts/check_repo_hygiene.ps1` before committing to verify that no game assets,
+saves, binaries or C# sources are tracked.
 
-1. **Unit/synthetic** — всегда, без внешних данных (сборка XNB в памяти и т.п.).
-2. **Real-data** — включаются `TERRARIA_DIR`; без него тест печатает `skipping ...` и
-   проходит. Читают файлы установки только для чтения.
-3. **Heavy check** — `terraria-tools assets check --install <dir> --all`: все файлы
-   установки, отчёт об ошибках.
+## Test levels
 
-## Правила кода
+1. **Unit/synthetic** — always, without external data (building XNB in memory, synthetic saves,
+   launcher tests with temporary installations).
+2. **Real-data** — enabled by `TERRARIA_DIR`; without it the test prints `skipping ...` and
+   passes. They read installation files read-only.
+3. **Heavy check** — `terraria-tools assets check --install <dir> --all`: parse all files of the
+   installation and report errors.
+4. **Launcher check** — `terraria-launcher --install <dir> --check --report report.txt` and a
+   headless extraction into an ignored folder.
 
-- `#![forbid(unsafe_code)]`; никакого `unsafe` без отдельного ADR.
-- В библиотеках запрещены `unwrap`, `expect`, `panic!`; ошибки — `thiserror`-энумы.
-- Внешние байты читаются только через `ByteReader` с проверкой границ.
-- Не выделять память по размеру из недоверенного заголовка без верхней границы.
-- Публичные элементы документированы; модули начинаются с описания формата.
-- Форматирование: `cargo fmt` (стиль rustfmt по умолчанию), линты workspace.
-- Зависимости: только permissive-лицензии (см. LEGAL.md), добавлять осознанно.
+## Code rules
 
-## Работа с субагентами
+- `#![forbid(unsafe_code)]` for workspace libraries; no `unsafe` without a separate ADR.
+- `unwrap`, `expect`, `panic!` are forbidden in libraries; errors are `thiserror` enums.
+- External bytes are read only through `ByteReader` with bounds checks.
+- Do not allocate memory based on a size from an untrusted header without an upper bound.
+- Public items are documented; modules start with a format description.
+- Formatting: `cargo fmt` (default rustfmt style), workspace lints (`clippy::pedantic` enabled).
+- Dependencies: permissive licenses only (see `LEGAL.md`), added deliberately.
+- Documentation and comments are in English.
 
-Доступны: `explorer` (разведка, поиск, документация), `fixer` (механические
-многофайловые правки), `oracle` (архитектура, сложные решения), `designer` (UI/UX).
+## Working with subagents and clean-room research
 
-- Параллельно запускаем независимые исследования (форматы файлов, протокол, AI NPC).
-- Результаты фиксируются в `docs/reference/` (сырые наблюдения и выводы), а не только в чате.
-- Крупные изменения сначала проектируются (ADR/план), потом делаются.
+Available agents: `explorer` (reconnaissance, search, documentation), `fixer` (mechanical
+multi-file edits), `oracle` (architecture, complex decisions), `designer` (UI/UX).
 
-## Документация
+- Run independent research in parallel (file formats, protocol, NPC AI).
+- Research reports describe the original game from public documentation and read-only asset
+  inspection; never copy or mechanically translate original C# code.
+- Record findings as specifications in `docs/specs/` and raw observations in `docs/reference/`.
+- Implementation works from specifications; update the spec if new facts are discovered.
+- Large changes are designed first (ADR/plan), then implemented.
 
-- `docs/GOAL.md` — требования и их проверка.
-- `docs/ARCHITECTURE.md` — крейты и инварианты.
-- `docs/ROADMAP.md` — этапы.
-- `docs/COMPATIBILITY.md` — форматы, сохранения, сеть, tML.
-- `docs/LEGAL.md` — юридические рамки.
-- `docs/LEDGER.md` — контрольные точки: сделано/проверено/дальше.
-- `docs/adr/` — принятые решения.
-- `docs/reference/` — собранные факты об игре (без ассетов и чужого кода).
+## Launcher development
 
-## Коммиты
+- The launcher lives in `tools/terraria-launcher` as a library plus a GUI binary
+  (`src/app.rs` uses eframe/egui).
+- Library modules: `detect` (Steam discovery and ownership evidence), `extract` (XNB decoding to
+  PNG/WAV/FX), `build` (Cargo discovery and release build), `launch` (world discovery and child
+  process), `config` (settings in `%APPDATA%`).
+- Keep core logic testable in the library and avoid Windows-only APIs outside `cfg(windows)`
+  helpers.
+- See `docs/LAUNCHER.md` for user-facing behaviour and `docs/RELEASE.md` for release checks.
 
-Маленькие, по смыслу: `M1: XNB container + LZX`, `docs: архитектура`. Язык сообщений —
-английский или русский, единообразно в пределах изменения.
+## Documentation
+
+- `docs/GOAL.md` — requirements and their verification.
+- `docs/ARCHITECTURE.md` — crates and invariants.
+- `docs/ROADMAP.md` — stages.
+- `docs/COMPATIBILITY.md` — formats, saves, network, tML.
+- `docs/LEGAL.md` — legal framework.
+- `docs/LAUNCHER.md` — mini launcher guide.
+- `docs/RELEASE.md` — release checklist and release workflow.
+- `docs/LEDGER.md` — checkpoints: done/verified/next.
+- `docs/adr/` — adopted decisions.
+- `docs/reference/` — collected facts about the game (without assets or third-party code).
+- `docs/specs/` — clean-room behavioural specifications.
+
+## Commits
+
+Small, meaningful commits: `M1: XNB container + LZX`, `docs: architecture`. Use English for
+commit messages and keep a consistent style within a change. Append a checkpoint entry to
+`docs/LEDGER.md` after each verified stage.

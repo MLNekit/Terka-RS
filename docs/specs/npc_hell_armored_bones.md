@@ -1,58 +1,58 @@
 # Hell Armored Bones
 
-Статус: research (публичная вики + установка 1.4.6.2; семейство описано в отчёте
-по Armored Bones).
-Реализация: `NpcType::HellArmoredBones` (внутренний id 249), `Ai::ArmoredBones`.
+Status: research (public wiki + 1.4.6.2 installation; the family is described in the report
+on Armored Bones).
+Implementation: `NpcType::HellArmoredBones` (internal id 249), `Ai::ArmoredBones`.
 
-## Характеристики (Terraria NPC 277, Classic)
+## Characteristics (Terraria NPC 277, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Undead), Dungeon, Hardmode, post-Plantera | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 400 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 32 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | On Fire!, 100%, 10 с | высокая |
-| Монеты | 10S | высокая |
+| Type | Enemy (Undead), Dungeon, Hardmode, post-Plantera | high |
+| AI | Fighter AI | high |
+| Max Life | 400 | high |
+| Contact damage | 70 | high |
+| Defense | 32 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (18×40 in the implementation) | unconfirmed |
+| Debuff | On Fire!, 100%, 10 s | high |
+| Coins | 10S | high |
 
-Дропы семейства (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
-0.33%, Keybrand 0.5%, Morning Star 0.5%); баннер за 50 убийств.
+Family drops (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
+0.33%, Keybrand 0.5%, Morning Star 0.5%); banner for 50 kills.
 
 ## AI
 
-- Fighter AI: преследует игрока, прыгает, ходит по платформам, открывает
-  двери и Tall Gates.
-- Expert/Master: только статы, KB resist 64/68%, длительность дебаффа.
-- Снарядов нет.
+- Fighter AI: chases the player, jumps, walks along platforms, opens
+  doors and Tall Gates.
+- Expert/Master: stats only, KB resist 64/68%, debuff duration.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Hardmode Dungeon, только после Plantera; Hell чаще у tiled walls.
-- Spawn weight и лимиты не публикуются.
+- Hardmode Dungeon, only after Plantera; Hell more often at tiled walls.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_277`: лист **50×842**, **15 кадров 50×56** (1 колонка) — измерено
-  декодированием `NPC_277.xnb`.
-- 2×2-дублирование пикселей (логический кадр 25×28).
-- Семантика кадров не подтверждена.
+- `NPC_277`: sheet **50×842**, **15 frames of 50×56** (1 column) — measured
+  by decoding `NPC_277.xnb`.
+- 2×2 pixel duplication (logical frame 25×28).
+- Frame semantics are unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::hell_armored_bones`: 18×40 (провизорно), 400 HP, урон 70,
+- `Npc::hell_armored_bones`: 18×40 (provisional), 400 HP, damage 70,
   defense 32, KB resist 0.60.
-- `Ai::ArmoredBones { jump_timer }`: `update_fighter` со спекой
-  `CHARGER_FIGHTER`.
-- Контактный дебафф: On Fire! с гарантированным шансом, 10 с.
-- Спавн: добавлен в `UNDERGROUND`,
+- `Ai::ArmoredBones { jump_timer }`: `update_fighter` with the
+  `CHARGER_FIGHTER` spec.
+- Contact debuff: On Fire! with a guaranteed chance, 10 s.
+- Spawn: added to `UNDERGROUND`,
   `requires_hardmode(HellArmoredBones)` = true.
-- Спрайт: `NPC_277` (50×56, 15 кадров).
+- Sprite: `NPC_277` (50×56, 15 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость ходьбы, spawn weight и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Walk speed, spawn weight, and limits are not published.
+- Animation frame semantics are unconfirmed.

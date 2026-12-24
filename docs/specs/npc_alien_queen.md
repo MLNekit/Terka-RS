@@ -1,48 +1,48 @@
 # Alien Queen
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::AlienQueen` (внутренний id 383), `Ai::FlyingShooter`
-без коллизии.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::AlienQueen` (internal id 383), `Ai::FlyingShooter`
+without collision.
 
-## Характеристики (Terraria NPC 426, Classic)
+## Characteristics (Terraria NPC 426, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Lunar Events (Vortex), Hardmode | высокая |
-| AI | Fighter AI в воздухе + Alien Goop | высокая |
-| Max Life | 1000 | высокая |
-| Контактный урон | 100 | высокая |
-| Урон goop | 120 | высокая |
-| Defense | 44 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | не публикуется (в проекте 60×60) | низкая |
+| Type | Enemy, Lunar Events (Vortex), Hardmode | high |
+| AI | Fighter AI in the air + Alien Goop | high |
+| Max Life | 1000 | high |
+| Contact damage | 100 | high |
+| Goop damage | 120 | high |
+| Defense | 44 | high |
+| KB resist | 70% | high |
+| Hitbox | not published (60×60 in the project) | low |
 
-Монет нет; баннер. При смерти спавнит 2–3 Alien Larva; цепочка
-Larva → Hornet → Queen. Goop накладывает Distorted (50%, 6–12 с).
+No coins; banner. On death spawns 2–3 Alien Larva; chain
+Larva → Hornet → Queen. Goop applies Distorted (50%, 6–12 s).
 
 ## AI
 
-- Летает и зависает, стреляя Alien Goop. Тайминги не публикуются.
-- Expert/Master: масштабирование статов, 100% Distorted, короче длительность.
+- Flies and hovers, shooting Alien Goop. Timings are not published.
+- Expert/Master: stat scaling, 100% Distorted, shorter duration.
 
-## Спавн
+## Spawn
 
-- Зона Vortex Pillar: доля 1/9, максимум 3.
+- Vortex Pillar zone: share 1/9, maximum 3.
 
-## Текстура
+## Texture
 
-- `NPC_426`: лист **66×1050**, **15 кадров 66×70** (1 колонка).
+- `NPC_426`: sheet **66×1050**, **15 frames of 66×70** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::alien_queen`: 60×60 (провизорно), 1000 HP, урон 100, defense 44,
-  KB resist 0.70, без коллизии.
-- AI: `FlyingShooter` (общий с Nebula Floater), выстрел раз в 1 с.
-- Сервер: `ProjectileType::AlienGoop` (72) по `Projectile_581` (16×16),
-  урон 120, 480 px/s. Дебафф Distorted не заведён.
-- Спрайт: `NPC_426` (66×70, 15 кадров).
+- `Npc::alien_queen`: 60×60 (provisional), 1000 HP, damage 100, defense 44,
+  KB resist 0.70, no collision.
+- AI: `FlyingShooter` (shared with Nebula Floater), fires once per 1 s.
+- Server: `ProjectileType::AlienGoop` (72) using `Projectile_581` (16×16),
+  damage 120, 480 px/s. The Distorted debuff is not registered.
+- Sprite: `NPC_426` (66×70, 15 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и тайминги не публикуются; спавн дочерних Alien Larva/Hornet
-  и Distorted не реализованы.
+- Hitbox and timings are not published; spawning of child Alien Larva/Hornet
+  and Distorted are not implemented.

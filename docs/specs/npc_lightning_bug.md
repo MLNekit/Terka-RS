@@ -1,37 +1,37 @@
 # Lightning Bug
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::LightningBug` (внутренний id 412), общий `Ai::Bird`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::LightningBug` (internal id 412), shared `Ai::Bird`.
 
-## Характеристики (Terraria NPC 358, Classic)
+## Stats (Terraria NPC 358, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, The Hallow ночью | высокая |
-| AI | Firefly AI (летает) | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | 12×12 (вторичные данные) | высокая |
+| Type | Critter, The Hallow at night | high |
+| AI | Firefly AI (flies) | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
+| Hitbox | 12×12 (secondary data) | high |
 
-Ловится Bug Net; Lightning Bug in a Bottle; bait power 35; дропов нет.
+Caught with Bug Net; Lightning Bug in a Bottle; bait power 35; no drops.
 
-## Спавн
+## Spawn
 
-- Ночью на поверхности, на Hallowed grass (не в Graveyard, ветер < 20 mph).
-  Группы 1–5, чаще в новолуние.
+- At night on the surface, on Hallowed grass (not in Graveyard, wind < 20 mph).
+  Groups of 1–5, more often at new moon.
 
-## Текстура
+## Texture
 
-- `NPC_358`: лист **14×64**, **4 кадра 14×16** (проверено по строкам).
+- `NPC_358`: sheet **14×64**, **4 frames 14×16** (verified by rows).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::lightning_bug`: 12×12 (вторичные данные), 5 HP, урон 0, defense 0,
+- `Npc::lightning_bug`: 12×12 (secondary data), 5 HP, damage 0, defense 0,
   `Ai::Bird`.
-- Спрайт: `NPC_358` (14×16, 4 кадра).
+- Sprite: `NPC_358` (14×16, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн, поимка и приманка не реализованы.
+- Spawn, catching and bait are not implemented.

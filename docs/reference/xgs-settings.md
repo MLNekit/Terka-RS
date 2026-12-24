@@ -1,23 +1,23 @@
 # Terraria Global Settings (`TerrariaMusic.xgs`)
 
-Исследовано на установке Terraria 1.4.6.2. Оригинальные данные не копируются в
-репозиторий.
+Investigated on a Terraria 1.4.6.2 installation. Original data is not copied into the
+repository.
 
-## Файл
+## File
 
-- `Content/TerrariaMusic.xgs`, 489 байт.
+- `Content/TerrariaMusic.xgs`, 489 bytes.
 - Signature `XGSF`, tool version 46, header version 42.
 
 ## Header
 
-Поля (публичная спецификация XGS + проверка по файлу):
+Fields (public XGS specification + verification against the file):
 
 - CRC u16;
 - last-modified low/high u32;
 - platform u8 (`3` — PC);
 - category count = 3;
 - variable count = 8;
-- два unknown u16 = 16, 16;
+- two unknown u16 = 16, 16;
 - RPC count = 1;
 - DSP preset count = 0;
 - DSP param count = 0;
@@ -25,78 +25,78 @@
   unknown, variable-name index, category names, variable names, RPC,
   DSP presets, DSP params.
 
-Наблюдённые offset'ы: categories 77, variables 107, category names 284,
+Observed offsets: categories 77, variables 107, category names 284,
 variable names 385, RPC 211.
 
-## Строки
+## Strings
 
-- Категории: `Global`, `Default`, `Music`.
-- Переменные: `NumCueInstances`, `AttackTime`, `ReleaseTime`,
+- Categories: `Global`, `Default`, `Music`.
+- Variables: `NumCueInstances`, `AttackTime`, `ReleaseTime`,
   `OrientationAngle`, `DopplerPitchScalar`, `SpeedOfSound`, `Distance`,
   `Volume`.
 
-## Category entry (10 байт)
+## Category entry (10 bytes)
 
-Подтверждено по open-source reader FAudio:
+Confirmed by the open-source reader FAudio:
 
 ```
 u8  instanceLimit
 u16 fadeInMs
 u16 fadeOutMs
-u8  maxInstanceBehavior (старшие 5 бит)
-u16 parentCategory (0xFFFF = нет)
+u8  maxInstanceBehavior (upper 5 bits)
+u16 parentCategory (0xFFFF = none)
 u8  volumeByte
 u8  visibility
 ```
 
-Volume byte переводится в dB и затем в амплитуду:
+The volume byte is converted to dB and then to amplitude:
 
 ```
 db   = 3969 * log10(byte / 28240) + 8715
 gain = 10 ^ (db / 2000)
 ```
 
-Для `0xB4` gain ≈ 1.001 (фактически 0 dB).
+For `0xB4`, gain ≈ 1.001 (effectively 0 dB).
 
-## Наблюдённые категории
+## Observed categories
 
-- `Global`: parent нет, visibility 2, volume byte `0xB4`.
+- `Global`: no parent, visibility 2, volume byte `0xB4`.
 - `Default`: parent `Global`, visibility 2.
 - `Music`: parent `Global`, visibility 3.
 
-## Реализовано
+## Implemented
 
-- `terraria-audio::xgs::XgsSettings` парсит header, категории и имена.
-- Клиент применяет `Music` volume к музыкальному голосу.
-- Unit-тесты: synthetic XGS, bad magic/version/offset; real XGS (3 категории).
+- `terraria-audio::xgs::XgsSettings` parses the header, categories, and names.
+- The client applies the `Music` volume to the music voice.
+- Unit tests: synthetic XGS, bad magic/version/offset; real XGS (3 categories).
 
-## Variables и RPC
+## Variables and RPC
 
-- Variable entry (13 байт): accessibility `u8`, initial/min/max `f32`.
-- Имена переменных: name-index table по 6 байт (u32 offset + u16 unknown).
-- RPC entry: variable `u16`, point count `u8`, parameter `u16`, затем точки
+- Variable entry (13 bytes): accessibility `u8`, initial/min/max `f32`.
+- Variable names: name-index table of 6 bytes each (u32 offset + u16 unknown).
+- RPC entry: variable `u16`, point count `u8`, parameter `u16`, then points
   `(x f32, y f32, type u8)`.
-- В TerrariaMusic.xgs: 8 переменных и 1 RPC.
+- In TerrariaMusic.xgs: 8 variables and 1 RPC.
 
 ## DSP
 
 - Preset: accessibility `u8`, parameter count `u16`, unknown `u16`.
-- Parameter (15 байт): type `u8`, value/min/max `f32`, unknown `u16`.
-- Параметры хранятся отдельным блоком и распределяются по preset'ам
-  последовательно.
-- В TerrariaMusic.xgs DSP preset'ов нет; layout проверен synthetic-тестом.
+- Parameter (15 bytes): type `u8`, value/min/max `f32`, unknown `u16`.
+- Parameters are stored in a separate block and distributed across presets
+  sequentially.
+- TerrariaMusic.xgs has no DSP presets; the layout was verified by a synthetic test.
 
 ## Runtime RPC
 
-- `evaluate_rpc(index, x)` делает линейную интерполяцию между точками и
-  клампит за диапазон.
-- `volume_rpc_gain(x)` находит RPC у переменной `Volume`, переводит
-  hundredths-of-dB в amplitude `10^(db/2000)`.
-- Наблюдённая кривая: `(0, -2500) .. (1, 600)`, gain 0.056..1.995.
-- Клиент применяет gain к музыке через `--music-volume`.
+- `evaluate_rpc(index, x)` performs linear interpolation between points and
+  clamps outside the range.
+- `volume_rpc_gain(x)` finds the RPC for the `Volume` variable and converts
+  hundredths-of-dB into amplitude `10^(db/2000)`.
+- Observed curve: `(0, -2500) .. (1, 600)`, gain 0.056..1.995.
+- The client applies the gain to music via `--music-volume`.
 
-## Осталось
+## Remaining
 
-- Применение DSP-параметров к эффектам.
-- Интерпретация RPC `kind` (сейчас линейная интерполяция).
-- Сверка громкости с оригинальным проигрывателем.
+- Applying DSP parameters to effects.
+- Interpreting RPC `kind` (currently linear interpolation).
+- Comparing loudness against the original player.

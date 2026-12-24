@@ -1,45 +1,45 @@
 # Tax Collector
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::TaxCollector` (внутренний id 359), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::TaxCollector` (internal id 359), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 441, Classic)
+## Stats (Terraria NPC 441, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, Hardmode, Underworld-происхождение | высокая |
-| AI | Passive AI (Classy Cane) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 10 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | 18×40 | высокая |
+| Type | Town NPC, Hardmode, Underworld origin | high |
+| AI | Passive AI (Classy Cane) | high |
+| Max Life | 250 | high |
+| Damage | 10 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
+| Hitbox | 18×40 | high |
 
-При смерти 12.5% шанс выдать Classy Cane. Иммунен к лаве.
+On death 12.5% chance to drop the Classy Cane. Immune to lava.
 
-## Сбор налогов
+## Tax collection
 
-- 50 меди за реальную минуту за каждого NPC с домом (кроме Old Man,
-  Traveling/Skeleton Merchant и питомцев), кап 25G; счастье меняет ставку
-  и кап; в мультиплеере налоги считаются отдельно для каждого игрока.
-  Не реализовано.
+- 50 copper per real minute for each NPC with a house (except Old Man,
+  Traveling/Skeleton Merchant and pets), cap 25G; happiness changes the rate
+  and cap; in multiplayer taxes are calculated separately for each player.
+  Not implemented.
 
-## Вселение
+## Moving in
 
-- Валидный дом; спасается очищением Tortured Soul в Underworld после
-  Wall of Flesh (не моделируется, Hardmode-флаг).
+- A valid house; rescued by purifying the Tortured Soul in the Underworld after
+  Wall of Flesh (not modeled, Hardmode flag).
 
-## Текстура
+## Texture
 
-- `NPC_441`: лист **42×1400**, **25 кадров 42×56** (1 колонка; 1400/56 = 25,
-  тот же размер листа, что у Santa, где шаг 56 проверен).
+- `NPC_441`: sheet **42×1400**, **25 frames 42×56** (1 column; 1400/56 = 25,
+  the same sheet size as Santa's, where the step of 56 is verified).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::tax_collector`: 18×40 (опубликованный хитбокс), 250 HP, урон 10,
+- `Npc::tax_collector`: 18×40 (published hitbox), 250 HP, damage 10,
   defense 15, KB resist 0.50, `Ai::TownNpc`.
-- Спрайт: `NPC_441` (42×56, 25 кадров).
+- Sprite: `NPC_441` (42×56, 25 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Сбор налогов, Tortured Soul и магазин (его нет) не реализованы.
+- Tax collection, Tortured Soul and the shop (it has none) are not implemented.

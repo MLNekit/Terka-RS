@@ -1,46 +1,46 @@
 # Drakanian
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Drakanian` (внутренний id 391), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Drakanian` (internal id 391), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 518, Classic)
+## Characteristics (Terraria NPC 518, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Lunar Events (Solar), Hardmode | высокая |
-| AI | Fighter AI + огненное копьё | высокая |
-| Max Life | 1000 | высокая |
-| Контактный урон | 80 | высокая |
-| Defense | 28 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40) | низкая |
+| Type | Enemy, Lunar Events (Solar), Hardmode | high |
+| AI | Fighter AI + flaming spear | high |
+| Max Life | 1000 | high |
+| Contact damage | 80 | high |
+| Defense | 28 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (18×40 in the project) | low |
 
-Монет нет; общий Drakomire Rider Banner. Иммунитеты: Confused, Shimmering.
+No coins; shared Drakomire Rider Banner. Immunities: Confused, Shimmering.
 
 ## AI
 
-- Пеший боец с пылающим копьём на ближней дистанции; может спавниться
-  верхом на Drakomire (Drakomire Rider). Если убить Drakomire первым,
-  Drakanian полностью исцеляется и продолжает пешком.
-- Тайминги и дальность копья не публикуются.
-- Expert/Master: масштабирование статов.
+- An infantry fighter with a blazing spear at close range; can spawn
+  mounted on a Drakomire (Drakomire Rider). If the Drakomire is killed first,
+  the Drakanian is fully healed and continues on foot.
+- Spear timings and range are not published.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Зона Solar Pillar: доля 1/7, максимум 2 одновременно.
+- Solar Pillar zone: share 1/7, maximum 2 at once.
 
-## Текстура
+## Texture
 
-- `NPC_518`: лист **128×680**, **10 кадров 128×68** (проверено по
-  альфа-каналу: 10 полос с шагом 68).
+- `NPC_518`: sheet **128×680**, **10 frames 128×68** (verified via the
+  alpha channel: 10 strips with a 68 step).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::drakanian`: 18×40 (провизорно), 1000 HP, урон 80, defense 28,
+- `Npc::drakanian`: 18×40 (provisional), 1000 HP, damage 80, defense 28,
   KB resist 0.60.
-- AI: переиспользован `Ai::Skeleton`; наездник Drakomire не реализован.
-- Спрайт: `NPC_518` (128×68, 10 кадров).
+- AI: `Ai::Skeleton` reused; the Drakomire rider is not implemented.
+- Sprite: `NPC_518` (128×68, 10 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и тайминги не публикуются.
+- Hitbox and timings are not published.

@@ -1,77 +1,77 @@
-# Diabolist и Inferno Bolt
+# Diabolist and Inferno Bolt
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::DiabolistRed` / `DiabolistWhite` (внутренние id 152/153),
-`Ai::Diabolist`, `ProjectileType::InfernoBolt` (внутренний id 33).
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::DiabolistRed` / `DiabolistWhite` (internal ids 152/153),
+`Ai::Diabolist`, `ProjectileType::InfernoBolt` (internal id 33).
 
-## Характеристики (Classic)
+## Characteristics (Classic)
 
-| свойство | Red (NPC 285) | White (NPC 286) | уверенность |
+| property | Red (NPC 285) | White (NPC 286) | confidence |
 |---|---|---|---|
-| Max Life | 200 | 250 | высокая |
-| Контактный урон | 50 | 60 | высокая |
-| Defense | 12 | 10 | высокая |
-| KB resist | 30% | 35% | высокая |
-| Хитбокс | 18×40 | 18×40 | высокая |
-| Монеты | 15S | 15S | высокая |
+| Max Life | 200 | 250 | high |
+| Contact damage | 50 | 60 | high |
+| Defense | 12 | 10 | high |
+| KB resist | 30% | 35% | high |
+| Hitbox | 18×40 | 18×40 | high |
+| Coins | 15S | 15S | high |
 
-Дроп: Inferno Fork 5%. Оба варианта: Undead Enemy в Подземелье, общий баннер.
+Drop: Inferno Fork 5%. Both variants: Undead Enemy in the Dungeon, shared banner.
 
 ## AI
 
-- Caster AI (aiStyle 8), только телепорт.
-- Телепорт сразу при спавне, далее каждые **6.67 с**.
-- **3 Inferno Bolt** за цикл, замах **1.67 с** перед каждым.
-- Удар: **мгновенный телепорт (100%)**, остаток залпа отменяется.
-- Нет валидной точки: паттерн сбрасывается без телепорта.
-- Поиск точки: тот же квадрат 41×41, >5 тайлов, площадка 3×4 над
-  неактивированной опорой без лавы, unsafe Dungeon Wall над опорой.
+- Caster AI (aiStyle 8), teleport only.
+- Teleport immediately on spawn, then every **6.67 s**.
+- **3 Inferno Bolt** per cycle, **1.67 s** wind-up before each.
+- On hit: **instant teleport (100%)**, the rest of the volley is canceled.
+- No valid point: the pattern resets without teleporting.
+- Point search: the same 41×41 square, >5 tiles, a 3×4 platform above an
+  unactuated support without lava, unsafe Dungeon Wall above the support.
 
 ## Inferno Bolt (hostile, Projectile 291)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Хитбокс | 12×12 | высокая |
-| Урон | 80 | средняя |
-| Блоки | проходит сквозь | высокая |
-| Дебафф | On Fire!, 100%, 8–15 с | высокая |
-| Скорость / время жизни | не опубликованы (в реализации 300 px/s, 2.5 с) | гипотеза |
-| Текстура | `Projectile_291` = 1×1 прозрачная → процедурная отрисовка | измерено |
+| Hitbox | 12×12 | high |
+| Damage | 80 | medium |
+| Blocks | passes through | high |
+| Debuff | On Fire!, 100%, 8–15 s | high |
+| Speed / lifetime | not published (300 px/s, 2.5 s in the implementation) | hypothesis |
+| Texture | `Projectile_291` = 1×1 transparent → procedural rendering | measured |
 
-При попадании создаёт **Inferno Blast** (Projectile 292): 130×130,
-9 с, урон 80, On Fire!, сквозь блоки. В реализации пока не создаётся
-(см. «Ограничения»).
+On hit creates **Inferno Blast** (Projectile 292): 130×130,
+9 s, damage 80, On Fire!, through blocks. Not yet created in the implementation
+(see "Limitations").
 
-## Спавн
+## Spawn
 
-- Подземелье, Hardmode, после Plantera; группа «Hardmode Dungeon enemies»
-  1/20, чаще всего на Tiled-стенах; не более одной особи каждого варианта.
+- Dungeon, Hardmode, after Plantera; the "Hardmode Dungeon enemies" group
+  1/20, most often on Tiled walls; no more than one individual of each variant.
 - `npcSlots = 2`.
 
-## Текстуры
+## Textures
 
-- `NPC_285`: лист 42×168, 3 кадра 42×56 (1 колонка).
-- `NPC_286`: лист 40×170, 3 кадра 40×56 (2 лишние прозрачные строки).
-- Семантика кадров не подтверждена (0 — стойка, 1–2 — каст).
-- `Projectile_291`/`292`: 1×1, полностью прозрачные.
+- `NPC_285`: sheet 42×168, 3 frames of 42×56 (1 column).
+- `NPC_286`: sheet 40×170, 3 frames of 40×56 (2 extra transparent rows).
+- Frame semantics are unconfirmed (0 — stance, 1–2 — cast).
+- `Projectile_291`/`292`: 1×1, fully transparent.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::diabolist(..., white)`: Red 200 HP / урон 50 / def 12 / KB 0.30,
-  White 250 HP / урон 60 / def 10 / KB 0.35; 18×40.
-- `Ai::Diabolist { attack_timer, shots, teleport_timer }`: телепорт при
-  спавне и каждые 6.67 с, 3 болта с замахом 1.67 с; удар обнуляет таймер
-  телепорта и залп.
-- `ProjectileType::InfernoBolt`: hazard 12×12, урон 80, 300 px/s, без
-  гравитации (сквозь блоки), On Fire! 8 с, время жизни 2.5 с.
-- Спавн: оба варианта в подземном ростере (Hardmode/post-Plantera не
-  смоделированы).
-- Спрайты: `NPC_285`/`NPC_286` (3 кадра), `Projectile_295` как визуальный
-  суррогат болта (hostile-текстура прозрачна).
+- `Npc::diabolist(..., white)`: Red 200 HP / damage 50 / def 12 / KB 0.30,
+  White 250 HP / damage 60 / def 10 / KB 0.35; 18×40.
+- `Ai::Diabolist { attack_timer, shots, teleport_timer }`: teleport on
+  spawn and every 6.67 s, 3 bolts with a 1.67 s wind-up; taking a hit resets the
+  teleport timer and volley.
+- `ProjectileType::InfernoBolt`: hazard 12×12, damage 80, 300 px/s, no
+  gravity (through blocks), On Fire! 8 s, lifetime 2.5 s.
+- Spawn: both variants in the underground roster (Hardmode/post-Plantera are
+  not modeled).
+- Sprites: `NPC_285`/`NPC_286` (3 frames), `Projectile_295` as a visual
+  stand-in for the bolt (the hostile texture is transparent).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Inferno Blast (292) не создаётся; урон болта и сферы не разделён.
-- Скорость, гравитация и время жизни 291/292 не опубликованы.
-- Семантика 3 кадров NPC не подтверждена.
-- Hardmode/post-Plantera гейтинг и выбор Red/White не смоделированы.
+- Inferno Blast (292) is not created; bolt and sphere damage are not separated.
+- Speed, gravity, and lifetime of 291/292 are not published.
+- Semantics of the NPC's 3 frames are unconfirmed.
+- Hardmode/post-Plantera gating and Red/White selection are not modeled.

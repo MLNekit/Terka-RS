@@ -1,41 +1,41 @@
 # Stardust Pillar
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::StardustPillar` (внутренний id 411), `Ai::Pillar`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::StardustPillar` (internal id 411), `Ai::Pillar`.
 
-## Характеристики (Terraria NPC 493, Classic)
+## Characteristics (Terraria NPC 493, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Celestial Pillar, Lunar Events | высокая |
-| AI | Celestial Pillar AI | высокая |
-| Max Life | 20000 | высокая |
-| Контактный урон | 0 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | 130×270 (вторичные данные) | низкая |
+| Type | Celestial Pillar, Lunar Events | high |
+| AI | Celestial Pillar AI | high |
+| Max Life | 20000 | high |
+| Contact damage | 0 | high |
+| Defense | 20 | high |
+| KB resist | 100% | high |
+| Hitbox | 130×270 (secondary data) | low |
 
-Иммунен ко всем дебаффам, кроме whip. Монет и баннера нет.
+Immune to all debuffs except whip. No coins and no banner.
 
-## Механика
+## Mechanics
 
-- Щит: 100 убийств врагов столпа (50 после Moon Lord).
-- Собственная атака: «созвездие» над столпом спавнит случайного врага
-  (Star Cell, Milkyway Weaver или Flow Invader при их лимитах).
-- Ростер: Flow Invader 1/8, Milkyway Weaver 1/8, Star Cell 1/8,
+- Shield: 100 kills of the pillar's enemies (50 after Moon Lord).
+- Own attack: a "constellation" above the pillar spawns a random enemy
+  (Star Cell, Milkyway Weaver or Flow Invader, subject to their limits).
+- Roster: Flow Invader 1/8, Milkyway Weaver 1/8, Star Cell 1/8,
   Stargazer 3/8, Twinkle Popper 1/4, Twinkle (n/a).
-- Дроп: Stardust Fragment, 12–60 Classic / 24–100 Expert+.
+- Drop: Stardust Fragment, 12–60 Classic / 24–100 Expert+.
 
-## Текстура
+## Texture
 
-- `NPC_493`: **174×364**, один кадр.
+- `NPC_493`: **174×364**, one frame.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::stardust_pillar`: 130×270 (вторичные данные), 20000 HP, урон 0,
-  defense 20, KB resist 1.0, без коллизии, `Ai::Pillar`.
-- Спрайт: `NPC_493` (174×364, 1 кадр).
+- `Npc::stardust_pillar`: 130×270 (secondary data), 20000 HP, damage 0,
+  defense 20, KB resist 1.0, no collision, `Ai::Pillar`.
+- Sprite: `NPC_493` (174×364, 1 frame).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Щит и созвездие не смоделированы.
+- The shield and constellation are not modelled.

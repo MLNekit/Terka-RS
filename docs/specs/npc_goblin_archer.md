@@ -1,61 +1,61 @@
 # Goblin Archer
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::GoblinArcher` (внутренний id 304), общий `Ai::SkeletonArcher`.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::GoblinArcher` (internal id 304), shared `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 111, Classic)
+## Stats (Terraria NPC 111, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Goblin Army, pre-Hardmode | высокая |
-| AI | Fighter AI + стрельба из лука | высокая |
-| Max Life | 80 | высокая |
-| Контактный урон | 20 | высокая |
-| Defense | 6 | высокая |
-| KB resist | 30% (модуль: 0.7 получаемого отбрасывания) | высокая |
-| Хитбокс | 17×36 при scale 0.95 (вторичные данные) | средняя |
-| Дебафф | нет; иммунитет к Bleeding, Confused, Poisoned, Hemorrhage | высокая |
-| Монеты | 2S | высокая |
+| Type | Enemy, Goblin Army, pre-Hardmode | high |
+| AI | Fighter AI + bow shooting | high |
+| Max Life | 80 | high |
+| Contact damage | 20 | high |
+| Defense | 6 | high |
+| KB resist | 30% (module: 0.7 received knockback) | high |
+| Hitbox | 17×36 at scale 0.95 (secondary data) | medium |
+| Debuff | none; immune to Bleeding, Confused, Poisoned, Hemorrhage | high |
+| Coins | 2S | high |
 
-Дропы: Spiky Ball 1–5 (49.75%), Harpoon (0.5%), баннер за 200 убийств
-(привязка предметов — вторичный источник, проценты с официальной страницы).
+Drops: Spiky Ball 1–5 (49.75%), Harpoon (0.5%), banner after 200 kills
+(item mapping — secondary source, percentages from the official page).
 
-## Снаряды
+## Projectiles
 
-- Wooden Arrow (hostile), Projectile 81: летит по прямой, не проходит сквозь
-  блоки, не сбивается выстрелом, урон 22 (Expert 44, Master 66).
-- Скорость и время жизни не публикуются.
+- Wooden Arrow (hostile), Projectile 81: flies straight, does not pass through
+  blocks, is not shot down, damage 22 (Expert 44, Master 66).
+- Speed and lifetime are not published.
 
 ## AI
 
-- Обычный пеший ход к игроку; при цели в пределах видимости
-  останавливается и стреляет по таймеру.
-- Отбрасывание прерывает атаку. Точные тайминги и дистанция не публикуются.
-- Expert/Master: только масштабирование статов.
+- Normal walking toward the player; when the target is in line of sight
+  it stops and shoots on a timer.
+- Knockback interrupts the attack. Exact timings and range are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Только Goblin Army: 464/2025 (Group A) и 32/135 (Group B) по вторичным
-  данным; одно убийство в зачёт события.
+- Goblin Army only: 464/2025 (Group A) and 32/135 (Group B) according to secondary
+  data; one kill counts toward the event.
 
-## Текстура
+## Texture
 
-- `NPC_111`: лист **56×1176**, арифметически **21 кадр 56×56** (1 колонка);
-  число кадров — вывод из размеров.
+- `NPC_111`: sheet **56×1176**, arithmetically **21 frames of 56×56** (1 column);
+  the frame count is inferred from the dimensions.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::goblin_archer`: 17×36 (вторичные данные), 80 HP, урон 20, defense 6,
+- `Npc::goblin_archer`: 17×36 (secondary data), 80 HP, damage 20, defense 6,
   KB resist 0.30.
-- AI: переиспользован `Ai::SkeletonArcher` (остановка и выстрел при цели
-  в зоне видимости).
-- Сервер: стрела-снаряд `ProjectileType::Arrow`, урон 22, 360 px/s
-  (скорость не публикуется, взята как у скелета-лучника).
-- Спавн: `GOBLIN_ENEMIES` (4 записи), Hardmode-флаг false.
-- Спрайт: `NPC_111` (56×56, 21 кадр).
+- AI: reuses `Ai::SkeletonArcher` (stops and shoots when the target is
+  in line of sight).
+- Server: arrow projectile `ProjectileType::Arrow`, damage 22, 360 px/s
+  (speed is not published, taken from the skeleton archer).
+- Spawn: `GOBLIN_ENEMIES` (4 entries), Hardmode flag false.
+- Sprite: `NPC_111` (56×56, 21 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точные тайминги выстрела, скорость стрелы и дистанция обнаружения
-  не публикуются.
-- Дропы не смоделированы (как и у большинства врагов).
+- Exact shooting timings, arrow speed and detection range
+  are not published.
+- Drops are not modeled (as with most enemies).

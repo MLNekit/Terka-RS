@@ -1,52 +1,52 @@
 # Goblin Scout
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::GoblinScout` (внутренний id 321), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::GoblinScout` (internal id 321), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 73, Classic)
+## Stats (Terraria NPC 73, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Goblin, Forest, pre-Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 80 | высокая |
-| Контактный урон | 20 | высокая |
-| Defense | 6 | высокая |
-| KB resist | 30% | высокая |
-| Хитбокс | не публикуется (в проекте 17×36 провизорно) | низкая |
-| Дебафф | не публикуется | средняя |
-| Монеты | 2S | средняя |
+| Type | Enemy, Goblin, Forest, pre-Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 80 | high |
+| Contact damage | 20 | high |
+| Defense | 6 | high |
+| KB resist | 30% | high |
+| Hitbox | not published (project 17×36 provisional) | low |
+| Debuff | not published | medium |
+| Coins | 2S | medium |
 
-Дроп: Tattered Cloth (item 362), 1–2, 100%; баннер.
-Иммунитеты: Bleeding, Confused, Poisoned, Hemorrhage.
+Drop: Tattered Cloth (item 362), 1–2, 100%; banner.
+Immunities: Bleeding, Confused, Poisoned, Hemorrhage.
 
 ## AI
 
-- Fighter AI: преследует, прыгает, ходит по платформам, открывает двери
-  и Tall Gate.
-- Фаз нет; скорости и тайминги не публикуются.
-- Expert/Master: только масштабирование статов.
+- Fighter AI: chases, jumps, walks on platforms, opens doors and Tall Gates.
+- No phases; speeds and timings not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Только днём на поверхности в крайних шестых мира (восток/запад),
-  не на песке и не на заражённых блоках; шанс ~1/15, до ~1/5 после
-  разрушения Shadow Orb/Crimson Heart. Также со статуи.
-- В проекте условия краёв мира не моделируются, естественного спавна нет.
+- Daytime only on the surface in the outer sixths of the world (east/west),
+  not on sand and not on corrupted blocks; chance ~1/15, up to ~1/5 after
+  destroying a Shadow Orb/Crimson Heart. Also from a statue.
+- The project does not model the outer-world conditions; there is no natural
+  spawn.
 
-## Текстура
+## Texture
 
-- `NPC_73`: лист **40×896**, **16 кадров 40×56** (1 колонка; границы
-  проверены по прозрачным строкам).
+- `NPC_73`: sheet **40×896**, **16 frames 40×56** (1 column; boundaries
+  verified against transparent rows).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::goblin_scout`: 17×36 (провизорно), 80 HP, урон 20, defense 6,
+- `Npc::goblin_scout`: 17×36 (provisional), 80 HP, damage 20, defense 6,
   KB resist 0.30.
-- AI: переиспользован `Ai::Skeleton`.
-- Спрайт: `NPC_73` (40×56, 16 кадров).
+- AI: `Ai::Skeleton` reused.
+- Sprite: `NPC_73` (40×56, 16 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, скорости и тайминги не публикуются.
-- Спавн на краях мира и Tattered Cloth как предмет не реализованы.
+- Hitbox, speeds and timings are not published.
+- Spawning at the world edges and Tattered Cloth as an item are not implemented.

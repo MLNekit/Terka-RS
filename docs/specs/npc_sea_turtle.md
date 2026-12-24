@@ -1,35 +1,35 @@
 # Sea Turtle
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SeaTurtle` (внутренний id 370), общий `Ai::Swimmer`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SeaTurtle` (internal id 370), shared `Ai::Swimmer`.
 
-## Характеристики (Terraria NPC 625, Classic)
+## Characteristics (Terraria NPC 625, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter (Aquatic), Ocean | высокая |
-| AI | Passive AI (плавает, медленно ползёт) | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 50% | высокая |
+| Type | Critter (Aquatic), Ocean | high |
+| AI | Passive AI (swims, slowly crawls) | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 50% | high |
 
-Не ловится Bug Net (нет предмета, клетки и bait power), ничего не дропает.
+Cannot be caught with the Bug Net (no item, cage, or bait power) and drops nothing.
 
-## Спавн
+## Spawn
 
-- Ocean. Шанс, глубина воды, время суток и лимиты не публикуются.
+- Ocean. Chance, water depth, time of day, and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_625`: лист **56×360**, **12 кадров 56×30** (границы по прозрачным строкам).
+- `NPC_625`: sheet **56×360**, **12 frames of 56×30** (boundaries by transparent rows).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::sea_turtle`: 30×18 (провизорно), 5 HP, урон 0, defense 0,
+- `Npc::sea_turtle`: 30×18 (provisional), 5 HP, damage 0, defense 0,
   KB resist 0.50, `Ai::Swimmer`.
-- Спрайт: `NPC_625` (56×30, 12 кадров).
+- Sprite: `NPC_625` (56×30, 12 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн в океане не моделируется; поимка невозможна и в оригинале.
+- Ocean spawn is not modeled; catching is impossible in the original too.

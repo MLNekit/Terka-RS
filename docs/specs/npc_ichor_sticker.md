@@ -1,72 +1,72 @@
 # Ichor Sticker
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::IchorSticker` (внутренний id 254), `Ai::IchorSticker`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::IchorSticker` (internal id 254), `Ai::IchorSticker`.
 
-## Характеристики (Terraria NPC 268, Classic)
+## Characteristics (Terraria NPC 268, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Flying), Underground Crimson, Hardmode | высокая |
-| AI | Hovering AI (стиль 22) | высокая |
-| Max Life | 340 | высокая |
-| Контактный урон | 55 | высокая |
-| Урон Golden Shower | 80 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 40% | высокая |
-| Хитбокс | не публикуется (в реализации 30×30) | не подтверждено |
-| Контактный дебафф | не документирован | средняя |
-| Монеты | 4S 50C | высокая |
+| Type | Enemy (Flying), Underground Crimson, Hardmode | high |
+| AI | Hovering AI (style 22) | high |
+| Max Life | 340 | high |
+| Contact damage | 55 | high |
+| Golden Shower damage | 80 | high |
+| Defense | 20 | high |
+| KB resist | 40% | high |
+| Hitbox | not published (30×30 in the implementation) | unconfirmed |
+| Contact debuff | not documented | medium |
+| Coins | 4S 50C | high |
 
-Дропы: Ichor 2–5 (100%), Monster Meat 0.07%, Eater of Life 0.5%; баннер за
-50 убийств. Иммунитеты: Broken Armor, Hemorrhage, Bleeding, Ichor, Poisoned.
+Drops: Ichor 2–5 (100%), Monster Meat 0.07%, Eater of Life 0.5%; banner for
+50 kills. Immunities: Broken Armor, Hemorrhage, Bleeding, Ichor, Poisoned.
 
-## Снаряд
+## Projectile
 
 - Golden Shower (hostile), Terraria Projectile **288**
   (`GoldenShowerHostile`).
-- Урон 80/160/240; накладывает Ichor (Buff 69) на 15/30/37.5 с, шанс 100%.
-- Скорость и точный паттерн не публикуются.
+- Damage 80/160/240; applies Ichor (Buff 69) for 15/30/37.5 s, 100% chance.
+- Speed and exact pattern are not published.
 
 ## AI
 
-- Hovering AI: копирует Fighter AI, но парит над землёй, а не прыгает;
-  следует за игроком.
-- Плюёт потоком ихора при отслеживании игрока.
-- По совету вики яма глубиной ≥4 тайлов практически обездвиживает его (но
-  стрелять он всё равно может при видимости).
-- Тайминги и скорости не публикуются.
-- Expert/Master: только статы и KB resist 46/52%.
+- Hovering AI: copies Fighter AI but hovers above the ground instead of jumping;
+  follows the player.
+- Spits a stream of ichor while tracking the player.
+- Per a wiki tip, a pit ≥4 tiles deep practically immobilizes it (but
+  it can still shoot with line of sight).
+- Timings and speeds are not published.
+- Expert/Master: stats only and KB resist 46/52%.
 
-## Спавн
+## Spawn
 
-- Underground Crimson, только Hardmode.
-- Spawn weight, spawn rate и лимиты не публикуются.
+- Underground Crimson, Hardmode only.
+- Spawn weight, spawn rate, and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_268`: лист **72×344**, **4 кадра 72×86** (1 колонка), 2×2-дублирование
-  (логический кадр 36×43) — измерено декодированием.
-- `Projectile_288`: **10×16**, 2×2-дублирование (логически 5×8).
-- Семантика 4 кадров анимации парения не подтверждена.
+- `NPC_268`: sheet **72×344**, **4 frames of 72×86** (1 column), 2×2 duplication
+  (logical frame 36×43) — measured by decoding.
+- `Projectile_288`: **10×16**, 2×2 duplication (logically 5×8).
+- Semantics of the 4 hovering animation frames are unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::ichor_sticker`: 30×30 (провизорно), 340 HP, урон 55, defense 20,
+- `Npc::ichor_sticker`: 30×30 (provisional), 340 HP, damage 55, defense 20,
   KB resist 0.40.
-- `Ai::IchorSticker { attack_timer, aiming }`: парит к игроку без гравитации
-  (120 px/s), кастует при цели в радиусе 500 px и прямой видимости,
-  интервал 2 с.
-- Снаряд: hazard `ProjectileType::GoldenShower`, урон 80, дебафф Ichor 15 с,
-  360 px/s, хитбокс 32×32.
-- Спавн: добавлен в `UNDERGROUND`, `requires_hardmode(IchorSticker)` = true.
-- Спрайты: `NPC_268` (72×86, 4 кадра), `Projectile_288` (10×16).
+- `Ai::IchorSticker { attack_timer, aiming }`: hovers toward the player without gravity
+  (120 px/s), casts when the target is within 500 px and in direct line of sight,
+  interval 2 s.
+- Projectile: hazard `ProjectileType::GoldenShower`, damage 80, Ichor debuff 15 s,
+  360 px/s, hitbox 32×32.
+- Spawn: added to `UNDERGROUND`, `requires_hardmode(IchorSticker)` = true.
+- Sprites: `NPC_268` (72×86, 4 frames), `Projectile_288` (10×16).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость снаряда и паттерн не публикуются.
-- Обездвиживание ямой не смоделировано отдельно (парение с коллизией
-  приближает поведение).
-- Семантика кадров анимации не подтверждена.
-- Дропы не реализованы.
+- Hitbox is not published.
+- Projectile speed and pattern are not published.
+- Immobilization by a pit is not modeled separately (hovering with collision
+  approximates the behavior).
+- Animation frame semantics are unconfirmed.
+- Drops are not implemented.

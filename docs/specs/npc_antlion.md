@@ -1,78 +1,78 @@
 # Antlion
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `Npc::antlion`, `Ai::Antlion` в `terraria-entities`; спавн на
-поверхности пустыни днём.
+Status: research (public wiki + 1.4.6.2 installation read-only).
+Implementation: `Npc::antlion`, `Ai::Antlion` in `terraria-entities`; spawns on
+the desert surface during the day.
 
-## Характеристики
+## Stats
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Terraria NPC id | 69 | высокая |
-| AI | Antlion AI (id 19) | высокая |
-| Max Life | 45 (Classic) | высокая |
-| Контактный урон | 10 (Classic) | высокая |
-| Defense | 6 | высокая |
-| KB resist | 100% | высокая |
-| Иммунитет | Confused | высокая |
-| Хитбокс | урон наносит/получает только голова; тело декоративно | высокая |
+| Terraria NPC id | 69 | high |
+| AI | Antlion AI (id 19) | high |
+| Max Life | 45 (Classic) | high |
+| Contact damage | 10 (Classic) | high |
+| Defense | 6 | high |
+| KB resist | 100% | high |
+| Immunity | Confused | high |
+| Hitbox | only the head deals/receives damage; body is decorative | high |
 
-## Поведение
+## Behavior
 
-- Стоит «зарывшись» в землю, не патрулирует; поворачивается к игроку.
-- Стреляет Sand Ball раз в 200 тиков (3.33 с), только вверх в пределах ±45°,
-  при линии видимости.
-- Не летает, привязан к земле; на склоне медленно карабкается к игроку.
-- Sand Ball (projectile 31, 14×14) летит по дуге и при попадании
-  превращается в песчаный блок. Урон снаряда ~10 (из истории вики).
+- Sits "buried" in the ground, does not patrol; turns toward the player.
+- Fires Sand Ball once every 200 ticks (3.33 s), only upward within ±45°,
+  with line of sight.
+- Does not fly, is tied to the ground; on a slope slowly climbs toward the player.
+- Sand Ball (projectile 31, 14×14) flies along an arc and turns into
+  a sand block on hit. Projectile damage ~10 (from wiki history).
 
-## Спавн и дропы
+## Spawn and drops
 
-- Desert (поверхность) днём и Underground Desert в любое время.
-- Дропы: монеты, Antlion Mandible 33.3%, Banana Split 2%.
+- Desert (surface) during the day and Underground Desert at any time.
+- Drops: coins, Antlion Mandible 33.3%, Banana Split 2%.
 
-## Текстура
+## Texture
 
-- Голова: NPC_69, 36×200, 5 кадров по 36×40 (1 колонка).
-- Кадры 0–3 — цикл покоя, кадр 4 — предположительно атака/раскрытые жвалы
-  (не подтверждено).
-- Тело: отдельный файл `AntlionBody.xnb` (36×28, 1 кадр), рисуется позади
-  головы в точке `(centerX, низ хитбокса + 14)` с origin (18, 14), никогда не
-  зеркалируется, с контр-вращением `−0.3 × поворот головы`. В реализации
-  пока не рисуется: у NPC сейчас один спрайт на NPC.
-- Хитбокс: **24×24** (официальный), кадр головы 36×40 центрирован по нему:
-  по 6 px в стороны и по 8 px вверх и вниз; тело вне хитбокса.
-- Кадры головы: покой — 0; при движении по X цикл 2→3→4→2, кадр 1 не
-  используется. Кадр 4 не связан с выстрелом.
+- Head: NPC_69, 36×200, 5 frames of 36×40 (1 column).
+- Frames 0–3 are the idle cycle, frame 4 is presumably attack/open mandibles
+  (unconfirmed).
+- Body: separate file `AntlionBody.xnb` (36×28, 1 frame), drawn behind
+  the head at `(centerX, hitbox bottom + 14)` with origin (18, 14), never
+  mirrored, with counter-rotation `−0.3 × head rotation`. Not drawn in the
+  implementation yet: the NPC currently has a single sprite per NPC.
+- Hitbox: **24×24** (official), the 36×40 head frame is centered on it:
+  6 px to each side and 8 px up and down; the body is outside the hitbox.
+- Head frames: idle — 0; when moving along X cycles 2→3→4→2, frame 1 is not
+  used. Frame 4 is not tied to firing.
 
-## Поворот головы и тела
+## Head and body rotation
 
-| свойство | значение |
+| property | value |
 |---|---|
 | `rotation` | `atan2(player.position.Y − centerY, player.center.X − centerX) + π/2` |
-| Условие | только если центр игрока выше центра NPC; иначе rotation замораживается |
-| Кламп | ±0.8 рад (≈ ±45.8°) |
-| Порог выстрела | угол до клампа в пределах ±1.2 рад, плюс дистанция и линия видимости |
-| Pivot головы | origin (18,28); точка привязки (centerX, centerY + 8) |
-| Тело | pivot (18,14) в точке (centerX, centerY + 26), поворот −0.3 × rotation головы, всегда без зеркалирования, рисуется до головы |
+| Condition | only if the player's center is above the NPC's center; otherwise rotation is frozen |
+| Clamp | ±0.8 rad (≈ ±45.8°) |
+| Fire threshold | pre-clamp angle within ±1.2 rad, plus distance and line of sight |
+| Head pivot | origin (18,28); anchor point (centerX, centerY + 8) |
+| Body | pivot (18,14) at (centerX, centerY + 26), rotation −0.3 × head rotation, always unmirrored, drawn before the head |
 
-Уточнение: в формуле по Y берётся верх хитбокса игрока, а условие «выше»
-считается по центрам. Наша реализация использует центр игрока для обоих шагов.
+Clarification: in the Y formula the player's hitbox top is used, while the "above"
+condition is evaluated by centers. Our implementation uses the player's center for both steps.
 
-## Реализация
+## Implementation
 
-- Хитбокс 24×24, 45 HP, урон 10, защита 6, KB resist 1.0; спрайт головы
-  сдвинут на 4 px вверх от центра хитбокса.
-- `Ai::Antlion { attack_timer, aiming }`: неподвижен, смотрит на цель,
-  стреляет через `take_ranged_attack` только при линии видимости и цели выше.
-- Серверный снаряд: `ProjectileType::SandBall` (Projectile_31, спрайт 14×14,
-  хитбокс 10×10): вылет из центра хитбокса (12,12) со скоростью 720 px/s,
-  гравитация 720 px/s², максимум падения 600 px/s, время жизни 5 с.
-  При столкновении с тайлом ставит песок (tile 53) в свободный тайл и исчезает.
-- Спавн: DESERT_DAY.
+- Hitbox 24×24, 45 HP, damage 10, defense 6, KB resist 1.0; head sprite
+  shifted 4 px up from the hitbox center.
+- `Ai::Antlion { attack_timer, aiming }`: stationary, faces the target,
+  shoots via `take_ranged_attack` only with line of sight and the target above.
+- Server projectile: `ProjectileType::SandBall` (Projectile_31, sprite 14×14,
+  hitbox 10×10): launches from the hitbox center (12,12) at 720 px/s,
+  gravity 720 px/s², max fall speed 600 px/s, lifetime 5 s.
+  On tile collision places sand (tile 53) into a free tile and disappears.
+- Spawn: DESERT_DAY.
 
-## Открытые вопросы
+## Open questions
 
-- Точный разброс попадания (±15% урона) и позиция «рта».
-- Тайминг кадров головы.
-- Рисование тела Antlion в клиенте.
+- Exact hit spread (±15% damage) and the "mouth" position.
+- Head frame timing.
+- Drawing the Antlion body in the client.

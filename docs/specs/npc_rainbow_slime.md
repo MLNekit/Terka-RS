@@ -1,51 +1,51 @@
 # Rainbow Slime
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::RainbowSlime` (внутренний id 333), общий `Ai::Slime`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::RainbowSlime` (internal id 333), shared `Ai::Slime`.
 
-## Характеристики (Terraria NPC 244, Classic)
+## Stats (Terraria NPC 244, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Slime, The Hallow + Rain, Hardmode | высокая |
-| AI | Slime AI | высокая |
-| Max Life | 400 | высокая |
-| Контактный урон | 85 | высокая |
-| Defense | 26 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | не публикуется (в проекте 24×18) | низкая |
-| Дебафф | нет | средняя |
-| Монеты | 20S | высокая |
+| Type | Slime, The Hallow + Rain, Hardmode | high |
+| AI | Slime AI | high |
+| Max Life | 400 | high |
+| Contact damage | 85 | high |
+| Defense | 26 | high |
+| KB resist | 70% | high |
+| Hitbox | not published (24×18 in the project) | low |
+| Debuff | none | medium |
+| Coins | 20S | high |
 
-Дропы: Gel 1–20 и Rainbow Brick 30–60 (100%), баннер.
-Иммунитеты: Bleeding, Hemorrhage, Poisoned, Shimmering.
-Royal Gel делает пассивным. Снарядов нет.
+Drops: Gel 1–20 and Rainbow Brick 30–60 (100%), banner.
+Immunities: Bleeding, Hemorrhage, Poisoned, Shimmering.
+Royal Gel makes it passive. No projectiles.
 
 ## AI
 
-- Slime AI: прыжки к игроку, плавание, запрыгивание на платформы.
-- Радужная окраска накладывается в рантайме (текстура серая).
-- Тайминги не публикуются.
-- Expert/Master: только масштабирование статов.
+- Slime AI: jumps toward the player, swims, jumps onto platforms.
+- Rainbow coloring is applied at runtime (the texture is gray).
+- Timings are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Hardmode, Hallow-блоки и дождь; шанс 1/10 с учётом luck.
-  Веса и лимиты не публикуются.
+- Hardmode, Hallow blocks and rain; chance 1/10 taking luck into account.
+  Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_244`: лист **74×208**, **4 кадра 74×52** (1 колонка, вертикально).
+- `NPC_244`: sheet **74×208**, **4 frames 74×52** (1 column, vertically).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::rainbow_slime`: 24×18 (провизорно), 400 HP, урон 85, defense 26,
+- `Npc::rainbow_slime`: 24×18 (provisional), 400 HP, damage 85, defense 26,
   KB resist 0.70.
-- AI: общий `Ai::Slime`.
-- Спрайт: `NPC_244` (74×52, 4 кадра).
-- Спавн: Hallow-биом не моделируется; Hardmode-флаг.
+- AI: shared `Ai::Slime`.
+- Sprite: `NPC_244` (74×52, 4 frames).
+- Spawn: the Hallow biome is not modeled; Hardmode flag.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, веса и тайминги не публикуются.
-- Радужная перекраска в рантайме не реализована.
+- Hitbox, weights and timings are not published.
+- Runtime rainbow recoloring is not implemented.

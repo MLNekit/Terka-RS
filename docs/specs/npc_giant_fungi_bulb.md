@@ -1,76 +1,76 @@
-# Giant Fungi Bulb и Fungi Spore
+# Giant Fungi Bulb and Fungi Spore
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::GiantFungiBulb` (внутренний id 261), `Ai::Plant`;
-спора — `ProjectileType::FungiSpore`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::GiantFungiBulb` (internal id 261), `Ai::Plant`;
+the spore is `ProjectileType::FungiSpore`.
 
-## Характеристики (Terraria NPC 260, Classic)
+## Characteristics (Terraria NPC 260, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Glowing Mushroom biome, Hardmode | высокая |
-| AI | Plant AI (стиль 13), якорь к блоку | высокая |
-| Max Life | 300 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | 36×36 (вторичные данные) | средняя |
-| Дебафф | не накладывает | средняя |
-| Монеты | 12S 50C | высокая |
+| Type | Enemy, Glowing Mushroom biome, Hardmode | high |
+| AI | Plant AI (style 13), anchor to a block | high |
+| Max Life | 300 | high |
+| Contact damage | 70 | high |
+| Defense | 20 | high |
+| KB resist | 100% | high |
+| Hitbox | 36×36 (secondary data) | medium |
+| Debuff | inflicts none | medium |
+| Coins | 12S 50C | high |
 
-Дропы: только баннер (общий Fungi Bulb Banner). Иммунитеты: Bleeding,
-Confused, Poisoned, Hemorrhage; также к лаве.
+Drops: banner only (shared Fungi Bulb Banner). Immunities: Bleeding,
+Confused, Poisoned, Hemorrhage; also lava.
 
-## Снаряд: Fungi Spore (Terraria NPC 261, Projectile NPC)
+## Projectile: Fungi Spore (Terraria NPC 261, Projectile NPC)
 
-| свойство | значение |
+| property | value |
 |---|---|
-| AI | Spore AI (стиль 50) |
-| Урон | 80 / 160 / 240 (post-Plantera 144 / 216) |
-| Max Life | 1 (убивается одним попаданием) |
+| AI | Spore AI (style 50) |
+| Damage | 80 / 160 / 240 (post-Plantera 144 / 216) |
+| Max Life | 1 (killed by a single hit) |
 | Defense | 0 |
-| Хитбокс | 12×12 |
+| Hitbox | 12×12 |
 
-Летит к цели, ломается о блоки, планирует вниз «серпантином»; в Expert
-движется хаотичнее.
+Flies toward the target, breaks on blocks, glides down in a "serpentine"; in Expert
+it moves more chaotically.
 
 ## AI
 
-- Растение, привязанное к блоку-якорю: тянется стеблем к игроку сквозь блоки.
-- Цикл: «normal» до 21.9 тайла (5 с), «extended» до 28.4 тайла (2.5 с).
-- При прямой видимости выпускает спору раз в 2.5 с; попадание по растению
-  сбрасывает кулдаун.
-- Expert/Master: только статы; в Expert спора движется хаотичнее.
-- С 1.3.3 блок-якорь нельзя разрушить.
+- A plant attached to an anchor block: stretches its stem toward the player through blocks.
+- Cycle: "normal" up to 21.9 tiles (5 s), "extended" up to 28.4 tiles (2.5 s).
+- With direct line of sight it releases a spore once every 2.5 s; a hit on the plant
+  resets the cooldown.
+- Expert/Master: stats only; in Expert the spore moves more chaotically.
+- Since 1.3.3 the anchor block cannot be destroyed.
 
-## Спавн
+## Spawn
 
-- Hardmode, Glowing Mushroom biome (поверхность и подземелье).
-- `npcSlots` = 0.3; вес спавна и лимиты не публикуются.
+- Hardmode, Glowing Mushroom biome (surface and underground).
+- `npcSlots` = 0.3; spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_260`: лист **46×92**, предположительно **2 кадра 46×46** — измерено
-  декодированием; разбиение вторично.
-- `NPC_261` (спора): **12×18**, один кадр.
+- `NPC_260`: sheet **46×92**, presumably **2 frames 46×46** — measured
+  by decoding; the split is secondary.
+- `NPC_261` (spore): **12×18**, one frame.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::giant_fungi_bulb`: 36×36, 300 HP, урон 70, defense 20, KB resist 1.0,
-  `no_collision`, `Ai::Plant` с якорем в нижнем центре.
-- `Ai::Plant` расширен полями `attack_timer` и `aiming` (общими для стреляющих
-  растений — пригодится и Clinger); у Man Eater, Angry Trapper и Fungi Bulb
-  таймер отключён.
-- Стрельба: при цели в радиусе 448 px (28 тайлов) и прямой видимости раз
-  в 2 с выпускается спора.
-- Снаряд: hazard `ProjectileType::FungiSpore`, урон 80, 12×12,
-  скорость к игроку 120 px/s по горизонтали и 180 px/s вниз.
-- Спавн: добавлен в `UNDERGROUND` + `hardmode` в записи реестра.
-- Спрайты: `NPC_260` (46×46, 2 кадра), спора `NPC_261` (12×18).
+- `Npc::giant_fungi_bulb`: 36×36, 300 HP, damage 70, defense 20, KB resist 1.0,
+  `no_collision`, `Ai::Plant` with an anchor at the bottom center.
+- `Ai::Plant` is extended with the fields `attack_timer` and `aiming` (shared by shooting
+  plants — will also be useful for Clinger); for Man Eater, Angry Trapper and Fungi Bulb
+  the timer is disabled.
+- Firing: when the target is within 448 px (28 tiles) and there is direct line of sight, once
+  every 2 s a spore is released.
+- Projectile: hazard `ProjectileType::FungiSpore`, damage 80, 12×12,
+  speed toward the player 120 px/s horizontally and 180 px/s downward.
+- Spawn: added to `UNDERGROUND` + `hardmode` in the registry entry.
+- Sprites: `NPC_260` (46×46, 2 frames), spore `NPC_261` (12×18).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс растения вторичен.
-- Тайминги, скорости споры и точная механика «серпантина» не публикуются.
-- Семантика кадров не подтверждена.
-- Spawn weight и лимиты не публикуются.
+- The plant hitbox is secondary.
+- Timings, spore speeds and the exact "serpentine" mechanics are not published.
+- Frame semantics are not confirmed.
+- Spawn weight and limits are not published.

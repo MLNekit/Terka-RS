@@ -1,52 +1,52 @@
-# Процесс чистой комнаты
+# Clean-Room Process
 
-Цель: реализация пишется по поведенческой спецификации, а не по декомпилированному
-коду. Это усиливает и юридическую позицию (см. `docs/LEGAL.md`), и качество:
-спецификация сначала проверяется на данных, потом реализуется.
+Goal: the implementation is written from a behavioral specification, not from decompiled
+code. This strengthens both the legal position (see `docs/LEGAL.md`) and quality:
+the specification is first verified against data, then implemented.
 
-## Роли
+## Roles
 
-- **Исследователь (RE)** читает поведение оригинала (декомпилированный справочник,
-  данные сейвов и ассетов, захваты кадров) и пишет только спецификации в
-  `docs/specs/`. Код проекта не пишет.
-- **Реализатор** читает спецификацию и тесты. Декомпилированный код ему не
-  передаётся и в его контекст не попадает.
-- **Критик** проверяет, что каждый пункт спецификации подтверждён данными или
-  помечен как гипотеза, и что реализация не выходит за её пределы.
+- **Researcher (RE)** reads the behavior of the original (decompiled reference,
+  save and asset data, frame captures) and writes only specifications in
+  `docs/specs/`. Does not write project code.
+- **Implementer** reads the specification and tests. Decompiled code is not
+  passed to them and does not enter their context.
+- **Critic** checks that every item of the specification is confirmed by data or
+  marked as a hypothesis, and that the implementation does not go beyond it.
 
-## Огненная стена
+## Firewall
 
-- В контекст реализатора попадают только `docs/specs/*.md`, `docs/reference/*.md`,
-  данные, эталоны и тесты.
-- Спецификация описывает **наблюдаемое поведение**: входы, выходы, формулы,
-  константы, порядок, граничные случаи. Никаких фрагментов C# и никакого перевода
-  «строка в строку»; имена внутренних методов оригинала не переносятся.
-- Раздел «Источник» ссылается на данные или версию справочника, но не цитирует код.
-- Если реализация уже существует, спецификация описывает требуемое поведение и
-  расхождения с ним, а не патч к коду.
+- Only `docs/specs/*.md`, `docs/reference/*.md`,
+  data, references, and tests enter the implementer's context.
+- The specification describes **observable behavior**: inputs, outputs, formulas,
+  constants, order, edge cases. No C# fragments and no line-by-line
+  translation; names of the original's internal methods are not carried over.
+- The "Source" section refers to data or a reference version, but does not quote code.
+- If an implementation already exists, the specification describes the required behavior and
+  discrepancies from it, rather than a patch to the code.
 
-## Формат спецификации
+## Specification Format
 
 ```markdown
-# <Система>
+# <System>
 
-Статус: подтверждено | частично | гипотеза
-Источник: <данные / захват / справочник версии X>
+Status: confirmed | partial | hypothesis
+Source: <data / capture / reference of version X>
 
-## Поведение
+## Behavior
 
-## Константы
+## Constants
 
-| имя | значение | как измерено |
+| name | value | how measured |
 
-## Граничные случаи
+## Edge cases
 
-## Открытые вопросы
+## Open questions
 ```
 
-## Правила
+## Rules
 
-1. Каждый пункт либо измерен на данных, либо помечен «гипотеза».
-2. Реализация подтверждается тестом; тест ссылается на пункт спецификации.
-3. Спецификация обновляется при новом измерении, а не переписывается молча.
-4. Эталоны и сохранения пользователя не коммитятся.
+1. Each item is either measured on data or marked "hypothesis".
+2. The implementation is confirmed by a test; the test refers to a specification item.
+3. The specification is updated on a new measurement rather than silently rewritten.
+4. References and user saves are not committed.

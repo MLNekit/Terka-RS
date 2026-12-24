@@ -1,37 +1,37 @@
 # Magma Snail
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::MagmaSnail` (внутренний id 380), общий `Ai::Critter`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::MagmaSnail` (internal id 380), shared `Ai::Critter`.
 
-## Характеристики (Terraria NPC 655, Classic)
+## Characteristics (Terraria NPC 655, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, The Underworld | высокая |
-| AI | Snail AI | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | Critter, The Underworld | high |
+| AI | Snail AI | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-Ловится только Lavaproof/Golden Bug Net; bait power 35 (позволяет рыбачить
-в лаве); Magma Snail Cage (Terrarium + снайл); продажа 50S.
+Can be caught only with the Lavaproof/Golden Bug Net; bait power 35 (allows fishing
+in lava); Magma Snail Cage (Terrarium + snail); sells for 50S.
 
-## Спавн
+## Spawn
 
-- Underworld; при тряске Ash tree. Effective NPC count 0.5.
-  Точные веса не публикуются.
+- Underworld; when shaking an Ash tree. Effective NPC count 0.5.
+  Exact weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_655`: лист **42×144**, **6 кадров 42×24** (1 колонка).
+- `NPC_655`: sheet **42×144**, **6 frames 42×24** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::magma_snail`: 20×14 (провизорно), 5 HP, урон 0, defense 0,
+- `Npc::magma_snail`: 20×14 (provisional), 5 HP, damage 0, defense 0,
   `Ai::Critter`.
-- Спрайт: `NPC_655` (42×24, 6 кадров).
+- Sprite: `NPC_655` (42×24, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Поимка, клетка и приманка не реализованы.
+- Catching, the cage and the bait are not implemented.

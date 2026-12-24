@@ -1,62 +1,62 @@
 # Mimic
 
-Статус: research (публичная вики + установка 1.4.6.2 + справочник для поведенческих фактов).
-Реализация: `Npc::mimic`, `Ai::Mimic`, `Npc::frame_override`.
+Status: research (public wiki + 1.4.6.2 installation + reference for behavior facts).
+Implementation: `Npc::mimic`, `Ai::Mimic`, `Npc::frame_override`.
 
-## Характеристики (Terraria NPC 85)
+## Stats (Terraria NPC 85)
 
-| свойство | значение |
+| property | value |
 |---|---|
 | AI | Mimic AI (style 25) |
 | Max Life | 500 (Classic) |
-| Контактный урон | 80 |
+| Contact damage | 80 |
 | Defense | 30 |
-| KB resist | 70% (поле 0.3 получаемого отбрасывания) |
-| Хитбокс | 24×24 (в спрайте 32 px; AI выравнивает позицию на +8) |
-| Иммунитеты | Bleeding, Confused, Poisoned, Hemorrhage |
-| Монеты | 10 Gold |
-| Гравитация / коллизия | да / да |
+| KB resist | 70% (field 0.3 of received knockback) |
+| Hitbox | 24×24 (32 px in the sprite; AI aligns the position by +8) |
+| Immunities | Bleeding, Confused, Poisoned, Hemorrhage |
+| Coins | 10 Gold |
+| Gravity / collision | yes / yes |
 
-## Маскировка
+## Disguise
 
-- Маскировка и активная форма — **один NPC 85**; меняются только состояние (`ai[0]`) и кадр. Отдельного id нет.
-- Внешний вид: Wood Chest на поверхности, Gold Chest в пещерах, Shadow Chest в Underworld (группы кадров 0–5 / 6–11 / 12–17).
-- Раскрытие: игрок в прямоугольнике ±100 px по X и Y от хитбокса, ИЛИ получен урон, ИЛИ Mimic движется/падает.
-- Открытие как сундука не триггерит раскрытие.
+- The disguise and the active form are **one NPC 85**; only the state (`ai[0]`) and the frame change. There is no separate id.
+- Appearance: Wood Chest on the surface, Gold Chest in caves, Shadow Chest in the Underworld (frame groups 0–5 / 6–11 / 12–17).
+- Reveal: the player is within a ±100 px rectangle in X and Y from the hitbox, OR damage is taken, OR the Mimic moves/falls.
+- Opening it as a chest does not trigger the reveal.
 
-## Прыгающий AI после раскрытия
+## Jumping AI after reveal
 
-- На земле счётчик; порог 20 тиков (12 при первом прыжке), затем прыжок.
-- Прыжки чередуются: первый `vy = −4`, `vx = dir·3.5`; второй `vy = −8`, `vx = dir·2.5` (px/tick).
-- В воздухе скорость дотягивается к цели на 0.1 px/tick², минимум ±1.
-- Гравитация и коллизия обычные.
+- While on the ground, a counter runs; threshold 20 ticks (12 on the first jump), then it jumps.
+- Jumps alternate: first `vy = −4`, `vx = dir·3.5`; second `vy = −8`, `vx = dir·2.5` (px/tick).
+- In the air, velocity approaches the target at 0.1 px/tick², minimum ±1.
+- Gravity and collision are normal.
 
-## Варианты
+## Variants
 
-Ice Mimic (629, 6 кадров), Biome Mimics (473–476: Corrupt/Crimson/Hallowed/Jungle, 3500 HP, AI 87).
+Ice Mimic (629, 6 frames), Biome Mimics (473–476: Corrupt/Crimson/Hallowed/Jungle, 3500 HP, AI 87).
 
-## Спавн и дропы
+## Spawn and drops
 
-- Hardmode, ниже поверхности (Underground/Cavern/Underworld), шанс ~1/75.
-- Дроп: ровно один из шести (Dual Hook, Magic Dagger, Philosopher's Stone, Titan Glove, Star Cloak, Cross Necklace) по 16.67%, монеты, баннер.
+- Hardmode, below the surface (Underground/Cavern/Underworld), chance ~1/75.
+- Drop: exactly one of six (Dual Hook, Magic Dagger, Philosopher's Stone, Titan Glove, Star Cloak, Cross Necklace) at 16.67% each, coins, banner.
 
-## Текстура
+## Texture
 
-- NPC_85, 32×828, 18 кадров по 32×46.
-- Группа кадров задаётся высотой спавна; внутри: кадр 0 — закрытый сундук, 1–5 — анимация прыжка.
+- NPC_85, 32×828, 18 frames of 32×46.
+- The frame group is set by spawn height; within it: frame 0 — closed chest, 1–5 — jump animation.
 
-## Реализация
+## Implementation
 
-- `NpcType::Mimic = 125`, `Npc::mimic` (24×24, 500 HP, урон 80, защита 30,
+- `NpcType::Mimic = 125`, `Npc::mimic` (24×24, 500 HP, damage 80, defense 30,
   KB resist 0.70), `Ai::Mimic { revealed, jumps, timer }`.
-- `frame_override()`: кадр 6 (Gold Chest) в маскировке, 7–11 при прыжке; App
-  использует его вместо обычной анимации.
-- Лист NPC_85 (18 кадров), подземная таблица спавна (Hardwood gating не
-  смоделирован).
-- Проверено: `the_mimic_disguises_then_jumps` (далёкая цель не раскрывает,
-  близкая раскрывает и он прыгает); workspace-тесты и clippy зелёные.
+- `frame_override()`: frame 6 (Gold Chest) while disguised, 7–11 when jumping; the App
+  uses it instead of the regular animation.
+- NPC_85 sheet (18 frames), underground spawn table (Hardmode gating is not
+  modeled).
+- Verified: `the_mimic_disguises_then_jumps` (a distant target does not reveal it,
+  a nearby one reveals it and it jumps); workspace tests and clippy are green.
 
-## Ограничения
+## Limitations
 
-- Деревянный/теневой сундук по высоте не реализован: всегда Gold Chest.
-- Биомные мимики и Ice Mimic не добавлены.
+- The wooden/shadow chest by height is not implemented: always Gold Chest.
+- Biome Mimics and Ice Mimic are not added.

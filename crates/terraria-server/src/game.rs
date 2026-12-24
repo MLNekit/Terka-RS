@@ -1579,8 +1579,7 @@ impl GameState {
                     continue;
                 };
                 if kind == NpcType::Truffle
-                    && mushroom_tiles(&self.world, &house, MUSHROOM_MARGIN)
-                        < MUSHROOM_BIOME_TILES
+                    && mushroom_tiles(&self.world, &house, MUSHROOM_MARGIN) < MUSHROOM_BIOME_TILES
                 {
                     continue;
                 }
@@ -2003,7 +2002,14 @@ impl GameState {
     ///
     /// Returns the head's index in the NPC list.
     pub fn add_worm(&mut self, head_kind: NpcType, x: f32, y: f32, segments: usize) -> usize {
-        self.add_worm_chain(head_kind, NpcType::EaterOfWorldsSegment, None, x, y, segments)
+        self.add_worm_chain(
+            head_kind,
+            NpcType::EaterOfWorldsSegment,
+            None,
+            x,
+            y,
+            segments,
+        )
     }
 
     /// Spawns a segmented worm whose bodies use `body_kind` and whose last
@@ -2548,8 +2554,8 @@ impl GameState {
                 );
             } else if kind == NpcType::BrainScrambler.id() {
                 // Brain bolt: confuses three times out of five.
-                let debuff = (self.spawn_rng.next_u64() % 5 < 3)
-                    .then_some((BuffKind::Confused, 5.0));
+                let debuff =
+                    (self.spawn_rng.next_u64() % 5 < 3).then_some((BuffKind::Confused, 5.0));
                 self.push_hazard_with(
                     x,
                     y,
@@ -3054,8 +3060,8 @@ impl GameState {
                 );
             } else if kind == NpcType::Clinger.id() {
                 // Cursed Flame: an orb that burns about two thirds of the time.
-                let debuff = (self.spawn_rng.next_u64() % 16 < 11)
-                    .then_some((BuffKind::CursedInferno, 2.5));
+                let debuff =
+                    (self.spawn_rng.next_u64() % 16 < 11).then_some((BuffKind::CursedInferno, 2.5));
                 self.push_hazard_with(
                     x + 15.0,
                     y + 10.0,
@@ -3273,8 +3279,7 @@ impl GameState {
                     None,
                 );
             } else {
-                let stinger =
-                    kind == NpcType::Hornet.id() || kind == NpcType::MossHornet.id();
+                let stinger = kind == NpcType::Hornet.id() || kind == NpcType::MossHornet.id();
                 let shot = if stinger {
                     ProjectileType::Stinger
                 } else {
@@ -3334,7 +3339,8 @@ impl GameState {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.25f32, 0.0, 0.25] {
                                     let angle = base + spread;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 240.0,
@@ -3348,7 +3354,8 @@ impl GameState {
                             let shot = ProjectileType::Generic;
                             for index in 0..8u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 180.0,
@@ -3363,7 +3370,8 @@ impl GameState {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.4f32, -0.2, 0.0, 0.2, 0.4] {
                                     let angle = base + spread;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 260.0,
@@ -3379,7 +3387,8 @@ impl GameState {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.3f32, 0.0, 0.3] {
                                     let angle = base + spread;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 200.0,
@@ -3393,7 +3402,8 @@ impl GameState {
                             let shot = ProjectileType::Generic;
                             for index in 0..6u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 6.0;
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 160.0,
@@ -3406,7 +3416,8 @@ impl GameState {
                             let shot = ProjectileType::Generic;
                             for index in 0..4u8 {
                                 let angle = f32::from(index) * std::f32::consts::FRAC_PI_2;
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 150.0,
@@ -3421,7 +3432,8 @@ impl GameState {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.2f32, 0.0, 0.2] {
                                     let angle = base + spread;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 240.0,
@@ -3437,7 +3449,8 @@ impl GameState {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.5f32, -0.25, 0.0, 0.25, 0.5] {
                                     let angle = base + spread;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 180.0,
@@ -3451,7 +3464,8 @@ impl GameState {
                             let shot = ProjectileType::RegalGel;
                             for index in 0..5u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 5.0;
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 170.0,
@@ -3464,7 +3478,8 @@ impl GameState {
                             let shot = ProjectileType::DeathLaser;
                             for index in 0..8u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 200.0,
@@ -3477,7 +3492,8 @@ impl GameState {
                             let shot = ProjectileType::ThornBall;
                             for index in 0..10u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 10.0;
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 120.0,
@@ -3492,7 +3508,8 @@ impl GameState {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.15f32, 0.15] {
                                     let angle = base + spread;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 260.0,
@@ -3506,7 +3523,8 @@ impl GameState {
                             let shot = ProjectileType::PhantasmalEye;
                             for index in 0..12u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 12.0;
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 150.0,
@@ -3522,7 +3540,8 @@ impl GameState {
                             for index in 0..rays {
                                 let angle =
                                     f32::from(index) * std::f32::consts::TAU / f32::from(rays);
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 220.0,
@@ -3537,7 +3556,8 @@ impl GameState {
                             // direction.
                             for index in 0..8u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 210.0,
@@ -3565,7 +3585,8 @@ impl GameState {
                                     let dx = target_x - arm_x;
                                     let dy = target_y - arm_y;
                                     let length = (dx * dx + dy * dy).sqrt().max(1.0);
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         arm_x,
                                         arm_y,
                                         dx / length * 280.0,
@@ -3582,7 +3603,8 @@ impl GameState {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.12f32, 0.12] {
                                     let angle = base + spread;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 320.0,
@@ -3599,7 +3621,8 @@ impl GameState {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.5f32, -0.25, 0.0, 0.25, 0.5] {
                                     let angle = base + spread;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 200.0,
@@ -3616,7 +3639,8 @@ impl GameState {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.3f32, -0.1, 0.1, 0.3] {
                                     let angle = base + spread;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 260.0,
@@ -3631,7 +3655,8 @@ impl GameState {
                             // Deerclops stomp: a ring of ice shards.
                             for index in 0..6u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 6.0;
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 190.0,
@@ -3644,7 +3669,14 @@ impl GameState {
                             let shot = ProjectileType::MartianLaser;
                             // Saucer bombing run: three bombs fall below it.
                             for offset in [-60.0f32, 0.0, 60.0] {
-                                self.push_hazard_typed(shot, x + offset, y, offset * 0.6, 260.0, 24);
+                                self.push_hazard_typed(
+                                    shot,
+                                    x + offset,
+                                    y,
+                                    offset * 0.6,
+                                    260.0,
+                                    24,
+                                );
                             }
                         }
                         88 => {
@@ -3654,7 +3686,8 @@ impl GameState {
                                 let base = (target_y - y).atan2(target_x - x);
                                 for spread in [-0.45f32, -0.15, 0.15, 0.45] {
                                     let angle = base + spread;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 240.0,
@@ -3669,7 +3702,8 @@ impl GameState {
                             // Ice Queen's ring of frost shards.
                             for index in 0..12u8 {
                                 let angle = f32::from(index) * std::f32::consts::TAU / 12.0;
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 170.0,
@@ -3685,7 +3719,8 @@ impl GameState {
                             if self.boss_volley.is_multiple_of(2) {
                                 for index in 0..8u8 {
                                     let angle = f32::from(index) * std::f32::consts::TAU / 8.0;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 190.0,
@@ -3702,7 +3737,8 @@ impl GameState {
                                 };
                                 for spread in [-0.2f32, 0.0, 0.2] {
                                     let angle = base + spread;
-                                    self.push_hazard_typed(shot, 
+                                    self.push_hazard_typed(
+                                        shot,
                                         x,
                                         y,
                                         angle.cos() * 300.0,
@@ -3720,7 +3756,8 @@ impl GameState {
                             for index in 0..10u8 {
                                 let angle =
                                     offset + f32::from(index) * std::f32::consts::TAU / 10.0;
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     angle.cos() * 180.0,
@@ -3735,7 +3772,8 @@ impl GameState {
                                 let dx = target_x - x;
                                 let dy = target_y - y;
                                 let length = (dx * dx + dy * dy).sqrt().max(1.0);
-                                self.push_hazard_typed(shot, 
+                                self.push_hazard_typed(
+                                    shot,
                                     x,
                                     y,
                                     dx / length * 240.0,
@@ -3837,13 +3875,22 @@ impl GameState {
             hazard.life -= dt;
             if hazard.life <= 0.0 {
                 if hazard.kind == ProjectileType::HappyBomb {
-                    blasts.push((hazard.x + hazard.width / 2.0, hazard.y + hazard.height / 2.0));
+                    blasts.push((
+                        hazard.x + hazard.width / 2.0,
+                        hazard.y + hazard.height / 2.0,
+                    ));
                 }
                 if hazard.kind == ProjectileType::DesertCurse {
-                    curses.push((hazard.x + hazard.width / 2.0, hazard.y + hazard.height / 2.0));
+                    curses.push((
+                        hazard.x + hazard.width / 2.0,
+                        hazard.y + hazard.height / 2.0,
+                    ));
                 }
                 if hazard.kind == ProjectileType::Flask {
-                    flasks.push((hazard.x + hazard.width / 2.0, hazard.y + hazard.height / 2.0));
+                    flasks.push((
+                        hazard.x + hazard.width / 2.0,
+                        hazard.y + hazard.height / 2.0,
+                    ));
                 }
                 continue;
             }
@@ -3954,9 +4001,7 @@ impl GameState {
             if hazard.friendly {
                 // Friendly hazards only hit hostile NPCs.
                 for npc in &mut self.npcs {
-                    if !npc.active()
-                        || npc.is_town_npc()
-                        || Some(npc.net_id()) == hazard.owner_npc
+                    if !npc.active() || npc.is_town_npc() || Some(npc.net_id()) == hazard.owner_npc
                     {
                         continue;
                     }
@@ -4053,7 +4098,8 @@ impl GameState {
         for (x, y) in sand {
             let Some(tile) = self.world.tile(x, y).copied() else {
                 continue;
-            };            if tile.is_active() {
+            };
+            if tile.is_active() {
                 continue;
             }
             let mut placed = tile;

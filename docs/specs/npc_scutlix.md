@@ -1,82 +1,81 @@
-# Scutlix и Scutlix Gunner
+# Scutlix and Scutlix Gunner
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Scutlix` (внутренний id 311) и `NpcType::ScutlixGunner`
-(312), AI `Ai::ScutlixMount` и `Ai::ScutlixGunner`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Scutlix` (internal id 311) and `NpcType::ScutlixGunner`
+(312), AI `Ai::ScutlixMount` and `Ai::ScutlixGunner`.
 
-## Характеристики
+## Stats
 
-**Scutlix** (Terraria NPC 391, скакун, Classic):
+**Scutlix** (Terraria NPC 391, mount, Classic):
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Martian Madness, Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 600 | высокая |
-| Контактный урон | 85 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 90% | высокая |
-| Хитбокс | 60×40 (вторичные данные) | средняя |
-| Монеты | 12S | высокая |
+| Type | Enemy, Martian Madness, Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 600 | high |
+| Contact damage | 85 | high |
+| Defense | 30 | high |
+| KB resist | 90% | high |
+| Hitbox | 60×40 (secondary data) | medium |
+| Coins | 12S | high |
 
-**Scutlix Gunner** (NPC 390, наездник, Classic):
+**Scutlix Gunner** (NPC 390, rider, Classic):
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| AI | Rider AI | высокая |
-| Max Life | 350 | высокая |
-| Контактный урон | 65 | высокая |
-| Урон лазера | 60 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | 18×40 (вторичные данные) | средняя |
-| Монеты | 12S | высокая |
+| AI | Rider AI | high |
+| Max Life | 350 | high |
+| Contact damage | 65 | high |
+| Laser damage | 60 | high |
+| Defense | 30 | high |
+| KB resist | 0% | high |
+| Hitbox | 18×40 (secondary data) | medium |
+| Coins | 12S | high |
 
-Дропы наездника: Martian Conduit Plating 8–20 (12.5%), Laser Drill /
-Anti-Gravity Hook / Charged Blaster Cannon по 0.13%, Martian Costume
-(3 части по 0.5%), Brain Scrambler 3.33%, баннер.
+Rider drops: Martian Conduit Plating 8–20 (12.5%), Laser Drill /
+Anti-Gravity Hook / Charged Blaster Cannon 0.13% each, Martian Costume
+(3 pieces 0.5% each), Brain Scrambler 3.33%, banner.
 
-## Механика пары
+## Pair mechanics
 
-- У скакуна и наездника независимые HP и отдельные полосы здоровья.
-- Пока оба живы, наездник сидит на скакуне (позиция привязана).
-- Если скакун погибает, наездник продолжает бой пешком (в оригинале
-  превращается в Ray Gunner); если погибает наездник, скакун продолжает бой.
-- Пара занимает один spawn slot в оригинале.
+- The mount and the rider have independent HP and separate health bars.
+- While both are alive, the rider sits on the mount (its position is attached).
+- If the mount dies, the rider continues fighting on foot (in the original it
+  turns into a Ray Gunner); if the rider dies, the mount continues fighting.
+- In the original the pair takes up one spawn slot.
 
-## Снаряды
+## Projectiles
 
-- Laser Ray, Projectile 438 (измерен: **6×46**), урон 60.
-- Скорость и время жизни не публикуются. Scutlix сам не стреляет.
+- Laser Ray, Projectile 438 (measured: **6×46**), damage 60.
+- Speed and lifetime are not published. Scutlix itself does not shoot.
 
-## Спавн
+## Spawn
 
-- Только Martian Madness: 209/3150 (группы A и C) или 1/14 (B и D).
+- Martian Madness only: 209/3150 (groups A and C) or 1/14 (B and D).
 
-## Текстуры
+## Textures
 
-- `NPC_391` (Scutlix): лист **90×324**, **4 кадра 90×81** (1 колонка).
-- `NPC_390` (Gunner): лист **32×260**, **5 кадров 32×52** (1 колонка).
+- `NPC_391` (Scutlix): sheet **90×324**, **4 frames 90×81** (1 column).
+- `NPC_390` (Gunner): sheet **32×260**, **5 frames 32×52** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::scutlix`: 60×40 (вторичные данные), 600 HP, урон 85, defense 30,
+- `Npc::scutlix`: 60×40 (secondary data), 600 HP, damage 85, defense 30,
   KB resist 0.90.
-- `Npc::scutlix_gunner`: 18×40 (вторичные данные), 350 HP, урон 65,
+- `Npc::scutlix_gunner`: 18×40 (secondary data), 350 HP, damage 65,
   defense 30, KB resist 0.
-- Связь: `MountPair { mount, rider }` в `GameState` (по образцу `prime_arms`);
-  `add_npc` при спавне Scutlix сразу создаёт наездника, `update_mounts`
-  привязывает его к скакуну и удаляет пару при смерти любой стороны
-  (выживший наездник получает `dismount()` и двигается сам).
-- Лазер: `ProjectileType::ScutlixLaser` (68) по `Projectile_438`, урон 60,
-  600 px/s; интервал 0.67 с (экстраполяция с Ray Gunner).
-- Спавн: `Scutlix` в `MARTIAN_MADNESS_ENEMIES` (5 записей); наездник
-  создаётся связью, а не таблицей, поэтому в счёт события идёт одна смерть.
+- Link: `MountPair { mount, rider }` in `GameState` (modeled on `prime_arms`);
+  `add_npc` immediately creates the rider when spawning Scutlix, `update_mounts`
+  attaches it to the mount and removes the pair when either side dies
+  (the surviving rider receives `dismount()` and moves on its own).
+- Laser: `ProjectileType::ScutlixLaser` (68) based on `Projectile_438`, damage 60,
+  600 px/s; interval 0.67 s (extrapolated from Ray Gunner).
+- Spawn: `Scutlix` in `MARTIAN_MADNESS_ENEMIES` (5 entries); the rider is
+  created via the link rather than the table, so the event counts one death.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точные тайминги Rider AI, скорость лазера и смещение посадки
-  не публикуются.
-- Превращение наездника в Ray Gunner не моделируется: он остаётся
-  Scutlix Gunner пешком.
-- Пара может превысить `MAX_NPCS` на единицу (как Prime-руки).
+- Exact Rider AI timings, laser speed and mount offset are not published.
+- The rider's transformation into a Ray Gunner is not modeled: it remains a
+  Scutlix Gunner on foot.
+- The pair can exceed `MAX_NPCS` by one (like Prime arms).

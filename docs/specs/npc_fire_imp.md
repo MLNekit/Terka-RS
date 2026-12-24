@@ -1,65 +1,65 @@
-# Fire Imp и Burning Sphere
+# Fire Imp and Burning Sphere
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `Npc::fire_imp`, `Ai::FireImp`, `ProjectileType::BurningSphere`.
+Status: research (public wiki + read-only 1.4.6.2 install).
+Implementation: `Npc::fire_imp`, `Ai::FireImp`, `ProjectileType::BurningSphere`.
 
 ## Fire Imp (Terraria NPC 24)
 
-| свойство | значение |
+| property | value |
 |---|---|
 | AI | Caster AI (style 8) |
 | Max HP | 70 (Classic) |
-| Контактный урон | 30 |
+| Contact damage | 30 |
 | Defense | 16 |
 | KB resist | 50% |
-| Иммунитеты | On Fire!, Confused, Hellfire |
-| Хитбокс | 18×40 |
-| Гравитация / коллизия | да / да |
-| Спавн | The Underworld, любое время, все сложности |
+| Immunities | On Fire!, Confused, Hellfire |
+| Hitbox | 18×40 |
+| Gravity / collision | yes / yes |
+| Spawn | The Underworld, any time, all difficulties |
 
-### Поведение
+### Behavior
 
-- Держится земли, не преследует пешком (горизонтальная скорость затухает ×0.93/тик).
-- Телепортируется: первый раз через 150 тиков после спавна, затем каждые 650;
-  удар сбрасывает таймер на 250 тиков.
-- После телепорта делает залп из трёх сфер: замах 120, затем 100, 100 тиков.
-- Точка телепорта: на твёрдой опоре, без лавы над ней, свободно 3×4 тайла,
-  в квадрате 41×41 тайл вокруг игрока, не ближе 5 тайлов; проверка по
-  предсказанной позиции игрока через 20 тиков.
-- Линия видимости для стрельбы не требуется.
+- Stays on the ground, does not chase on foot (horizontal speed decays ×0.93/tick).
+- Teleports: first time 150 ticks after spawn, then every 650;
+  a hit resets the timer to 250 ticks.
+- After a teleport it fires a volley of three spheres: windup 120, then 100, 100 ticks.
+- Teleport point: on solid support, no lava above it, 3×4 tiles free,
+  in a 41×41 tile square around the player, no closer than 5 tiles; checked against
+  the player's position predicted 20 ticks ahead.
+- No line of sight is required to fire.
 
-## Burning Sphere (NPC 25, не projectile)
+## Burning Sphere (NPC 25, not a projectile)
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Текстура | NPC_25, 16×16, 1 кадр |
-| Хитбокс | 16×16 |
-| Скорость | 5 px/тик (300 px/s) |
-| Урон | 30 (Classic) |
-| Дебафф | On Fire! 1/3, 7 с |
-| Свойства | без гравитации, проходит сквозь блоки, 1 HP |
-| Свет | оранжевый RGB (1.0, 0.3, 0.1), альфа 100 |
+| Texture | NPC_25, 16×16, 1 frame |
+| Hitbox | 16×16 |
+| Speed | 5 px/tick (300 px/s) |
+| Damage | 30 (Classic) |
+| Debuff | On Fire! 1/3, 7 s |
+| Properties | no gravity, passes through blocks, 1 HP |
+| Light | orange RGB (1.0, 0.3, 0.1), alpha 100 |
 
-## Текстура Fire Imp
+## Fire Imp texture
 
-- NPC_24, 54×560, 10 кадров по 54×56.
-- Контент кадра ~38×44, хитбокс уже визуала.
+- NPC_24, 54×560, 10 frames of 54×56.
+- Frame content ~38×44, the hitbox is narrower than the visual.
 
-## Реализация
+## Implementation
 
-- `NpcType::FireImp = 128`, `Npc::fire_imp` (18×40, 70 HP, урон 30, защита 16,
+- `NpcType::FireImp = 128`, `Npc::fire_imp` (18×40, 70 HP, damage 30, defense 16,
   KB resist 0.50), `Ai::FireImp { teleport, shots, windup }`.
-- Телепорт ищет свободную точку на 10 тайлов в сторону от игрока с опорой под
-  ногами; если нет — остаётся на месте.
-- `ProjectileType::BurningSphere = 26`; сервер шлёт hazard 300 px/s с уроном 30
-  и On Fire! с шансом 1/3; спрайт берётся из NPC-листа 25.
-- Лист NPC_24 (10 кадров), подземная таблица спавна (Underworld не смоделирован).
-- Проверено: `the_fire_imp_teleports_and_casts` (телепорт сдвигает NPC, три
-  сферы выпущены); workspace-тесты и clippy зелёные.
+- Teleport looks for a free point 10 tiles sideways from the player with support under
+  its feet; if none is found, it stays in place.
+- `ProjectileType::BurningSphere = 26`; the server sends a hazard at 300 px/s with damage 30
+  and On Fire! with a 1/3 chance; the sprite is taken from NPC sheet 25.
+- NPC_24 sheet (10 frames), underground spawn table (Underworld is not modeled).
+- Verified: `the_fire_imp_teleports_and_casts` (teleport moves the NPC, three
+  spheres are fired); workspace tests and clippy are green.
 
-## Ограничения
+## Limitations
 
-- Свет сферы не испускается (NPC/снаряды не дают света в нашей модели).
-- Проверка точки телепорта упрощена (нет предсказания игрока, лавовых проверок
-  и точного квадрата 41×41).
-- Тайминги анимации Fire Imp не подтверждены.
+- Sphere light is not emitted (NPCs/projectiles give no light in our model).
+- The teleport point check is simplified (no player prediction, no lava checks,
+  no exact 41×41 square).
+- Fire Imp animation timings are unconfirmed.

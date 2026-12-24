@@ -1,38 +1,38 @@
 # Jungle Turtle
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::JungleTurtle` (внутренний id 414), общий `Ai::Critter`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::JungleTurtle` (internal id 414), shared `Ai::Critter`.
 
-## Характеристики (Terraria NPC 617, Classic)
+## Stats (Terraria NPC 617, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, Jungle | высокая |
-| AI | Passive AI (ползает, плавает) | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | 22×20 (вторичные данные) | высокая |
+| Type | Critter, Jungle | high |
+| AI | Passive AI (crawls, swims) | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 50% | high |
+| Hitbox | 22×20 (secondary data) | high |
 
-Ловится Bug Net; Jungle Turtle Cage; приманкой не служит; продаётся за 10S.
-Статуя даёт неловимых.
+Caught with Bug Net; Jungle Turtle Cage; not used as bait; sells for 10S.
+Statue gives uncatchable ones.
 
-## Спавн
+## Spawn
 
-- Поверхность джунглей, в воде или рядом, в любое время суток.
-  Точные веса не публикуются.
+- Jungle surface, in or near water, at any time of day.
+  Exact weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_617`: лист **50×364**, **7 кадров 50×52** (364 = 7 × 52).
+- `NPC_617`: sheet **50×364**, **7 frames 50×52** (364 = 7 × 52).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::jungle_turtle`: 22×20 (вторичные данные), 5 HP, урон 0, defense 0,
+- `Npc::jungle_turtle`: 22×20 (secondary data), 5 HP, damage 0, defense 0,
   KB resist 0.50, `Ai::Critter`.
-- Спрайт: `NPC_617` (50×52, 7 кадров).
+- Sprite: `NPC_617` (50×52, 7 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн и поимка не реализованы.
+- Spawn and catching are not implemented.

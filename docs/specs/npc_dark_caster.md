@@ -1,90 +1,90 @@
-# Dark Caster и Water Sphere
+# Dark Caster and Water Sphere
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `NpcType::DarkCaster` (внутренний id 96), `Ai::DarkCaster`,
-`ProjectileType::WaterSphere` (внутренний id 5).
+Status: research (public wiki + read-only 1.4.6.2 install).
+Implementation: `NpcType::DarkCaster` (internal id 96), `Ai::DarkCaster`,
+`ProjectileType::WaterSphere` (internal id 5).
 
-## Характеристики (Terraria NPC 32, Classic)
+## Stats (Terraria NPC 32, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| AI | Caster AI (aiStyle 8) | высокая |
-| Max Life | 50 | высокая |
-| Контактный урон | 20 | высокая |
-| Defense | 2 | высокая |
-| KB resist | 40% | высокая |
-| Иммунитеты | Bleeding, Confused, Poisoned, Hemorrhage | высокая |
-| Хитбокс | не опубликован (в реализации 18×40) | не подтверждено |
-| Монеты | 1S 40C (Classic) | средняя |
+| AI | Caster AI (aiStyle 8) | high |
+| Max Life | 50 | high |
+| Contact damage | 20 | high |
+| Defense | 2 | high |
+| KB resist | 40% | high |
+| Immunities | Bleeding, Confused, Poisoned, Hemorrhage | high |
+| Hitbox | not published (18×40 in the implementation) | unconfirmed |
+| Coins | 1S 40C (Classic) | medium |
 
 ## AI
 
-- Кастер только телепортируется, не ходит и не прыгает (плюс отбрасывание).
-- Цикл: телепорт → залп из 3 Water Sphere → пауза → телепорт.
-- Точка телепорта в оригинале: случайная валидная позиция в квадрате 41×41
-  тайл вокруг (предсказанной через 20 тиков) позиции игрока, не ближе 4–5
-  тайлов, площадка 3×4 тайла над твёрдой опорой; в Подземелье требуется
-  натуральная Dungeon Brick Wall. Наша реализация: детерминированно
-  перемешанный перебор того же квадрата 41×41 (SplitMix64 от состояния NPC),
-  минимум 4 тайла, площадка 3×4 над твёрдой опорой без лавы прямо над ней,
-  стена Подземелья (id 7–9 или 17–19).
-- Залп без требования линии видимости, сферы проходят сквозь блоки.
-- Удар во время стрельбы прерывает её; удар во время паузы сбрасывает паузу.
-- Тайминги Dark Caster публично не опубликованы. Ориентир соседних кастеров
-  (Fire Imp, Goblin Sorcerer): первый телепорт 150 тиков, интервал 650,
-  замах ~100–120, после удара 250. В реализации проекта интервал между
-  выстрелами 1.6 с и 3 выстрела до телепорта (не подтверждено).
+- A caster only teleports, does not walk or jump (plus knockback).
+- Cycle: teleport → volley of 3 Water Spheres → pause → teleport.
+- Teleport point in vanilla: a random valid position in a 41×41 tile square
+  around the player's position (predicted 20 ticks ahead), no closer than 4–5
+  tiles, a 3×4 tile platform above solid support; in the Dungeon natural
+  Dungeon Brick Wall is required. Our implementation: a deterministically
+  shuffled scan of the same 41×41 square (SplitMix64 from the NPC state),
+  minimum 4 tiles, a 3×4 platform above solid support with no lava directly above it,
+  Dungeon wall (id 7–9 or 17–19).
+- The volley requires no line of sight; spheres pass through blocks.
+- A hit during firing interrupts it; a hit during the pause resets the pause.
+- Dark Caster timings are not publicly published. Reference from neighboring casters
+  (Fire Imp, Goblin Sorcerer): first teleport 150 ticks, interval 650,
+  windup ~100–120, 250 after a hit. In the project implementation the interval between
+  shots is 1.6 s and 3 shots before a teleport (unconfirmed).
 
 ## Water Sphere (NPC 33)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | «projectile NPC», не projectile: Terraria NPC 33 | высокая |
-| Текстура | `Images/NPC_33.xnb`, 16×16, 1 кадр | измерено |
-| Max Life | 1 | высокая |
-| Урон | 20 (Classic) | высокая |
-| Defense / KB resist | 0 / 100% | высокая |
-| Скорость | 22.5 тайла/с ≈ 360 px/s | высокая |
-| Гравитация | нет, равномерная прямая | высокая |
-| Блоки | проходит сквозь любые | высокая |
-| Свет | светится | высокая |
-| Уничтожение | любой удар оружием (1 HP) | высокая |
+| Type | "projectile NPC", not a projectile: Terraria NPC 33 | high |
+| Texture | `Images/NPC_33.xnb`, 16×16, 1 frame | measured |
+| Max Life | 1 | high |
+| Damage | 20 (Classic) | high |
+| Defense / KB resist | 0 / 100% | high |
+| Speed | 22.5 tiles/s ≈ 360 px/s | high |
+| Gravity | none, uniform straight line | high |
+| Blocks | passes through any | high |
+| Light | emits light | high |
+| Destruction | any weapon hit (1 HP) | high |
 
-## Спавн и дропы
+## Spawn and drops
 
-- Подземелье (Dungeon), обычный спавн, pre-Hardmode; особого лимита нет.
-- Red Hat Dark Caster призывается Red Hat Skeletron (до 4).
-- Дропы: Bone 1–3 (97.09%), Golden Key 1.52%, Tally Counter 1%,
+- Dungeon, regular spawn, pre-Hardmode; no special limit.
+- Red Hat Dark Caster is summoned by Red Hat Skeletron (up to 4).
+- Drops: Bone 1–3 (97.09%), Golden Key 1.52%, Tally Counter 1%,
   Bone Wand 0.4%, Dark Forebodings 0.67%, Clothier Voodoo Doll 0.33%,
   Ancient Necro Helmet 0.22%.
 
-## Текстуры
+## Textures
 
-- `NPC_32`: лист 40×336, 6 кадров 40×56 (1 колонка). Полезная область
-  x=4..33; кадры 0–2 ниже (46 px контента), 3–5 выше (52 px) — семантика
-  кадров не подтверждена.
-- `NPC_33`: 16×16, один кадр, без прозрачных полос.
+- `NPC_32`: sheet 40×336, 6 frames 40×56 (1 column). Useful area
+  x=4..33; frames 0–2 lower (46 px of content), 3–5 higher (52 px) — frame
+  semantics unconfirmed.
+- `NPC_33`: 16×16, one frame, no transparent strips.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::dark_caster`: 18×40, 50 HP, урон 20, defense 2, KB resist 0.40.
-- `Ai::DarkCaster { attack_timer, casts, aiming }`: стрельба раз в 1.6 с,
-  3 выстрела, затем телепорт; диапазон 640 px.
-- Телепорт ищет точку в квадрате 41×41 тайл вокруг цели (детерминированная
-  перестановка `SplitMix64`), минимум 4 тайла от цели, площадка 3×4 над
-  твёрдой опорой без лавы, стена Подземелья в области площадки.
-- `NpcType::DarkCaster` входит в спавн-таблицу Подземелья.
-- Water Sphere: скорость снаряда исправлена с 180 на 360 px/s, текстура
-  исправлена с `Projectile_27` (Water Bolt) на `NPC_33`.
-- Спрайты NPC: `NPC_32`, кадр 40×56, 6 кадров, анимация 0..2 с шагом 8.
+- `Npc::dark_caster`: 18×40, 50 HP, damage 20, defense 2, KB resist 0.40.
+- `Ai::DarkCaster { attack_timer, casts, aiming }`: fires once every 1.6 s,
+  3 shots, then teleport; range 640 px.
+- Teleport looks for a point in a 41×41 tile square around the target (deterministic
+  permutation via `SplitMix64`), minimum 4 tiles from the target, a 3×4 platform above
+  solid support with no lava, Dungeon wall in the platform area.
+- `NpcType::DarkCaster` is included in the Dungeon spawn table.
+- Water Sphere: projectile speed fixed from 180 to 360 px/s, texture
+  fixed from `Projectile_27` (Water Bolt) to `NPC_33`.
+- NPC sprites: `NPC_32`, frame 40×56, 6 frames, animation 0..2 with step 8.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Позиция игрока не предсказывается на 20 тиков вперёд (в API AI нет
-  скорости игрока): квадрат строится вокруг текущей позиции.
-- Поддержка не проверяется на actuator (бит не декодирован в мире).
-- Приняты оба варианта стен, unsafe 7–9 и safe 17–19; какие именно
-  натуральные, не подтверждено.
-- Точные тайминги (интервал, замах, кулдаун после удара) не подтверждены.
-- Хитбоксы Dark Caster и Water Sphere не опубликованы.
-- Семантика 6 кадров `NPC_32` не подтверждена.
+- The player's position is not predicted 20 ticks ahead (the AI API carries no
+  player velocity): the square is built around the current position.
+- Support is not checked for an actuator (the bit is not decoded in the world).
+- Both wall variants are accepted, unsafe 7–9 and safe 17–19; which of them are
+  natural is unconfirmed.
+- Exact timings (interval, windup, cooldown after a hit) are unconfirmed.
+- Dark Caster and Water Sphere hitboxes are not published.
+- The semantics of the 6 `NPC_32` frames are unconfirmed.

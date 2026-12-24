@@ -1,38 +1,38 @@
 # Squirrel
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Squirrel` (внутренний id 363), общий `Ai::Critter`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Squirrel` (internal id 363), shared `Ai::Critter`.
 
-## Характеристики (Terraria NPC 299, Classic)
+## Characteristics (Terraria NPC 299, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter | высокая |
-| AI | Passive AI | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | Critter | high |
+| AI | Passive AI | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-Варианты: Red Squirrel (538), Gold Squirrel (539, 1/400).
-Ловится Bug Net; клетка Squirrel Cage; приманкой не служит.
+Variants: Red Squirrel (538), Gold Squirrel (539, 1/400).
+Caught with the Bug Net; cage: Squirrel Cage; not used as bait.
 
-## Спавн
+## Spawn
 
-- Forest, а также при тряске Forest/Pearlwood деревьев; со статуи
-  не ловится. Лимиты не публикуются.
+- Forest, and when shaking Forest/Pearlwood trees; not caught from a statue.
+  Limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_299`: лист **50×192**, **6 кадров 50×32** (по прозрачным строкам).
+- `NPC_299`: sheet **50×192**, **6 frames 50×32** (by transparent rows).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::squirrel`: 20×16 (провизорно), 5 HP, урон 0, defense 0.
-- AI: общий `Ai::Critter`.
-- Спавн: `FOREST_DAY`.
-- Спрайт: `NPC_299` (50×32, 6 кадров).
+- `Npc::squirrel`: 20×16 (provisional), 5 HP, damage 0, defense 0.
+- AI: shared `Ai::Critter`.
+- Spawn: `FOREST_DAY`.
+- Sprite: `NPC_299` (50×32, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Поимка, клетки и золотой вариант не реализованы.
+- Catching, cages and the golden variant are not implemented.

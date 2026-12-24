@@ -1,58 +1,58 @@
 # Spiked Ice Slime
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SpikedIceSlime` (внутренний id 326), общий
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::SpikedIceSlime` (internal id 326), shared
 `Ai::SpikedSlime`.
 
-## Характеристики (Terraria NPC 184, Classic)
+## Stats (Terraria NPC 184, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Slime, Underground Snow, pre-Hardmode | высокая |
-| AI | Slime AI + ледяные шипы | высокая |
-| Max Life | 60 | высокая |
-| Контактный урон | 12 | высокая |
-| Урон шипа | 18 | высокая |
-| Defense | 8 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | не публикуется (в проекте 24×18) | низкая |
-| Дебафф | Chilled 100% 20 с; Frozen ~6.67% 1 с | высокая |
-| Монеты | 2S | высокая |
+| Type | Enemy, Slime, Underground Snow, pre-Hardmode | high |
+| AI | Slime AI + ice spikes | high |
+| Max Life | 60 | high |
+| Contact damage | 12 | high |
+| Spike damage | 18 | high |
+| Defense | 8 | high |
+| KB resist | 0% | high |
+| Hitbox | not published (24×18 in the project) | low |
+| Debuff | Chilled 100% 20 s; Frozen ~6.67% 1 s | high |
+| Coins | 2S | high |
 
-Дропы: Gel 100%, Ice Cream 0.67%, баннер. Иммунитеты: Poisoned,
+Drops: Gel 100%, Ice Cream 0.67%, banner. Immunities: Poisoned,
 Frostburn, Bleeding, Frostbite, Hemorrhage.
 
-## Снаряды
+## Projectiles
 
-- Ice Spike, Projectile 174: урон 18; скорость не публикуется.
-- Classic: один шип примерно раз в 1.5 с; Expert: 6–8 шипов вокруг.
+- Ice Spike, Projectile 174: damage 18; speed is not published.
+- Classic: one spike roughly every 1.5 s; Expert: 6–8 spikes around it.
 
 ## AI
 
-- Slime AI: прыжки к игроку, отскоки от блоков, плавание.
-- Royal Gel делает пассивным. Тайминги не публикуются.
-- Expert/Master: масштабирование статов и дебаффов.
+- Slime AI: jumps toward the player, bounces off blocks, swims.
+- Royal Gel makes it passive. Timings are not published.
+- Expert/Master: stat and debuff scaling.
 
-## Спавн
+## Spawn
 
-- Ice biome (Underground Snow / Cavern). Веса и лимиты не публикуются.
+- Ice biome (Underground Snow / Cavern). Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_184`: лист **48×64**, **2 кадра 48×32** (1 колонка).
+- `NPC_184`: sheet **48×64**, **2 frames of 48×32** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::spiked_ice_slime`: 24×18 (провизорно), 60 HP, урон 12, defense 8,
-  KB resist 0 (по умолчанию).
-- AI: переиспользован `Ai::SpikedSlime` (прыжки + шипы).
-- Контакт: Chilled 20 с, Frozen 1 с с шансом 1/15.
-- Сервер: `ProjectileType::IceSpike` (общий с Deerclops), урон 18, 240 px/s
-  (скорость не публикуется).
-- Спавн: `UNDERGROUND` (Snow-биом не моделируется), Hardmode-флаг false.
-- Спрайт: `NPC_184` (48×32, 2 кадра).
+- `Npc::spiked_ice_slime`: 24×18 (provisional), 60 HP, damage 12, defense 8,
+  KB resist 0 (default).
+- AI: reuses `Ai::SpikedSlime` (jumps + spikes).
+- Contact: Chilled 20 s, Frozen 1 s with a 1/15 chance.
+- Server: `ProjectileType::IceSpike` (shared with Deerclops), damage 18, 240 px/s
+  (speed is not published).
+- Spawn: `UNDERGROUND` (the Snow biome is not modeled), Hardmode flag false.
+- Sprite: `NPC_184` (48×32, 2 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, скорость шипа и точные тайминги не публикуются.
-- Expert-веер шипов не реализован.
+- The hitbox, spike speed and exact timings are not published.
+- The Expert spike fan is not implemented.

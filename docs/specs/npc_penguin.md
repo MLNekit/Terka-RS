@@ -1,38 +1,38 @@
 # Penguin
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Penguin` (внутренний id 435), общий `Ai::Critter`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::Penguin` (internal id 435), shared `Ai::Critter`.
 
-## Характеристики (Terraria NPC 148/149, Classic)
+## Stats (Terraria NPC 148/149, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, Snow biome | высокая |
-| AI | Passive AI | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
+| Type | Critter, Snow biome | high |
+| AI | Passive AI | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
 
-Два окраса: Blue (NPC 148) и Black (149). Ловится Bug Net; Penguin Cage;
-приманкой не служит; продаётся за 12S 50C. В Blood Moon превращается
-в Corrupt/Vicious Penguin.
+Two color variants: Blue (NPC 148) and Black (149). Caught with Bug Net; Penguin Cage;
+not used as bait; sells for 12S 50C. On a Blood Moon it turns
+into a Corrupt/Vicious Penguin.
 
-## Спавн
+## Spawn
 
-- Snow biome; лимиты не публикуются. Статуя даёт неловимых.
+- Snow biome; caps are not published. A statue produces uncatchable ones.
 
-## Текстура
+## Texture
 
-- `NPC_148`/`NPC_149`: листы **28×504**, **18 кадров 28×28** (1 колонка).
+- `NPC_148`/`NPC_149`: sheets **28×504**, **18 frames of 28×28** (1 column).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::penguin`: 16×20 (провизорно), 5 HP, урон 0, defense 0,
-  `Ai::Critter`; спрайт — Blue-вариант `NPC_148`.
-- Спрайт: `NPC_148` (28×28, 18 кадров).
+- `Npc::penguin`: 16×20 (provisional), 5 HP, damage 0, defense 0,
+  `Ai::Critter`; sprite is the Blue variant `NPC_148`.
+- Sprite: `NPC_148` (28×28, 18 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс официально не публикуется; Black-вариант и превращение
-  в Blood Moon не добавлены.
+- Hitbox is not officially published; the Black variant and the
+  Blood Moon transformation are not added.

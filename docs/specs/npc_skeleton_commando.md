@@ -1,76 +1,76 @@
-# Skeleton Commando и ракета
+# Skeleton Commando and the rocket
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SkeletonCommando` (внутренний id 177), `Ai::SkeletonCommando`,
-`ProjectileType::Rocket` (внутренний id 38).
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SkeletonCommando` (internal id 177), `Ai::SkeletonCommando`,
+`ProjectileType::Rocket` (internal id 38).
 
-## Характеристики (Terraria NPC 293, Classic)
+## Characteristics (Terraria NPC 293, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| AI | Fighter AI | высокая |
-| Max Life | 400 | высокая |
-| Контактный урон | 60 | высокая |
-| Defense | 28 | высокая |
-| KB resist | 60% | высокая |
-| Иммунитеты | Bleeding, Hemorrhage, Poisoned | высокая |
-| Хитбокс | 18×40 | средне-высокая |
-| Монеты | 10S | высокая |
+| AI | Fighter AI | high |
+| Max Life | 400 | high |
+| Contact damage | 60 | high |
+| Defense | 28 | high |
+| KB resist | 60% | high |
+| Immunities | Bleeding, Hemorrhage, Poisoned | high |
+| Hitbox | 18×40 | medium-high |
+| Coins | 10S | high |
 
-Дропы: Rocket Launcher 5.56%, BBQ Ribs 4.76%, баннер.
+Drops: Rocket Launcher 5.56%, BBQ Ribs 4.76%, banner.
 
 ## AI
 
-- Fighter AI: идёт к игроку, прыгает через препятствия.
-- Дальность атаки 700 px с прямой видимостью; на земле останавливается.
-- Кулдаун 90 тиков (1.5 с), первый выстрел через 45 тиков (0.75 с);
-  попадание по NPC сбрасывает кулдаун на 75 тиков (1.25 с).
-- Не стреляет в прыжке/падении.
+- Fighter AI: walks toward the player, jumps over obstacles.
+- Attack range 700 px with direct line of sight; stops on the ground.
+- Cooldown 90 ticks (1.5 s), first shot after 45 ticks (0.75 s);
+  a hit on the NPC resets the cooldown to 75 ticks (1.25 s).
+- Does not fire while jumping/falling.
 
-## Ракета (hostile, Projectile 303)
+## Rocket (hostile, Projectile 303)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_303` → 14×20, 1 кадр | измерено |
-| Хитбокс | 14×14 | высокая |
-| Скорость | 12 px/тик = 720 px/s | высокая |
-| Гравитация | 0 | высокая по IL |
-| Блоки | сталкивается, взрывается при контакте | высокая |
-| Взрыв | 128×128 px, площадный урон | высокая |
-| Урон | вики: 120 Classic; в `NewProjectile` передаётся 60 | конфликт |
-| On Fire | вероятно нет | средняя |
-| Поворот | `atan2(vy,vx) + 90°` | высокая |
+| Texture | `Projectile_303` → 14×20, 1 frame | measured |
+| Hitbox | 14×14 | high |
+| Speed | 12 px/tick = 720 px/s | high |
+| Gravity | 0 | high from IL |
+| Blocks | collides, explodes on contact | high |
+| Explosion | 128×128 px, area damage | high |
+| Damage | wiki: 120 Classic; 60 is passed to `NewProjectile` | conflict |
+| On Fire | probably none | medium |
+| Rotation | `atan2(vy,vx) + 90°` | high |
 
-## Спавн
+## Spawn
 
-- Dungeon, Hardmode + Plantera; Dungeon Bricks с Brick Wall; шанс 1/15.
-- `npcSlots` 1; отдельного лимита нет.
+- Dungeon, Hardmode + Plantera; Dungeon Bricks with Brick Wall; chance 1/15.
+- `npcSlots` 1; no separate limit.
 
-## Текстура NPC
+## NPC texture
 
-- `NPC_293`: лист **60×1200**, **20 кадров 60×60** (1 колонка).
-- Полезная область X 6–53, Y 10–57.
-- Семантика по конвенции Fighter: 0 покой, 1 воздух, 2–19 ходьба
-  (средняя уверенность).
+- `NPC_293`: sheet **60×1200**, **20 frames 60×60** (1 column).
+- Useful area X 6–53, Y 10–57.
+- Semantics by Fighter convention: 0 idle, 1 air, 2–19 walking
+  (medium confidence).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::skeleton_commando`: 18×40, 400 HP, урон 60, defense 28, KB resist 0.60.
-- `Ai::SkeletonCommando { jump_timer, attack_timer, aiming }`: fighter-ходьба;
-  на земле при цели в 700 px и в зоне видимости стоит и стреляет.
-- `ProjectileType::Rocket`: hazard 14×14, 720 px/s, сталкивается с тайлами,
-  без гравитации; при столкновении взрывается: 120 урона всем игрокам в
-  квадрате 128×128.
-- Урон принят 120 (вики); расхождение с IL-числом 60 отмечено.
-- Спавн: добавлен в подземный ростер (post-Plantera не смоделирован).
-- Спрайты: `NPC_293` (20 кадров), `Projectile_303` (14×20, поворот +90°).
+- `Npc::skeleton_commando`: 18×40, 400 HP, damage 60, defense 28, KB resist 0.60.
+- `Ai::SkeletonCommando { jump_timer, attack_timer, aiming }`: fighter walking;
+  on the ground, with the target within 700 px and in line of sight, it stands and fires.
+- `ProjectileType::Rocket`: hazard 14×14, 720 px/s, collides with tiles,
+  no gravity; on collision it explodes: 120 damage to all players in
+  a 128×128 square.
+- Damage taken as 120 (wiki); the discrepancy with the IL number 60 is noted.
+- Spawn: added to the underground roster (post-Plantera is not modelled).
+- Sprites: `NPC_293` (20 frames), `Projectile_303` (14×20, rotation +90°).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Урон ракеты 120 против 60 в IL: по уточнению из исследования Sniper
-  Bullet это одно и то же с учётом множителя ×2 для враждебных снарядов
-  в Classic (внутренняя база 60).
-- On Fire не накладывается; прямое попадание в игрока не создаёт взрыв
-  (только контакт со стеной) — приближение.
-- Хитбокс NPC не публикуется вики.
-- Семантика кадров не подтверждена покадрово.
+- Rocket damage 120 vs 60 in IL: according to a clarification from the Sniper
+  Bullet research, these are the same accounting for the ×2 multiplier for hostile projectiles
+  in Classic (internal base 60).
+- On Fire is not applied; a direct hit on a player does not create an explosion
+  (only contact with a wall) — an approximation.
+- The NPC hitbox is not published by the wiki.
+- Frame semantics are not confirmed frame by frame.

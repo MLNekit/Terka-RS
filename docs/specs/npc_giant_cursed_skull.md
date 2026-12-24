@@ -1,78 +1,78 @@
-# Giant Cursed Skull и Shadowflames
+# Giant Cursed Skull and Shadowflames
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::GiantCursedSkull` (внутренний id 183), общий
-`Ai::CursedSkull` (расширен таймером атаки), `ProjectileType::Shadowflame`
-(внутренний id 42).
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::GiantCursedSkull` (internal id 183), shared
+`Ai::CursedSkull` (extended with an attack timer), `ProjectileType::Shadowflame`
+(internal id 42).
 
-## Характеристики (Terraria NPC 289, Classic)
+## Stats (Terraria NPC 289, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy, Flying Enemy | высокая |
-| AI | Cursed Skull AI (aiStyle 10) | высокая |
-| Max Life | 400 | высокая |
-| Контактный урон | 60 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 80% | высокая |
-| Хитбокс | 44×44 | высокая |
-| Иммунитеты | Bleeding, Confused, Poisoned, Hemorrhage | высокая |
-| Монеты | 1S 50C | высокая |
+| Type | Undead Enemy, Flying Enemy | high |
+| AI | Cursed Skull AI (aiStyle 10) | high |
+| Max Life | 400 | high |
+| Contact damage | 60 | high |
+| Defense | 20 | high |
+| KB resist | 80% | high |
+| Hitbox | 44×44 | high |
+| Immunities | Bleeding, Confused, Poisoned, Hemorrhage | high |
+| Coins | 1S 50C | high |
 
-Дропы: Shadow Jousting Lance 4%, Cream Soda 2.86%, Nazar 1%.
+Drops: Shadow Jousting Lance 4%, Cream Soda 2.86%, Nazar 1%.
 
 ## AI
 
-- Летает без гравитации, проходит сквозь тайлы; дрейфует к игроку,
-  кружит, затем рывок (как Eye of Cthulhu); после контакта держится чуть
-  вне досягаемости.
-- Периодически стреляет Shadowflames (кулдаун 2 с), перед выстрелом
-  открывает пасть; обычно не стреляет сквозь стены.
-- Ускорения/скорости/тайминги фаз не опубликованы; используются общие
-  гипотезы Cursed Skull (см. `npc_cursed_skull.md`).
+- Flies without gravity, passes through tiles; drifts toward the player,
+  circles, then charges (like Eye of Cthulhu); after contact it stays just
+  out of reach.
+- Periodically fires Shadowflames (2 s cooldown); opens its mouth before
+  firing; usually does not fire through walls.
+- Accelerations/speeds/phase timings are not published; shared
+  Cursed Skull hypotheses are used (see `npc_cursed_skull.md`).
 
 ## Shadowflames (hostile, Projectile 299)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_299` → 1×1, полностью прозрачная | измерено |
-| Хитбокс | 6×6 | высокая |
-| Урон | 50 | высокая |
-| extraUpdates | 2 (высокая эффективная скорость) | высокая |
-| Блоки | проходит сквозь (`tileCollide = false`) | высокая |
-| Дебафф | **Cursed** 100%, 4 с | высокая |
-| Дебафф Shadowflame | **не накладывает** (несмотря на имя) | высокая |
-| Скорость/гравитация/время жизни | не опубликованы | неизвестно |
+| Texture | `Projectile_299` → 1×1, fully transparent | measured |
+| Hitbox | 6×6 | high |
+| Damage | 50 | high |
+| extraUpdates | 2 (high effective speed) | high |
+| Blocks | passes through (`tileCollide = false`) | high |
+| Debuff | **Cursed** 100%, 4 s | high |
+| Shadowflame debuff | **not applied** (despite the name) | high |
+| Speed/gravity/lifetime | not published | unknown |
 
-## Спавн
+## Spawn
 
-- Dungeon, Hardmode, после Plantera; чаще на slab/tiled стенах.
-- Вес 0.75 NPC-слота; точные веса и лимиты не опубликованы.
+- Dungeon, Hardmode, after Plantera; more often at slab/tiled walls.
+- Weight 0.75 NPC slot; exact weights and caps are not published.
 
-## Текстура NPC
+## NPC Texture
 
-- `NPC_289`: лист **52×384**, **6 кадров 52×64** (1 колонка).
-- Кадры 0–2 — «пасть закрыта», 3–5 — «пасть открыта» (гипотеза).
-- Внутри групп по 3 палитровых варианта (костяной, сине-серый,
-  красно-розовый); семантика не подтверждена.
-- `Glow_289` (36×576) и `Extra_289` (86×86) рядом; их роль не подтверждена.
+- `NPC_289`: sheet **52×384**, **6 frames of 52×64** (1 column).
+- Frames 0–2 — "mouth closed", 3–5 — "mouth open" (hypothesis).
+- Within each group of 3 there are palette variants (bone, blue-gray,
+  red-pink); semantics are unconfirmed.
+- `Glow_289` (36×576) and `Extra_289` (86×86) are nearby; their role is unconfirmed.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::giant_cursed_skull`: 44×44, 400 HP, урон 60, defense 20,
+- `Npc::giant_cursed_skull`: 44×44, 400 HP, damage 60, defense 20,
   KB resist 0.80, `no_collision = true`.
-- `Ai::CursedSkull` дополнен полем `attack_timer`; `take_ranged_attack`
-  отдаёт выстрел только для Giant Cursed Skull раз в 2 с (проверка типа
-  до заимствования `self.ai`).
-- `ProjectileType::Shadowflame`: hazard 6×6, урон 50, 900 px/s, сквозь
-  блоки, накладывает Cursed 4 с; визуал невидим (текстура оригинала
-  прозрачна).
-- Спавн: подземный ростер (post-Plantera не смоделирован).
-- Спрайт NPC: `NPC_289`, кадр 52×64, 6 кадров.
+- `Ai::CursedSkull` extended with an `attack_timer` field; `take_ranged_attack`
+  returns a shot only for Giant Cursed Skull once every 2 s (type check
+  before borrowing `self.ai`).
+- `ProjectileType::Shadowflame`: hazard 6×6, damage 50, 900 px/s, through
+  blocks, applies Cursed for 4 s; invisible visual (the original texture
+  is transparent).
+- Spawn: underground roster (post-Plantera is not modeled).
+- NPC sprite: `NPC_289`, 52×64 frame, 6 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Скорости/тайминги AI и параметры Shadowflames не подтверждены.
-- Семантика палитровых кадров, `Glow_289` и `Extra_289` не подтверждена.
-- Визуал снаряда невидим (в оригинале он рисуется пылью).
-- Pierce (`penetrate = -1`) не воспроизводится: hazard исчезает при попадании.
+- AI speeds/timings and Shadowflame parameters are unconfirmed.
+- Semantics of palette frames, `Glow_289` and `Extra_289` are unconfirmed.
+- The projectile visual is invisible (in the original it is drawn with dust).
+- Pierce (`penetrate = -1`) is not reproduced: the hazard disappears on hit.

@@ -1,54 +1,54 @@
 # Ice Mimic
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::IceMimic` (внутренний id 329), общий `Ai::Mimic`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::IceMimic` (internal id 329), shared `Ai::Mimic`.
 
-## Характеристики (Terraria NPC 629, Classic)
+## Stats (Terraria NPC 629, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Ice biome, Hardmode | высокая |
-| AI | Mimic AI (маскировка сундуком, прыжки) | высокая |
-| Max Life | 500 | высокая |
-| Контактный урон | 80 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | не публикуется (в проекте 24×24 как у Mimic) | низкая |
-| Дебафф | нет | высокая |
-| Монеты | 10G | высокая |
+| Type | Enemy, Ice biome, Hardmode | high |
+| AI | Mimic AI (chest disguise, jumps) | high |
+| Max Life | 500 | high |
+| Contact damage | 80 | high |
+| Defense | 30 | high |
+| KB resist | 70% | high |
+| Hitbox | not published (24×24 in the project, like Mimic) | low |
+| Debuff | none | high |
+| Coins | 10G | high |
 
-Дропы (ровно один): Toy Sled 5%, Frostbrand / Flower of Frost /
-Heavy Sling / Ice Bow по 23.75%. Общий Mimic Banner. Иммунитеты:
+Drops (exactly one): Toy Sled 5%, Frostbrand / Flower of Frost /
+Heavy Sling / Ice Bow at 23.75% each. Shared Mimic Banner. Immunities:
 Poisoned, Frostburn, Confused, Frostbite, On Fire!, Hellfire, Bleeding,
-Hemorrhage. Снарядов нет.
+Hemorrhage. No projectiles.
 
 ## AI
 
-- Стоит замаскированным под Frozen Chest, пока игрок не подойдёт
-  (7 тайлов) или не ударит; затем прыгает к игроку с разной высотой.
-- Сквозь блоки не проходит (в отличие от Biome Mimic).
-- Точные скорости и тайминги не публикуются.
-- Expert/Master: масштабирование статов и монет.
+- Sits disguised as a Frozen Chest until the player approaches
+  (7 tiles) or hits it; then jumps at the player with varying heights.
+- Does not pass through blocks (unlike Biome Mimic).
+- Exact speeds and timings are not published.
+- Expert/Master: stat and coin scaling.
 
-## Спавн
+## Spawn
 
-- Ниже поверхности (Underground/Cavern/Underworld), только Hardmode:
-  суммарно ~1/75 на Mimic, затем выбор типа; в Ice biome выпадает
-  Ice Mimic. Точные веса и luck не публикуются.
+- Below the surface (Underground/Cavern/Underworld), Hardmode only:
+  ~1/75 total chance for a Mimic, then a type is chosen; in the Ice biome
+  it rolls Ice Mimic. Exact weights and luck are not published.
 
-## Текстура
+## Texture
 
-- `NPC_629`: лист **32×276**, **6 кадров 32×46** (1 колонка).
+- `NPC_629`: sheet **32×276**, **6 frames of 32×46** (1 column).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::ice_mimic` = `Self::mimic`: 24×24, 500 HP, урон 80, defense 30,
+- `Npc::ice_mimic` = `Self::mimic`: 24×24, 500 HP, damage 80, defense 30,
   KB resist 0.70, `Ai::Mimic`.
-- Спавн: не подключён (редкий шанс 1/75 в общей таблице не моделируется);
-  Hardmode-флаг в реестре.
-- Спрайт: `NPC_629` (32×46, 6 кадров).
+- Spawn: not wired in (the rare 1/75 chance in the shared table is not modeled);
+  Hardmode flag in the registry.
+- Sprite: `NPC_629` (32×46, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и тайминги AI не публикуются.
-- Дропы (Frostbrand и др.) не добавлены.
+- Hitbox and AI timings are not published.
+- Drops (Frostbrand etc.) are not added.

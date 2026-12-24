@@ -1,48 +1,48 @@
 # Crab
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Crab` (внутренний id 372), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Crab` (internal id 372), shared `Ai::Skeleton`.
 
-Важно: Crab в оригинале — **враг**, а не криттер, поэтому поимка сачком,
-клетка и bait power к нему неприменимы.
+Note: in the original, Crab is an **enemy**, not a critter, so net catching,
+the cage, and bait power do not apply to it.
 
-## Характеристики (Terraria NPC 67, Classic)
+## Characteristics (Terraria NPC 67, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Ocean, pre-Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 40 | высокая |
-| Контактный урон | 20 | высокая |
-| Defense | 10 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | 28×20 (неофициальные данные; в проекте 28×20) | средняя |
-| Дебафф | нет; иммунитет к Confused | высокая |
-| Монеты | 60C | высокая |
+| Type | Enemy, Ocean, pre-Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 40 | high |
+| Contact damage | 20 | high |
+| Defense | 10 | high |
+| KB resist | 0% | high |
+| Hitbox | 28×20 (unofficial data; 28×20 in the project) | medium |
+| Debuff | none; immune to Confused | high |
+| Coins | 60C | high |
 
-Дроп: Shrimp Po' Boy 2%, Crab Banner. Снарядов нет.
+Drops: Shrimp Po' Boy 2%, Crab Banner. No projectiles.
 
 ## AI
 
-- Ползёт по дну океана, иногда прыгает; может ходить по суше.
-- Тайминги не публикуются.
-- Expert/Master: масштабирование статов.
+- Crawls along the ocean floor, occasionally jumps; can walk on land.
+- Timings are not published.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Ocean; также Crab Statue (такие крабы не дропают). Точные веса
-  не публикуются.
+- Ocean; also Crab Statue (such crabs do not drop anything). Exact weights
+  are not published.
 
-## Текстура
+## Texture
 
-- `NPC_67`: лист **44×272**, **8 кадров 44×34** (272/8 = 34).
+- `NPC_67`: sheet **44×272**, **8 frames of 44×34** (272/8 = 34).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::crab`: 28×20, 40 HP, урон 20, defense 10, KB resist 0 (по умолчанию),
+- `Npc::crab`: 28×20, 40 HP, damage 20, defense 10, KB resist 0 (by default),
   `Ai::Skeleton`.
-- Спрайт: `NPC_67` (44×34, 8 кадров).
+- Sprite: `NPC_67` (44×34, 8 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн в океане не моделируется; дропы не добавлены.
+- Ocean spawn is not modeled; drops are not added.

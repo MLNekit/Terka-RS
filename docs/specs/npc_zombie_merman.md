@@ -1,61 +1,61 @@
 # Zombie Merman
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::ZombieMerman` (внутренний id 275), `Ai::ZombieMerman`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::ZombieMerman` (internal id 275), `Ai::ZombieMerman`.
 
-## Характеристики (Terraria NPC 586, Classic)
+## Characteristics (Terraria NPC 586, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Undead, Aquatic), Blood Moon | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 400 | высокая |
-| Контактный урон | 40 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | не задокументирован | средняя |
-| Монеты | 10S | средняя |
+| Type | Enemy (Undead, Aquatic), Blood Moon | high |
+| AI | Fighter AI | high |
+| Max Life | 400 | high |
+| Contact damage | 40 | high |
+| Defense | 20 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (18×40 in the implementation) | not confirmed |
+| Debuff | not documented | medium |
+| Coins | 10S | medium |
 
-Дропы: Chum Bucket 4–6 (50%), Vampire Frog Staff 12.5%, Chum Caster 12.5%,
-Blood Rain Bow 12.5%, Money Trough 6.67%, Bloody Tear 4%; баннер за
-25 убийств. Иммунитеты: Bleeding, Hemorrhage, Poisoned.
+Drops: Chum Bucket 4–6 (50%), Vampire Frog Staff 12.5%, Chum Caster 12.5%,
+Blood Rain Bow 12.5%, Money Trough 6.67%, Bloody Tear 4%; banner after
+25 kills. Immunities: Bleeding, Hemorrhage, Poisoned.
 
 ## AI
 
-- Fighter AI: медленно ходит, но очень мобилен в жидкостях и высоко
-  выпрыгивает из воды; во время Blood Moon открывает двери.
-- Скорость ходьбы растёт с потерей HP: ≈8 mph при полном, ≈17 mph на 50%,
-  до ≈28 mph почти при смерти; плавание ≈26 mph независимо от HP.
-- Тайминги и параметры прыжка не публикуются.
-- Expert/Master: только масштабирование статов.
-- Снарядов нет.
+- Fighter AI: walks slowly but is very mobile in liquids and leaps high
+  out of water; during a Blood Moon it opens doors.
+- Walking speed grows as HP is lost: ≈8 mph at full, ≈17 mph at 50%,
+  up to ≈28 mph when nearly dead; swimming ≈26 mph regardless of HP.
+- Timings and jump parameters are not published.
+- Expert/Master: only stat scaling.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Рыбалка в воде во время Blood Moon: 1/6 шанс врага вместо рыбы (1/3
-  с Chum Caster); в pre-Hardmode только Zombie Merman и Wandering Eye Fish
-  по 50%.
+- Fishing in water during a Blood Moon: 1/6 chance of an enemy instead of a fish (1/3
+  with Chum Caster); in pre-Hardmode only Zombie Merman and Wandering Eye Fish,
+  at 50% each.
 
-## Текстура
+## Texture
 
-- `NPC_586`: лист **60×840** — измерено декодированием.
-- Разбиение на кадры не подтверждено: вероятно 14 кадров 60×60 (гипотеза).
+- `NPC_586`: sheet **60×840** — measured by decoding.
+- The frame split is not confirmed: probably 14 frames 60×60 (hypothesis).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::zombie_merman`: 18×40 (провизорно), 400 HP, урон 40, defense 20,
+- `Npc::zombie_merman`: 18×40 (provisional), 400 HP, damage 40, defense 20,
   KB resist 1.0.
-- `Ai::ZombieMerman { jump_timer }`: `update_fighter` с динамической спекой
-  `96 + 240·(1 − HP/max)` px/s (8→28 mph); плавание отдельно не реализовано.
-- Спавн: добавлен в `BLOOD_MOON` (рыбалка не смоделирована, таблица кровавой
-  луны заменяет её); тест кровавой луны расширен id 275.
-- Спрайт: `NPC_586` (60×60, 14 кадров — гипотеза).
+- `Ai::ZombieMerman { jump_timer }`: `update_fighter` with a dynamic spec
+  `96 + 240·(1 − HP/max)` px/s (8→28 mph); swimming is not implemented separately.
+- Spawn: added to `BLOOD_MOON` (fishing is not modelled, the blood moon table
+  replaces it); the blood moon test was extended with id 275.
+- Sprite: `NPC_586` (60×60, 14 frames — hypothesis).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Разбиение кадров текстуры не подтверждено.
-- Плавание не реализовано отдельно.
-- Рыбалка не смоделирована.
-- Монеты и дропы не реализованы.
+- Hitbox is not published.
+- The frame split of the texture is not confirmed.
+- Swimming is not implemented separately.
+- Fishing is not modelled.
+- Coins and drops are not implemented.

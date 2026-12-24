@@ -1,41 +1,41 @@
 # Arms Dealer
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::ArmsDealer` (внутренний id 342), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::ArmsDealer` (internal id 342), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 19, Classic)
+## Stats (Terraria NPC 19, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, торговец оружием | высокая |
-| AI | Passive AI (стреляет Bullet) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 24 (в Hardmode 15 с Minishark) | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, weapon vendor | high |
+| AI | Passive AI (fires Bullet) | high |
+| Max Life | 250 | high |
+| Damage | 24 (15 in Hardmode with Minishark) | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-## Магазин
+## Shop
 
 Musket Ball 7C, Silver/Tungsten Bullet, Unholy Arrow, Flintlock Pistol 5G,
-Minishark 35G, Illegal Gun Parts 20G (ночью), Shotgun 25G (Hardmode),
-Ammo Box 10G, Empty Bullet и условные боеприпасы, Nurse-костюм на Halloween.
-В проекте этих предметов нет, поэтому магазин пуст.
+Minishark 35G, Illegal Gun Parts 20G (at night), Shotgun 25G (Hardmode),
+Ammo Box 10G, Empty Bullet and conditional ammo, Nurse costume on Halloween.
+These items do not exist in the project, so the shop is empty.
 
-## Вселение
+## Move-in
 
-- Валидный дом и пуля/стреляющее пулями оружие в инвентаре
-  (не моделируется: таких предметов в item-пространстве нет).
+- Valid house and a bullet or bullet-firing weapon in the inventory
+  (not modeled: no such items exist in the item space).
 
-## Текстура
+## Texture
 
-- `NPC_19`: лист **40×1400**, **25 кадров 40×56** (1 колонка).
+- `NPC_19`: sheet **40×1400**, **25 frames of 40×56** (1 column).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::arms_dealer`: 24×40 (провизорно), 250 HP, урон 24, defense 15,
-  KB resist 0.50, `Ai::TownNpc`, вселение через `update_town_npcs`.
-- Спрайт: `NPC_19` (40×56, 25 кадров).
+- `Npc::arms_dealer`: 24×40 (provisional), 250 HP, damage 24, defense 15,
+  KB resist 0.50, `Ai::TownNpc`, move-in via `update_town_npcs`.
+- Sprite: `NPC_19` (40×56, 25 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Магазин оружия и условие вселения не реализованы (нет item-записей).
+- The weapon shop and move-in condition are not implemented (no item records).

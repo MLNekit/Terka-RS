@@ -1,43 +1,43 @@
 # Alien Hornet
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::AlienHornet` (внутренний id 399), общий `Ai::Flying`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::AlienHornet` (internal id 399), shared `Ai::Flying`.
 
-## Характеристики (Terraria NPC 427, Classic)
+## Stats (Terraria NPC 427, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Lunar Events (Vortex), Hardmode | высокая |
-| AI | Fighter AI (летающий) | высокая |
-| Max Life | 500 | высокая |
-| Контактный урон | 75 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | не публикуется (в проекте 24×20) | низкая |
+| Type | Enemy, Lunar Events (Vortex), Hardmode | high |
+| AI | Fighter AI (flying) | high |
+| Max Life | 500 | high |
+| Contact damage | 75 | high |
+| Defense | 20 | high |
+| KB resist | 50% | high |
+| Hitbox | not published (24×20 in project) | low |
 
-Монет нет; баннер. Иммунитет к Shimmering. Снарядов нет.
+No coins; banner. Immune to Shimmering. No projectiles.
 
 ## AI
 
-- Летающий преследователь; появляется из порталов Vortex Pillar по две
-  особи, а также обычным спавном.
-- Вырастает в Alien Queen, если не убить. Тайминги не публикуются.
-- Expert/Master: только масштабирование статов.
+- Flying chaser; spawns from Vortex Pillar portals in pairs, and also
+  via regular spawning.
+- Grows into an Alien Queen if not killed. Timings are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Зона Vortex Pillar: шанс 2/9, без лимита.
+- Vortex Pillar zone: 2/9 chance, no cap.
 
-## Текстура
+## Texture
 
-- `NPC_427`: лист **48×396**, **9 кадров 48×44** (границы кратны 44).
+- `NPC_427`: sheet **48×396**, **9 frames of 48×44** (boundaries are multiples of 44).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::alien_hornet`: 24×20 (провизорно), 500 HP, урон 75, defense 20,
+- `Npc::alien_hornet`: 24×20 (provisional), 500 HP, damage 75, defense 20,
   KB resist 0.50, `Ai::Flying`.
-- Спрайт: `NPC_427` (48×44, 9 кадров).
+- Sprite: `NPC_427` (48×44, 9 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и тайминги роста не публикуются; рост в Queen не реализован.
+- Hitbox and growth timings are not published; growth into Queen is not implemented.

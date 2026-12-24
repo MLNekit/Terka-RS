@@ -1,60 +1,60 @@
 # Spike Shield Hell Armored Bones
 
-Статус: research (публичная вики + установка 1.4.6.2; семейство описано в отчёте
-по Armored Bones).
-Реализация: `NpcType::HellArmoredBonesSpikeShield` (внутренний id 250),
+Status: research (public wiki + install 1.4.6.2; the family is described in the report
+on Armored Bones).
+Implementation: `NpcType::HellArmoredBonesSpikeShield` (internal id 250),
 `Ai::ArmoredBones`.
 
-## Характеристики (Terraria NPC 278, Classic)
+## Stats (Terraria NPC 278, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Undead), Dungeon, Hardmode, post-Plantera | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 450 | высокая |
-| Контактный урон | 65 | высокая |
-| Defense | 48 — самый высокий среди Hell | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | On Fire!, 100%, 10 с | высокая |
-| Монеты | 10S | высокая |
+| Type | Enemy (Undead), Dungeon, Hardmode, post-Plantera | high |
+| AI | Fighter AI | high |
+| Max Life | 450 | high |
+| Contact damage | 65 | high |
+| Defense | 48 — the highest among Hell | high |
+| KB resist | 70% | high |
+| Hitbox | not published (18×40 in the implementation) | unconfirmed |
+| Debuff | On Fire!, 100%, 10 s | high |
+| Coins | 10S | high |
 
-Дропы семейства (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
-0.33%, Keybrand 0.5%, Morning Star 0.5%); баннер за 50 убийств.
+Family drops (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
+0.33%, Keybrand 0.5%, Morning Star 0.5%); banner after 50 kills.
 
 ## AI
 
-- Fighter AI: преследует игрока, прыгает, ходит по платформам, открывает
-  двери и Tall Gates.
-- Шипастый щит в руках — вариант спрайта, отдельной атаки нет.
-- Expert/Master: только статы, KB resist 73/76%, длительность дебаффа.
-- Снарядов нет.
+- Fighter AI: chases the player, jumps, walks along platforms, opens
+  doors and Tall Gates.
+- The spiked shield in hand is a sprite variant, there is no separate attack.
+- Expert/Master: stats only, KB resist 73/76%, debuff duration.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Hardmode Dungeon, только после Plantera; Hell чаще у tiled walls.
-- Spawn weight и лимиты не публикуются.
+- Hardmode Dungeon, only after Plantera; Hell more often near tiled walls.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_278`: лист **46×870**, **15 кадров 46×58** (1 колонка) — измерено
-  декодированием `NPC_278.xnb`.
-- 2×2-дублирование пикселей (логический кадр 23×29).
-- Семантика кадров не подтверждена.
+- `NPC_278`: sheet **46×870**, **15 frames of 46×58** (1 column) — measured by
+  decoding `NPC_278.xnb`.
+- 2×2 pixel duplication (logical frame 23×29).
+- Frame semantics are not confirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::hell_armored_bones_spike_shield`: 18×40 (провизорно), 450 HP,
-  урон 65, defense 48, KB resist 0.70.
-- `Ai::ArmoredBones { jump_timer }`: `update_fighter` со спекой
+- `Npc::hell_armored_bones_spike_shield`: 18×40 (provisional), 450 HP,
+  damage 65, defense 48, KB resist 0.70.
+- `Ai::ArmoredBones { jump_timer }`: `update_fighter` with the spec
   `CHARGER_FIGHTER`.
-- Контактный дебафф On Fire! общий с Hell Armored Bones (100%, 10 с).
-- Спавн: добавлен в `UNDERGROUND`,
+- The contact debuff On Fire! is shared with Hell Armored Bones (100%, 10 s).
+- Spawn: added to `UNDERGROUND`,
   `requires_hardmode(HellArmoredBonesSpikeShield)` = true.
-- Спрайт: `NPC_278` (46×58, 15 кадров).
+- Sprite: `NPC_278` (46×58, 15 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость ходьбы, spawn weight и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
+- The hitbox is not published.
+- Walk speed, spawn weight and limits are not published.
+- The animation frame semantics are not confirmed.

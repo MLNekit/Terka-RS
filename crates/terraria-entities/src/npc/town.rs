@@ -598,7 +598,10 @@ mod tests {
 
     #[test]
     fn the_truffle_shop_unlocks_with_progress() {
-        assert_eq!(resolve_shop(NpcType::Truffle, ShopProgress::default()).len(), 4);
+        assert_eq!(
+            resolve_shop(NpcType::Truffle, ShopProgress::default()).len(),
+            4
+        );
         let late = ShopProgress {
             any_mech_boss: true,
             plantera: true,

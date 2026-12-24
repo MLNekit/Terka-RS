@@ -271,8 +271,7 @@ pub fn band_diffs(
                     different_pixels += 1;
                 }
                 for channel in 0..4 {
-                    channel_delta_sum +=
-                        u64::from(reference[channel].abs_diff(rendered[channel]));
+                    channel_delta_sum += u64::from(reference[channel].abs_diff(rendered[channel]));
                 }
             }
         }
@@ -347,14 +346,7 @@ fn luminance(pixel: [u8; 4]) -> f64 {
 
 /// Zero-mean normalized cross-correlation of a reference window with a
 /// centered template patch.
-fn zncc(
-    reference: &RgbaImage,
-    x0: u32,
-    y0: u32,
-    patch: u32,
-    centered: &[f64],
-    norm: f64,
-) -> f64 {
+fn zncc(reference: &RgbaImage, x0: u32, y0: u32, patch: u32, centered: &[f64], norm: f64) -> f64 {
     let mut sum = 0.0;
     let mut sum_sq = 0.0;
     let mut dot = 0.0;
@@ -438,7 +430,11 @@ pub fn locate_template(
     }
     let mean = samples.iter().sum::<f64>() / samples.len() as f64;
     let centered: Vec<f64> = samples.iter().map(|sample| sample - mean).collect();
-    let norm = centered.iter().map(|value| value * value).sum::<f64>().sqrt();
+    let norm = centered
+        .iter()
+        .map(|value| value * value)
+        .sum::<f64>()
+        .sqrt();
     if norm == 0.0 {
         return Vec::new();
     }
@@ -501,13 +497,7 @@ pub fn placement(template: &RgbaImage, x: u32, y: u32, patch: u32) -> Option<(i6
 /// capture still score. Returns the Pearson correlation of luminance in
 /// `-1..=1`, or `0.0` when nothing overlaps or there are no opaque pixels.
 #[must_use]
-pub fn full_score(
-    reference: &RgbaImage,
-    template: &RgbaImage,
-    x: u32,
-    y: u32,
-    patch: u32,
-) -> f64 {
+pub fn full_score(reference: &RgbaImage, template: &RgbaImage, x: u32, y: u32, patch: u32) -> f64 {
     let Some((left, top)) = placement(template, x, y, patch) else {
         return 0.0;
     };
@@ -530,7 +520,10 @@ pub fn full_score_at(reference: &RgbaImage, template: &RgbaImage, left: i64, top
             }
             let rx = left + i64::from(tx);
             let ry = top + i64::from(ty);
-            if rx < 0 || ry < 0 || rx >= i64::from(reference.width) || ry >= i64::from(reference.height)
+            if rx < 0
+                || ry < 0
+                || rx >= i64::from(reference.width)
+                || ry >= i64::from(reference.height)
             {
                 continue;
             }
@@ -1157,10 +1150,10 @@ mod tests {
         let mut template = RgbaImage::new(16, 16, [0, 0, 0, 255]);
         for y in 0u32..16 {
             for x in 0u32..16 {
-                let value = x
-                    .wrapping_mul(73)
-                    .wrapping_add(y.wrapping_mul(151))
-                    .wrapping_add(x.wrapping_mul(y).wrapping_mul(37)) as u8;
+                let value =
+                    x.wrapping_mul(73)
+                        .wrapping_add(y.wrapping_mul(151))
+                        .wrapping_add(x.wrapping_mul(y).wrapping_mul(37)) as u8;
                 template.set_pixel(
                     x,
                     y,
@@ -1198,10 +1191,10 @@ mod tests {
         let mut template = RgbaImage::new(16, 16, [0, 0, 0, 255]);
         for y in 0u32..16 {
             for x in 0u32..16 {
-                let value = x
-                    .wrapping_mul(73)
-                    .wrapping_add(y.wrapping_mul(151))
-                    .wrapping_add(x.wrapping_mul(y).wrapping_mul(37)) as u8;
+                let value =
+                    x.wrapping_mul(73)
+                        .wrapping_add(y.wrapping_mul(151))
+                        .wrapping_add(x.wrapping_mul(y).wrapping_mul(37)) as u8;
                 template.set_pixel(
                     x,
                     y,
@@ -1231,11 +1224,17 @@ mod tests {
         let expected = RgbaImage::new(8, 8, [0, 0, 0, 255]);
         let mut actual = expected.clone();
         actual.set_pixel(3, 3, [255, 255, 255, 255]);
-        assert_eq!(compare_images(&expected, &actual).unwrap().different_pixels, 1);
+        assert_eq!(
+            compare_images(&expected, &actual).unwrap().different_pixels,
+            1
+        );
         let rect = Rect::parse("2,2,4,4").unwrap();
         assert_eq!((rect.x, rect.y, rect.width, rect.height), (2, 2, 4, 4));
         ignore_region(&expected, &mut actual, rect);
-        assert_eq!(compare_images(&expected, &actual).unwrap().different_pixels, 0);
+        assert_eq!(
+            compare_images(&expected, &actual).unwrap().different_pixels,
+            0
+        );
         // Malformed or empty specs are rejected.
         assert_eq!(Rect::parse("1,2,3"), None);
         assert_eq!(Rect::parse("1,2,0,4"), None);

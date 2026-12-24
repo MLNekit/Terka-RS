@@ -1,59 +1,60 @@
 # Bee
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Bee` / `SmallBee` (внутренние id 196/197), общий
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Bee` / `SmallBee` (internal ids 196/197), shared
 `Ai::Flying`.
 
-## Характеристики (Terraria NPC 210/211, Classic)
+## Stats (Terraria NPC 210/211, Classic)
 
-| свойство | Bee (210) | Small Bee (211) | уверенность |
+| property | Bee (210) | Small Bee (211) | confidence |
 |---|---|---|---|
-| Max Life | 20 | 10 | высокая |
-| Контактный урон | 20 | 15 | высокая |
-| Defense | 5 | 2 | высокая |
-| KB resist | 50% | 50% | высокая |
-| Иммунитеты | Bleeding, Confused, Poisoned, Hemorrhage | то же | высокая |
-| Хитбокс | не публичен (в реализации 16×16 / 10×10) | не подтверждено | не подтверждено |
-| Монеты | вероятно нет | вероятно нет | средняя |
+| Max Life | 20 | 10 | high |
+| Contact damage | 20 | 15 | high |
+| Defense | 5 | 2 | high |
+| KB resist | 50% | 50% | high |
+| Immunities | Bleeding, Confused, Poisoned, Hemorrhage | same | high |
+| Hitbox | not public (16×16 / 10×10 in the implementation) | unconfirmed | unconfirmed |
+| Coins | probably none | probably none | medium |
 
-Дебафф Poisoned накладывается только в Expert/Master (2–6 с), в Classic его
-нет. Уникальных дропов вики не перечисляет.
+The Poisoned debuff is applied only in Expert/Master (2–6 s); it is absent in
+Classic. The wiki does not list any unique drops.
 
 ## AI
 
-- Flying AI (aiStyle 5): летает к цели, разворачивается к ней, гравитации
-  нет; обычная коллизия с тайлами.
-- Атака только контактная.
-- С 1.4.0.1 пчела атакует и ближайшего врага (кроме себя и Queen Bee),
-  получая контактный урон от него; в проекте цель только игрок.
-- Максимальная скорость и ускорение не опубликованы.
+- Flying AI (aiStyle 5): flies toward the target, turns to face it, no gravity;
+  normal tile collision.
+- Contact attack only.
+- Since 1.4.0.1 the bee also attacks the nearest enemy (other than itself and
+  Queen Bee), taking contact damage from it; in the project the target is the
+  player only.
+- Max speed and acceleration are not published.
 
-## Спавн
+## Spawn
 
-- Bee Hive / Jungle / Underground Jungle; встречается и в Hardmode.
-- Источники: разрушение ульев, ловушки Hive (2–3 пчелы), призыв Queen Bee,
-  Shaking Mahogany tree, естественный спавн.
-- Веса и лимиты не публикуются.
+- Bee Hive / Jungle / Underground Jungle; also found in Hardmode.
+- Sources: destroying hives, Hive traps (2–3 bees), summoning Queen Bee,
+  Shaking a Mahogany tree, natural spawn.
+- Weights and limits are not published.
 
-## Текстуры
+## Textures
 
-- `NPC_210`: лист **16×72**, **4 кадра 16×18** (1 колонка).
-- `NPC_211`: лист **10×48**, **4 кадра 10×12**.
-- Семантика кадров (мах крыльев) не подтверждена.
+- `NPC_210`: sheet **16×72**, **4 frames 16×18** (1 column).
+- `NPC_211`: sheet **10×48**, **4 frames 10×12**.
+- Frame semantics (wing flap) are unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::bee`: 16×16, 20 HP, урон 20, defense 5, KB resist 0.50.
-- `Npc::small_bee`: 10×10, 10 HP, урон 15, defense 2, KB resist 0.50.
-- AI: общий `Ai::Flying`.
-- Контактный Poisoned не добавлен: в Classic его нет.
-- Спавн: оба варианта в подземном ростере (ульи и Jungle не смоделированы).
-- Спрайты: `NPC_210`/`NPC_211`, по 4 кадра.
+- `Npc::bee`: 16×16, 20 HP, damage 20, defense 5, KB resist 0.50.
+- `Npc::small_bee`: 10×10, 10 HP, damage 15, defense 2, KB resist 0.50.
+- AI: shared `Ai::Flying`.
+- Contact Poisoned is not added: it does not exist in Classic.
+- Spawn: both variants are in the underground roster (hives and Jungle are not modeled).
+- Sprites: `NPC_210`/`NPC_211`, 4 frames each.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбоксы не опубликованы.
-- Числа AI не подтверждены.
-- Пчёлы, атакующие врагов, не моделируются (только игрок как цель).
-- Спавн из ульев/ловушек и от Queen Bee не смоделирован.
-- Тайминг анимации не подтверждён.
+- Hitboxes are not published.
+- AI numbers are unconfirmed.
+- Bees attacking enemies are not modeled (player only as target).
+- Spawning from hives/traps and from Queen Bee is not modeled.
+- Animation timing is unconfirmed.

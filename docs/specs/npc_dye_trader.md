@@ -1,44 +1,44 @@
 # Dye Trader
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::DyeTrader` (внутренний id 353), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::DyeTrader` (internal id 353), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 207, Classic)
+## Stats (Terraria NPC 207, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, торговец красителями | высокая |
-| AI | Passive AI (Exotic Scimitar) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 11 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, dye trader | high |
+| AI | Passive AI (Exotic Scimitar) | high |
+| Max Life | 250 | high |
+| Damage | 11 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-При смерти 12.5% шанс выдать Exotic Scimitar.
+On death, 12.5% chance to drop Exotic Scimitar.
 
-## Магазин
+## Shop
 
 Dye Vat 5G, Silver/Brown Dye 1G, Team Dye 1G, Shadow/Negative Dye 3G75S
-(полнолуние), Fogbound/Bloodbath Dye 7G50S (Graveyard/Blood Moon),
-Easter Block 2S, Halloween-наряд 3G, пилоны. В проекте красителей нет,
-магазин пуст. В Hardmode обменивает Strange Plant на редкие красители.
+(full moon), Fogbound/Bloodbath Dye 7G50S (Graveyard/Blood Moon),
+Easter Block 2S, Halloween costume 3G, pylons. The project has no dyes, so
+the shop is empty. In Hardmode trades Strange Plant for rare dyes.
 
-## Вселение
+## Move-in
 
-- Валидный дом, краситель/красительное растение/Dye Vat в инвентаре
-  и минимум 4 других town NPC (не моделируется).
+- Valid house, a dye/dye plant/Dye Vat in the inventory and at least 4 other
+  town NPCs (not modeled).
 
-## Текстура
+## Texture
 
-- `NPC_207`: лист **40×1600**, **25 кадров 40×64** (границы подтверждены
-  исследованием по пустым строкам).
+- `NPC_207`: sheet **40×1600**, **25 frames 40×64** (boundaries confirmed by
+  a study of empty rows).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::dye_trader`: 24×40 (провизорно), 250 HP, урон 11, defense 15,
+- `Npc::dye_trader`: 24×40 (provisional), 250 HP, damage 11, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Спрайт: `NPC_207` (40×64, 25 кадров).
+- Sprite: `NPC_207` (40×64, 25 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Магазин, обмен Strange Plant и условие вселения не реализованы.
+- The shop, Strange Plant trading and the move-in condition are not implemented.

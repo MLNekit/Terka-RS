@@ -1,47 +1,47 @@
 # Flesh Reaver
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::FleshReaver` (внутренний id 428), общий `Ai::SandShark`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::FleshReaver` (internal id 428), shared `Ai::SandShark`.
 
-## Характеристики (Terraria NPC 544, Classic)
+## Characteristics (Terraria NPC 544, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Crimson Desert + Sandstorm, Hardmode | высокая |
-| AI | Sand Shark AI (прячется в песке, делает рывок) | высокая |
-| Max Life | 400 | высокая |
-| Контактный урон | 64 | высокая |
-| Defense | 22 | высокая |
-| KB resist | 20% | высокая |
-| Хитбокс | 100×24 (вторичные данные) | средняя |
+| Type | Enemy, Crimson Desert + Sandstorm, Hardmode | high |
+| AI | Sand Shark AI (hides in sand, performs a dash) | high |
+| Max Life | 400 | high |
+| Contact damage | 64 | high |
+| Defense | 22 | high |
+| KB resist | 20% | high |
+| Hitbox | 100×24 (secondary data) | medium |
 
-Монеты 4S. Дропы: Nachos 3.33%, Shark Fin 12.5%, Sand Shark Kite 4%
-(ветер ≥ 20 mph), Dark Shard 4%, баннер. Иммунитет к Confused.
-Снарядов нет.
+Coins 4S. Drops: Nachos 3.33%, Shark Fin 12.5%, Sand Shark Kite 4%
+(wind ≥ 20 mph), Dark Shard 4%, banner. Immune to Confused.
+No projectiles.
 
 ## AI
 
-- Плавает сквозь песок и песчаник, сталкивается с прочими блоками;
-  выныривает и бросается на игрока. В воде ведёт себя как пловец,
-  но всегда преследует игрока.
-- Expert/Master: масштабирование статов.
+- Swims through sand and sandstone, collides with other blocks;
+  surfaces and lunges at the player. In water it behaves like a swimmer,
+  but always chases the player.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Hardmode, Sandstorm, Crimson Desert (тип задаётся песком под точкой
-  спавна), ≥ 40 песчаных блоков в 9×9, игрок выше поверхности.
-  Вес не публикуется.
+- Hardmode, Sandstorm, Crimson Desert (type is set by the sand under the
+  spawn point), ≥ 40 sand blocks in 9×9, player above the surface.
+  Weight is not published.
 
-## Текстура
+## Texture
 
-- `NPC_544`: лист **120×296**, **4 кадра 120×74** (1 колонка; 296/4 = 74).
+- `NPC_544`: sheet **120×296**, **4 frames of 120×74** (1 column; 296/4 = 74).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::flesh_reaver`: 100×24 (вторичные данные), 400 HP, урон 64,
+- `Npc::flesh_reaver`: 100×24 (secondary data), 400 HP, damage 64,
   defense 22, KB resist 0.20, `Ai::SandShark`.
-- Спрайт: `NPC_544` (120×74, 4 кадра).
+- Sprite: `NPC_544` (120×74, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Вес спавна и точные тайминги рывка не публикуются; дропы не добавлены.
+- Spawn weight and exact dash timings are not published; drops are not added.

@@ -1,0 +1,26 @@
+# Mark binary formats explicitly so they are never diffed or converted as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.gif binary
+*.webp binary
+*.xnb binary
+*.xwb binary
+*.xsb binary
+*.xgs binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.flac binary
+*.exe binary
+*.dll binary
+*.pdb binary
+*.ttf binary
+*.wld binary
+*.plr binary
+*.map binary
+*.tmod binary
+
+# GitHub language statistics: documentation is not application source.
+docs/** linguist-documentation

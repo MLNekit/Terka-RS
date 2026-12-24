@@ -1,54 +1,54 @@
 # Undead Miner
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::UndeadMiner` (внутренний id 223), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::UndeadMiner` (internal id 223), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 44, Classic)
+## Stats (Terraria NPC 44, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy, Cavern | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 70 | высокая |
-| Контактный урон | 22 | высокая |
-| Defense | 9 | высокая |
-| KB resist | 50% | высокая |
-| Иммунитеты | Bleeding, Hemorrhage, Poisoned | высокая |
-| Хитбокс | не опубликован (в реализации 18×40, аналогия с гуманоидами) | не подтверждено |
-| Дебафф | нет | высокая |
+| Type | Undead Enemy, Cavern | high |
+| AI | Fighter AI | high |
+| Max Life | 70 | high |
+| Contact damage | 22 | high |
+| Defense | 9 | high |
+| KB resist | 50% | high |
+| Immunities | Bleeding, Hemorrhage, Poisoned | high |
+| Hitbox | not published (18×40 in the implementation, by analogy with humanoids) | unconfirmed |
+| Debuff | none | high |
 
-Дропы: Steak 10%, Bone Pickaxe 5%, Mining Helmet 5%, группа (Hook 4% /
-Mining Shirt 12% / Mining Pants 12% / Bomb 1–3 72%), монеты 2S 50C.
+Drops: Steak 10%, Bone Pickaxe 5%, Mining Helmet 5%, a group (Hook 4% /
+Mining Shirt 12% / Mining Pants 12% / Bomb 1–3 72%), coins 2S 50C.
 
 ## AI
 
-- Fighter AI: ходит к игроку, прыгает через препятствия и на высоту игрока,
-  проходит платформы; обычная гравитация и коллизия.
-- Кирку и динамит не кидает (снарядов нет).
-- Открывает двери и Tall Gates во время Blood Moon (или 1/60 в Graveyard);
-  общее правило Fighter: дверь со 2-го удара, Tall Gate с 5-го.
-- Mining Helmet даёт небольшой радиус света (число не публикуется).
-- Скорость/ускорение не опубликованы.
+- Fighter AI: walks toward the player, jumps over obstacles and up to the player's height,
+  passes through platforms; normal gravity and collision.
+- Does not throw pickaxes or dynamite (no projectiles).
+- Opens doors and Tall Gates during Blood Moon (or 1/60 in a Graveyard);
+  the shared Fighter rule: a door from the 2nd hit, a Tall Gate from the 5th.
+- Mining Helmet gives a small light radius (the number is not published).
+- Speed/acceleration are not published.
 
-## Текстура
+## Texture
 
-- `NPC_44`: лист **40×840**, **15 кадров 40×56** (1 колонка).
-- Полезная ширина 30 px (x 4–33), полезная высота 46–48 px.
-- 2×2-дублирование пикселей: логическая сетка 20×28 на кадр.
-- Семантика: кадр 0 — покой/воздух, 1–14 — цикл ходьбы (гипотеза).
+- `NPC_44`: sheet **40×840**, **15 frames 40×56** (1 column).
+- Useful width 30 px (x 4–33), useful height 46–48 px.
+- 2×2 pixel duplication: logical grid 20×28 per frame.
+- Semantics: frame 0 — rest/air, 1–14 — walking cycle (hypothesis).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::undead_miner`: 18×40, 70 HP, урон 22, defense 9, KB resist 0.50.
-- AI: общий `Ai::Skeleton { jump_timer }` (fighter с дверями).
-- Свет от шлема не реализован.
-- Спавн: подземный ростер (Cavern не выделен отдельно).
-- Спрайт: `NPC_44`, кадр 40×56, 15 кадров; анимация idle 0, воздух 1,
-  ходьба со 2-го.
+- `Npc::undead_miner`: 18×40, 70 HP, damage 22, defense 9, KB resist 0.50.
+- AI: shared `Ai::Skeleton { jump_timer }` (fighter with doors).
+- Helmet light is not implemented.
+- Spawn: underground roster (Cavern is not singled out separately).
+- Sprite: `NPC_44`, frame 40×56, 15 frames; animation idle 0, air 1,
+  walking from the 2nd.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован.
-- Скорость/прыжок и тайминг кадров не подтверждены.
-- Радиус света Mining Helmet численно неизвестен и не реализован.
-- Точная формулировка дропа монет в infobox неоднозначна.
+- Hitbox is not published.
+- Speed/jump and frame timing are unconfirmed.
+- The Mining Helmet light radius is numerically unknown and not implemented.
+- The exact wording of the coin drop in the infobox is ambiguous.

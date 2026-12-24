@@ -1,56 +1,56 @@
 # Snowman Gangsta
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SnowmanGangsta` (внутренний id 305), общий `Ai::SkeletonArcher`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::SnowmanGangsta` (internal id 305), shared `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 143, Classic)
+## Stats (Terraria NPC 143, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Frost Legion, Hardmode | высокая |
-| AI | Snowman AI (38): прыгает и бежит к игроку, как Fighter | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 50 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 40% | высокая |
-| Хитбокс | не публикуется (в проекте 26×40 провизорно) | низкая |
-| Дебафф | нет | средняя |
-| Монеты | 4S | средняя |
+| Type | Enemy, Frost Legion, Hardmode | high |
+| AI | Snowman AI (38): jumps and runs toward the player like a Fighter | high |
+| Max Life | 200 | high |
+| Contact damage | 50 | high |
+| Defense | 20 | high |
+| KB resist | 40% | high |
+| Hitbox | not published (26×40 provisional in the project) | low |
+| Debuff | none | medium |
+| Coins | 4S | medium |
 
-Дропы: Snow Block 5–10 (100%), баннер. Иммунитеты: Poisoned, Frostburn,
+Drops: Snow Block 5–10 (100%), banner. Immunities: Poisoned, Frostburn,
 Bleeding, Frostbite, Hemorrhage.
 
-## Снаряды
+## Projectiles
 
-- Snowman Bullet, Projectile 110: летит только горизонтально влево/вправо.
-- Урон, скорость и время жизни не публикуются (в проекте урон 50).
+- Snowman Bullet, Projectile 110: flies only horizontally left/right.
+- Damage, speed, and lifetime are not published (damage 50 in the project).
 
 ## AI
 
-- Прыгает/бежит к игроку и изредка стреляет по горизонтали; выше/ниже
-  снеговика держаться безопасно.
-- Не спрыгивает сквозь платформы. Тайминги выстрела не публикуются.
-- Expert/Master: только масштабирование статов.
+- Jumps/runs toward the player and occasionally fires horizontally; staying above/below
+  the snowman is safe.
+- Does not drop through platforms. Firing timings are not published.
+- Expert/Master: stats scaling only.
 
-## Спавн
+## Spawn
 
-- Только Frost Legion: доля 2/7 среди врагов события. Событие в проекте
-  ещё не реализовано, поэтому естественного спавна нет.
+- Frost Legion only: a 2/7 share among the event's enemies. The event is not yet
+  implemented in the project, so there is no natural spawn.
 
-## Текстура
+## Texture
 
-- `NPC_143`: лист **64×232**, сетка 2×4 → **8 кадров 32×58** (вывод из размеров).
+- `NPC_143`: sheet **64×232**, grid 2×4 → **8 frames 32×58** (inferred from sizes).
 - `Projectile_110`: **2×20**, Color.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::snowman_gangsta`: 26×40 (провизорно), 200 HP, урон 50, defense 20,
+- `Npc::snowman_gangsta`: 26×40 (provisional), 200 HP, damage 50, defense 20,
   KB resist 0.40.
-- AI: переиспользован `Ai::SkeletonArcher`; сервер стреляет
-  `ProjectileType::SnowmanBullet` строго горизонтально, урон 50, 360 px/s.
-- Спрайты: `NPC_143` (32×58, 8 кадров), `Projectile_110` (2×20).
+- AI: reused `Ai::SkeletonArcher`; the server fires
+  `ProjectileType::SnowmanBullet` strictly horizontally, damage 50, 360 px/s.
+- Sprites: `NPC_143` (32×58, 8 frames), `Projectile_110` (2×20).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, урон и скорость пули не публикуются.
-- Frost Legion не реализован; Block-дропы не моделированы.
+- Hitbox, bullet damage, and speed are not published.
+- Frost Legion is not implemented; Block drops are not modeled.

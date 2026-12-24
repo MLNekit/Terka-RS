@@ -1,75 +1,77 @@
 # Giant Shelly
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::GiantShelly` / `GiantShellyOrange` (внутренние id
-150/151), `Ai::GiantShelly { phase }` на общих типах `TortoisePhase`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::GiantShelly` / `GiantShellyOrange` (internal ids
+150/151), `Ai::GiantShelly { phase }` using the shared `TortoisePhase` types.
 
-## Идентификация
+## Identification
 
-| вариант | Terraria NPC id | текстура |
+| variant | Terraria NPC id | texture |
 |---|---|---|
-| фиолетовый (основной) | 496 | `NPC_496` |
-| оранжевый | 497 | `NPC_497` |
+| purple (primary) | 496 | `NPC_496` |
+| orange | 497 | `NPC_497` |
 
-Одинаковые статы, различается только палитра. AI: Tortoise AI (aiStyle 39).
+Identical stats, only the palette differs. AI: Tortoise AI (aiStyle 39).
 
-## Характеристики (Classic)
+## Stats (Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Max Life | 50 | высокая |
-| Контактный урон | 16 (24 при качении) | высокая |
-| Defense | 12 (24 при качении) | высокая |
-| KB resist | 25% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | нет | высокая |
-| Хитбокс | не публикуется (в реализации 40×30 по кадру) | не подтверждено |
-| Монеты | 1S 20C | средняя |
+| Max Life | 50 | high |
+| Contact damage | 16 (24 while rolling) | high |
+| Defense | 12 (24 while rolling) | high |
+| KB resist | 25% | high |
+| Immunities | Confused | high |
+| Debuff | none | high |
+| Hitbox | not published (40×30 in implementation from the frame) | unconfirmed |
+| Coins | 1S 20C | medium |
 
-Дропы: Rally 6.5%, Potato Chips 1.33%, Depth Meter 1.25%, Compass 1.23%.
+Drops: Rally 6.5%, Potato Chips 1.33%, Depth Meter 1.25%, Compass 1.23%.
 
 ## AI
 
-- Медленно ползёт по земле (гравитация и коллизия, платформы не проваливает).
-- По кулдауну сворачивается: **1 с** втягивание → **1.5 с** качение в сторону
-  игрока → **1 с** выход из панциря. При качении defense и контактный урон
-  удваиваются.
-- Кулдаун по умолчанию 6.67 с; 2.22 с при дистанции >12.5 тайла и
-  видимости; 1.33 с при >37.5 тайла.
-- Любой урон отменяет качение и сбрасывает кулдаун.
-- Направление качения фиксируется в момент втягивания по позиции игрока.
-- Снарядов нет.
+- Crawls slowly along the ground (gravity and collision, does not fall
+  through platforms).
+- On cooldown it curls up: **1 s** retract → **1.5 s** rolling toward the
+  player → **1 s** emerging from the shell. While rolling, defense and
+  contact damage are doubled.
+- Default cooldown 6.67 s; 2.22 s at distance >12.5 tiles with line of sight;
+  1.33 s at >37.5 tiles.
+- Any damage cancels the roll and resets the cooldown.
+- Roll direction is fixed at the moment of retracting based on the player's
+  position.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Cavern (подземный слой), pre-Hardmode; события нет.
-- Мир выбирает только два типа из тройки Crawdad / Giant Shelly /
-  Salamander — третий не спавнится.
-- Вес спавна не публикуется.
+- Cavern (underground layer), pre-Hardmode; no events.
+- The world picks only two types of the trio Crawdad / Giant Shelly /
+  Salamander — the third does not spawn.
+- Spawn weight is not published.
 
-## Текстура
+## Texture
 
-- `NPC_496`/`NPC_497`: листы **40×360**, **12 кадров 40×30** (1 колонка).
-- Кадры 0–3 — цикл ходьбы, 5–10 — вращение в панцире, 4 и 11 —
-  переходные (гипотеза). Полезная область до x=0..37.
+- `NPC_496`/`NPC_497`: sheets **40×360**, **12 frames of 40×30** (1 column).
+- Frames 0–3 — walk cycle, 5–10 — spinning in the shell, 4 and 11 —
+  transitional (hypothesis). Usable area up to x=0..37.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::giant_shelly`: 40×30, 50 HP, урон 16, defense 12, KB resist 0.25.
-- `Ai::GiantShelly { phase }`: цикл Walk → Retract (1 с) → Charge (1.5 с) →
-  Recover (1 с) с кулдаунами 6.67/2.22/1.33; в Charge defense 24 и урон 24,
-  иначе 12/16. Урон отменяет качение.
-- `frame_override` выдает кадры 5–10 во время качения; ходьба анимируется
-  циклом 0–3.
-- Спавн: оба варианта добавлены в подземный ростер (эксклюзивность тройки
-  не смоделирована).
-- Спрайты: `NPC_496`/`NPC_497`, кадр 40×30, 12 кадров.
+- `Npc::giant_shelly`: 40×30, 50 HP, damage 16, defense 12, KB resist 0.25.
+- `Ai::GiantShelly { phase }`: cycle Walk → Retract (1 s) → Charge (1.5 s) →
+  Recover (1 s) with cooldowns 6.67/2.22/1.33; in Charge defense 24 and
+  damage 24, otherwise 12/16. Damage cancels the roll.
+- `frame_override` returns frames 5–10 during the roll; walking is animated
+  with the 0–3 cycle.
+- Spawn: both variants added to the underground roster (trio exclusivity is
+  not modeled).
+- Sprites: `NPC_496`/`NPC_497`, frame 40×30, 12 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Скорости ходьбы и качения, ускорение/торможение и тайминги кадров не
-  документированы (частично гипотезы).
-- Хитбокс не публикуется.
-- Семантика кадров 4–11 частично выведена по силуэтам.
-- Механика монет в infobox неоднозначна; эксклюзивность спавна не
-  смоделирована.
+- Walking and rolling speeds, acceleration/deceleration and frame timings are
+  not documented (partly hypotheses).
+- Hitbox is not published.
+- The semantics of frames 4–11 is partly derived from silhouettes.
+- The coin mechanic in the infobox is ambiguous; spawn exclusivity is not
+  modeled.

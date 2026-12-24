@@ -1,5 +1,7 @@
 //! Authoritative simulation tests.
 
+#![allow(clippy::too_many_lines)]
+
 use terraria_core::{LiquidKind, Tile};
 use terraria_entities::buffs::BuffKind;
 use terraria_entities::collision::TileRegistry;
@@ -220,15 +222,167 @@ fn underground_spawns_use_the_underground_table() {
         assert!(
             matches!(
                 npc.id(),
-                2 | 7 | 43 | 94 | 95 | 96 | 98 | 99 | 100 | 101 | 103 | 104 | 105 | 106 | 107
-                    | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 132 | 133 | 134 | 135 | 136
-                    | 140 | 141 | 142 | 143 | 145 | 146 | 147 | 148 | 149 | 150 | 151 | 152 | 153
-                    | 154 | 155 | 156 | 157 | 158 | 159 | 160 | 161 | 162 | 163 | 164 | 165
-                    | 166 | 167 | 168 | 169 | 170 | 171 | 172 | 173 | 174 | 175 | 176 | 177
-                    | 178 | 179 | 180 | 181 | 182 | 183 | 184 | 185 | 186 | 187 | 188 | 189
-                    | 190 | 191 | 192 | 193 | 194 | 195 | 196 | 197 | 198 | 199 | 200 | 201
-                    | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 209 | 210 | 211 | 212 | 213
-                    | 214 | 215 | 216 | 217 | 218 | 219 | 220 | 222 | 223 | 225 | 226 | 229 | 240 | 241 | 242 | 243 | 245 | 246 | 247 | 248 | 249 | 250 | 251 | 252 | 254 | 255 | 256 | 257 | 259 | 260 | 261 | 262 | 265 | 266 | 267 | 268 | 276 | 279 | 280 | 282 | 285 | 286 | 287 | 301 | 302 | 326 | 328
+                2 | 7
+                    | 43
+                    | 94
+                    | 95
+                    | 96
+                    | 98
+                    | 99
+                    | 100
+                    | 101
+                    | 103
+                    | 104
+                    | 105
+                    | 106
+                    | 107
+                    | 108
+                    | 109
+                    | 110
+                    | 111
+                    | 112
+                    | 113
+                    | 114
+                    | 116
+                    | 117
+                    | 118
+                    | 119
+                    | 120
+                    | 121
+                    | 122
+                    | 123
+                    | 124
+                    | 125
+                    | 126
+                    | 127
+                    | 128
+                    | 129
+                    | 130
+                    | 132
+                    | 133
+                    | 134
+                    | 135
+                    | 136
+                    | 140
+                    | 141
+                    | 142
+                    | 143
+                    | 145
+                    | 146
+                    | 147
+                    | 148
+                    | 149
+                    | 150
+                    | 151
+                    | 152
+                    | 153
+                    | 154
+                    | 155
+                    | 156
+                    | 157
+                    | 158
+                    | 159
+                    | 160
+                    | 161
+                    | 162
+                    | 163
+                    | 164
+                    | 165
+                    | 166
+                    | 167
+                    | 168
+                    | 169
+                    | 170
+                    | 171
+                    | 172
+                    | 173
+                    | 174
+                    | 175
+                    | 176
+                    | 177
+                    | 178
+                    | 179
+                    | 180
+                    | 181
+                    | 182
+                    | 183
+                    | 184
+                    | 185
+                    | 186
+                    | 187
+                    | 188
+                    | 189
+                    | 190
+                    | 191
+                    | 192
+                    | 193
+                    | 194
+                    | 195
+                    | 196
+                    | 197
+                    | 198
+                    | 199
+                    | 200
+                    | 201
+                    | 202
+                    | 203
+                    | 204
+                    | 205
+                    | 206
+                    | 207
+                    | 208
+                    | 209
+                    | 210
+                    | 211
+                    | 212
+                    | 213
+                    | 214
+                    | 215
+                    | 216
+                    | 217
+                    | 218
+                    | 219
+                    | 220
+                    | 222
+                    | 223
+                    | 225
+                    | 226
+                    | 229
+                    | 240
+                    | 241
+                    | 242
+                    | 243
+                    | 245
+                    | 246
+                    | 247
+                    | 248
+                    | 249
+                    | 250
+                    | 251
+                    | 252
+                    | 254
+                    | 255
+                    | 256
+                    | 257
+                    | 259
+                    | 260
+                    | 261
+                    | 262
+                    | 265
+                    | 266
+                    | 267
+                    | 268
+                    | 276
+                    | 279
+                    | 280
+                    | 282
+                    | 285
+                    | 286
+                    | 287
+                    | 301
+                    | 302
+                    | 326
+                    | 328
             ),
             "unexpected type {}",
             npc.id()
@@ -660,7 +814,10 @@ fn killing_a_mount_frees_its_gunner() {
         .iter()
         .find(|npc| npc.net_id() == mount_net)
         .unwrap();
-    let (hit_x, hit_y) = (mount.x() + mount.width() / 2.0, mount.y() + mount.height() / 2.0);
+    let (hit_x, hit_y) = (
+        mount.x() + mount.width() / 2.0,
+        mount.y() + mount.height() / 2.0,
+    );
     game.add_projectile(Projectile::new(hit_x, hit_y, 0.0, 0.0, 100_000));
     game.tick(DT);
     assert!(
@@ -688,7 +845,10 @@ fn killing_a_mount_frees_its_gunner() {
         .find(|npc| npc.net_id() == rider)
         .map(Npc::x)
         .expect("gunner vanished");
-    assert!((moved - start).abs() > 1.0, "gunner did not move on its own");
+    assert!(
+        (moved - start).abs() > 1.0,
+        "gunner did not move on its own"
+    );
 }
 
 #[test]
@@ -719,7 +879,10 @@ fn a_martian_probe_escape_starts_martian_madness() {
     for _ in 0..(60 * 5) {
         game.tick(DT);
     }
-    assert!(game.invasion().is_some(), "no invasion after the probe escaped");
+    assert!(
+        game.invasion().is_some(),
+        "no invasion after the probe escaped"
+    );
     assert!(
         !game
             .npcs()
@@ -2129,16 +2292,12 @@ fn hardmode_enemies_match_the_golden_list() {
         "/tests/golden/hardmode_npcs.txt"
     );
     if std::env::var("UPDATE_GOLDEN").is_ok() {
-        std::fs::create_dir_all(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/golden"
-        ))
-        .unwrap();
+        std::fs::create_dir_all(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden")).unwrap();
         std::fs::write(path, &current).unwrap();
         return;
     }
-    let golden = std::fs::read_to_string(path)
-        .expect("missing golden list; run with UPDATE_GOLDEN=1 once");
+    let golden =
+        std::fs::read_to_string(path).expect("missing golden list; run with UPDATE_GOLDEN=1 once");
     assert_eq!(
         current, golden,
         "hardmode roster changed; review the diff and rerun with UPDATE_GOLDEN=1"

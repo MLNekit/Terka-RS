@@ -1,45 +1,46 @@
 # Angry Tumbler
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::AngryTumbler` (внутренний id 427), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::AngryTumbler` (internal id 427), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 546, Classic)
+## Stats (Terraria NPC 546, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Desert/Sandstorm | высокая |
-| AI | Unicorn AI (разгон и прыжки) | высокая |
-| Max Life | 50 | высокая |
-| Контактный урон | 30 | высокая |
-| Defense | 6 | высокая |
-| KB resist | 20% | высокая |
-| Хитбокс | 30×30 (неофициальные данные) | низкая |
+| Type | Enemy, Desert/Sandstorm | high |
+| AI | Unicorn AI (charge and jumps) | high |
+| Max Life | 50 | high |
+| Contact damage | 30 | high |
+| Defense | 6 | high |
+| KB resist | 20% | high |
+| Hitbox | 30×30 (unofficial data) | low |
 
-Монеты 1S. Дроп: Nachos 3.33%, баннер. Иммунитет к Confused.
-Снарядов нет.
+Coins 1S. Drops: Nachos 3.33%, banner. Immune to Confused.
+No projectiles.
 
 ## AI
 
-- Катится к игроку, разгоняясь по ветру (Mighty Wind) и замедляясь против.
-- Деспавнится, если ближайший игрок вне пустыни.
-- Точные скорости и тайминги не публикуются.
-- Expert/Master: масштабирование статов.
+- Rolls toward the player, speeding up with the wind (Mighty Wind) and
+  slowing down against it.
+- Despawns if the nearest player is outside the Desert.
+- Exact speeds and timings are not published.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Поверхностная пустыня во время песчаной бури (ветер ≥ 30 mph, ≥ 40
-  соединённых песчаных блоков в 9×9). Вес не публикуется.
+- Surface Desert during a Sandstorm (wind ≥ 30 mph, ≥ 40
+  connected sand blocks in 9×9). Weight is not published.
 
-## Текстура
+## Texture
 
-- `NPC_546`: **42×42**, один кадр.
+- `NPC_546`: **42×42**, one frame.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::angry_tumbler`: 30×30, 50 HP, урон 30, defense 6, KB resist 0.20,
-  `Ai::Skeleton` (разгон по ветру не смоделирован).
-- Спрайт: `NPC_546` (42×42, 1 кадр).
+- `Npc::angry_tumbler`: 30×30, 50 HP, damage 30, defense 6, KB resist 0.20,
+  `Ai::Skeleton` (wind acceleration not modeled).
+- Sprite: `NPC_546` (42×42, 1 frame).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Ветер, деспавн по биому и вес спавна не реализованы.
+- Wind, biome despawn and spawn weight are not implemented.

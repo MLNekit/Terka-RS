@@ -1,41 +1,41 @@
 # Santa Claus
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SantaClaus` (внутренний id 358), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SantaClaus` (internal id 358), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 142, Classic)
+## Characteristics (Terraria NPC 142, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, торговец, Hardmode | высокая |
-| AI | Passive AI (Christmas Ornament) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 10 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, merchant, Hardmode | high |
+| AI | Passive AI (Christmas Ornament) | high |
+| Max Life | 250 | high |
+| Damage | 10 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-## Магазин
+## Shop
 
-Santa-костюм по 15G, Christmas Tree 25S, огни/топперы/гирлянды по 5S,
-пилоны (39 предметов). В проекте этих предметов нет, магазин пуст.
+Santa costume 15G each, Christmas Tree 25S, lights/toppers/garlands 5S each,
+pylons (39 items). In the project these items are absent, the shop is empty.
 
-## Вселение
+## Move-in
 
-- Валидный дом, побеждённый Frost Legion и активный Christmas-сезон
-  (15–31 декабря или день после 15-й волны Frost Moon); после сезона умирает
-  на рассвете. Календарь и Frost Legion не моделируются.
+- Valid house, defeated Frost Legion and an active Christmas season
+  (December 15–31 or the day after the 15th Frost Moon wave); after the season he dies
+  at dawn. The calendar and Frost Legion are not modelled.
 
-## Текстура
+## Texture
 
-- `NPC_142`: лист **42×1400**, **25 кадров 42×56** (проверено по
-  альфа-каналу System.Drawing: 25 полос с шагом 56).
+- `NPC_142`: sheet **42×1400**, **25 frames 42×56** (checked against the
+  System.Drawing alpha channel: 25 strips with a step of 56).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::santa_claus`: 24×40 (провизорно), 250 HP, урон 10, defense 15,
+- `Npc::santa_claus`: 24×40 (provisional), 250 HP, damage 10, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Спрайт: `NPC_142` (42×56, 25 кадров).
+- Sprite: `NPC_142` (42×56, 25 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Сезон, Frost Legion, магазин и условие вселения не реализованы.
+- The season, Frost Legion, shop and move-in condition are not implemented.

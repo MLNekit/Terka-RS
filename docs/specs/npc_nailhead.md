@@ -1,75 +1,75 @@
-# Nailhead и Nail
+# Nailhead and Nail
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Nailhead` (внутренний id 230), `Ai::Nailhead`,
-`ProjectileType::Nail` (внутренний id 48).
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::Nailhead` (internal id 230), `Ai::Nailhead`,
+`ProjectileType::Nail` (internal id 48).
 
-## Характеристики (Terraria NPC 463, Classic)
+## Stats (Terraria NPC 463, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Solar Eclipse, Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 4000 | высокая |
-| Контактный урон | 100 | высокая |
-| Урон гвоздя | 30 | высокая |
-| Defense | 34 | высокая |
-| KB resist | 90% | высокая |
-| Хитбокс | 18×40 (сторонний источник; официально не публикуется) | средняя |
-| Дебафф | не документирован | средняя |
-| Монеты | 30S | высокая |
+| Type | Enemy, Solar Eclipse, Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 4000 | high |
+| Contact damage | 100 | high |
+| Nail damage | 30 | high |
+| Defense | 34 | high |
+| KB resist | 90% | high |
+| Hitbox | 18×40 (third-party source; not officially published) | medium |
+| Debuff | not documented | medium |
+| Coins | 30S | high |
 
-Дропы: Nail Gun + Nail 100–200 (4%), баннер (25 убийств).
+Drops: Nail Gun + Nail 100–200 (4%), banner (25 kills).
 
 ## AI
 
-- Fighter AI: медленная ходьба (верхняя скорость 0.75 px/тик ≈ 4 mph),
-  прыгает через препятствия, ходит по платформам.
-- Может открывать двери и Tall Gates.
-- **Стреляет при получении урона**: шанс 1/3, залп 3–5 гвоздей, кулдаун
-  30 тиков между залпами; урон от лавы не триггерит.
-- Прицеливание: по одному гвоздю в каждого видимого игрока, лишние летят
-  в случайных направлениях; разброс «широкий».
-- Скорость гвоздя не публикуется.
+- Fighter AI: slow walking (top speed 0.75 px/tick ≈ 4 mph),
+  jumps over obstacles, walks on platforms.
+- Can open doors and Tall Gates.
+- **Fires when taking damage**: 1/3 chance, a volley of 3–5 nails, cooldown
+  30 ticks between volleys; lava damage does not trigger it.
+- Aiming: one nail at each visible player, extras fly
+  in random directions; spread is "wide".
+- Nail speed is not published.
 
 ## Nail (hostile, Projectile 498)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_498` → 6×14, 1 кадр | измерено |
-| Урон | 30 Classic | высокая |
-| Гравитация | нет первые 50 тиков (0.83 с), затем обычная | высокая |
-| Время жизни | 180 тиков (3 с) | высокая |
-| Блоки | не документировано (для Nail Gun гвозди застревают) | гипотеза |
-| Хитбокс | не публикуется (в реализации 6×6) | не подтверждено |
+| Texture | `Projectile_498` → 6×14, 1 frame | measured |
+| Damage | 30 Classic | high |
+| Gravity | none for the first 50 ticks (0.83 s), then normal | high |
+| Lifetime | 180 ticks (3 s) | high |
+| Blocks | not documented (for the Nail Gun nails stick) | hypothesis |
+| Hitbox | not published (6×6 in the implementation) | unconfirmed |
 
-## Спавн
+## Spawn
 
-- Solar Eclipse, Hardmode, после Plantera, поверхность.
-- Веса и лимиты не публикуются.
+- Solar Eclipse, Hardmode, after Plantera, surface.
+- Weights and limits are not published.
 
-## Текстура NPC
+## NPC texture
 
-- `NPC_463`: лист **32×800**, **16 кадров 32×50** (1 колонка).
-- Каждый логический пиксель продублирован блоком 2×2.
-- Семантика по конвенции Fighter: 0 покой, 1 воздух, 2–15 ходьба.
+- `NPC_463`: sheet **32×800**, **16 frames 32×50** (1 column).
+- Each logical pixel is duplicated as a 2×2 block.
+- Semantics by Fighter convention: 0 idle, 1 air, 2–15 walk.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::nailhead`: 18×40, 4000 HP, урон 100, defense 34, KB resist 0.90.
-- `Ai::Nailhead { jump_timer, shots, attack_timer }`: fighter-ходьба через
-  `update_fighter`; удар с шансом 1/3 ставит 3–5 гвоздей (детерминированный
-  `SplitMix64` от id/позиции/жизни), залп раз в 0.5 с.
-- `ProjectileType::Nail`: hazard 6×6, 420 px/s, урон 30, сталкивается с
-  тайлами, 3 с жизни; сервер выпускает по 3 гвоздя с разбросом ±0.25 рад.
-- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(Nailhead)` = true.
-- Спрайты: `NPC_463` (16 кадров), `Projectile_498` (6×14, поворот +90°).
+- `Npc::nailhead`: 18×40, 4000 HP, damage 100, defense 34, KB resist 0.90.
+- `Ai::Nailhead { jump_timer, shots, attack_timer }`: fighter walking through
+  `update_fighter`; a hit with a 1/3 chance launches 3–5 nails (deterministic
+  `SplitMix64` from id/position/life), a volley once every 0.5 s.
+- `ProjectileType::Nail`: hazard 6×6, 420 px/s, damage 30, collides with
+  tiles, 3 s lifetime; the server fires 3 nails with a spread of ±0.25 rad.
+- Spawn: added to `SOLAR_ECLIPSE`, `requires_hardmode(Nailhead)` = true.
+- Sprites: `NPC_463` (16 frames), `Projectile_498` (6×14, rotation +90°).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс NPC подтверждён только сторонним источником; хитбокс гвоздя
-  не публикуется.
-- Скорость и угол разброса гвоздей не подтверждены.
-- Гравитация гвоздя приближена (сразу 0).
-- Сталкивается ли hostile Nail с блоками, не документировано.
-- Иммунитеты NPC не указаны в данных вики.
+- The NPC hitbox is confirmed only by a third-party source; the nail hitbox is
+  not published.
+- Nail speed and spread angle are unconfirmed.
+- Nail gravity is approximated (0 from the start).
+- Whether a hostile Nail collides with blocks is not documented.
+- NPC immunities are not listed in the wiki data.

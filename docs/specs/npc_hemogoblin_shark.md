@@ -1,70 +1,70 @@
 # Hemogoblin Shark
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::HemogoblinShark` (внутренний id 274),
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::HemogoblinShark` (internal id 274),
 `Ai::HemogoblinShark`.
 
-## Характеристики (Terraria NPC 620, Classic)
+## Stats (Terraria NPC 620, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Aquatic), Blood Moon, Hardmode | высокая |
-| AI | Attacker AI | высокая |
-| Max Life | 5000 | высокая |
-| Контактный урон | 70 | высокая |
-| Урон Blood Shot | 80 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не публикуется (в реализации 80×50) | не подтверждено |
-| Дебафф | не указан | средняя |
-| Монеты | 75S | средняя |
+| Type | Enemy (Aquatic), Blood Moon, Hardmode | high |
+| AI | Attacker AI | high |
+| Max Life | 5000 | high |
+| Contact damage | 70 | high |
+| Blood Shot damage | 80 | high |
+| Defense | 30 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (80×50 in the implementation) | unconfirmed |
+| Debuff | not specified | medium |
+| Coins | 75S | medium |
 
-Дропы: Chum Bucket 50%, Blood Thorn 12.5%, Haemorrhaxe 12.5%,
-Bloody Tear 4%. Иммунитет к Confused; баннер за 25 убийств.
+Drops: Chum Bucket 50%, Blood Thorn 12.5%, Haemorrhaxe 12.5%,
+Bloody Tear 4%. Immune to Confused; banner for 25 kills.
 
-## Снаряд
+## Projectile
 
-- Blood Shot (Terraria Projectile 811): урон 80/120/180; дебафф не указан.
+- Blood Shot (Terraria Projectile 811): damage 80/120/180; debuff not specified.
 
 ## AI
 
-- Очень быстро ходит (≈41 mph), быстро плавает (≈26 mph), высоко прыгает
-  и стреляет залпами.
-- Залп: 7 снарядов за 1 с, затем кулдаун 2.5 с; попадание по акуле
-  сокращает кулдаун до 0.33 с.
-- Условия стрельбы: в пределах 37.5 тайла, прямая видимость, не в воде,
-  не в прыжке.
-- Выпрыгивает из воды до 17.2 тайла; при дистанции <6.38 тайла и ногах игрока
-  выше головы прыгает повторно (12.26–25.84 тайла).
-- Утром убегает и исчезает.
-- Expert/Master: только масштабирование статов.
+- Walks very fast (≈41 mph), swims fast (≈26 mph), jumps high
+  and fires volleys.
+- Volley: 7 projectiles in 1 s, then a 2.5 s cooldown; hitting the shark
+  cuts the cooldown to 0.33 s.
+- Firing conditions: within 37.5 tiles, line of sight, not in water,
+  not jumping.
+- Leaps out of water up to 17.2 tiles; at distance <6.38 tiles and when the
+  player's feet are above its head it jumps again (12.26–25.84 tiles).
+- In the morning it runs away and despawns.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Рыбалка в воде во время Blood Moon (Hardmode); вес среди Blood Moon
-  fishing enemies 9/40 по данным вики.
+- Fishing in water during Blood Moon (Hardmode); weight among Blood Moon
+  fishing enemies 9/40 according to the wiki.
 
-## Текстура
+## Texture
 
-- `NPC_620`: лист **102×1764**, **21 кадр 102×84** (1 колонка) — измерено.
+- `NPC_620`: sheet **102×1764**, **21 frames 102×84** (1 column) — measured.
 - `Projectile_811`: 72×72.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::hemogoblin_shark`: 80×50 (провизорно), 5000 HP, урон 70, defense 30,
+- `Npc::hemogoblin_shark`: 80×50 (provisional), 5000 HP, damage 70, defense 30,
   KB resist 1.0.
 - `Ai::HemogoblinShark { jump_timer, attack_timer, shots, firing }`:
-  быстрый ходок (`HEMO_FIGHTER`, 480 px/s); при цели ≤600 px, прямой
-  видимости и не в воде выпускает 7 Blood Shot за ≈1 с (`firing`),
-  затем 2.5 с кулдаун.
-- Снаряд: hazard `ProjectileType::BloodShot`, урон 80, 300 px/s.
-- Спавн: рыбалка не смоделирована; NPC доступен через `--spawn-npc`,
-  Hardmode-флаг в реестре.
-- Спрайт: `NPC_620` (102×84, 21 кадр).
+  fast walker (`HEMO_FIGHTER`, 480 px/s); with a target ≤600 px, line of
+  sight and not in water, fires 7 Blood Shot in ≈1 s (`firing`),
+  then 2.5 s cooldown.
+- Projectile: hazard `ProjectileType::BloodShot`, damage 80, 300 px/s.
+- Spawn: fishing is not modeled; the NPC is available through `--spawn-npc`,
+  Hardmode flag in the registry.
+- Sprite: `NPC_620` (102×84, 21 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорости в воде и параметры прыжков не воспроизведены точно.
-- Рыбалка не смоделирована.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Water speeds and jump parameters are not reproduced exactly.
+- Fishing is not modeled.
+- Animation frame semantics are unconfirmed.

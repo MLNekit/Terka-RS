@@ -1,56 +1,56 @@
 # Sea Snail
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SeaSnail` (внутренний id 280), `Ai::SeaSnail`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::SeaSnail` (internal id 280), `Ai::SeaSnail`.
 
-## Характеристики (Terraria NPC 220, Classic)
+## Stats (Terraria NPC 220, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Aquatic), Ocean | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 40 | средняя |
-| Контактный урон | 20 | средняя |
-| Defense | 10 | средняя |
-| KB resist | 0% | средняя |
-| Хитбокс | не публикуется (в реализации 20×16) | не подтверждено |
-| Дебафф | нет | высокая |
-| Монеты | 60C | средняя |
+| Type | Enemy (Aquatic), Ocean | high |
+| AI | Fighter AI | high |
+| Max Life | 40 | medium |
+| Contact damage | 20 | medium |
+| Defense | 10 | medium |
+| KB resist | 0% | medium |
+| Hitbox | not published (20×16 in the implementation) | unconfirmed |
+| Debuff | none | high |
+| Coins | 60C | medium |
 
-Дропы: Purple Mucus (100%), баннер. Иммунитет к Confused.
+Drops: Purple Mucus (100%), banner. Immune to Confused.
 
 ## AI
 
-- Fighter AI: медленно ползёт по дну океана, преследует игрока,
-  перепрыгивает ямы.
-- В воде ведёт себя как плавающий враг; вне воды действует гравитация.
-- Скорость, прыжок и тайминги не публикуются.
-- Expert/Master: только масштабирование статов.
-- Снарядов нет.
+- Fighter AI: slowly crawls along the ocean floor, chases the player,
+  jumps over pits.
+- In water it behaves as a swimming enemy; out of water gravity applies.
+- Speed, jump, and timings are not published.
+- Expert/Master: stats scaling only.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Ocean, под водой; самый редкий враг океана (1/3 от шанса Squid).
-- По текущей вики pre-Hardmode (в старых версиях мог быть Hardmode-only).
-- Веса и лимиты не публикуются.
+- Ocean, underwater; the rarest ocean enemy (1/3 of the Squid chance).
+- Per the current wiki, pre-Hardmode (in older versions it could have been Hardmode-only).
+- Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_220`: лист **46×56**, **2 кадра 46×28** (1 колонка) — измерено
-  декодированием.
+- `NPC_220`: sheet **46×56**, **2 frames 46×28** (1 column) — measured
+  by decoding.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::sea_snail`: 20×16 (провизорно), 40 HP, урон 20, defense 10.
-- `Ai::SeaSnail { jump_timer }`: `update_fighter` со `SEASNAIL_FIGHTER`
-  (40 px/s, ускорение 120, пониженный прыжок).
-- Спавн: добавлена в `UNDERGROUND` (Ocean не смоделирован), без
-  Hardmode-гейта (pre-Hardmode по текущей вики).
-- Спрайт: `NPC_220` (46×28, 2 кадра).
+- `Npc::sea_snail`: 20×16 (provisional), 40 HP, damage 20, defense 10.
+- `Ai::SeaSnail { jump_timer }`: `update_fighter` with `SEASNAIL_FIGHTER`
+  (40 px/s, acceleration 120, reduced jump).
+- Spawn: added to `UNDERGROUND` (Ocean is not modeled), without a
+  Hardmode gate (pre-Hardmode per the current wiki).
+- Sprite: `NPC_220` (46×28, 2 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость, прыжок и тайминги не публикуются.
-- Веса и лимиты спавна не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Speed, jump, and timings are not published.
+- Spawn weights and limits are not published.
+- Frame animation semantics are unconfirmed.

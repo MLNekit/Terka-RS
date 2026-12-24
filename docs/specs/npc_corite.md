@@ -1,47 +1,47 @@
 # Corite
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Corite` (внутренний id 392), общий `Ai::Flying`
-без коллизии.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Corite` (internal id 392), shared `Ai::Flying`
+without collision.
 
-## Характеристики (Terraria NPC 418, Classic)
+## Characteristics (Terraria NPC 418, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Lunar Events (Solar), Hardmode | высокая |
-| AI | Corite AI: проходит сквозь блоки и таранит игрока | высокая |
-| Max Life | 600 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 26 | высокая |
-| KB resist | 80% | высокая |
-| Хитбокс | 38×38 (вторичные данные) | средняя |
+| Type | Flying Enemy, Lunar Events (Solar), Hardmode | high |
+| AI | Corite AI: passes through blocks and rams the player | high |
+| Max Life | 600 | high |
+| Contact damage | 70 | high |
+| Defense | 26 | high |
+| KB resist | 80% | high |
+| Hitbox | 38×38 (secondary data) | medium |
 
-Монет нет; только баннер. Иммунитеты: Poisoned, Hemorrhage, On Fire!,
+No coins; banner only. Immunities: Poisoned, Hemorrhage, On Fire!,
 Shimmering, Hellfire, Bleeding, Confused.
 
 ## AI
 
-- Летает сквозь все блоки, поджигает себя и рывком несётся на игрока;
-  рывок начинается, когда игрок близко и выше; в рывке иммунен
-  к отбрасыванию и непрерывно ускоряется.
-- С 1.4.4: короткий замах перед рывком, ниже скорость заряда, вдвое реже спавн.
-- Expert/Master: только масштабирование статов.
+- Flies through all blocks, sets itself on fire, and charges at the player in a dash;
+  the dash starts when the player is close and above; while dashing it is immune
+  to knockback and continuously accelerates.
+- Since 1.4.4: a short wind-up before the dash, lower charge speed, half as frequent spawning.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Зона Solar Pillar: шанс 1/14, без лимита.
+- Solar Pillar zone: chance 1/14, no limit.
 
-## Текстура
+## Texture
 
-- `NPC_418`: лист **52×416**, **8 кадров 52×52** (1 колонка; 416/52 = 8).
+- `NPC_418`: sheet **52×416**, **8 frames of 52×52** (1 column; 416/52 = 8).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::corite`: 38×38 (вторичные данные), 600 HP, урон 70, defense 26,
-  KB resist 0.80, без коллизии, `Ai::Flying`.
-- Спрайт: `NPC_418` (52×52, 8 кадров).
+- `Npc::corite`: 38×38 (secondary data), 600 HP, damage 70, defense 26,
+  KB resist 0.80, no collision, `Ai::Flying`.
+- Sprite: `NPC_418` (52×52, 8 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точные тайминги рывка, ускорение и хитбокс не публикуются; рывок
-  упрощён до преследования.
+- Exact dash timings, acceleration, and hitbox are not published; the dash
+  is simplified to pursuit.

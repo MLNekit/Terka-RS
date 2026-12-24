@@ -1,45 +1,45 @@
 # Solar Pillar
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SolarPillar` (внутренний id 408), `Ai::Pillar`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SolarPillar` (internal id 408), `Ai::Pillar`.
 
-## Характеристики (Terraria NPC 517, Classic)
+## Characteristics (Terraria NPC 517, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Celestial Pillar (Boss/Enemy), Lunar Events | высокая |
-| AI | Celestial Pillar AI (неподвижен, покачивается) | высокая |
-| Max Life | 20000 | высокая |
-| Контактный урон | 0 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | 130×270 (вторичные данные) | средняя |
-| Урон Solar Fragment | 120 | высокая |
+| Type | Celestial Pillar (Boss/Enemy), Lunar Events | high |
+| AI | Celestial Pillar AI (stationary, sways) | high |
+| Max Life | 20000 | high |
+| Contact damage | 0 | high |
+| Defense | 20 | high |
+| KB resist | 100% | high |
+| Hitbox | 130×270 (secondary data) | medium |
+| Solar Fragment damage | 120 | high |
 
-Иммунен ко всем дебаффам, кроме whip. Монет и баннера нет.
+Immune to all debuffs except whip. No coins and no banner.
 
-## Механика
+## Mechanics
 
-- Щит: неуязвим, пока не убито 100 врагов столпа (после Moon Lord 50);
-  счётчик не сбрасывается при смерти игрока, но сбрасывается при выходе
-  из мира. После снятия щита враги продолжают спавниться.
-- Собственная атака: запускает Solar Fragment (NPC 519), падающие дугами.
-- Ростер: Corite 1/14, Crawltipede 1/7 (max 1), Drakanian 1/7 (max 2),
+- Shield: invulnerable until 100 enemies of the pillar have been killed (50 after Moon Lord);
+  the counter is not reset when the player dies, but is reset when leaving
+  the world. After the shield is removed, enemies continue to spawn.
+- Own attack: launches Solar Fragments (NPC 519) that fall in arcs.
+- Roster: Corite 1/14, Crawltipede 1/7 (max 1), Drakanian 1/7 (max 2),
   Drakomire/Rider 9/56, Selenian 9/56, Sroller 9/56.
-- Дроп: Solar Fragment, 12–60 Classic / 24–100 Expert+.
-- После всех четырёх столпов через 60 с появляется Moon Lord.
+- Drop: Solar Fragment, 12–60 Classic / 24–100 Expert+.
+- After all four pillars, the Moon Lord appears after 60 s.
 
-## Текстура
+## Texture
 
-- `NPC_517`: **174×364**, один кадр.
+- `NPC_517`: **174×364**, one frame.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::solar_pillar`: 130×270 (вторичные данные), 20000 HP, урон 0,
-  defense 20, KB resist 1.0, без коллизии, `Ai::Pillar` (не двигается).
-- Спрайт: `NPC_517` (174×364, 1 кадр).
+- `Npc::solar_pillar`: 130×270 (secondary data), 20000 HP, damage 0,
+  defense 20, KB resist 1.0, no collision, `Ai::Pillar` (does not move).
+- Sprite: `NPC_517` (174×364, 1 frame).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Щит (100 убийств) не смоделирован: столп всегда уязвим.
-- Solar Fragment и спавн ростера не реализованы.
+- The shield (100 kills) is not modelled: the pillar is always vulnerable.
+- Solar Fragments and roster spawning are not implemented.

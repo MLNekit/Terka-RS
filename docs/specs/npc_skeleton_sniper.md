@@ -1,77 +1,77 @@
-# Skeleton Sniper и Sniper Bullet
+# Skeleton Sniper and Sniper Bullet
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SkeletonSniper` (внутренний id 178), `Ai::SkeletonSniper`,
-`ProjectileType::SniperBullet` (внутренний id 39); движение общее с
-Skeleton Commando через `update_marksman`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SkeletonSniper` (internal id 178), `Ai::SkeletonSniper`,
+`ProjectileType::SniperBullet` (internal id 39); movement is shared with
+Skeleton Commando through `update_marksman`.
 
-## Характеристики (Terraria NPC 291, Classic)
+## Characteristics (Terraria NPC 291, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| AI | Fighter AI | высокая |
-| Max Life | 400 | высокая |
-| Контактный урон | 60 | высокая |
-| Defense | 28 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | 18×40 | высокая |
-| Монеты | 10S | высокая |
+| AI | Fighter AI | high |
+| Max Life | 400 | high |
+| Contact damage | 60 | high |
+| Defense | 28 | high |
+| KB resist | 60% | high |
+| Hitbox | 18×40 | high |
+| Coins | 10S | high |
 
-Дропы: Sniper Rifle 8.33%, Rifle Scope 8.33%, BBQ Ribs 4.76%, баннер.
+Drops: Sniper Rifle 8.33%, Rifle Scope 8.33%, BBQ Ribs 4.76%, banner.
 
 ## AI
 
-- Fighter AI: ходит к игроку, прыгает через препятствия.
-- Дальность атаки 700 px с прямой видимостью; стреляет только на земле.
-- Полный цикл 200 тиков (3.33 с); первый выстрел после входа в радиус
-  через 100 тиков (1.67 с).
-- После попадания по NPC: 130 тиков (2.17 с) до следующего выстрела
-  (стан-лок).
-- Прицеливание: остановка, разворот к цели, разброс ±8 px, без лазерного
-  телеграфа.
+- Fighter AI: walks toward the player, jumps over obstacles.
+- Attack range 700 px with line of sight; fires only while on the ground.
+- Full cycle 200 ticks (3.33 s); first shot after entering the radius is
+  after 100 ticks (1.67 s).
+- After hitting an NPC: 130 ticks (2.17 s) until the next shot
+  (stun-lock).
+- Aiming: stops, turns toward the target, spread ±8 px, no laser
+  telegraph.
 
 ## Sniper Bullet (hostile, Projectile 302)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_302` → 2×136, 1 кадр | средне-высокая |
-| Хитбокс | 4×4 | высокая |
-| Скорость | 11 px/тик × (extraUpdates 7) → 88 px/тик | высокая |
-| Урон | 200 Classic (внутренняя база 100 × множитель 2) | высокая |
-| Гравитация | 0 | высокая |
-| Блоки | сталкивается и уничтожается | высокая |
-| Время жизни | 300 update-ов ≈ 37.5 тиков ≈ 0.63 с, дальность ≈3300 px | средне-высокая |
-| Дебафф | нет | средне-высокая |
-| Поворот | по скорости, спрайт вертикальный | высокая |
+| Texture | `Projectile_302` → 2×136, 1 frame | medium-high |
+| Hitbox | 4×4 | high |
+| Speed | 11 px/tick × (extraUpdates 7) → 88 px/tick | high |
+| Damage | 200 Classic (internal base 100 × multiplier 2) | high |
+| Gravity | 0 | high |
+| Blocks | collides and is destroyed | high |
+| Lifetime | 300 updates ≈ 37.5 ticks ≈ 0.63 s, range ≈3300 px | medium-high |
+| Debuff | none | medium-high |
+| Rotation | by velocity, sprite is vertical | high |
 
-## Спавн
+## Spawn
 
-- Dungeon, Hardmode + Plantera; Slab-стены в приоритете, на Brick реже.
-- `npcSlots = 1`, отдельного лимита нет.
+- Dungeon, Hardmode + Plantera; Slab walls are preferred, Brick less often.
+- `npcSlots = 1`, no separate limit.
 
-## Текстура NPC
+## NPC texture
 
-- `NPC_291`: лист **68×1260**, **20 кадров 68×63** (1 колонка).
-- Полезная область кадров 28–56 px по ширине; семантика по конвенции
-  Fighter: 0 покой, 1 воздух, 2–19 ходьба.
+- `NPC_291`: sheet **68×1260**, **20 frames of 68×63** (1 column).
+- Useful frame area is 28–56 px wide; semantics follow the Fighter
+  convention: 0 idle, 1 air, 2–19 walk.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::skeleton_sniper`: 18×40, 400 HP, урон 60, defense 28, KB resist 0.60.
-- `Ai::SkeletonSniper { jump_timer, attack_timer, aiming }`: общий
-  `update_marksman` с Commando; первый выстрел через 1.67 с, далее цикл
-  3.33 с, попадание сбрасывает на 2.17 с.
-- `ProjectileType::SniperBullet`: hazard 4×4, урон 200, 5280 px/s,
-  без гравитации; коллизия с тайлами считается **восемью субшагами** за
-  тик (аналог extraUpdates), чтобы не пролетать тонкие стены.
-- Спавн: подземный ростер (post-Plantera не смоделирован).
-- Спрайты: `NPC_291` (20 кадров), `Projectile_302` (2×136, поворот по
-  скорости).
+- `Npc::skeleton_sniper`: 18×40, 400 HP, damage 60, defense 28, KB resist 0.60.
+- `Ai::SkeletonSniper { jump_timer, attack_timer, aiming }`: shared
+  `update_marksman` with Commando; first shot after 1.67 s, then a
+  3.33 s cycle, a hit resets it to 2.17 s.
+- `ProjectileType::SniperBullet`: hazard 4×4, damage 200, 5280 px/s,
+  no gravity; tile collision is computed with **eight substeps** per
+  tick (an analogue of extraUpdates) so it does not pass through thin walls.
+- Spawn: underground roster (post-Plantera is not modeled).
+- Sprites: `NPC_291` (20 frames), `Projectile_302` (2×136, rotated by
+  velocity).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Семантика кадров NPC покадрово не подтверждена.
-- Тайминги сняты с вики/справочника 1.4.4.9 и для 1.4.6.2 отдельно не
-  перепроверены.
-- Размер кадра снаряда выведен из отсутствия разделителей (совпадает с
+- The NPC frame semantics have not been confirmed frame by frame.
+- Timings were taken from the wiki/1.4.4.9 reference and have not been
+  re-verified separately for 1.4.6.2.
+- The projectile frame size is inferred from the absence of separators (matches
   High Velocity Bullet).

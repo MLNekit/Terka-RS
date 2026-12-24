@@ -1,52 +1,52 @@
 # Crimson Axe
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::CrimsonAxe` (внутренний id 376), общий `Ai::Flying`
-без коллизии.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::CrimsonAxe` (internal id 376), shared `Ai::Flying`
+without collision.
 
-## Характеристики (Terraria NPC 179, Classic)
+## Characteristics (Terraria NPC 179, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Underground Crimson, Hardmode | высокая |
-| AI | Flying Weapon AI | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 80 | высокая |
-| Defense | 18 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в проекте 40×40) | низкая |
-| Дебафф | Cursed 33%, 4 с | высокая |
-| Монеты | 10S | средняя |
+| Type | Flying Enemy, Underground Crimson, Hardmode | high |
+| AI | Flying Weapon AI | high |
+| Max Life | 200 | high |
+| Contact damage | 80 | high |
+| Defense | 18 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (40×40 in the project) | low |
+| Debuff | Cursed 33%, 4 s | high |
+| Coins | 10S | medium |
 
-Дропы: Meat Grinder 0.5%, Nazar 1%, Eater Of Life 0.5%, Wicked Armlet 4%,
-баннер. Иммунитеты: Poisoned, Hemorrhage, On Fire!, Hellfire, Bleeding,
-Confused. Снарядов нет.
+Drops: Meat Grinder 0.5%, Nazar 1%, Eater Of Life 0.5%, Wicked Armlet 4%,
+banner. Immunities: Poisoned, Hemorrhage, On Fire!, Hellfire, Bleeding,
+Confused. No projectiles.
 
 ## AI
 
-- Не подчиняется гравитации и коллизии, крутится, затем рывок к игроку;
-  урон отменяет атаку и запускает новое вращение.
-- Expert/Master: масштабирование статов и длительности Cursed.
-- Тайминги не публикуются.
+- Ignores gravity and collision, spins, then dashes toward the player;
+  taking damage cancels the attack and starts a new spin.
+- Expert/Master: stat scaling and Cursed duration scaling.
+- Timings are not published.
 
-## Спавн
+## Spawn
 
-- Hardmode, на Crimson-блоках (Crimson grass, Crimstone, Crimsand, Red Ice)
-  даже вне биома; особые условия «игрок недавно действовал».
-  Веса не публикуются.
+- Hardmode, on Crimson blocks (Crimson grass, Crimstone, Crimsand, Red Ice)
+  even outside the biome; special conditions "the player recently acted".
+  Weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_179`: лист **68×330**, **5 кадров 68×66** (границы по прозрачным строкам).
+- `NPC_179`: sheet **68×330**, **5 frames of 68×66** (boundaries by transparent rows).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::crimson_axe`: 40×40 (провизорно), 200 HP, урон 80, defense 18,
-  KB resist 0.60, без коллизии, `Ai::Flying`.
-- Контакт: Cursed 4 с с шансом 1/3 (общая ветка с Enchanted Sword и
+- `Npc::crimson_axe`: 40×40 (provisional), 200 HP, damage 80, defense 18,
+  KB resist 0.60, no collision, `Ai::Flying`.
+- Contact: Cursed 4 s with a 1/3 chance (shared branch with Enchanted Sword and
   Cursed Hammer).
-- Спрайт: `NPC_179` (68×66, 5 кадров).
+- Sprite: `NPC_179` (68×66, 5 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и тайминги не публикуются; вращение/рывок упрощены.
+- Hitbox and timings are not published; spinning/dashing are simplified.

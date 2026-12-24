@@ -1,48 +1,48 @@
 # The Bride
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::TheBride` (внутренний id 368), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::TheBride` (internal id 368), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 536, Classic)
+## Stats (Terraria NPC 536, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy, Blood Moon/Graveyard | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 14 | высокая |
-| Defense | 8 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | 18×40 (вторичные данные) | средняя |
-| Дебафф | не документирован | средняя |
-| Монеты | 10S | высокая |
+| Type | Undead Enemy, Blood Moon/Graveyard | high |
+| AI | Fighter AI | high |
+| Max Life | 200 | high |
+| Contact damage | 14 | high |
+| Defense | 8 | high |
+| KB resist | 50% | high |
+| Hitbox | 18×40 (secondary data) | medium |
+| Debuff | not documented | medium |
+| Coins | 10S | high |
 
-Дропы: Wedding Veil и Wedding Dress (100%), Bloody Tear (20%),
-баннер после 10 убийств. Снарядов нет.
+Drops: Wedding Veil and Wedding Dress (100%), Bloody Tear (20%),
+banner after 10 kills. No projectiles.
 
 ## AI
 
-- Как обычный зомби: идёт к игроку, обходит препятствия, открывает двери.
-- Фаз нет; тайминги не публикуются.
-- Expert/Master: масштабирование статов.
+- Like a regular zombie: walks toward the player, goes around obstacles, opens doors.
+- No phases; timings are not published.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Редко в Blood Moon, очень редко в Graveyard; шанс растёт при
-  отрицательной удаче. Веса не публикуются.
+- Rarely during a Blood Moon, very rarely in a Graveyard; the chance grows with
+  negative luck. Weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_536`: лист **34×156**, **3 кадра 34×52** (проверено по альфа-каналу
-  System.Drawing; отчёт предполагал 4×39).
+- `NPC_536`: sheet **34×156**, **3 frames of 34×52** (verified via the alpha channel
+  of System.Drawing; the report assumed 4×39).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::the_bride`: 18×40 (вторичные данные), 200 HP, урон 14, defense 8,
+- `Npc::the_bride`: 18×40 (secondary data), 200 HP, damage 14, defense 8,
   KB resist 0.50.
-- AI: переиспользован `Ai::Skeleton`.
-- Спрайт: `NPC_536` (34×52, 3 кадра).
+- AI: reused `Ai::Skeleton`.
+- Sprite: `NPC_536` (34×52, 3 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Веса спавна и формула удачи не публикуются; дропы не добавлены.
+- Spawn weights and the luck formula are not published; drops are not added.

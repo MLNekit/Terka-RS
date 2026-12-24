@@ -1,45 +1,45 @@
 # Cyborg
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Cyborg` (внутренний id 356), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Cyborg` (internal id 356), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 209, Classic, 1.4.5+)
+## Stats (Terraria NPC 209, Classic, 1.4.5+)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, торговец ракетами, Hardmode (после Plantera) | высокая |
-| AI | Passive AI (Grenade/Rocket/Proximity Mine) | высокая |
-| Max Life | 500 (с 1.4.5.0; раньше 250) | высокая |
-| Урон | 10 | высокая |
-| Defense | 30 (с 1.4.5.0; раньше 15) | высокая |
-| KB resist | 75% (с 1.4.5.0; раньше 50%) | высокая |
-| Хитбокс | 18×40 | высокая |
+| Type | Town NPC, rocket vendor, Hardmode (after Plantera) | high |
+| AI | Passive AI (Grenade/Rocket/Proximity Mine) | high |
+| Max Life | 500 (since 1.4.5.0; previously 250) | high |
+| Damage | 10 | high |
+| Defense | 30 (since 1.4.5.0; previously 15) | high |
+| KB resist | 75% (since 1.4.5.0; previously 50%) | high |
+| Hitbox | 18×40 | high |
 
-## Магазин
+## Shop
 
-Rocket I 50C, Rocket II 2S50C (Blood Moon), Rocket III 1S (ночь/затмение),
-Rocket IV 5S (затмение), Dry Rocket 50S, Proximity Mine Launcher 35G,
-Nanites 15S, Cluster Rockets, Cyborg-костюм 3G (Halloween), HiTek
+Rocket I 50C, Rocket II 2S50C (Blood Moon), Rocket III 1S (night/eclipse),
+Rocket IV 5S (eclipse), Dry Rocket 50S, Proximity Mine Launcher 35G,
+Nanites 15S, Cluster Rockets, Cyborg costume 3G (Halloween), HiTek
 Sunglasses/Night Vision Helmet 5G, Portal Gun Station 10G, Echo Block 10S,
 Spectre Goggles 10G, Kwad Racer Drone/Wall Racer Car/FPV Goggles 10G,
-Toybreaker Brick 2S, CRT/Retro Monolith 25G, пилоны. В проекте этих
-предметов нет, магазин пуст.
+Toybreaker Brick 2S, CRT/Retro Monolith 25G, pylons. The project does not have these
+items, so the shop is empty.
 
-## Вселение
+## Moving in
 
-- Валидный дом и победа над Plantera (не моделируется, Hardmode-флаг).
+- A valid house and defeating Plantera (not modeled, Hardmode flag).
 
-## Текстура
+## Texture
 
-- `NPC_209`: лист **40×1456**, **26 кадров 40×56** (1 колонка).
-- Есть `NPC_209_Alt_1` (та же сетка), `Glow_209` (20 кадров) и `Extra_209`.
+- `NPC_209`: sheet **40×1456**, **26 frames 40×56** (1 column).
+- There are also `NPC_209_Alt_1` (same grid), `Glow_209` (20 frames) and `Extra_209`.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::cyborg`: 18×40 (опубликованный хитбокс), 500 HP, урон 10,
+- `Npc::cyborg`: 18×40 (published hitbox), 500 HP, damage 10,
   defense 30, KB resist 0.75, `Ai::TownNpc`.
-- Спрайт: `NPC_209` (40×56, 26 кадров).
+- Sprite: `NPC_209` (40×56, 26 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Магазин ракет, мины и условие вселения не реализованы.
+- The rocket shop, mines and the move-in condition are not implemented.

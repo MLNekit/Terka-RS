@@ -1,45 +1,45 @@
 # Dryad
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Dryad` (внутренний id 343), общий `Ai::TownNpc`.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::Dryad` (internal id 343), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 20, Classic)
+## Stats (Terraria NPC 20, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC | высокая |
-| AI | Passive AI | высокая |
-| Max Life | 250 | высокая |
-| Урон | 0 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | не публикуется (community 18×40) | средняя |
+| Type | Town NPC | high |
+| AI | Passive AI | high |
+| Max Life | 250 | high |
+| Damage | 0 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
+| Hitbox | not published (community 18×40) | medium |
 
-## Поведение
+## Behavior
 
-- «Status» показывает процент Corruption/Crimson/Hallow по миру.
-- Dryad's Ward: вращающиеся листья, бафф Dryad's Blessing союзникам и Bane
-  врагам.
-- Joja Cola → «Purify» с Junimo/Stardrop.
-- Магазин: Purification Powder 75C, семена, Sunflower, Acorn, Dirt Rod 5G,
-  Pumpkin Seed, Planter Boxes, стенки, пилоны.
+- "Status" shows the world's Corruption/Crimson/Hallow percentage.
+- Dryad's Ward: spinning leaves, the Dryad's Blessing buff for allies and Bane
+  for enemies.
+- Joja Cola → "Purify" with Junimo/Stardrop.
+- Shop: Purification Powder 75C, seeds, Sunflower, Acorn, Dirt Rod 5G,
+  Pumpkin Seed, Planter Boxes, walls, pylons.
 
-## Вселение
+## Moving in
 
-- Валидный дом и победа над одним из Eye of Cthulhu / Eater of Worlds /
-  Brain of Cthulhu / Skeletron (трекер побед в проекте не ведётся,
-  условие не моделируется).
+- A valid house and defeating one of Eye of Cthulhu / Eater of Worlds /
+  Brain of Cthulhu / Skeletron (no boss-defeat tracker is kept in the project,
+  so the condition is not modeled).
 
-## Текстура
+## Texture
 
-- `NPC_20`: лист **40×1176**, **21 кадр 40×56** (1 колонка; по прозрачным строкам).
+- `NPC_20`: sheet **40×1176**, **21 frames of 40×56** (1 column; by transparent rows).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::dryad`: 24×40 (провизорно), 250 HP, урон 0, defense 15,
-  KB resist 0.50, `Ai::TownNpc`, вселение через `update_town_npcs`.
-- Спрайт: `NPC_20` (40×56, 21 кадр).
+- `Npc::dryad`: 24×40 (provisional), 250 HP, damage 0, defense 15,
+  KB resist 0.50, `Ai::TownNpc`, moving in via `update_town_npcs`.
+- Sprite: `NPC_20` (40×56, 21 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Статус мира, Ward и магазин не реализованы; условие вселения не моделируется.
+- World status, Ward and the shop are not implemented; the moving-in condition is not modeled.

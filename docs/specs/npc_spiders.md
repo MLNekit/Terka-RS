@@ -1,65 +1,65 @@
-# Паукообразные NPC: Wall Creeper и Blood Crawler
+# Arachnid NPCs: Wall Creeper and Blood Crawler
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `Npc::wall_creeper`, `Npc::blood_crawler`, `Ai::Climber`.
+Status: research (public wiki + 1.4.6.2 installation, read-only).
+Implementation: `Npc::wall_creeper`, `Npc::blood_crawler`, `Ai::Climber`.
 
-## Общее правило AI
+## General AI rule
 
-- На земле — Fighter AI, на стене — Spider AI. Переключение по наличию
-  фоновой стены за NPC.
-- Лазают по фоновым стенам, включая потолок, проходят сквозь платформы.
-- Точные скорость/ускорение/тайминги состояний публично не документированы.
+- On the ground — Fighter AI, on a wall — Spider AI. Switching is based on whether there is
+  a background wall behind the NPC.
+- They climb background walls, including the ceiling, and pass through platforms.
+- Exact speed/acceleration/state timings are not publicly documented.
 
 ## Wall Creeper
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Terraria NPC id | 164 (земля), 165 (на стене) |
+| Terraria NPC id | 164 (ground), 165 (on wall) |
 | Max Life | 80 (Classic) |
-| Контактный урон | 30 |
+| Contact damage | 30 |
 | Defense | 10 |
 | KB resist | 75% |
-| Спавн | Spider Nest, Cavern |
-| Дропы | Fried Egg 3.33%, баннер |
-| Текстура (земля) | NPC_164, 70×150, 5 кадров по 70×30 |
-| Текстура (стена) | NPC_165, 62×248, 4 кадра по 62×62 |
-| Хитбокс | официально не публичен (community 50×20, низкая уверенность) |
+| Spawn | Spider Nest, Cavern |
+| Drops | Fried Egg 3.33%, banner |
+| Texture (ground) | NPC_164, 70×150, 5 frames of 70×30 |
+| Texture (wall) | NPC_165, 62×248, 4 frames of 62×62 |
+| Hitbox | not officially public (community 50×20, low confidence) |
 
 ## Blood Crawler
 
-| свойство | значение |
+| property | value |
 |---|---|
-| Terraria NPC id | 239 (земля), 240 (на стене) |
+| Terraria NPC id | 239 (ground), 240 (on wall) |
 | Max Life | 60 (Classic) |
-| Контактный урон | 30 |
+| Contact damage | 30 |
 | Defense | 8 |
 | KB resist | 50% |
-| Спавн | Crimson, в 6 раз чаще на тайлах перед стеной |
-| Дропы | Vertebra 33.33%, Tentacle Spike 0.19%, Monster Meat 0.07% |
-| Текстура (земля) | NPC_239, 72×170, 5 кадров по 72×34 |
-| Текстура (стена) | NPC_240, 68×272, 4 кадра по 68×68 |
-| Хитбокс | официально не публичен |
+| Spawn | Crimson, 6 times more often on tiles in front of a wall |
+| Drops | Vertebra 33.33%, Tentacle Spike 0.19%, Monster Meat 0.07% |
+| Texture (ground) | NPC_239, 72×170, 5 frames of 72×34 |
+| Texture (wall) | NPC_240, 68×272, 4 frames of 68×68 |
+| Hitbox | not officially public |
 
-## Реализация
+## Implementation
 
-- `NpcType::WallCreeper = 103`, `BloodCrawler = 104` (внутреннее пространство
-  прототипа), статы Classic, KB resist 0.75/0.50, хитбоксы 50×20 и 50×24
-  (предварительные).
-- `Ai::Climber { jump_timer }`: если тайл в центре NPC имеет фоновую стену,
-  паук движется к цели по вертикали и горизонтали без гравитации
-  (скорость 90 px/s); иначе ведёт себя как fighter (общий `update_fighter`).
-- Спавн: подземная таблица (Spider Nest и Crimson как биомы не смоделированы).
+- `NpcType::WallCreeper = 103`, `BloodCrawler = 104` (prototype internal space),
+  Classic stats, KB resist 0.75/0.50, hitboxes 50×20 and 50×24
+  (provisional).
+- `Ai::Climber { jump_timer }`: if the tile at the center of the NPC has a background wall,
+  the spider moves toward the target vertically and horizontally without gravity
+  (speed 90 px/s); otherwise it behaves as a fighter (shared `update_fighter`).
+- Spawn: underground table (Spider Nest and Crimson are not modeled as biomes).
 
-## Вариант «на стене»
+## The "wall" variant
 
-- `Npc.climbing` выставляется в `Ai::Climber` при наличии фоновой стены.
-- Клиент выбирает стенную текстуру по состоянию: `npc_sprites::wall_sprite`
-  возвращает NPC_165 (Wall Creeper, 62×62) или NPC_240 (Blood Crawler, 68×68).
-- В оригинале это отдельный NPC id; у нас один тип, поэтому хитбокс и статы
-  общие с земным вариантом (расхождение записано).
+- `Npc.climbing` is set in `Ai::Climber` when a background wall is present.
+- The client selects the wall texture by state: `npc_sprites::wall_sprite`
+  returns NPC_165 (Wall Creeper, 62×62) or NPC_240 (Blood Crawler, 68×68).
+- In the original this is a separate NPC id; here we have one type, so the hitbox and stats
+  are shared with the ground variant (the discrepancy is documented).
 
-## Ограничения
+## Limitations
 
-- Точные скорости, хитбоксы и тайминги не подтверждены.
-- Хитбокс стенного варианта в оригинале может отличаться (известна заметка
-  об «off center hitbox» у Blood Crawler на стене).
+- Exact speeds, hitboxes and timings are unconfirmed.
+- The wall variant's hitbox in the original may differ (there is a known note
+  about an "off center hitbox" for Blood Crawler on a wall).

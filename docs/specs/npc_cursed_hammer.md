@@ -1,51 +1,51 @@
 # Cursed Hammer
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::CursedHammer` (внутренний id 377), общий `Ai::Flying`
-без коллизии.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::CursedHammer` (internal id 377), shared `Ai::Flying`
+without collision.
 
-## Характеристики (Terraria NPC 83, Classic)
+## Characteristics (Terraria NPC 83, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Underground Corruption, Hardmode | высокая |
-| AI | Flying Weapon AI | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 80 | высокая |
-| Defense | 18 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в проекте 40×40) | низкая |
-| Дебафф | Cursed 33%, 4 с | высокая |
-| Монеты | 10S | высокая |
+| Type | Flying Enemy, Underground Corruption, Hardmode | high |
+| AI | Flying Weapon AI | high |
+| Max Life | 200 | high |
+| Contact damage | 80 | high |
+| Defense | 18 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (40×40 in the project) | low |
+| Debuff | Cursed 33%, 4 s | high |
+| Coins | 10S | high |
 
-Дропы: Meat Grinder 0.5%, Nazar 1%, Eater Of Life 0.5%, Wicked Armlet 4%,
-баннер. Иммунитеты: Poisoned, Hemorrhage, On Fire!, Hellfire, Bleeding,
-Confused. Снарядов нет.
+Drops: Meat Grinder 0.5%, Nazar 1%, Eater Of Life 0.5%, Wicked Armlet 4%,
+banner. Immunities: Poisoned, Hemorrhage, On Fire!, Hellfire, Bleeding,
+Confused. No projectiles.
 
 ## AI
 
-- Как у Enchanted Sword/Crimson Axe: крутится, затем рывок к игроку сквозь
-  блоки; урон отменяет атаку.
-- Expert/Master: масштабирование статов и длительности Cursed.
-- Число оборотов и тайминги не публикуются.
+- Like Enchanted Sword/Crimson Axe: spins, then lunges at the player through
+  blocks; taking damage cancels the attack.
+- Expert/Master: stat scaling and Cursed duration.
+- Number of spins and timings are not published.
 
-## Спавн
+## Spawn
 
-- Hardmode, Corrupt-блоки (Corrupt grass, Ebonstone, Ebonsand, Purple Ice),
-  особые условия «игрок недавно действовал». Индивидуальный вес не
-  публикуется.
+- Hardmode, Corrupt blocks (Corrupt grass, Ebonstone, Ebonsand, Purple Ice),
+  special conditions "the player was recently active". Individual weight is not
+  published.
 
-## Текстура
+## Texture
 
-- `NPC_83`: лист **82×492**, **6 кадров 82×82** (1 колонка).
+- `NPC_83`: sheet **82×492**, **6 frames of 82×82** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::cursed_hammer`: 40×40 (провизорно), 200 HP, урон 80, defense 18,
-  KB resist 0.60, без коллизии, `Ai::Flying`.
-- Контакт: Cursed 4 с с шансом 1/3.
-- Спрайт: `NPC_83` (82×82, 6 кадров).
+- `Npc::cursed_hammer`: 40×40 (provisional), 200 HP, damage 80, defense 18,
+  KB resist 0.60, no collision, `Ai::Flying`.
+- Contact: Cursed 4 s with 1/3 chance.
+- Sprite: `NPC_83` (82×82, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и тайминги не публикуются; вращение/рывок упрощены.
+- Hitbox and timings are not published; spin/lunge are simplified.

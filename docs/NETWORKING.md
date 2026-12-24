@@ -1,350 +1,350 @@
-# Сеть
+# Networking
 
-Цель: собственный клиент/сервер на Rust с протоколом Terraria и безопасной обработкой
-недоверенных данных.
+Goal: our own client/server in Rust with the Terraria protocol and safe handling of
+untrusted data.
 
-## Реализовано (`terraria-net`)
+## Implemented (`terraria-net`)
 
 ### Frame
 
 ```
-u16 little-endian length   // длина всей рамки, включая эти 2 байта и id
+u16 little-endian length   // length of the entire frame, including these 2 bytes and the id
 u8  message id
 ..  payload
 ```
 
-- Минимальная рамка: 3 байта.
-- Максимум: 65 535 байт (предел `u16`).
-- Чтение: проверка длины, точное чтение payload, `None` только при чистом EOF.
-- Запись: отказ, если рамка не влезает в `u16`.
+- Minimum frame: 3 bytes.
+- Maximum: 65,535 bytes (`u16` limit).
+- Read: length validation, exact payload read, `None` only on clean EOF.
+- Write: reject if the frame does not fit in `u16`.
 
 ### Payload primitives
 
-- Little-endian целые.
+- Little-endian integers.
 - .NET `7BitEncodedInt`.
-- Строка: 7-bit длина + UTF-8.
-- Все чтения bounds-checked; лишние байты после разбора поля отвергаются.
+- String: 7-bit length + UTF-8.
+- All reads are bounds-checked; extra bytes after parsing a field are rejected.
 
 ### Handshake
 
-Реализован первый обмен:
+The first exchange is implemented:
 
 ```
 client -> server: ConnectRequest(1)   [string "Terraria<release>"]
 server -> client: ContinueConnecting(3) [u8 slot, u8 server flags]
 ```
 
-- Сервер проверяет release и назначает слот.
-- Клиент принимает слот.
-- TCP-транспорт: blocking `TcpStream`, timeouts в тесте, localhost.
+- The server checks the release and assigns a slot.
+- The client accepts the slot.
+- TCP transport: blocking `TcpStream`, timeouts in the test, localhost.
 
-Release для 1.4.6.2 сейчас передаётся параметром (в тестах 329); точное значение
-`Main.curRelease` ещё нужно подтвердить по оригиналу.
+The release for 1.4.6.2 is currently passed as a parameter (329 in tests); the exact value
+of `Main.curRelease` still needs to be confirmed against the original.
 
 ### World Info (7)
 
-Разбирается стабильный префикс: time, day/moon flags, moon phase, размеры мира,
-spawn, surface/rock layer, world id, имя, game mode. Остаток payload сохраняется
-без изменений и записывается обратно, поэтому сообщение round-trip'ится
-побайтово.
+The stable prefix is parsed: time, day/moon flags, moon phase, world dimensions,
+spawn, surface/rock layer, world id, name, game mode. The rest of the payload is preserved
+unchanged and written back, so the message round-trips
+byte-for-byte.
 
 ### Tile Section (10)
 
-- Читается header: compressed flag, start X/Y, width/height.
-- Размеры проверяются; произведение ограничено 32M тайлов.
-- Payload при `compressed` распаковывается zlib-декодером с лимитом 64 MiB.
-- Tile stream декодируется построчно с RLE:
-  - 1–4 flag-байта;
-  - block id (`u8` или `u16`), frame X/Y для frame-important блоков;
-  - wall id (`u8` + опциональный старший байт), paint, coating;
-  - жидкость (water/lava/honey), wires, slope/half-block, actuator.
-- Chests и signs разбираются в типизированные записи.
-- Tile entities: count и payload сохраняются в секции; типизированный разбор
-  доступен через `TileSection::tile_entities(version)`.
-- Исходные stored bytes сохраняются, поэтому запись не зависит от повторного
-  сжатия.
-- `TileSection::rebuild` пересобирает payload из модели:
-  - RLE-раны разбиваются по пределу `i16` (до 32 768 тайлов);
-  - one-byte/two-byte RLE выбирается по длине;
+- Header is read: compressed flag, start X/Y, width/height.
+- Dimensions are validated; the product is limited to 32M tiles.
+- When `compressed`, the payload is decompressed by a zlib decoder with a 64 MiB limit.
+- The tile stream is decoded row by row with RLE:
+  - 1–4 flag bytes;
+  - block id (`u8` or `u16`), frame X/Y for frame-important blocks;
+  - wall id (`u8` + optional high byte), paint, coating;
+  - liquid (water/lava/honey), wires, slope/half-block, actuator.
+- Chests and signs are parsed into typed records.
+- Tile entities: count and payload are stored in the section; typed parsing
+  is available via `TileSection::tile_entities(version)`.
+- Original stored bytes are retained, so writing does not depend on repeated
+  compression.
+- `TileSection::rebuild` rebuilds the payload from the model:
+  - RLE runs are split by the `i16` limit (up to 32,768 tiles);
+  - one-byte/two-byte RLE is chosen by length;
   - flags, block/wall, frame, paint, coating, liquid, wires, slope, actuator
-    кодируются обратно;
-  - chests/signs и tile-entity tail пишутся из модели;
-  - при `compressed` данные снова сжимаются zlib.
-- `TileSection::new` собирает секцию из модели тайлов, после чего `rebuild`
-  готовит payload к отправке.
+    are encoded back;
+  - chests/signs and the tile-entity tail are written from the model;
+  - when `compressed`, the data is compressed with zlib again.
+- `TileSection::new` builds a section from the tile model, after which `rebuild`
+  prepares the payload for sending.
 
-### Синхронизация мира
+### World synchronization
 
-Сервер кодирует свой мир в `WorldInfo` + `TileSection` кадры
+The server encodes its world into `WorldInfo` + `TileSection` frames
 (`terraria-server::world_sync`):
 
-- секции 200×150 тайлов, row-major;
-- chest-записи передают позицию и имя; содержимое сундуков идёт отдельно;
-- `GameServer::publish_world` сохраняет кадры в `SessionServer`, и каждый
-  новый клиент получает их сразу после session response, до snapshot
-  сущностей;
-- клиент (`--connect`) применяет секции к локальному миру и один раз
-  пересчитывает освещение после серии секций;
-- провода (red/blue/green/yellow), форма блока (half-block/склоны), actuator,
-  actuated, paint и coating (echo/illuminant блока и стены) маппятся из
-  packed flags в поля Tile Section и обратно
-  (`SectionTile::from_tile`/`as_tile`); coating едет в четвёртом flag-байте;
-- расширенный wall id переносится полностью: `Tile.wall` и `SectionTile.wall`
-  — единый 16-битный id, старший байт едет отдельным полем Tile Section;
-- `TILE_FRAMES (247, расширение)`: `u16 count` + bitset; сервер отправляет его
-  перед секциями, если знает bitset, а reader клиента применяет его к
-  последующим Tile Section, поэтому frame-координаты блоков переживают передачу;
-- без bitset frame-координаты не синхронизируются.
+- sections of 200×150 tiles, row-major;
+- chest records transmit position and name; chest contents go separately;
+- `GameServer::publish_world` stores the frames in `SessionServer`, and every
+  new client receives them immediately after the session response, before the entity
+  snapshot;
+- the client (`--connect`) applies the sections to the local world and recalculates lighting once
+  after the series of sections;
+- wires (red/blue/green/yellow), block shape (half-block/slopes), actuator,
+  actuated, paint, and coating (echo/illuminant of block and wall) are mapped from
+  packed flags to Tile Section fields and back
+  (`SectionTile::from_tile`/`as_tile`); coating travels in the fourth flag byte;
+- extended wall id is transferred in full: `Tile.wall` and `SectionTile.wall`
+  are a single 16-bit id; the high byte travels as a separate Tile Section field;
+- `TILE_FRAMES (247, extension)`: `u16 count` + bitset; the server sends it
+  before the sections if it knows the bitset, and the client's reader applies it to
+  subsequent Tile Sections, so block frame coordinates survive transmission;
+- without the bitset, frame coordinates are not synchronized.
 
-## Устойчивость и лимиты
+## Robustness and limits
 
-- Сетевые парсеры проверяют все длины и не паникуют на усечённых данных.
-- Мутационные тесты перемешивают валидные frame/Tile Section и требуют, чтобы
-  разбор завершался `Ok` или типизированной ошибкой.
-- `TokenBucket` (packet rate limiting): burst, пополнение по времени, отказ при
-  cost больше burst.
+- Network parsers validate all lengths and do not panic on truncated data.
+- Mutation tests shuffle valid frames/Tile Sections and require parsing
+  to finish with `Ok` or a typed error.
+- `TokenBucket` (packet rate limiting): burst, time-based refill, rejection when
+  cost is greater than burst.
 - `Server` loop: `bind`, `accept`, `serve_handshake`.
-  - connection bucket ограничивает новые подключения;
-  - на каждое соединение выдаётся отдельный packet bucket;
-  - handshake читает и пишет по одному пакету, каждый расходует токен.
+  - the connection bucket limits new connections;
+  - a separate packet bucket is issued per connection;
+  - the handshake reads and writes one packet at a time, each consuming a token.
 
 ### Update Player (13)
 
-Разбирается и пишется префикс: player slot, control/pulley/misc/sleeping flags,
-selected item, позиция `f32` и опциональная скорость (при pulley bit 2).
-Остаток payload сохраняется lossless.
+The prefix is parsed and written: player slot, control/pulley/misc/sleeping flags,
+selected item, `f32` position, and optional velocity (with pulley bit 2).
+The rest of the payload is preserved losslessly.
 
-Клиент кодирует movement в `control` (биты left/right/up/down/jump) и добавляет
-в хвост сообщения `u32` sequence (наше расширение). Session-слой сохраняет
-последний `PlayerSync` слота в `SessionRegistry` (позиция, control, sequence).
+The client encodes movement in `control` (left/right/up/down/jump bits) and appends
+a `u32` sequence to the tail of the message (our extension). The session layer stores the
+last `PlayerSync` of a slot in `SessionRegistry` (position, control, sequence).
 
-`GameServer::tick` применяет вводы подключённых сессий к `GameState`
-(создаёт игрока по первому sync, если его ещё нет), симулирует шаг и публикует
-авторитетный `PlayerSync` для каждого сетевого слота с последней обработанной
-последовательностью. Клиент по своему слоту отбрасывает подтверждённые вводы и
-проигрывает неподтверждённые заново от авторитетной позиции/скорости
-(client-side prediction + reconciliation); позиции остальных слотов
-сглаживаются интерполяцией.
+`GameServer::tick` applies connected sessions' inputs to `GameState`
+(creating the player from the first sync if it does not exist yet), simulates a step, and publishes an
+authoritative `PlayerSync` for each network slot with the last processed
+sequence. For its own slot, the client discards acknowledged inputs and
+replays unacknowledged ones from the authoritative position/velocity
+(client-side prediction + reconciliation); positions of other slots
+are smoothed by interpolation.
 
 ### NPC Update (23)
 
-Разбираются: NPC slot, позиция/скорость, target, flags 1/2, AI-float'ы по
-установленным AI-битам, net id, опциональные multiplayer-difficulty поля,
-strength multiplier и life (1/2/4 байта). Хвост payload сохраняется lossless.
+Parsed: NPC slot, position/velocity, target, flags 1/2, AI floats according to
+the set AI bits, net id, optional multiplayer-difficulty fields,
+strength multiplier, and life (1/2/4 bytes). The payload tail is preserved losslessly.
 
 ### Player HP (16)
 
-`u8 slot`, `i16 hp`, `i16 maxHp`. Сервер публикует сообщение при изменении
-здоровья игрока; значение также сохраняется в snapshot-состоянии для новых
-подключений.
+`u8 slot`, `i16 hp`, `i16 maxHp`. The server publishes the message when a player's
+health changes; the value is also stored in the snapshot state for new
+connections.
 
-### Buff Sync (243, расширение)
+### Buff Sync (243, extension)
 
-`u8 slot, u8 count`, затем `count` пар `(u8 kind, f32 remaining)`; `kind` —
-стабильный id `BuffKind` (1 On Fire, 2 Poisoned, 3 Regeneration), `remaining` —
-конечное число в диапазоне 0..=60. Сервер авторитетен для таймеров: он
-отправляет полный список активных баффов слота при изменении с точностью до
-секунды, а snapshot состояния повторяется новым подключениям. Клиент
-заменяет локальный список баффов для своего слота (неизвестные kind
-игнорируются), поэтому пропущенное сообщение не оставляет «зависший» бафф.
+`u8 slot, u8 count`, then `count` pairs `(u8 kind, f32 remaining)`; `kind` is
+a stable `BuffKind` id (1 On Fire, 2 Poisoned, 3 Regeneration), `remaining` is
+a finite number in the range 0..=60. The server is authoritative for timers: it
+sends the full list of active buffs for the slot when it changes with one-second precision,
+and the state snapshot is repeated to new connections. The client
+replaces the local buff list for its slot (unknown kinds are ignored), so a missed
+message does not leave a "stuck" buff.
 
 ### Item Drop (21)
 
-Разбираются: item slot, позиция/скорость, stack, prefix, no-delay flag и
-item net id. Поля проверяются на точное потребление payload.
+Parsed: item slot, position/velocity, stack, prefix, no-delay flag, and
+item net id. Fields are checked for exact payload consumption.
 
-### Projectile Spawn (252, расширение)
+### Projectile Spawn (252, extension)
 
-`i16 id, u8 owner`, позиция/скорость `f32`×4, `i32 damage`. Сервер проверяет
-конечность чисел и неотрицательный урон, кладёт спавн в очередь сессии;
-`GameServer::tick` создаёт снаряд в `GameState` со своим id и владельцем,
-подменяет `owner`/`id` на реальные значения сессии и пересылает кадр остальным
-клиентам. Каждые 0.1 с сервер дополнительно рассылает снапшоты всех активных
-снарядов (тем же сообщением, с тем же id) всем, кроме владельца; клиент
-обновляет снаряд по id или создаёт его. Атаки боссов (hazard) идут тем же
-каналом как серверные снаряды: отрицательные id (отдельно от клиентских) и
-`owner = 255`, удаление — `PROJECTILE_REMOVE`. Клиент отправляет сообщение при
-выстреле с `id = 0`, локальный снаряд остаётся визуальным.
+`i16 id, u8 owner`, position/velocity `f32`×4, `i32 damage`. The server checks
+that numbers are finite and damage is non-negative, and queues the spawn in the session's queue;
+`GameServer::tick` creates the projectile in `GameState` with its own id and owner,
+substitutes `owner`/`id` with the real session values, and forwards the frame to other
+clients. Every 0.1 s the server additionally broadcasts snapshots of all active
+projectiles (with the same message, with the same id) to everyone except the owner;
+the client updates the projectile by id or creates it. Boss attacks (hazard) go through the same
+channel as server projectiles: negative ids (separate from client ones) and
+`owner = 255`, removal — `PROJECTILE_REMOVE`. The client sends the message when
+firing with `id = 0`; the local projectile remains visual.
 
-### Item Pickup (253, расширение)
+### Item Pickup (253, extension)
 
-`i16 item_id` стабильного сетевого id дропа. Клиент отправляет запрос после
-полного подбора; сервер удаляет дроп из `GameState` и рассылает `Item Drop`
-с `stack = 0`, что для клиентов означает удаление. Id дропов выдаёт сервер,
-поэтому они не зависят от индекса в массиве.
+`i16 item_id` of the stable network id of the drop. The client sends a request after
+full pickup; the server removes the drop from `GameState` and broadcasts `Item Drop`
+with `stack = 0`, which means removal for clients. Drop ids are issued by the server,
+so they do not depend on the array index.
 
-### Chest Sync (254, расширение)
-`i16 x, i16 y, u8 kind, u8 count`, затем `count` пар `(u16 item, u16 stack)`;
-`(0, 0)` — пустой слот, лимит 64 слота. `kind = 0` — запрос содержимого,
-`kind = 1` — полное содержимое.
+### Chest Sync (254, extension)
+`i16 x, i16 y, u8 kind, u8 count`, then `count` pairs `(u16 item, u16 stack)`;
+`(0, 0)` — empty slot, limit 64 slots. `kind = 0` — content request,
+`kind = 1` — full content.
 
-- Клиент отправляет запрос при открытии сундука.
-- `GameServer` отвечает содержимым сундука из своего мира.
-- После переноса предмета клиент отправляет полное содержимое; сервер
-  записывает его в мир и рассылает остальным.
-- `kind = 2` удаляет сундук: сервер шлёт его, когда удалённая правка тайла
-  убрала сундук, а клиент удаляет локальную запись. Содержимое при этом
-  высыпается сетевыми `Item Drop` в позиции сундука.
+- The client sends a request when opening a chest.
+- `GameServer` responds with the chest's content from its world.
+- After moving an item, the client sends the full content; the server
+  writes it to the world and broadcasts it to others.
+- `kind = 2` removes the chest: the server sends it when a removed tile edit
+  eliminated the chest, and the client removes the local record. The contents are
+  then dropped as network `Item Drop`s at the chest position.
 
-### Boss Summon (245, расширение)
-`u16 item, f32 x, f32 y`; item не может быть нулём, координаты должны быть
-конечными. Клиент использует предмет призыва (Slime Crown, item 15): в
-мультиплеере отправляет запрос, офлайн спавнит босса локально. Сервер сам
-решает, какого босса призывает предмет (`NpcType::from_summon_item`),
-клампит позицию по миру и уважает лимит NPC.
+### Boss Summon (245, extension)
+`u16 item, f32 x, f32 y`; item cannot be zero, coordinates must be
+finite. The client uses the summon item (Slime Crown, item 15): in
+multiplayer it sends a request; offline it spawns the boss locally. The server itself
+decides which boss the item summons (`NpcType::from_summon_item`),
+clamps the position to the world, and respects the NPC limit.
 
-### Remote Equip (238, расширение)
+### Remote Equip (238, extension)
 
-`u8 slot, u16 head, u16 chest, u16 legs, u16 accessory1, u16 accessory2` — что
-надето на игроке, для остальных клиентов (ноль = пусто). Сервер пересылает это
-после валидации `Equip Sync`, хранит в snapshot и отдаёт новым подключениям.
-Клиент подписывает удалённого игрока названиями предметов.
+`u8 slot, u16 head, u16 chest, u16 legs, u16 accessory1, u16 accessory2` — what
+the player is wearing, for other clients (zero = empty). The server forwards this
+after validating `Equip Sync`, stores it in the snapshot, and gives it to new connections.
+The client labels the remote player with item names.
 
-### Wire Toggle (239, расширение)
+### Wire Toggle (239, extension)
 
-`u16 x, u16 y` — клиент просит переключить рычаг в тайле. Сервер проверяет, что
-там действительно рычаг, и запускает сигнал по компоненту проводов (ловушки
-стреляют в сторону ближайшего игрока). Ответ не требуется: результат виден
-через обычные снаряды/правки мира.
+`u16 x, u16 y` — the client asks to toggle the lever in the tile. The server verifies that
+there is indeed a lever there and starts a signal along the wire component (traps
+fire toward the nearest player). No response is required: the result is visible
+via normal projectiles/world edits.
 
-### Equip Sync (240, расширение)
+### Equip Sync (240, extension)
 
-`u16 head, u16 chest, u16 legs, u16 accessory1, u16 accessory2` — id надетых
-вещей, ноль для пустого слота. Клиент отправляет состояние после экипировки;
-сервер проверяет каждый id по общим таблицам брони и аксессуаров
-(`terraria_entities::armor`/`accessory`) и применяет к своему игроку (чужая для
-слота вещь игнорируется). Защита уменьшает входящий урон в
-`Player::take_damage`, аксессуары дают защиту, скорость и регенерацию.
+`u16 head, u16 chest, u16 legs, u16 accessory1, u16 accessory2` — ids of equipped
+items, zero for an empty slot. The client sends the state after equipping;
+the server validates each id against the shared armor and accessory tables
+(`terraria_entities::armor`/`accessory`) and applies it to its player (an item
+foreign to the slot is ignored). Defense reduces incoming damage in
+`Player::take_damage`; accessories provide defense, speed, and regeneration.
 
-### Event Status (241, расширение)
+### Event Status (241, extension)
 
-`u8 kind, u8 wave, u16 required, u16 kills`; `kind = 0` (нет события),
-`kind = 2` (Blood Moon) и `kind = 3` (Solar Eclipse) требуют нулевых
-остальных полей, `kind = 1` (вторжение гоблинов), `kind = 4` (Pumpkin Moon), `kind = 5`
-(Frost Moon), `kind = 6` (Pirate Invasion) и `kind = 7` (Martian Madness) —
-волна 1..20 и `kills <= required`. Сервер шлёт статус при старте, смене волны и завершении
-события; статус также входит в snapshot для новых подключений. Клиент
-показывает волну и прогресс в HUD.
+`u8 kind, u8 wave, u16 required, u16 kills`; `kind = 0` (no event),
+`kind = 2` (Blood Moon) and `kind = 3` (Solar Eclipse) require zero for the other
+fields, `kind = 1` (Goblin Invasion), `kind = 4` (Pumpkin Moon), `kind = 5`
+(Frost Moon), `kind = 6` (Pirate Invasion), and `kind = 7` (Martian Madness) —
+wave 1..20 and `kills <= required`. The server sends status at start, wave change, and event
+completion; status is also included in the snapshot for new connections. The client
+shows the wave and progress in the HUD.
 
-### Consumable Use (242, расширение)
+### Consumable Use (242, extension)
 
-`u16 item` (не ноль). Клиент просит использовать расходуемый предмет; сервер сам
-ищет его в авторитетном инвентаре слота, списывает один экземпляр и применяет
-общий эффект из `terraria_entities::item::consumable_effect` (лечение и бафф),
-поэтому клиент не может продиктовать эффект. Изменения HP и баффов уходят
-клиентам существующими `Player HP` и `Buff Sync`.
+`u16 item` (not zero). The client asks to use a consumable item; the server itself
+looks it up in the slot's authoritative inventory, deducts one copy, and applies the
+shared effect from `terraria_entities::item::consumable_effect` (healing and buff),
+so the client cannot dictate the effect. HP and buff changes go to
+clients through the existing `Player HP` and `Buff Sync`.
 
-### Time Sync (244, расширение)
+### Time Sync (244, extension)
 
-`f32 time` — секунды с начала цикла; значение должно быть конечным и
-неотрицательным. Сервер отправляет сообщение раз в секунду симуляции
-(общий `terraria_core::time`: длина суток 120 с, ночь — вторая половина).
-Клиент применяет время к цвету неба и HUD-часам.
-- Парсер отвергает неизвестный kind, переполнение слотов и стек без item.
+`f32 time` — seconds since the start of the cycle; the value must be finite and
+non-negative. The server sends the message once per second of simulation
+(shared `terraria_core::time`: day length 120 s, night is the second half).
+The client applies the time to the sky color and HUD clock.
+- The parser rejects an unknown kind, slot overflow, and a stack without an item.
 
-### Tile Edit (249, расширение)
+### Tile Edit (249, extension)
 `i16 x, i16 y, u8 flags, u16 block, u16 wall, u8 liquid, u8 liquid kind,
-u8 wire bits`: итоговое состояние одного тайла после добычи, установки или
-прокладки провода (`flags` bit 0 — active, wire bits: 1 red, 2 blue, 4 green,
-8 yellow). Сервер проверяет неотрицательные координаты, согласованность active
-и block, известность типа жидкости, применяет правку к своему миру и
-пересылает её остальным клиентам. Клиент, получив правку, записывает тайл и
-помечает освещение к пересчёту. Правки не трогают записи сундуков.
+u8 wire bits`: the final state of a single tile after mining, placement, or
+wire laying (`flags` bit 0 — active, wire bits: 1 red, 2 blue, 4 green,
+8 yellow). The server validates non-negative coordinates, consistency of active
+and block, and knowledge of the liquid type, applies the edit to its world, and
+forwards it to other clients. On receiving the edit, the client writes the tile and
+marks lighting for recalculation. Edits do not touch chest records.
 
-### Inventory Sync (248, расширение)
+### Inventory Sync (248, extension)
 
-`u8 player slot, u32 sequence, u8 selected, u8 count`, затем `count` пар
-`(u16 item, u16 stack)`; `(0, 0)` — пустой слот, лимит 100 слотов, `selected`
-должен указывать внутрь инвентаря.
+`u8 player slot, u32 sequence, u8 selected, u8 count`, then `count` pairs
+`(u16 item, u16 stack)`; `(0, 0)` — empty slot, limit 100 slots, `selected`
+must point inside the inventory.
 
-- Клиент отправляет полный инвентарь при изменении (с throttling 0.1 с);
-  sequence растёт с каждой отправкой.
-- `GameServer` заменяет инвентарь соответствующего серверного игрока и
-  запоминает sequence.
-- При подключении/реконнекте сервер один раз отправляет сохранённый инвентарь
-  слота с его sequence, если он уже получал инвентарь этого слота; клиент
-  применяет копию только если её sequence не старше последней отправленной и
-  нет неотправленных локальных изменений, затем принимает sequence сервера.
-  Это позволяет восстановить инвентарь после обрыва, не затирая стартовый
-  инвентарь нового клиента пустой серверной копией.
+- The client sends the full inventory on change (with throttling of 0.1 s);
+  sequence increases with each send.
+- `GameServer` replaces the inventory of the corresponding server player and
+  stores the sequence.
+- On connect/reconnect, the server once sends the stored inventory of the
+  slot with its sequence, if it has already received the inventory of this slot; the client
+  applies the copy only if its sequence is not older than the last sent one and
+  there are no unsent local changes, then accepts the server's sequence.
+  This allows restoring the inventory after a disconnect without overwriting the new client's
+  starting inventory with an empty server copy.
 
-### Сессии и reconnect
+### Sessions and reconnect
 
-`SessionRegistry` хранит до 255 слотов, состояние игрока (имя, позиция, жизнь)
-и identity-token сессии из OS CSPRNG (`getrandom`). Если CSPRNG недоступен,
-слот не выдаётся (fail closed). После обрыва слот резервируется на grace-период
-и не выдаётся новым клиентам; reconnect принимается только с совпадающим
-токеном. После истечения grace состояние и токен очищаются, слот
-переиспользуется.
+`SessionRegistry` stores up to 255 slots, player state (name, position, health),
+and a session identity token from the OS CSPRNG (`getrandom`). If CSPRNG is unavailable,
+no slot is issued (fail closed). After a disconnect, the slot is reserved for a grace period
+and is not issued to new clients; reconnect is accepted only with a matching
+token. After the grace period expires, the state and token are cleared, and the slot
+is reused.
 
-Расширение протокола (не vanilla):
+Protocol extension (not vanilla):
 
 ```
 SessionRequest  (250): u8 hasToken, [u64 token]
 SessionResponse (251): u8 slot, u64 token, u8 reconnected
 ```
 
-`SessionServer` принимает соединения, запускает handler-поток на клиента,
-выполняет handshake и обмен session-сообщениями. Затем handler читает
-`Update Player` до EOF и обновляет состояние игрока; при обрыве слот получает
-grace-статус. Время передаётся параметром, поэтому логика детерминирована.
-Обрыв (RST/abort/broken pipe) считается нормальным дисконнектом, а не ошибкой
-сервера.
+`SessionServer` accepts connections, starts a handler thread per client,
+performs the handshake and session message exchange. Then the handler reads
+`Update Player` until EOF and updates the player state; on disconnect, the slot gets
+grace status. Time is passed as a parameter, so the logic is deterministic.
+A disconnect (RST/abort/broken pipe) is treated as a normal disconnect, not a server
+error.
 
-Каждое соединение имеет writer-поток и sender в общем hub. Входящие
-`NPC Update`/`Item Drop` валидируются кодеком, сохраняются в серверном
-`ServerEntities` и рассылаются остальным подключённым клиентам (без эха
-отправителю). Новый клиент после session response получает snapshot всех
-известных NPC/items.
+Each connection has a writer thread and a sender in the shared hub. Incoming
+`NPC Update`/`Item Drop` messages are validated by the codec, stored in the server
+`ServerEntities`, and broadcast to other connected clients (without echo
+to the sender). After the session response, a new client receives a snapshot of all
+known NPCs/items.
 
-`SessionServer::tick(dt)` выполняет авторитетный шаг:
-- NPC двигается к ближайшему подключённому игроку со скоростью из
+`SessionServer::tick(dt)` performs an authoritative step:
+- NPC moves toward the nearest connected player at the speed from
   `SimulationConfig`;
-- item получает гравитацию, движется и отражается от границ мира;
-- обновлённые frames рассылаются всем клиентам.
+- an item receives gravity, moves, and bounces off world boundaries;
+- updated frames are broadcast to all clients.
 
-TCP-тесты проверяют доставку от A к B, snapshot для поздно подключившегося C
-и то, что после `tick` клиент получает изменённое сервером состояние, а не
-исходное клиентское.
+TCP tests verify delivery from A to B, the snapshot for a late-connecting C,
+and that after `tick` the client receives the state changed by the server rather than
+the original client state.
 
 ## Tile entities
 
-`tile_entity::TileEntity` кодирует и декодирует все типы формата 1.4:
+`tile_entity::TileEntity` encodes and decodes all types of the 1.4 format:
 
 - TrainingDummy, ItemFrame, LogicSensor;
-- DisplayDoll (items/dyes/misc, pose, extra slots по версии);
+- DisplayDoll (items/dyes/misc, pose, extra slots by version);
 - WeaponsRack, HatRack, FoodPlatter, Pylon;
 - DeadCellsDisplayJar, KiteAnchor, CritterAnchor.
 
-Неизвестный тип и усечённый payload возвращают типизированную ошибку.
+An unknown type and a truncated payload return a typed error.
 
-## Безопасность
+## Security
 
-- Длина рамки ограничена `u16`.
-- Payload не выделяется больше объявленной рамки.
-- Нет паник на усечённых/испорченных данных: ошибки типизированы.
-- Handshake-state-machine отвергает чужие message id, неверную версию и
-  повторные шаги.
+- Frame length is limited by `u16`.
+- No more payload is allocated than the declared frame.
+- No panics on truncated/corrupted data: errors are typed.
+- The handshake state machine rejects foreign message ids, a wrong version, and
+  repeated steps.
 
-## Тесты
+## Tests
 
-- Round-trip одной и двух рамок подряд.
-- Длины 0/1/2 отвергаются.
-- Усечённый payload.
-- Слишком большая запись.
-- Все усечения валидной рамки.
+- Round-trip of one and two consecutive frames.
+- Lengths 0/1/2 are rejected.
+- Truncated payload.
+- Oversized write.
+- All truncations of a valid frame.
 - In-memory handshake.
-- Неверная версия, неверный id, хвостовые байты.
-- Реальный TCP handshake на `127.0.0.1:0`.
+- Wrong version, wrong id, trailing bytes.
+- Real TCP handshake on `127.0.0.1:0`.
 
-## Не реализовано
+## Not implemented
 
-- Полная паритетная симуляция Terraria NPC/items (есть базовый серверный
-  tick, но без мира, AI-контента и урона по серверным правилам).
-- World-data sync реализована частично: World Info и Tile Sections отправляются и применяются, но без frame-important bits, содержимого сундуков и предсказания игрока.
-- Полная совместимость с живым сервером 1.4.6.2 (session-сообщения 250/251 —
-  наше расширение).
+- Full parity simulation of Terraria NPCs/items (there is a basic server
+  tick, but without the world, AI content, and damage under server rules).
+- World-data sync is partially implemented: World Info and Tile Sections are sent and applied, but without frame-important bits, chest contents, and player prediction.
+- Full compatibility with a live 1.4.6.2 server (session messages 250/251 are
+  our extension).
 - Steam P2P.
-- Переподключение, rate limiting, защита от медленных клиентов.
-- Steam P2P и совместимость с оригинальным сервером.
-- Точная версия протокола для 1.4.6.2.
+- Reconnection, rate limiting, protection against slow clients.
+- Steam P2P and compatibility with the original server.
+- Exact protocol version for 1.4.6.2.

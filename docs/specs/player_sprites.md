@@ -1,131 +1,131 @@
-# Спрайт игрока: состав и раскладка
+# Player sprite: composition and layout
 
-Статус: research (публичная вики + установка 1.4.6.2 только на чтение).
-Реализация: `crates/terraria-client/src/player_sprites.rs` (пока кадр 0).
+Status: research (public wiki + install 1.4.6.2 read-only).
+Implementation: `crates/terraria-client/src/player_sprites.rs` (frame 0 for now).
 
-## Имена текстур
+## Texture names
 
-В 1.4.6.2 файлы называются `Player_<variant>_<textureID>.xnb`, а не
+In 1.4.6.2 the files are named `Player_<variant>_<textureID>.xnb`, not
 `Player_Head*`:
 
-- `variant` = стиль персонажа: 0 MaleStarter, 1 MaleSticker, 2 MaleGangster,
-  3 MaleCoat, 4 FemaleStarter, 5..7 женские аналоги, 8/9 платья, 10/11 манекены.
+- `variant` = character style: 0 MaleStarter, 1 MaleSticker, 2 MaleGangster,
+  3 MaleCoat, 4 FemaleStarter, 5..7 female counterparts, 8/9 dresses, 10/11 mannequins.
 - `textureID`: 0 Head, 1 EyeWhites, 2 Eyes, 3 TorsoSkin, 4 Undershirt,
   5 Hands, 6 Shirt, 7 ArmSkin, 8 ArmUndershirt, 9 ArmHand, 10 LegSkin,
   11 Pants, 12 Shoes, 13 ArmShirt, 14 Extra, 15 EyeBlink.
-- Волосы: `Player_Hair_<n>.xnb` (дефолт n = 1), под шляпой `Player_HairAlt`.
+- Hair: `Player_Hair_<n>.xnb` (default n = 1), under a hat `Player_HairAlt`.
 
-## Дефолтный мужской персонаж (variant 0)
+## Default male character (variant 0)
 
-| часть | файл | размер | кадр | кадров |
+| part | file | size | frame | frames |
 |---|---|---|---|---|
 | Head | Player_0_0 | 40×1118 | 40×56 | 20 |
 | EyeWhites | Player_0_1 | 40×1118 | 40×56 | 20 |
 | Eyes | Player_0_2 | 40×1118 | 40×56 | 20 |
-| TorsoSkin | Player_0_3 | 360×224 | 40×56 | атлас 9×4 |
-| Undershirt | Player_0_4 | 360×224 | 40×56 | атлас 9×4 |
-| Hands | Player_0_5 | 360×224 | 40×56 | атлас 9×4 |
-| Shirt | Player_0_6 | 360×224 | 40×56 | атлас 9×4 |
-| ArmSkin | Player_0_7 | 360×224 | 40×56 | атлас 9×4 |
-| ArmUndershirt | Player_0_8 | 360×224 | 40×56 | атлас 9×4 |
-| ArmHand | Player_0_9 | 360×224 | 40×56 | атлас 9×4 |
+| TorsoSkin | Player_0_3 | 360×224 | 40×56 | atlas 9×4 |
+| Undershirt | Player_0_4 | 360×224 | 40×56 | atlas 9×4 |
+| Hands | Player_0_5 | 360×224 | 40×56 | atlas 9×4 |
+| Shirt | Player_0_6 | 360×224 | 40×56 | atlas 9×4 |
+| ArmSkin | Player_0_7 | 360×224 | 40×56 | atlas 9×4 |
+| ArmUndershirt | Player_0_8 | 360×224 | 40×56 | atlas 9×4 |
+| ArmHand | Player_0_9 | 360×224 | 40×56 | atlas 9×4 |
 | LegSkin | Player_0_10 | 40×1120 | 40×56 | 20 |
 | Pants | Player_0_11 | 40×1120 | 40×56 | 20 |
 | Shoes | Player_0_12 | 40×1120 | 40×56 | 20 |
-| ArmShirt | Player_0_13 | 360×224 | 40×56 | атлас 9×4 |
+| ArmShirt | Player_0_13 | 360×224 | 40×56 | atlas 9×4 |
 | EyeBlink | Player_0_15 | 40×168 | 40×56 | 3 |
 | Hair | Player_Hair_1 | 40×784 | 40×56 | 14 |
 
-Женский дефолт — variant 4: те же части тела/одежды; файлов `4_0/4_1/4_2/4_15`
-нет, голова и глаза, вероятно, берутся из variant 0 (не подтверждено).
+The female default is variant 4: the same body/clothing parts; there are no
+`4_0/4_1/4_2/4_15` files, so the head and eyes are probably taken from variant 0 (unconfirmed).
 
-## Кадры
+## Frames
 
-- Простые листы: вертикальная полоса 40×56. Голова/глаза — 20 кадров,
-  ноги/штаны/обувь — 20, веко — 3, волосы — 14.
-- Составные листы (атлас 9×4): индекс кадра = `bodyFrame` (0–19), ячейка
-  выбирается таблицей композиции. Передняя рука по кадрам 0–19:
-  X = 2,3,4,5,6,2,3,4,4,4,4,3,3,3,5,6,6,5,3,3; Y = 0 для 0–4 и 1 для 5–19.
-  Задняя рука — та же X, Y+2. Торс (0,0), плечи (0,1)/(1,1).
-- Смысл: 0 — стойка; 5 — прыжок; 6 — полёт/плавание; 7–19 — цикл ходьбы;
-  1–4 — позы использования предметов. Волосы: `clamp(bodyFrame − 6, 0, 13)`.
+- Simple sheets: a vertical strip of 40×56. Head/eyes — 20 frames,
+  legs/pants/shoes — 20, eyelid — 3, hair — 14.
+- Composite sheets (9×4 atlas): frame index = `bodyFrame` (0–19), the cell
+  is selected by the composition table. Front arm by frames 0–19:
+  X = 2,3,4,5,6,2,3,4,4,4,4,3,3,3,5,6,6,5,3,3; Y = 0 for 0–4 and 1 for 5–19.
+  Back arm — the same X, Y+2. Torso (0,0), shoulders (0,1)/(1,1).
+- Meaning: 0 — standing; 5 — jump; 6 — flying/swimming; 7–19 — walk cycle;
+  1–4 — item-use poses. Hair: `clamp(bodyFrame − 6, 0, 13)`.
 
-## Позиция и порядок
+## Position and order
 
-- Ячейка 40×56 ставится в `Position + (−10, −10)` (хитбокс 20×42),
-  origin головы (20, 22.4), тела (20, 28), ног (20, 42).
-- Сзади → спереди: волосы сзади; задняя рука; кожа торса и ног; штаны;
-  обувь; заднее плечо рубашки; торс (undershirt, shirt); лицо (head, eye
-  whites, eyes, blink); волосы спереди; предмет; передняя рука.
-- По умолчанию `weaponDrawOrder = BehindFrontArm`: предмет (слой 27) рисуется
-  ПОД передней рукой (слой 28). Исключения: предмет 4952 — за задней рукой,
-  гольф-клуб в особой фазе — поверх передней руки.
-- Направление: `FlipHorizontally` при direction = −1; смещения рук/плеч
-  меняют знак по направлению.
+- A 40×56 cell is placed at `Position + (−10, −10)` (hitbox 20×42),
+  origin of the head (20, 22.4), body (20, 28), legs (20, 42).
+- Back → front: back hair; back arm; torso and leg skin; pants;
+  shoes; back shirt shoulder; torso (undershirt, shirt); face (head, eye
+  whites, eyes, blink); front hair; item; front arm.
+- By default `weaponDrawOrder = BehindFrontArm`: the item (layer 27) is drawn
+  UNDER the front arm (layer 28). Exceptions: item 4952 — behind the back arm,
+  the golf club in a special phase — on top of the front arm.
+- Direction: `FlipHorizontally` when direction = −1; the arm/shoulder offsets
+  change sign with the direction.
 
-## Анимация использования предмета
+## Item use animation
 
-Источник: справочник 1.4.6.2 (поведенческие факты) + замер текстур руки.
+Source: the 1.4.6.2 reference (behavioral facts) + hand texture measurements.
 
-- `itemAnimation` убывает от `itemAnimationMax` до 0, один тик = один кадр.
-  `bodyFrame` строки 1–4: 1 рука вверх, 2 вверх-вперёд, 3 вперёд, 4 вниз-вперёд.
-  `legFrame` анимацией предмета не управляется.
-- Позиция кисти в кадре (передняя рука): 0 = (12,39), 1 = (10,20),
-  2 = (25,20), 3 = (27,34), 4 = (25,39). Совпадает с таблицей смещений оригинала.
-- Стили (`Item.useStyle`): 0 None, 1 Swing (мечи, кирки, молоты, топоры),
-  2 EatFood, 3 Thrust, 4 HoldUp, 5 Shoot (луки, ружья, пистолеты, посохи),
+- `itemAnimation` decreases from `itemAnimationMax` to 0, one tick = one frame.
+  `bodyFrame` for rows 1–4: 1 arm up, 2 up-forward, 3 forward, 4 down-forward.
+  `legFrame` is not controlled by the item animation.
+- Hand position in the frame (front arm): 0 = (12,39), 1 = (10,20),
+  2 = (25,20), 3 = (27,34), 4 = (25,39). Matches the original's offset table.
+- Styles (`Item.useStyle`): 0 None, 1 Swing (swords, pickaxes, hammers, axes),
+  2 EatFood, 3 Thrust, 4 HoldUp, 5 Shoot (bows, guns, pistols, staves),
   6 DrinkLong, 7 DrinkOld, 8 GolfPlay, 9 DrinkLiquid, 10 Hidden,
   11 MowTheLawn, 12 Guitar, 13 Rapier, 14 RaiseLamp, 15 HoldOrb, 16 PlaySound.
-- Swing: кадры 1→2→3 по прогрессу (>, >1/3, иначе), поворот предмета
-  `(anim/max − 0.5)·(−dir)·3.5 − 0.3·dir` рад; хитбокс расширяется к концу.
-- Shoot: кадр 3 по умолчанию, 2 при прицеле вверх, 4 вниз. Выстрел на первом
-  тике анимации, затем `itemTime = useTime`; повтор каждые `useTime`, если
-  `useTime < useAnimation` и кнопка удерживается. Лук и пистолет не
-  различаются анимацией, только данными предмета.
-- Копание: отдельного стиля нет, кирка использует Swing; урон тайлу идёт,
-  когда `toolTime == 0` и кнопка зажата, поэтому за один замах проходит 1–2 удара.
+- Swing: frames 1→2→3 by progress (>, >1/3, otherwise), item rotation
+  `(anim/max − 0.5)·(−dir)·3.5 − 0.3·dir` rad; the hitbox expands toward the end.
+- Shoot: frame 3 by default, 2 when aiming up, 4 when aiming down. The shot fires on the first
+  tick of the animation, then `itemTime = useTime`; repeats every `useTime` if
+  `useTime < useAnimation` and the button is held. A bow and a gun do not
+  differ by animation, only by item data.
+- Digging: there is no separate style, the pickaxe uses Swing; tile damage is dealt
+  when `toolTime == 0` and the button is held, so 1–2 hits occur per swing.
 
-### Питьё и еда (useStyle 9/2)
+### Drinking and eating (useStyle 9/2)
 
-Обозначения: `dir` = направление, `ratio = itemAnimation / itemAnimationMax`,
-`t = clamp((1 − ratio) / 0.7, 0, 1)`, `MountedCenter` = центр хитбокса.
+Notation: `dir` = direction, `ratio = itemAnimation / itemAnimationMax`,
+`t = clamp((1 − ratio) / 0.7, 0, 1)`, `MountedCenter` = hitbox center.
 
-- **DrinkLiquid (зелья, 17 тиков)**: кадр тела 0; передняя рука составная,
-  поворот `dir·(−π/5 − (2π/5)·t)` (от −36° до −108° при dir=1), атласная строка
-  Full (Y=0), X=2; задняя рука обычная (2,2). Поворот предмета
-  `t·(−dir)·2 + 0.7·dir`; позиция
-  `MountedCenter + (hand − MountedCenter)·k + (dir·s, 0)`, где
+- **DrinkLiquid (potions, 17 ticks)**: body frame 0; the front arm is composite,
+  rotation `dir·(−π/5 − (2π/5)·t)` (from −36° to −108° at dir=1), atlas row
+  Full (Y=0), X=2; the back arm is normal (2,2). Item rotation
+  `t·(−dir)·2 + 0.7·dir`; position
+  `MountedCenter + (hand − MountedCenter)·k + (dir·s, 0)`, where
   `k = lerp(1.5, 1.2, t)`, `s = lerp(8, 2, t)`.
-- **Кисть составной руки**: `φ = θ + π/2`, `u = (cos φ, sin φ)`, `L = 10`
-  (Full; 8/6/4 для остальных растяжений);
-  при dir=1 `hand = MountedCenter + u·L + (−4,−2) + R(φ)(0,3)`,
-  при dir=−1 `+ (+4,−2) + R(φ)(0,−3)`.
-- **Пивот передней руки**: `(20 − 5·dir, 28)` в ячейке; задней —
-  `(20 + 6·dir, 28 + 2·grav)`; рукава — `(20, 28)`.
-- **EatFood**: кадр тела 3; обе руки `−π/2·dir`; растяжение
-  Full→3/4→Quarter→None по фазам (p ≤ 0.25 / 0.5 / 0.75 / дальше); предмет в
-  `MountedCenter + ((n + 10 − W/2)·dir, H/2 − 4)`, n = 8/6/4/2, поворот 0.
-- Порядок слоёв в руке: предмет → передняя рука → переднее плечо.
-- Реализовано: DrinkLiquid (передняя составная рука, кисть, предмет) и
-  EatFood (передняя и задняя составные руки, стадии растяжения). Точное
-  смещение предмета у еды зависит от размера кадра предмета (W×H) и пока
-  приближено; задняя рука в позе питья остаётся обычной.
+- **Composite arm hand**: `φ = θ + π/2`, `u = (cos φ, sin φ)`, `L = 10`
+  (Full; 8/6/4 for the other stretches);
+  at dir=1 `hand = MountedCenter + u·L + (−4,−2) + R(φ)(0,3)`,
+  at dir=−1 `+ (+4,−2) + R(φ)(0,−3)`.
+- **Front arm pivot**: `(20 − 5·dir, 28)` in the cell; back arm —
+  `(20 + 6·dir, 28 + 2·grav)`; sleeves — `(20, 28)`.
+- **EatFood**: body frame 3; both arms `−π/2·dir`; stretch
+  Full→3/4→Quarter→None by phases (p ≤ 0.25 / 0.5 / 0.75 / beyond); the item at
+  `MountedCenter + ((n + 10 − W/2)·dir, H/2 − 4)`, n = 8/6/4/2, rotation 0.
+- Layer order in the hand: item → front arm → front shoulder.
+- Implemented: DrinkLiquid (composite front arm, hand, item) and
+  EatFood (composite front and back arms, stretch stages). The exact item
+  offset for food depends on the item frame size (W×H) and is currently
+  approximated; the back arm in the drinking pose stays normal.
 
-### Удержание (holdStyle)
+### Holding (holdStyle)
 
-При `itemAnimation == 0` и ненулевом `holdStyle` оригинал использует отдельные
-позы: 1 HoldFront → кадр 3, 2 HoldUp → кадр 2, 3 HoldHeavy → кадр 3,
-4 HoldGolfClub → кадр 0, 5 HoldGuitar → кадр 3, 7 HoldRadio → кадр 11;
-6 HoldLamp, 8 HoldOrb и 9 DrinkLiquid рисуются особыми составными руками.
-`ItemCheck_ApplyHoldStyle` дополнительно задаёт составные руки и точные
-смещения от предмета. В реализации есть `PlayerLook.hold_style` и таблица
-`hold_style(item)` для прототипных предметов; пока подтверждён только факел
-(`HoldFront`), остальные предметы держатся в базовой позе, пока таблица не
-пополнится.
+When `itemAnimation == 0` and `holdStyle` is non-zero, the original uses separate
+poses: 1 HoldFront → frame 3, 2 HoldUp → frame 2, 3 HoldHeavy → frame 3,
+4 HoldGolfClub → frame 0, 5 HoldGuitar → frame 3, 7 HoldRadio → frame 11;
+6 HoldLamp, 8 HoldOrb and 9 DrinkLiquid are drawn with special composite arms.
+`ItemCheck_ApplyHoldStyle` additionally sets composite arms and exact
+item offsets. The implementation has `PlayerLook.hold_style` and the table
+`hold_style(item)` for prototype items; so far only the torch is confirmed
+(`HoldFront`), the other items are held in the base pose until the table
+is filled in.
 
-## Открытые вопросы
+## Open questions
 
-- Семантика ячеек атласа для поз использования предметов не подтверждена.
-- Fallback головы/глаз у стилей 1–9 не проверен.
-- Точные смещения анимации (`headPosition`/`bodyPosition`/`legPosition`)
-  не измерены.
+- The atlas cell semantics for item-use poses are not confirmed.
+- The head/eye fallback for styles 1–9 has not been checked.
+- The exact animation offsets (`headPosition`/`bodyPosition`/`legPosition`)
+  have not been measured.

@@ -1,29 +1,29 @@
-# 0010. Реестр NPC как источник истины
+# 0010. NPC registry as the source of truth
 
-## Контекст
+## Context
 
-`NpcType` (216 вариантов) требовал пяти ручных match-веток на каждый новый
-NPC плюс записи в спавн-таблицах, allow-list теста и клиентских спрайтах.
-`from_id` и `requires_hardmode` заканчиваются `_ =>`, поэтому пропуск NPC там
-не ловится компилятором.
+`NpcType` (216 variants) required five manual match arms for each new
+NPC plus entries in spawn tables, the test allow-list, and client sprites.
+`from_id` and `requires_hardmode` end with `_ =>`, so a missing NPC there
+is not caught by the compiler.
 
-## Решение
+## Decision
 
-- `macro_rules! npc_registry` в `crates/terraria-entities/src/npc/registry.rs`
-  как единственный источник истины: одна запись на NPC (`Variant = id,
-  "Name", |id, x, y| Npc::constructor(id, x, y);` с doc-комментарием).
-- Макрос генерирует `NtpType`, `id`, `name`, `from_id`, `spawn`.
-- AI, `update_*` и семейные конструкторы остаются обычным Rust-кодом в
-  `npc/mod.rs`, который дальше разбивается по семействам.
-- build.rs и proc-macro отклонены: в записях нужны Rust-выражения, а лишние
-  build-шаги и зависимости не оправданы.
-- `requires_hardmode` переедет в реестр отдельной фазой, после
-  differential-проверки golden-списка.
+- `macro_rules! npc_registry` in `crates/terraria-entities/src/npc/registry.rs`
+  as the single source of truth: one entry per NPC (`Variant = id,
+  "Name", |id, x, y| Npc::constructor(id, x, y);` with a doc comment).
+- The macro generates `NtpType`, `id`, `name`, `from_id`, `spawn`.
+- AI, `update_*`, and family constructors remain ordinary Rust code in
+  `npc/mod.rs`, which is further split by family.
+- build.rs and proc-macro are rejected: the entries need Rust expressions, and extra
+  build steps and dependencies are not justified.
+- `requires_hardmode` will move into the registry as a separate phase, after
+  differential verification of the golden list.
 
-## Последствия
+## Consequences
 
-- Новый NPC с существующим AI = одна запись в реестре.
-- Golden-снимки реестра и Hardmode-списка фиксируют поведение до, во время и
-  после миграции.
-- Общий `npc.rs` остаётся точкой сериализации до разбиения поведения по
-  семействам.
+- A new NPC with an existing AI = one entry in the registry.
+- Golden snapshots of the registry and the Hardmode list pin behavior before, during, and
+  after migration.
+- The shared `npc.rs` remains the serialization point until behavior is split by
+  family.

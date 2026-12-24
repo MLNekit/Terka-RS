@@ -1,38 +1,38 @@
 # Owl
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Owl` (внутренний id 437), общий `Ai::Critter`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Owl` (internal id 437), shared `Ai::Critter`.
 
-## Характеристики (Terraria NPC 611, Classic)
+## Stats (Terraria NPC 611, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, Forest/Hallow, ночь, рядом с городом | высокая |
-| AI | Bird AI | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 20% | высокая |
-| Хитбокс | 18×34 (вторичные данные) | средняя |
+| Type | Critter, Forest/Hallow, night, near town | high |
+| AI | Bird AI | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 20% | high |
+| Hitbox | 18×34 (secondary data) | medium |
 
-Ловится Bug Net; Owl Cage; приманкой не служит; продаётся за 10S.
-Owl Mimic (NPC 689, 1%) — отдельная сущность, не реализована.
+Caught with Bug Net; Owl Cage; not used as bait; sells for 10S.
+Owl Mimic (NPC 689, 1%) — separate entity, not implemented.
 
-## Спавн
+## Spawn
 
-- Поверхность, Forest или Hallow, ночью, не в дождь, рядом с town NPC;
-  также при тряске дерева (1.3675%). Статуя даёт неловимых.
+- Surface, Forest or Hallow, at night, not during rain, near a town NPC;
+  also when shaking trees (1.3675%). Statue gives uncatchable ones.
 
-## Текстура
+## Texture
 
-- `NPC_611`: лист **40×520**, **13 кадров 40×40** (границы по прозрачным строкам).
+- `NPC_611`: sheet **40×520**, **13 frames 40×40** (boundaries by transparent rows).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::owl`: 18×34 (вторичные данные), 5 HP, урон 0, defense 0,
+- `Npc::owl`: 18×34 (secondary data), 5 HP, damage 0, defense 0,
   KB resist 0.20, `Ai::Critter`.
-- Спрайт: `NPC_611` (40×40, 13 кадров).
+- Sprite: `NPC_611` (40×40, 13 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Спавн и поимка не реализованы; Owl Mimic не добавлен.
+- Spawn and catching are not implemented; Owl Mimic is not added.

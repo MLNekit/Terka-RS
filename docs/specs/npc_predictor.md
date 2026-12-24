@@ -1,50 +1,50 @@
 # Predictor
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Predictor` (внутренний id 393), общий `Ai::SkeletonArcher`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Predictor` (internal id 393), shared `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 424, Classic)
+## Characteristics (Terraria NPC 424, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Lunar Events (Nebula), Hardmode | высокая |
-| AI | Fighter AI + Nebula Piercer | высокая |
-| Max Life | 700 | высокая |
-| Контактный урон | 80 | высокая |
-| Урон снаряда | 120 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 40% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40) | низкая |
+| Type | Enemy, Lunar Events (Nebula), Hardmode | high |
+| AI | Fighter AI + Nebula Piercer | high |
+| Max Life | 700 | high |
+| Contact damage | 80 | high |
+| Projectile damage | 120 | high |
+| Defense | 30 | high |
+| KB resist | 40% | high |
+| Hitbox | not published (18×40 in the project) | low |
 
-Монет нет; только баннер. Иммунитет к Shimmering.
+No coins; banner only. Immune to Shimmering.
 
 ## AI
 
-- Медленно ходит (~5 mph), при цели ≤43.75 тайлов и прямой видимости
-  останавливается и раз в 3 с выпускает 4–5 Piercer'ов (источники
-  расходятся), узким конусом. Удар сбрасывает кулдаун до 0.52 с.
-  Не стреляет в прыжке. Единственный небулярный враг, полностью
-  блокируемый стенами.
-- Expert/Master: только масштабирование статов.
+- Walks slowly (~5 mph); with a target at ≤43.75 tiles and a clear line of sight
+  it stops and once every 3 s fires 4–5 Piercers (sources
+  disagree), in a narrow cone. A hit resets the cooldown to 0.52 s.
+  Does not fire while jumping. The only Nebula enemy fully
+  blocked by walls.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Зона Nebula Pillar: шанс 3/11, максимум 3.
+- Nebula Pillar zone: chance 3/11, maximum 3.
 
-## Текстура
+## Texture
 
-- `NPC_424`: лист **50×792**, **12 кадров 50×66** (1 колонка).
+- `NPC_424`: sheet **50×792**, **12 frames 50×66** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::predictor`: 18×40 (провизорно), 700 HP, урон 80, defense 30,
+- `Npc::predictor`: 18×40 (provisional), 700 HP, damage 80, defense 30,
   KB resist 0.40.
-- AI: `Ai::SkeletonArcher` (темп общий лучника, а не 3 с).
-- Сервер: `ProjectileType::NebulaPiercer` (74) по `Projectile_573` (14×26),
-  урон 120, 480 px/s.
-- Спрайт: `NPC_424` (50×66, 12 кадров).
+- AI: `Ai::SkeletonArcher` (shared archer cadence, not 3 s).
+- Server: `ProjectileType::NebulaPiercer` (74) using `Projectile_573` (14×26),
+  damage 120, 480 px/s.
+- Sprite: `NPC_424` (50×66, 12 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и точные тайминги не публикуются; конус из нескольких снарядов
-  не реализован (один снаряд за выстрел).
+- Hitbox and exact timings are not published; the multi-projectile cone
+  is not implemented (one projectile per shot).

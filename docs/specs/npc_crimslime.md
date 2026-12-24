@@ -1,49 +1,49 @@
 # Crimslime
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Crimslime` (внутренний id 301), общий `Ai::Slime`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Crimslime` (internal id 301), shared `Ai::Slime`.
 
-## Характеристики (Terraria NPC 183, Classic)
+## Stats (Terraria NPC 183, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Slime, The Crimson, Hardmode | высокая |
-| AI | Slime AI | высокая |
-| Max Life | 200 | высокая |
-| Контактный урон | 60 | высокая |
-| Defense | 26 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | 44×33 (вторичные данные; кадр текстуры 44×34) | средняя |
-| Дебафф | Darkness 25%, 15 с | высокая |
-| Монеты | 4S | высокая |
+| Type | Enemy, Slime, The Crimson, Hardmode | high |
+| AI | Slime AI | high |
+| Max Life | 200 | high |
+| Contact damage | 60 | high |
+| Defense | 26 | high |
+| KB resist | 0% | high |
+| Hitbox | 44×33 (secondary data; texture frame 44×34) | medium |
+| Debuff | Darkness 25%, 15 s | high |
+| Coins | 4S | high |
 
-Размеры спавна 85/100/115% с отдельными вариантами LittleCrimslime (-24)
-и BigCrimslime (-25); их статы не моделируются.
-Дропы: Gel 2–4 (100%), Blindfold 1%, Meat Grinder 0.5%, Monster Meat 0.07%,
-баннер. Иммунитет к Bleeding, Hemorrhage, Poisoned. Royal Gel делает пассивным.
+Spawn sizes 85/100/115% with separate variants LittleCrimslime (-24)
+and BigCrimslime (-25); their stats are not modeled.
+Drops: Gel 2–4 (100%), Blindfold 1%, Meat Grinder 0.5%, Monster Meat 0.07%,
+banner. Immunity to Bleeding, Hemorrhage, Poisoned. Royal Gel makes it passive.
 
 ## AI
 
-- Slime AI: прыгает к игроку, плавает, запрыгивает на платформы, не спрыгивает.
-- Фаз и снарядов нет; тайминги прыжков не публикуются.
-- Expert/Master: только масштабирование статов, KB resist и длительности Darkness.
+- Slime AI: jumps at the player, swims, jumps onto platforms, does not jump off.
+- No phases or projectiles; jump timings are not published.
+- Expert/Master: only stat scaling, KB resist and Darkness duration.
 
-## Спавн
+## Spawn
 
-- Hardmode, The Crimson. Веса и лимиты не публикуются.
-- В проекте: `UNDERGROUND` (Crimson не моделируется), комментарий в таблице.
+- Hardmode, The Crimson. Weights and limits are not published.
+- In the project: `UNDERGROUND` (Crimson is not modeled), a comment in the table.
 
-## Текстура
+## Texture
 
-- `NPC_183`: лист **44×68**, **2 кадра 44×34** (1 колонка) — измерено.
+- `NPC_183`: sheet **44×68**, **2 frames 44×34** (1 column) — measured.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::crimslime`: 44×33 (вторичные данные), 200 HP, урон 60, defense 26.
-- Контакт: Darkness с шансом 25% на 15 с.
-- Спрайт: `NPC_183` (44×34, 2 кадра). Спавн: `UNDERGROUND`, Hardmode-флаг.
+- `Npc::crimslime`: 44×33 (secondary data), 200 HP, damage 60, defense 26.
+- Contact: Darkness with a 25% chance for 15 s.
+- Sprite: `NPC_183` (44×34, 2 frames). Spawn: `UNDERGROUND`, Hardmode flag.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс вторичен; тайминги Slime AI не публикуются.
-- Варианты размера (Little/Big) не реализованы.
+- The hitbox is secondary; Slime AI timings are not published.
+- Size variants (Little/Big) are not implemented.

@@ -1,86 +1,86 @@
-# Desert Spirit и Desert Spirit's Curse
+# Desert Spirit and Desert Spirit's Curse
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::DesertSpirit` (внутренний id 158), `Ai::DesertSpirit`,
-`ProjectileType::DesertCurse` (внутренний id 34).
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::DesertSpirit` (internal id 158), `Ai::DesertSpirit`,
+`ProjectileType::DesertCurse` (internal id 34).
 
-## Характеристики (Terraria NPC 533, Classic)
+## Stats (Terraria NPC 533, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Hardmode | высокая |
-| AI | Caster AI | высокая |
-| Max Life | 220 | высокая |
-| Контактный урон | 40 | высокая |
-| Урон снаряда | 60 | высокая |
-| Defense | 20 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не опубликован (в реализации 18×40) | не подтверждено |
-| Монеты | 12S | высокая |
+| Type | Enemy, Hardmode | high |
+| AI | Caster AI | high |
+| Max Life | 220 | high |
+| Contact damage | 40 | high |
+| Projectile damage | 60 | high |
+| Defense | 20 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (18×40 in implementation) | unconfirmed |
+| Coins | 12S | high |
 
-Дропы: Desert Spirit Lamp 2.5%, Djinn's Curse 3.25% (взаимоисключающие),
+Drops: Desert Spirit Lamp 2.5%, Djinn's Curse 3.25% (mutually exclusive),
 Eater Of Life 0.5%.
 
 ## AI
 
-- Caster AI: только телепорт.
-- Телепорт сразу при спавне, далее каждые **6 с**.
-- **5 Desert Spirit's Curse** после телепорта: замах **4 с** перед первым,
-  затем по **0.5 с**.
-- Удар: шанс **2/3** → кулдаун телепорта 3 с и запрет стрельбы до
-  следующего телепорта.
-- Точка телепорта: квадрат 41×41, >5 тайлов, площадка 3×4 над
-  неактивированной опорой без лавы. Требования к стене Подземелья нет
-  (в отличие от Dungeon-кастеров) — в реализации проверка стены для него
-  отключена.
+- Caster AI: teleport only.
+- Teleport immediately on spawn, then every **6 s**.
+- **5 Desert Spirit's Curse** after teleporting: wind-up **4 s** before the
+  first, then **0.5 s** each.
+- Hit: chance **2/3** → teleport cooldown 3 s and no shooting until the
+  next teleport.
+- Teleport point: a 41×41 square, >5 tiles, a 3×4 pad above an
+  inactive support without lava. There is no Dungeon wall requirement
+  (unlike Dungeon casters) — in the implementation the wall check is
+  disabled for it.
 
 ## Desert Spirit's Curse (Projectile 596)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_596` → **20×120** | измерено |
-| Кадры | вероятно 6 × 20×20 | средняя |
-| Урон | 60 (только взрыв) | высокая |
-| Наведение | homing на ближайшего игрока | высокая |
-| Блоки | проходит сквозь | высокая |
-| Прямое попадание | урона не наносит | высокая |
-| Время жизни | 3 с, затем взрыв | высокая |
-| Дебафф | не задокументирован | средняя |
-| Скорость/гравитация/радиус взрыва | не опубликованы | неизвестно |
+| Texture | `Projectile_596` → **20×120** | measured |
+| Frames | probably 6 × 20×20 | medium |
+| Damage | 60 (explosion only) | high |
+| Homing | homes on the nearest player | high |
+| Blocks | passes through | high |
+| Direct hit | deals no damage | high |
+| Lifetime | 3 s, then explodes | high |
+| Debuff | not documented | medium |
+| Speed/gravity/explosion radius | not published | unknown |
 
-## Спавн
+## Spawn
 
 - Hardmode, Underground Desert + Underground Corruption/Crimson.
-- Sandstorm не требуется (в отличие от Sand Elemental).
-- Вес спавна и лимиты не опубликованы.
+- No Sandstorm required (unlike Sand Elemental).
+- Spawn weight and limits are not published.
 
-## Текстура NPC
+## NPC texture
 
-- `NPC_533`: лист **44×1024**, **16 кадров 44×64** (1 колонка).
-- Кадры 0–7 и 8–15 имеют одинаковый профиль силуэта, вторая группа сдвинута
-  на +2 px вправо; семантика не подтверждена.
+- `NPC_533`: sheet **44×1024**, **16 frames of 44×64** (1 column).
+- Frames 0–7 and 8–15 have the same silhouette profile, the second group is
+  shifted by +2 px to the right; semantics are unconfirmed.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::desert_spirit`: 18×40, 220 HP, урон 40, defense 20, KB resist 1.0.
-- `Ai::DesertSpirit { attack_timer, shots, teleport_timer }`: телепорт при
-  спавне и каждые 6 с, 5 проклятий (4 с, затем 0.5 с), 2/3 шанс прерывания
-  при ударе (детерминированный `SplitMix64`).
-- `try_teleport` получил флаг `require_dungeon_wall` (true для Dark Caster,
-  Necromancer, Diabolist; false для Desert Spirit).
-- `ProjectileType::DesertCurse`: hazard 20×20, 180 px/s, самонаведение на
-  ближайшего игрока, сквозь блоки, без прямого урона; через 3 с взрывается
-  и наносит 60 в радиусе 40 px.
-- Спавн: добавлен в подземный ростер (пустыня/Corruption/Crimson не
-  смоделированы).
-- Спрайты: `NPC_533` (16 кадров), `Projectile_596` (6 кадров 20×20).
+- `Npc::desert_spirit`: 18×40, 220 HP, damage 40, defense 20, KB resist 1.0.
+- `Ai::DesertSpirit { attack_timer, shots, teleport_timer }`: teleport on
+  spawn and every 6 s, 5 curses (4 s, then 0.5 s), 2/3 chance to interrupt
+  on hit (deterministic `SplitMix64`).
+- `try_teleport` gained the `require_dungeon_wall` flag (true for Dark Caster,
+  Necromancer, Diabolist; false for Desert Spirit).
+- `ProjectileType::DesertCurse`: hazard 20×20, 180 px/s, self-homing on the
+  nearest player, passes through blocks, no direct damage; after 3 s it
+  explodes and deals 60 within a 40 px radius.
+- Spawn: added to the underground roster (desert/Corruption/Crimson are not
+  modeled).
+- Sprites: `NPC_533` (16 frames), `Projectile_596` (6 frames of 20×20).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбоксы NPC и проклятия, радиус взрыва, скорость и гравитация не
-  подтверждены.
-- Прямое попадание урона не наносит (как в оригинале), но pierce-детали и
-  уничтожаемость снаряда ударом не проверены.
-- Сетка кадров `Projectile_596` (6×20 или 5×24) и семантика кадров NPC не
-  подтверждены.
-- Hardmode и биомный спавн не смоделированы.
+- The hitboxes of the NPC and the curse, the explosion radius, speed and
+  gravity are unconfirmed.
+- A direct hit deals no damage (as in the original), but pierce details and
+  whether the projectile is destroyed by a hit have not been checked.
+- The frame grid of `Projectile_596` (6×20 or 5×24) and the NPC frame
+  semantics are unconfirmed.
+- Hardmode and biome spawn are not modeled.

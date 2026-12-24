@@ -1,61 +1,62 @@
 # Martian Probe
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::MartianProbe` (внутренний id 316), `Ai::MartianProbe`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::MartianProbe` (internal id 316), `Ai::MartianProbe`.
 
-## Характеристики (Terraria NPC 399, Classic)
+## Stats (Terraria NPC 399, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Hardmode (post-Golem), не атакует | высокая |
-| AI | Martian Probe AI (aiStyle 80) | высокая |
-| Max Life | 500 | высокая |
-| Контактный урон | 5 | высокая |
-| Defense | 5 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не публикуется (в проекте 30×30 провизорно) | низкая |
-| Дебафф | не опубликован | низкая |
-| Монеты/дропы | не опубликованы | низкая |
+| Type | Flying Enemy, Hardmode (post-Golem), does not attack | high |
+| AI | Martian Probe AI (aiStyle 80) | high |
+| Max Life | 500 | high |
+| Contact damage | 5 | high |
+| Defense | 5 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (project 30×30 provisional) | low |
+| Debuff | not published | low |
+| Coins/drops | not published | low |
 
-Иммунитеты: Poisoned, Bleeding/Hemorrhage, Confused, Shimmering.
-Снарядов нет; сканирующий луч — визуальный эффект.
+Immunities: Poisoned, Bleeding/Hemorrhage, Confused, Shimmering.
+No projectiles; the scanning beam is a visual effect.
 
 ## AI
 
-- Летает со светло-зелёным лучом. При обнаружении игрока луч краснеет, щуп
-  получает проход сквозь блоки и пытается улететь вверх.
-- «Побег» засчитывается, если он прожил 3 с после обнаружения или достиг
-  верхней границы мира. Тогда он исчезает и запускает Martian Madness.
-- Атака по нему не вызывает обнаружения; только прямое сканирование лучом.
-- Expert/Master: только масштабирование жизни и урона.
+- Flies with a light-green beam. On detecting the player the beam turns red,
+  the probe gains pass-through-blocks and tries to fly upward.
+- "Escape" is counted if it has survived 3 s after detection or reached the
+  top of the world. It then disappears and triggers Martian Madness.
+- Attacking it does not trigger detection; only direct scanning with the beam
+  does.
+- Expert/Master: health and damage scaling only.
 
-## Спавн
+## Spawn
 
-- Над поверхностью во внешних двух третях мира, чаще в Space; одновременно
-  не более одного. Не спавнится при боссе, вторжениях, Lunar Events и т.п.
-  Эффективный NPC count = 0. Шансы (вторичные данные): 1/100 до события
-  и 1/400 после над поверхностью; в Space 1/8 и 1/30.
-- В проекте естественный спавн щупа не подключён: его можно создать
-  вручную/событием.
+- Above the surface in the outer two-thirds of the world, more often in Space;
+  at most one at a time. Does not spawn during a boss, invasions, Lunar Events,
+  etc. Effective NPC count = 0. Chances (secondary data): 1/100 before the
+  event and 1/400 after it above the surface; in Space 1/8 and 1/30.
+- The project does not hook up natural probe spawning: it can be created
+  manually/via an event.
 
-## Текстура
+## Texture
 
-- `NPC_399`: лист **42×640**, **8 кадров 42×80** (1 колонка; 4 зелёных
-  и 4 красных состояния обнаружения) — вывод по визуальному ряду.
+- `NPC_399`: sheet **42×640**, **8 frames 42×80** (1 column; 4 green and 4 red
+  detection states) — inferred from the visual sequence.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::martian_probe`: 30×30 (провизорно), 500 HP, урон 5, defense 5,
+- `Npc::martian_probe`: 30×30 (provisional), 500 HP, damage 5, defense 5,
   KB resist 1.0.
-- `Ai::MartianProbe { escape_timer, detected }`: летит (`update_flying`);
-  при игроке в радиусе 800 px (50 тайлов; радиус не публикуется) и прямой
-  видимости переходит в побег: `no_collision`, подъём 240 px/s, таймер 3 с
-  или верх мира → `probe_escape`.
-- `GameState::apply_probe_escapes` запускает Martian Madness, если события
-  ещё нет; щуп исчезает.
-- Спрайт: `NPC_399` (42×80, 8 кадров).
+- `Ai::MartianProbe { escape_timer, detected }`: flies (`update_flying`);
+  with the player within 800 px (50 tiles; radius not published) and line of
+  sight, switches to escape: `no_collision`, ascent 240 px/s, a 3 s timer or
+  the top of the world → `probe_escape`.
+- `GameState::apply_probe_escapes` starts Martian Madness if the event is not
+  already active; the probe disappears.
+- Sprite: `NPC_399` (42×80, 8 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точный радиус/длина луча, хитбокс и тайминги не публикуются.
-- Спавн-шансы и условия Space/двух третей мира не моделируются.
+- Exact radius/beam length, hitbox and timings are not published.
+- Spawn chances and Space/outer-two-thirds conditions are not modeled.

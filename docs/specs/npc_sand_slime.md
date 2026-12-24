@@ -1,43 +1,43 @@
 # Sand Slime
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SandSlime` (внутренний id 426), общий `Ai::Slime`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SandSlime` (internal id 426), shared `Ai::Slime`.
 
-## Характеристики (Terraria NPC 537, Classic)
+## Characteristics (Terraria NPC 537, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Slime, Underground Desert, pre-Hardmode | высокая |
-| AI | Slime AI | высокая |
-| Max Life | 50 | высокая |
-| Контактный урон | 15 | высокая |
-| Defense | 5 | высокая |
-| KB resist | 30% | высокая |
-| Хитбокс | не публикуется (в проекте 24×18) | низкая |
+| Type | Slime, Underground Desert, pre-Hardmode | high |
+| AI | Slime AI | high |
+| Max Life | 50 | high |
+| Contact damage | 15 | high |
+| Defense | 5 | high |
+| KB resist | 30% | high |
+| Hitbox | not published (24×18 in the project) | low |
 
-Монеты 75C. Дропы: Gel 2–3 (100%), Slime Staff 0.013%, баннер.
-Иммунитеты: Bleeding, Hemorrhage, Poisoned. Royal Gel делает пассивным.
+Coins 75C. Drops: Gel 2–3 (100%), Slime Staff 0.013%, banner.
+Immunities: Bleeding, Hemorrhage, Poisoned. Royal Gel makes it passive.
 
 ## AI
 
-- Обычный Slime AI: цикл «2 обычных прыжка + высокий», кулдауны 2 и 3.33 с
-  (вторичные данные из кода).
-- Expert/Master: масштабирование статов и KB resist.
+- Regular Slime AI: the "2 regular jumps + high jump" cycle, cooldowns 2 and 3.33 s
+  (secondary data from the code).
+- Expert/Master: stat scaling and KB resist.
 
-## Спавн
+## Spawn
 
-- Underground Desert; effective NPC count 2. Вес не публикуется.
+- Underground Desert; effective NPC count 2. Weight is not published.
 
-## Текстура
+## Texture
 
-- `NPC_537`: лист **38×84**, **2 кадра 38×42** (кадры наложения).
+- `NPC_537`: sheet **38×84**, **2 frames 38×42** (overlay frames).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::sand_slime`: 24×18 (провизорно), 50 HP, урон 15, defense 5,
+- `Npc::sand_slime`: 24×18 (provisional), 50 HP, damage 15, defense 5,
   KB resist 0.30, `Ai::Slime`.
-- Спрайт: `NPC_537` (38×42, 2 кадра).
+- Sprite: `NPC_537` (38×42, 2 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и вес спавна не публикуются; Gel/Slime Staff не добавлены.
+- Hitbox and spawn weight are not published; Gel/Slime Staff are not added.

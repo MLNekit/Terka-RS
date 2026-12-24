@@ -1,60 +1,60 @@
 # Fungi Bulb
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::FungiBulb` (внутренний id 256), `Ai::Plant`.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::FungiBulb` (internal id 256), `Ai::Plant`.
 
-## Характеристики (Terraria NPC 259, Classic)
+## Stats (Terraria NPC 259, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Glowing Mushroom biome | высокая |
-| AI | Plant AI (стиль 13), привязан к блоку-якорю | высокая |
-| Max Life | 90 | высокая |
-| Контактный урон | 24 | высокая |
-| Defense | 4 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не публикуется (в реализации 26×30) | не подтверждено |
-| Дебафф | не накладывает | высокая |
-| Монеты | 3S 50C | средняя |
+| Type | Enemy, Glowing Mushroom biome | high |
+| AI | Plant AI (style 13), attached to an anchor block | high |
+| Max Life | 90 | high |
+| Contact damage | 24 | high |
+| Defense | 4 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (26×30 in the implementation) | unconfirmed |
+| Debuff | applies none | high |
+| Coins | 3S 50C | medium |
 
-Дропы: только баннер за 50 убийств. Иммунитеты: Bleeding, Confused,
-Poisoned, Hemorrhage; также иммунитет к лаве.
+Drops: banner only, after 50 kills. Immunities: Bleeding, Confused,
+Poisoned, Hemorrhage; also immune to lava.
 
 ## AI
 
-- Растение, привязанное к блоку-якорю: стоит на месте и тянется стеблем
-  к игроку, как Man Eater, но менее агрессивно.
-- Цикл: «normal» до 6.2 тайла (5 с), «extended» до 8.1 тайла (2.5 с).
-- **Не стреляет спорами** — это делает Giant Fungi Bulb (NPC 260).
-- Expert/Master: только масштабирование статов.
-- С 1.3.3 блок-якорь нельзя разрушить (в old-gen/3DS разрушение убивало).
+- A plant attached to an anchor block: stands in place and stretches its stem
+  toward the player, like Man Eater, but less aggressively.
+- Cycle: "normal" up to 6.2 tiles (5 s), "extended" up to 8.1 tiles (2.5 s).
+- **Does not shoot spores** — that is done by Giant Fungi Bulb (NPC 260).
+- Expert/Master: stat scaling only.
+- Since 1.3.3 the anchor block cannot be destroyed (in old-gen/3DS destroying it killed the plant).
 
-## Спавн
+## Spawn
 
-- Surface Glowing Mushroom biome (pre-Hardmode); в Hardmode также
-  Underground Glowing Mushroom biome. «Uncommon», effective NPC count 0.3.
-- Spawn weight и лимиты не публикуются.
+- Surface Glowing Mushroom biome (pre-Hardmode); in Hardmode also the
+  Underground Glowing Mushroom biome. "Uncommon", effective NPC count 0.3.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_259`: лист **28×128**, **4 кадра 28×32** (1 колонка) — измерено
-  декодированием `NPC_259.xnb`.
-- Семантика кадров (вытягивание/сжатие стебля) не подтверждена.
+- `NPC_259`: sheet **28×128**, **4 frames of 28×32** (1 column) — measured by
+  decoding `NPC_259.xnb`.
+- The semantics of the frames (stem extending/contracting) are not confirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::fungi_bulb`: 26×30 (провизорно), 90 HP, урон 24, defense 4,
-  KB resist 1.0, `no_collision`, якорь в нижнем центре.
-- `Ai::Plant`: общий с Man Eater и Angry Trapper; используются диапазоны
-  проекта, а не точные 6.2/8.1 тайла.
-- Спавн: добавлен в `UNDERGROUND` (биом Glowing Mushroom не смоделирован);
-  без Hardmode-гейта, так как на поверхности грибной биом доступен
-  до Hardmode.
-- Спрайт: `NPC_259` (28×32, 4 кадра).
+- `Npc::fungi_bulb`: 26×30 (provisional), 90 HP, damage 24, defense 4,
+  KB resist 1.0, `no_collision`, anchor at the bottom center.
+- `Ai::Plant`: shared with Man Eater and Angry Trapper; the project's ranges are used,
+  not the exact 6.2/8.1 tiles.
+- Spawn: added to `UNDERGROUND` (the Glowing Mushroom biome is not modeled);
+  no Hardmode gate, since on the surface the mushroom biome is available
+  before Hardmode.
+- Sprite: `NPC_259` (28×32, 4 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Точные диапазоны 6.2/8.1 тайла и тайминги цикла не воспроизведены.
-- Spawn weight и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
+- The hitbox is not published.
+- The exact 6.2/8.1 tile ranges and cycle timings are not reproduced.
+- Spawn weight and limits are not published.
+- The animation frame semantics are not confirmed.

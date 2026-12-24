@@ -1,60 +1,60 @@
 # Derpling
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Derpling` (внутренний id 193), `Ai::Derpling { jump_timer }`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Derpling` (internal id 193), `Ai::Derpling { jump_timer }`.
 
-## Характеристики (Terraria NPC 177, Classic)
+## Stats (Terraria NPC 177, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Hardmode | высокая |
-| AI | Herpling AI (стиль 41) | высокая |
-| Max Life | 300 | высокая |
-| Контактный урон | 80 | высокая |
-| Defense | 26 | высокая |
-| KB resist | 50% | высокая |
-| Иммунитеты | Confused | высокая |
-| Дебафф | нет | высокая |
-| Монеты | 5S | высокая |
+| Type | Enemy, Hardmode | high |
+| AI | Herpling AI (style 41) | high |
+| Max Life | 300 | high |
+| Contact damage | 80 | high |
+| Defense | 26 | high |
+| KB resist | 50% | high |
+| Immunities | Confused | high |
+| Debuff | none | high |
+| Coins | 5S | high |
 
-Дропы: Grapes 2.5%, Glommer's Flower 1%, баннер.
+Drops: Grapes 2.5%, Glommer's Flower 1%, banner.
 
 ## AI
 
-- Herpling AI: прыгает высоко, в воздухе смещается в стороны, старается
-  приземлиться на игрока. Наземный, не летает и не проходит сквозь блоки.
-- Высота/частота прыжков, ускорение и максимальная скорость
-  **не публикуются**.
-- Снарядов нет; атака контактная.
+- Herpling AI: jumps high, shifts sideways in the air, tries to
+  land on the player. Ground-based, does not fly and does not pass through blocks.
+- Jump height/frequency, acceleration and maximum speed are
+  **not published**.
+- No projectiles; contact attack only.
 
-## Спавн
+## Spawn
 
-- **Поверхностные джунгли** (не Underground Jungle), Hardmode, днём.
-- Занимает дневной слот Giant Flying Fox.
-- Веса и лимиты не публикуются.
+- **Surface jungle** (not Underground Jungle), Hardmode, during the day.
+- Occupies the daytime Giant Flying Fox slot.
+- Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_177`: лист **76×228**, **3 кадра 76×76** (1 колонка).
-- Полезная область по кадрам: 66×62, 72×50, 66×68.
-- Семантика (гипотеза): 0 — на земле, 1 — сжатие/приземление, 2 — фаза
-  прыжка.
+- `NPC_177`: sheet **76×228**, **3 frames 76×76** (1 column).
+- Useful area per frame: 66×62, 72×50, 66×68.
+- Semantics (hypothesis): 0 — on the ground, 1 — compression/landing, 2 — jump
+  phase.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::derpling`: 66×62 (по видимому контенту; оригинальный хитбокс не
-  публикуется), 300 HP, урон 80, defense 26, KB resist 0.50.
-- `Ai::Derpling { jump_timer }`: высокий прыжок (520 px/s вверх) при
-  касании земли, горизонтальное управление в воздухе к цели (120 px/s,
-  ускорение 252 px/s²), обычная гравитация и коллизия.
-- Спавн: добавлен в `JUNGLE_DAY` (Hardmode не смоделирован).
-- Спрайт: `NPC_177`, кадр 76×76; анимация `bouncing` (земля 0, воздух 1,
-  цикл 1–2).
+- `Npc::derpling`: 66×62 (by visible content; the original hitbox is not
+  published), 300 HP, damage 80, defense 26, KB resist 0.50.
+- `Ai::Derpling { jump_timer }`: high jump (520 px/s upward) on
+  touching the ground, horizontal steering toward the target in the air (120 px/s,
+  acceleration 252 px/s²), normal gravity and collision.
+- Spawn: added to `JUNGLE_DAY` (Hardmode is not modeled).
+- Sprite: `NPC_177`, frame 76×76; animation `bouncing` (ground 0, air 1,
+  cycle 1–2).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не опубликован.
-- Высота/частота прыжков, ускорение и максимальная скорость не
-  подтверждены (взяты проектные значения).
-- Семантика трёх кадров не подтверждена.
-- Веса спавна и лимиты не публикуются.
+- Hitbox is not published.
+- Jump height/frequency, acceleration and maximum speed are not
+  confirmed (project values were used).
+- The semantics of the three frames are unconfirmed.
+- Spawn weights and limits are not published.

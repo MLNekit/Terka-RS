@@ -1,60 +1,60 @@
 # Brain Scrambler
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::BrainScrambler` (внутренний id 318), переиспользован
-`Ai::ScutlixGunner` в пешем режиме (`mounted: false`).
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::BrainScrambler` (internal id 318), reused
+`Ai::ScutlixGunner` in on-foot mode (`mounted: false`).
 
-## Характеристики (Terraria NPC 381, Classic)
+## Characteristics (Terraria NPC 381, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Martian Madness, Hardmode | высокая |
-| AI | Fighter AI + болт, путающий управление | высокая |
-| Max Life | 350 | высокая |
-| Контактный урон | 50 | высокая |
-| Урон болта | 48 | высокая |
-| Defense | 25 | высокая |
-| KB resist | 65% | высокая |
-| Хитбокс | 18×40 (вторичные данные) | средняя |
-| Дебафф | Confused только от болта (60%, 5 с) | высокая |
-| Монеты | 10S | высокая |
+| Type | Enemy, Martian Madness, Hardmode | high |
+| AI | Fighter AI + bolt that scrambles controls | high |
+| Max Life | 350 | high |
+| Contact damage | 50 | high |
+| Bolt damage | 48 | high |
+| Defense | 25 | high |
+| KB resist | 65% | high |
+| Hitbox | 18×40 (secondary data) | medium |
+| Debuff | Confused only from the bolt (60%, 5 s) | high |
+| Coins | 10S | high |
 
-Дропы: Martian Conduit Plating 8–20 (12.5%), Laser Drill / Anti-Gravity
-Hook / Charged Blaster Cannon по 0.13%, Martian Costume (3 части по 0.5%),
-баннер. Иммунитет к Confused и Shimmering.
+Drops: Martian Conduit Plating 8–20 (12.5%), Laser Drill / Anti-Gravity
+Hook / Charged Blaster Cannon 0.13% each, Martian Costume (3 parts at 0.5% each),
+banner. Immunity to Confused and Shimmering.
 
-## Снаряды
+## Projectiles
 
-- Brain Scrambling Bolt, Projectile 436 (измерен: **26×56**), урон 48,
-  шанс 60% наложить Confused на 5 с, не чаще раза в 0.67 с.
-- Скорость и время жизни не публикуются.
+- Brain Scrambling Bolt, Projectile 436 (measured: **26×56**), damage 48,
+  60% chance to inflict Confused for 5 s, no more than once per 0.67 s.
+- Speed and lifetime are not published.
 
 ## AI
 
-- Fighter AI: идёт/прыгает к игроку и стреляет болтом не чаще 0.67 с.
-- Фаз нет. Expert/Master: только масштабирование статов и длительности.
-- Условия выстрела (обзор, дистанция) не публикуются.
+- Fighter AI: walks/jumps toward the player and fires a bolt no more than once per 0.67 s.
+- No phases. Expert/Master: only scaling of stats and durations.
+- Firing conditions (line of sight, distance) are not published.
 
-## Спавн
+## Spawn
 
-- Только Martian Madness: 176/1575 (группы A и C) или 4/35 (B и D).
+- Only Martian Madness: 176/1575 (groups A and C) or 4/35 (B and D).
 
-## Текстура
+## Texture
 
-- `NPC_381`: лист **40×432**, **9 кадров 40×48** (1 колонка; границы
-  проверены по пустым строкам).
+- `NPC_381`: sheet **40×432**, **9 frames 40×48** (1 column; the boundaries
+  were checked against empty rows).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::brain_scrambler`: 18×40 (вторичные данные), 350 HP, урон 50,
+- `Npc::brain_scrambler`: 18×40 (secondary data), 350 HP, damage 50,
   defense 25, KB resist 0.65.
-- AI: `Ai::ScutlixGunner { mounted: false }` — пеший fighter с болтом раз
-  в 0.67 с.
-- Сервер: `ProjectileType::BrainScramblingBolt` (70) по `Projectile_436`,
-  урон 48, 360 px/s (скорость не публикуется), Confused 5 с с шансом 3/5.
-- Спрайт: `NPC_381` (40×48, 9 кадров).
-- Спавн: `MARTIAN_MADNESS_ENEMIES` (9 записей), Hardmode-флаг.
+- AI: `Ai::ScutlixGunner { mounted: false }` — on-foot fighter with a bolt once
+  per 0.67 s.
+- Server: `ProjectileType::BrainScramblingBolt` (70) using `Projectile_436`,
+  damage 48, 360 px/s (speed is not published), Confused 5 s with 3/5 chance.
+- Sprite: `NPC_381` (40×48, 9 frames).
+- Spawn: `MARTIAN_MADNESS_ENEMIES` (9 entries), Hardmode flag.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, скорость болта и условия стрельбы не публикуются.
+- Hitbox, bolt speed and firing conditions are not published.

@@ -1,38 +1,38 @@
 # Golden Slime
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::GoldenSlime` (внутренний id 439), общий `Ai::Slime`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::GoldenSlime` (internal id 439), shared `Ai::Slime`.
 
-## Характеристики (Terraria NPC 667, Classic)
+## Characteristics (Terraria NPC 667, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Slime, Forest/Underground/Cavern | высокая |
-| AI | Slime AI (прыгает чаще обычных) | высокая |
-| Max Life | 300 | высокая |
-| Контактный урон | 5 | высокая |
-| Defense | 5 | высокая |
-| KB resist | −40% | высокая |
-| Хитбокс | не публикуется (в проекте 24×18) | низкая |
+| Type | Enemy, Slime, Forest/Underground/Cavern | high |
+| AI | Slime AI (jumps more often than normal) | high |
+| Max Life | 300 | high |
+| Contact damage | 5 | high |
+| Defense | 5 | high |
+| KB resist | −40% | high |
+| Hitbox | not published (24×18 in the project) | low |
 
-Монеты: 15G (самый большой монетный дроп среди врагов). Прочих дропов нет,
-нет Bestiary и баннера. Иммунитет к Shimmering. Royal Gel делает пассивным.
+Coins: 15G (the largest coin drop among enemies). No other drops,
+no Bestiary entry and no banner. Immune to Shimmering. Royal Gel makes it passive.
 
-## Спавн
+## Spawn
 
-- Только спец-сиды Celebration Mk10/Zenith: 1/180 заменить обычного слизня.
-  Появляется в Forest/Underground/Cavern.
+- Special seeds Celebration Mk10/Zenith only: 1/180 chance to replace a regular slime.
+  Appears in Forest/Underground/Cavern.
 
-## Текстура
+## Texture
 
-- `NPC_667`: лист **32×52**, **2 кадра 32×26** (стандартная раскладка слизня).
+- `NPC_667`: sheet **32×52**, **2 frames of 32×26** (standard slime layout).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::golden_slime`: 24×18 (провизорно), 300 HP, урон 5, defense 5,
+- `Npc::golden_slime`: 24×18 (provisional), 300 HP, damage 5, defense 5,
   KB resist −0.40, `Ai::Slime`.
-- Спрайт: `NPC_667` (32×26, 2 кадра).
+- Sprite: `NPC_667` (32×26, 2 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и веса спавна не публикуются; монеты и золотые искры не реализованы.
+- Hitbox and spawn weights are not published; coins and golden sparks are not implemented.

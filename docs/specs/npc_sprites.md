@@ -1,18 +1,18 @@
-# NPC-спрайты: маппинг id и сетки кадров
+# NPC sprites: id mapping and frame grids
 
-Статус: research (публичные источники + установка игры только на чтение).
-Реализация: `crates/terraria-client/src/npc_sprites.rs`.
+Status: research (public sources + read-only game installation).
+Implementation: `crates/terraria-client/src/npc_sprites.rs`.
 
-Внутренние id `NpcType` (например `Slime = 2`, `Zombie = 41`, `CaveBat = 7`)
-не совпадают с id Terraria (`Blue Slime = 1`, `Zombie = 3`, `Cave Bat = 49`),
-поэтому маппинг идёт по имени типа.
+Internal `NpcType` ids (e.g. `Slime = 2`, `Zombie = 41`, `CaveBat = 7`)
+do not match Terraria ids (`Blue Slime = 1`, `Zombie = 3`, `Cave Bat = 49`),
+so the mapping goes by type name.
 
-## Маппинг NpcType → Terraria NPC
+## Mapping NpcType → Terraria NPC
 
-Размеры текстур получены декодированием `Content/Images/NPC_<id>.xnb` из
-установки; id сверены со списком NPC IDs на terraria.wiki.gg.
+Texture dimensions were obtained by decoding `Content/Images/NPC_<id>.xnb` from the
+installation; ids were checked against the NPC IDs list on terraria.wiki.gg.
 
-| NpcType | Terraria id | Текстура | Размер | Уверенность |
+| NpcType | Terraria id | Texture | Size | Confidence |
 |---|---|---|---|---|
 | Slime | 1 (Blue Slime) | NPC_1 | 32×52 | id verified, representative |
 | DemonEye | 2 | NPC_2 | 38×48 | verified |
@@ -68,40 +68,39 @@
 | SkeletonArcher | 110 | NPC_110 | 60×1200 | verified |
 | DarkCaster | 32 | NPC_32 | 40×336 | verified |
 
-## Разметка кадров приоритетных NPC
+## Frame layout of priority NPCs
 
-Метод: кадр определён по периодам полностью прозрачных строк в реальной
-текстуре. Все листы — одна колонка кадров: кадр `n` = строка `n`,
-`frameY = n × frameHeight`. Назначение кадров (покой/ходьба/атака) источником
-не подтверждается.
+Method: a frame was determined by runs of fully transparent rows in the actual
+texture. All sheets are a single column of frames: frame `n` = row `n`,
+`frameY = n × frameHeight`. Frame purpose (idle/walk/attack) is not confirmed by the source.
 
-| NpcType | Кадр w×h | Рядов | Оценка анимации | Отражение |
+| NpcType | Frame w×h | Rows | Animation estimate | Mirroring |
 |---|---|---|---|---|
-| Slime | 32×26 | 2 | 0 сжатие, 1 прыжок | по направлению |
-| DemonEye | 38×24 | 2 | моргание | по направлению |
-| Zombie | 38×48 | 3 | цикл ходьбы | по направлению |
-| CaveBat | 44×40 | 4 | взмах крыльев | по направлению |
-| Harpy | 100×86 | 6 | полёт + бросок пера | по направлению |
-| Hornet | 48×40 | 3 | полёт | по направлению |
-| Skeleton | 40×56 | 15 | ~12 ходьба + 3 замах | по направлению |
-| SkeletonArcher | 60×60 | 20 | ходьба + лук | по направлению |
-| DarkCaster | 40×56 | 6 | ходьба + каст | по направлению |
-| EyeOfCthulhu | 110×166 | 6 | 2 фазы × 3 кадра | по направлению |
-| KingSlime | 174×120 | 6 | прыжок/приземление/телепорт | по направлению |
-| QueenBee | 172×152 | 12 | полёт + рывок | по направлению |
+| Slime | 32×26 | 2 | 0 squashed, 1 jump | by direction |
+| DemonEye | 38×24 | 2 | blinking | by direction |
+| Zombie | 38×48 | 3 | walk cycle | by direction |
+| CaveBat | 44×40 | 4 | wing flap | by direction |
+| Harpy | 100×86 | 6 | flight + feather throw | by direction |
+| Hornet | 48×40 | 3 | flight | by direction |
+| Skeleton | 40×56 | 15 | ~12 walk + 3 swing | by direction |
+| SkeletonArcher | 60×60 | 20 | walk + bow | by direction |
+| DarkCaster | 40×56 | 6 | walk + cast | by direction |
+| EyeOfCthulhu | 110×166 | 6 | 2 phases × 3 frames | by direction |
+| KingSlime | 174×120 | 6 | jump/land/teleport | by direction |
+| QueenBee | 172×152 | 12 | flight + dash | by direction |
 
-## Открытые вопросы
+## Open questions
 
-- Точные frame-индексы анимаций и тайминги не подтверждены; нужен
-  поведенческий источник или покадровый захват оригинала.
-- Вертикального отражения нет; листы нарисованы «лицом вправо».
-- Освещение к спрайтам пока не применяется.
+- Exact animation frame indices and timings are not confirmed; a
+  behavior source or frame-by-frame capture of the original is needed.
+- There is no vertical mirroring; sheets are drawn "facing right".
+- Lighting is not applied to sprites yet.
 
-## Разметка кадров остальных NPC
+## Frame layout of the remaining NPCs
 
-Продолжение таблицы 2 (метод тот же: периоды прозрачных строк/столбцов в реальной текстуре, с проверкой силуэтов соседних ячеек).
+Continuation of table 2 (same method: runs of transparent rows/columns in the actual texture, with silhouette checks of adjacent cells).
 
-| NpcType | текстура | кадр w×h | колонок × рядов | всего | уверенность |
+| NpcType | texture | frame w×h | columns × rows | total | confidence |
 |---|---|---|---|---|---|
 | Skeletron | NPC_35 | 114×132 | 1×2 | 2 | verified |
 | EaterOfWorlds | NPC_13 | 46×90 | 1×1 | 1 | verified |
@@ -111,11 +110,11 @@
 | Vulture | NPC_61 | 78×60 | 1×6 | 6 | verified |
 | WallOfFlesh | NPC_113 | 142×106 | 1×2 | 2 | verified |
 | DukeFishron | NPC_370 | 202×162 | 1×8 | 8 | verified |
-| QueenSlime | NPC_657 | 180×122 | 2×16 | 24 из 32 | verified; порядок колонок не подтверждён |
+| QueenSlime | NPC_657 | 180×122 | 2×16 | 24 of 32 | verified; column order unconfirmed |
 | TheDestroyer | NPC_134 | 50×102 | 1×1 | 1 | verified |
 | Plantera | NPC_262 | 116×154 | 1×8 | 8 | verified |
 | Golem | NPC_245 | 186×174 | 1×7 | 7 | verified |
-| MoonLord | NPC_398 | 60×82 | 1×5 | 5 | verified (ядро) |
+| MoonLord | NPC_398 | 60×82 | 1×5 | 5 | verified (core) |
 | EmpressOfLight | NPC_636 | 166×176 | 1×2 | 2 | verified |
 | SkeletronPrime | NPC_127 | 140×156 | 1×6 | 6 | guess (940 = 6×156 + 4) |
 | Retinazer | NPC_125 | 110×200 | 1×6 | 6 | verified |
@@ -138,88 +137,89 @@
 | GingerbreadMan | NPC_342 | 36×48 | 1×3 | 3 | verified |
 | PirateDeckhand | NPC_212 | 40×56 | 1×16 | 16 | verified |
 | PirateCorsair | NPC_213 | 60×56 | 1×16 | 16 | verified |
-| FlyingDutchman | NPC_491 | 590×534 | 1×1 | 1 | verified (цельный спрайт) |
+| FlyingDutchman | NPC_491 | 590×534 | 1×1 | 1 | verified (single whole sprite) |
 | MartianDrone | NPC_388 | 66×36 | 1×2 | 2 | verified |
 | Everscream | NPC_344 | 240×190 | 1×10 | 10 | verified |
 | IceSlime | NPC_147 | 32×26 | 1×2 | 2 | verified |
 | Frankenstein | NPC_162 | 40×56 | 1×15 | 15 | verified |
 | SwampThing | NPC_166 | 40×50 | 1×13 | 13 | verified |
 
-### Спорные листы
+### Disputed sheets
 
-- **SkeletronPrime**: лист не делится нацело (6 голов × 2 цветовых варианта, альфа повторяется через 470); нарезка 156 — лучшая, но не точная.
-- **QueenSlime**: две колонки по 180; правая заполнена только 8 рядов.
-- **Deerclops**: полноценная сетка 5×5.
-- **FlyingDutchman**: не сетка, одна цельная картинка.
-- **DukeFishron**: 8×162 плюс 2 строки запаса.
-- **Scarecrow**: период рваный (66–72), принято 70 по монотонности кивка.
+- **SkeletronPrime**: the sheet does not divide evenly (6 heads × 2 color variants, alpha repeats every 470); the 156 slice is the best, but not exact.
+- **QueenSlime**: two columns of 180; the right one is filled for only 8 rows.
+- **Deerclops**: a full 5×5 grid.
+- **FlyingDutchman**: not a grid, one single whole image.
+- **DukeFishron**: 8×162 plus 2 spare rows.
+- **Scarecrow**: the period is irregular (66–72), 70 was chosen based on the monotonic nod.
 
-Порядок кадров в многоколоночных листах (QueenSlime, Deerclops) в реализации пока row-major; это не подтверждено.
+The frame order in multi-column sheets (QueenSlime, Deerclops) is currently row-major in the implementation; this is unconfirmed.
 
-## Семантика кадров (1.4.6.2)
+## Frame semantics (1.4.6.2)
 
-Источник: декомпилированный справочник 1.4.6.2 (только поведенческие факты, без кода) и массив `npcFrameCount`, сверка с декодированными текстурами. Публичная вики новых фактов не добавила.
+Source: decompiled 1.4.6.2 reference (behavior facts only, no code) and the
+`npcFrameCount` array, cross-checked with decoded textures. The public wiki added no new facts.
 
-### Общие правила
+### General rules
 
-1. Для одноколоночных листов `frameY = индекс × высота кадра`. У многоколоночных боссов (QueenSlime 2×16, Deerclops 5×5) индекс глобальный и раскладывается по сетке.
-2. Отдельных кадров смерти и hurt нет: смерть удаляет NPC, урон показывается вспышкой.
-3. Направление: наземные NPC переворачиваются по горизонтали; часть летающих поворачивается по вектору скорости.
-4. У большинства обычных врагов нет отдельной анимации атаки.
-5. Темп задаёт `frameCounter`: порог в тиках, иногда зависит от `|vx|`, скорости или AI-состояния.
+1. For single-column sheets `frameY = index × frame height`. For multi-column bosses (QueenSlime 2×16, Deerclops 5×5) the index is global and mapped onto the grid.
+2. There are no separate death or hurt frames: death removes the NPC, damage is shown as a flash.
+3. Direction: ground NPCs flip horizontally; some flying ones rotate along their velocity vector.
+4. Most regular enemies have no separate attack animation.
+5. Tempo is set by `frameCounter`: a threshold in ticks, sometimes depending on `|vx|`, speed or AI state.
 
-### Правила по семействам
+### Rules by family
 
-- **Slime / IceSlime**: один непрерывный цикл, 8 тиков на кадр, ускоряется при движении и прыжке.
-- **Fighter**: покой 0, воздух 1, ходьба 2…N−1; порог 6, счётчик `2·|vx|+1`. У Skeleton, Vampire, BloodZombie прыжковый кадр принудительно 0. Zombie и GingerbreadMan: 0→1→2→1 с порогами 8/16/24/32.
-- **Flying / flap**: DemonEye, CaveBat, Harpy, Poltergeist, Drippler — непрерывный цикл; Hornet — пинг-понг 0→1→2→1; Vulture: 0 — покой, 1–5 — полёт.
-- **CaveBat**: `npcFrameCount[49] = 5`, кадр 44×32, цикл 0–3, кадр 4 не используется (исправлено в реализации).
-- **Harpy**: 6 кадров, 5 тиков; отдельного «броска пера» в кадрах нет.
-- **Hornet**: 3 кадра, пинг-понг, 2 тика на позу.
-- **Vulture**: 6 кадров, 5 тиков.
-- **Worm / segment**: голова/тело/хвост у Eater и Destroyer, Creeper, PrimeArm статичны, ориентация поворотом; тело Destroyer переключает 0–1 по AI-состоянию.
-- **Boss-серии**: лист — набор состояний (фаза/атака/рывок), а не цикл.
+- **Slime / IceSlime**: one continuous cycle, 8 ticks per frame, speeds up when moving and jumping.
+- **Fighter**: idle 0, air 1, walk 2…N−1; threshold 6, counter `2·|vx|+1`. In Skeleton, Vampire, BloodZombie the jump frame is forced to 0. Zombie and GingerbreadMan: 0→1→2→1 with thresholds 8/16/24/32.
+- **Flying / flap**: DemonEye, CaveBat, Harpy, Poltergeist, Drippler — continuous cycle; Hornet — ping-pong 0→1→2→1; Vulture: 0 — idle, 1–5 — flight.
+- **CaveBat**: `npcFrameCount[49] = 5`, frame 44×32, cycle 0–3, frame 4 unused (fixed in the implementation).
+- **Harpy**: 6 frames, 5 ticks; no separate "feather throw" in the frames.
+- **Hornet**: 3 frames, ping-pong, 2 ticks per pose.
+- **Vulture**: 6 frames, 5 ticks.
+- **Worm / segment**: head/body/tail of Eater and Destroyer, Creeper, PrimeArm are static, orientation is by rotation; Destroyer's body switches 0–1 by AI state.
+- **Boss series**: the sheet is a set of states (phase/attack/dash), not a cycle.
 
-### Таблица состояний
+### State table
 
-| NpcType | покой | движение | атака | темп |
+| NpcType | idle | movement | attack | tempo |
 |---|---|---|---|---|
-| Slime, IceSlime | весь лист | тот же цикл | нет | 8 |
-| DemonEye | весь лист | тот же цикл | нет | 8 |
-| CaveBat | нет | 0–3 | нет | 6 |
-| Harpy | нет | 0–5 | нет | 5 |
-| Hornet | нет | пинг-понг 0–1–2–1 | нет | 2 |
-| Vulture | 0 | 1–5 | нет | 5 |
-| Poltergeist | нет | 0–7 | нет | 8 |
-| Drippler | нет | 0–7 | нет | 7 |
-| Mothron | нет | 0–5 | нет | порог 6, счётчик `speed/4+1` |
-| WallOfFlesh | 0 при атаке | 0–1 | удержание 0 | 12, частично |
-| MartianDrone | — | 0–1 | нет | 6 |
-| MoonLord (ядро) | 0 при AI[0]≤0 | 0–4 | нет | 6 |
-| Everscream | нет | 0–9 | нет | 5 |
-| Pumpking | от AI[3] | 0–11 | состояния AI[3] | 6, частично |
-| EmpressOfLight | 0 | 1 (фаза 2) | — | состояние, частично |
-| Skeletron | 0 | 1 только в спец-сиде | — | статичен |
-| PrimeArm, FlyingDutchman, EaterOfWorlds, EaterOfWorldsSegment, Creeper | 1 кадр | нет | нет | поворот |
-| TheDestroyer | голова/хвост 1 кадр | тело 0–1 | — | нет таймера |
-| QueenSlime | земля 0–3 | вверх 4–7/20–23, вниз 8–10 | 10–12 | 2×16, частично |
-| Deerclops | 0 | 2–11 | 12–24 | частично |
-| BrainOfCthulhu | 0–3 | 4–7 | — | 7, частично |
-| Plantera | 0–3 не показываются | 4–7 | — | 7 |
-| Golem | 0–4 по AI[1] | — | кадр 1 при AI[0]=1 | состояние, частично |
-| DukeFishron | 0–5 | 0–5 | 6–7 | 5 (фаза 2 — 4), частично |
-| QueenBee | 0–3 | 4–11 | — | 5, частично |
-| KingSlime | 0–3 | 4–5 | — | земля 8, воздух 4 |
-| EyeOfCthulhu, Retinazer, Spazmatism | 0–2 | 0–2 | 3–5 при AI[0]>1 | 7 |
-| SkeletronPrime | 0–1 | 3–4 | 2 и 5 | 12 |
-| LunaticCultist | по состоянию | — | 0–15 | 5, частично |
-| MartianSaucer | — | 0–3 | окно атаки | 6 |
-| Zombie, GingerbreadMan | 0 | 0→1→2→1 | нет | пороги 8/16/24/32 |
-| Skeleton, Goblin, Vampire, Frankenstein, PirateDeckhand, PirateCorsair, ZombieElf, BloodZombie | 0 (BloodZombie 1) | 2…N−1 | нет | порог 6, `2·|vx|+1` |
-| DarkCaster | 0 | — | 1 | 2 = воздух, состояние |
-| SkeletonArcher | воздух 0 | 6–19 | 1–5 по AI[2] | порог 6, `3·|vx|` |
-| Scarecrow | 0 | — | — | по скорости |
-| Hellhound | 2/3 | 2–9 | нет | порог 4, `0.4·|vx|` |
-| SwampThing | 0–5 | 7–12 | нет | 7/9 |
+| Slime, IceSlime | whole sheet | same cycle | none | 8 |
+| DemonEye | whole sheet | same cycle | none | 8 |
+| CaveBat | none | 0–3 | none | 6 |
+| Harpy | none | 0–5 | none | 5 |
+| Hornet | none | ping-pong 0–1–2–1 | none | 2 |
+| Vulture | 0 | 1–5 | none | 5 |
+| Poltergeist | none | 0–7 | none | 8 |
+| Drippler | none | 0–7 | none | 7 |
+| Mothron | none | 0–5 | none | threshold 6, counter `speed/4+1` |
+| WallOfFlesh | 0 when attacking | 0–1 | hold 0 | 12, partial |
+| MartianDrone | — | 0–1 | none | 6 |
+| MoonLord (core) | 0 when AI[0]≤0 | 0–4 | none | 6 |
+| Everscream | none | 0–9 | none | 5 |
+| Pumpking | from AI[3] | 0–11 | AI[3] states | 6, partial |
+| EmpressOfLight | 0 | 1 (phase 2) | — | state, partial |
+| Skeletron | 0 | 1 only in special seed | — | static |
+| PrimeArm, FlyingDutchman, EaterOfWorlds, EaterOfWorldsSegment, Creeper | 1 frame | none | none | rotation |
+| TheDestroyer | head/tail 1 frame | body 0–1 | — | no timer |
+| QueenSlime | ground 0–3 | up 4–7/20–23, down 8–10 | 10–12 | 2×16, partial |
+| Deerclops | 0 | 2–11 | 12–24 | partial |
+| BrainOfCthulhu | 0–3 | 4–7 | — | 7, partial |
+| Plantera | 0–3 not shown | 4–7 | — | 7 |
+| Golem | 0–4 by AI[1] | — | frame 1 when AI[0]=1 | state, partial |
+| DukeFishron | 0–5 | 0–5 | 6–7 | 5 (phase 2 — 4), partial |
+| QueenBee | 0–3 | 4–11 | — | 5, partial |
+| KingSlime | 0–3 | 4–5 | — | ground 8, air 4 |
+| EyeOfCthulhu, Retinazer, Spazmatism | 0–2 | 0–2 | 3–5 when AI[0]>1 | 7 |
+| SkeletronPrime | 0–1 | 3–4 | 2 and 5 | 12 |
+| LunaticCultist | by state | — | 0–15 | 5, partial |
+| MartianSaucer | — | 0–3 | attack window | 6 |
+| Zombie, GingerbreadMan | 0 | 0→1→2→1 | none | thresholds 8/16/24/32 |
+| Skeleton, Goblin, Vampire, Frankenstein, PirateDeckhand, PirateCorsair, ZombieElf, BloodZombie | 0 (BloodZombie 1) | 2…N−1 | none | threshold 6, `2·|vx|+1` |
+| DarkCaster | 0 | — | 1 | 2 = air, state |
+| SkeletonArcher | air 0 | 6–19 | 1–5 by AI[2] | threshold 6, `3·|vx|` |
+| Scarecrow | 0 | — | — | by speed |
+| Hellhound | 2/3 | 2–9 | none | threshold 4, `0.4·|vx|` |
+| SwampThing | 0–5 | 7–12 | none | 7/9 |
 
-Реализация пока использует один непрерывный цикл; переход на таблицу состояний записан как следующая задача.
+The implementation currently uses a single continuous cycle; switching to the state table is recorded as the next task.

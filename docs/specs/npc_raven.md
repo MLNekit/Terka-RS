@@ -1,51 +1,51 @@
 # Raven
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Raven` (внутренний id 335), общий `Ai::Vulture`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Raven` (internal id 335), shared `Ai::Vulture`.
 
-## Характеристики (Terraria NPC 301, Classic)
+## Stats (Terraria NPC 301, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, Surface Graveyard | высокая |
-| AI | Vulture AI (сидит, затем летит и пикирует) | высокая |
-| Max Life | 35 | высокая |
-| Контактный урон | 12 | высокая |
-| Defense | 2 | высокая |
-| KB resist | 15% | высокая |
-| Хитбокс | не публикуется (в проекте 30×24) | низкая |
-| Дебафф | не публикуется | низкая |
-| Монеты | 50C | высокая |
+| Type | Flying Enemy, Surface Graveyard | high |
+| AI | Vulture AI (roosts, then flies and dives) | high |
+| Max Life | 35 | high |
+| Contact damage | 12 | high |
+| Defense | 2 | high |
+| KB resist | 15% | high |
+| Hitbox | not published (project uses 30×24) | low |
+| Debuff | not published | low |
+| Coins | 50C | high |
 
-Дроп: Raven Feather 10% (с 1.4.5.0), баннер.
-Иммунитет к Confused. Снарядов нет.
+Drop: Raven Feather 10% (since 1.4.5.0), banner.
+Immune to Confused. No projectiles.
 
 ## AI
 
-- Vulture AI: сидит (roosting), пока игрок не подойдёт на ~5 блоков или
-  NPC не получит урон; затем летит, зависает над игроком и пикирует.
-- Тайминги и скорости не публикуются.
-- Expert/Master: масштабирование статов.
+- Vulture AI: roosts until the player comes within ~5 blocks or
+  the NPC takes damage; then flies, hovers above the player and dives.
+- Timings and speeds are not published.
+- Expert/Master: stat scaling.
 
-## Спавн
+## Spawn
 
-- Graveyard mini-biome; также Forest ночью в Halloween.
-  В таблице «Night, Graveyard or Blood Moon» шанс 1/12.
+- Graveyard mini-biome; also Forest at night during Halloween.
+  In the "Night, Graveyard or Blood Moon" table the chance is 1/12.
 
-## Текстура
+## Texture
 
-- `NPC_301`: лист **44×270**, **5 кадров 44×54** (1 колонка; границы
-  проверены по непрозрачным строкам).
+- `NPC_301`: sheet **44×270**, **5 frames 44×54** (1 column; boundaries
+  verified by opaque rows).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::raven`: 30×24 (провизорно), 35 HP, урон 12, defense 2,
+- `Npc::raven`: 30×24 (provisional), 35 HP, damage 12, defense 2,
   KB resist 0.15.
-- AI: переиспользован `Ai::Vulture` (сидит → летит → пикирует).
-- Спрайт: `NPC_301` (44×54, 5 кадров).
-- Спавн: Graveyard/Halloween не моделируются; Hardmode-флаг false.
+- AI: `Ai::Vulture` reused (roost → fly → dive).
+- Sprite: `NPC_301` (44×54, 5 frames).
+- Spawn: Graveyard/Halloween are not modeled; Hardmode flag false.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и точные тайминги не публикуются.
-- Raven Feather не добавлен как предмет.
+- Hitbox and exact timings are not published.
+- Raven Feather is not added as an item.

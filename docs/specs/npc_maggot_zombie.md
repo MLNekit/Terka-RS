@@ -1,52 +1,52 @@
 # Maggot Zombie
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::MaggotZombie` (внутренний id 337), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::MaggotZombie` (internal id 337), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 632, Classic)
+## Characteristics (Terraria NPC 632, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy, Graveyard | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 45 | высокая |
-| Контактный урон | 14 | высокая |
-| Defense | 6 | высокая |
-| KB resist | 50% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40) | низкая |
-| Дебафф | нет | средняя |
-| Монеты | 60C | высокая |
+| Type | Undead Enemy, Graveyard | high |
+| AI | Fighter AI | high |
+| Max Life | 45 | high |
+| Contact damage | 14 | high |
+| Defense | 6 | high |
+| KB resist | 50% | high |
+| Hitbox | not published (18×40 in the project) | low |
+| Debuff | none | medium |
+| Coins | 60C | high |
 
-Предметных дропов нет; при смерти спавнит до трёх Maggots (NPC 606,
-криттер-приманка 22%). Общий Zombie Banner. Иммунитет к Confused.
-Снарядов нет.
+No item drops; on death spawns up to three Maggots (NPC 606,
+critter bait 22%). Shares the Zombie Banner. Immune to Confused.
+No projectiles.
 
 ## AI
 
-- Fighter AI: идёт к игроку, прыгает, открывает двери и Tall Gate в любое
-  время (в отличие от обычных зомби вне Blood Moon).
-- Скорости и тайминги не публикуются.
-- Expert/Master: масштабирование статов и KB resist.
+- Fighter AI: walks toward the player, jumps, opens doors and Tall Gates at any
+  time (unlike regular zombies outside a Blood Moon).
+- Speeds and timings are not published.
+- Expert/Master: stat scaling and KB resist.
 
-## Спавн
+## Spawn
 
-- Только Graveyard (от 7 надгробий в области 170×125 вокруг игрока),
-  днём и ночью. Веса и лимиты не публикуются.
+- Graveyard only (from 7 tombstones in a 170×125 area around the player),
+  day and night. Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_632`: лист **36×800**, **16 кадров 36×50** (1 колонка; границы
-  по прозрачным строкам каждые 50).
+- `NPC_632`: sheet **36×800**, **16 frames of 36×50** (1 column; boundaries
+  by transparent rows every 50).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::maggot_zombie`: 18×40 (провизорно), 45 HP, урон 14, defense 6,
+- `Npc::maggot_zombie`: 18×40 (provisional), 45 HP, damage 14, defense 6,
   KB resist 0.50.
-- AI: переиспользован `Ai::Skeleton`.
-- Спрайт: `NPC_632` (36×50, 16 кадров).
-- Спавн: Graveyard-биом не моделируется; Hardmode-флаг false.
+- AI: `Ai::Skeleton` reused.
+- Sprite: `NPC_632` (36×50, 16 frames).
+- Spawn: Graveyard biome is not modeled; Hardmode flag false.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и тайминги не публикуются.
-- Магготы при смерти не спавнятся (криттер Maggot не реализован).
+- Hitbox and timings are not published.
+- Maggots do not spawn on death (the Maggot critter is not implemented).

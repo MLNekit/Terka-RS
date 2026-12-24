@@ -1,48 +1,48 @@
 # Storm Diver
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::StormDiver` (внутренний id 395), общий `Ai::SkeletonArcher`.
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::StormDiver` (internal id 395), shared `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 425, Classic)
+## Stats (Terraria NPC 425, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Lunar Events (Vortex), Hardmode | высокая |
-| AI | Fighter AI + дробовик | высокая |
-| Max Life | 800 | высокая |
-| Контактный урон | 100 | высокая |
-| Урон лазера | 150 | высокая |
-| Defense | 40 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в проекте 18×40) | низкая |
+| Type | Enemy, Lunar Events (Vortex), Hardmode | high |
+| AI | Fighter AI + shotgun | high |
+| Max Life | 800 | high |
+| Contact damage | 100 | high |
+| Laser damage | 150 | high |
+| Defense | 40 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (18×40 in the project) | low |
 
-Монет нет; только баннер. Иммунитет к Shimmering.
+No coins; banner only. Immune to Shimmering.
 
 ## AI
 
-- Ходит, при необходимости взлетает и зависает на уровне игрока, стреляет
-  узким разбросом нескольких Vortex Laser. С 1.4.5.7 не летает и не
-  стреляет под Confused.
-- Expert/Master: только масштабирование статов.
+- Walks, when needed takes off and hovers at the player's level, firing
+  several Vortex Lasers in a narrow spread. Since 1.4.5.7 it does not fly or
+  shoot under Confused.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Зона Vortex Pillar: шанс 2/9, максимум 3.
+- Vortex Pillar zone: 2/9 chance, maximum 3.
 
-## Текстура
+## Texture
 
-- `NPC_425`: лист **52×910**, **13 кадров 52×70** (проверено по альфа-каналу:
-  13 полос с шагом 70).
+- `NPC_425`: sheet **52×910**, **13 frames of 52×70** (verified by the alpha channel:
+  13 bands with a step of 70).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::storm_diver`: 18×40 (провизорно), 800 HP, урон 100, defense 40,
+- `Npc::storm_diver`: 18×40 (provisional), 800 HP, damage 100, defense 40,
   KB resist 0.60.
-- AI: `Ai::SkeletonArcher`; полёт-зависание и разброс не моделируются.
-- Сервер: `ProjectileType::VortexLaser` (75) по `Projectile_577` (2×42),
-  урон 150, 600 px/s.
-- Спрайт: `NPC_425` (52×70, 13 кадров).
+- AI: `Ai::SkeletonArcher`; hovering flight and spread are not modeled.
+- Server: `ProjectileType::VortexLaser` (75) using `Projectile_577` (2×42),
+  damage 150, 600 px/s.
+- Sprite: `NPC_425` (52×70, 13 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и тайминги стрельбы не публикуются.
+- The hitbox and shooting timings are not published.

@@ -69,11 +69,7 @@ fn npc_registry_matches_the_golden_snapshot() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden/npc_registry.txt");
     let current = snapshot();
     if std::env::var("UPDATE_GOLDEN").is_ok() {
-        std::fs::create_dir_all(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/golden"
-        ))
-        .unwrap();
+        std::fs::create_dir_all(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden")).unwrap();
         std::fs::write(path, &current).unwrap();
         return;
     }

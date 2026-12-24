@@ -1,50 +1,50 @@
 # Unicorn
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Unicorn` (внутренний id 332), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Unicorn` (internal id 332), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 86, Classic)
+## Stats (Terraria NPC 86, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, The Hallow, Hardmode | высокая |
-| AI | Unicorn AI (разгон и прыжки-тараны) | высокая |
-| Max Life | 400 | высокая |
-| Контактный урон | 65 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | 46×42 (вторичные данные) | средняя |
-| Дебафф | нет | высокая |
-| Монеты | 10S | высокая |
+| Type | Enemy, The Hallow, Hardmode | high |
+| AI | Unicorn AI (acceleration and ramming jumps) | high |
+| Max Life | 400 | high |
+| Contact damage | 65 | high |
+| Defense | 30 | high |
+| KB resist | 70% | high |
+| Hitbox | 46×42 (secondary data) | medium |
+| Debuff | none | high |
+| Coins | 10S | high |
 
-Дропы: Unicorn Horn (100%), Blessed Apple 2.5%, Unicorn on a Stick 1%,
-Unicorn Kite 4% (при ветре), баннер. Иммунитет к Confused. Снарядов нет.
+Drops: Unicorn Horn (100%), Blessed Apple 2.5%, Unicorn on a Stick 1%,
+Unicorn Kite 4% (in wind), banner. Immune to Confused. No projectiles.
 
 ## AI
 
-- Очень быстрое наземное существо: разгоняется, прыгает примерно на 7 тайлов
-  в высоту и 20 в ширину, пытаясь растоптать игрока.
-- Точные скорости и тайминги не публикуются.
-- Expert/Master: только масштабирование статов и KB resist.
+- Very fast ground creature: accelerates, jumps roughly 7 tiles
+  high and 20 wide, trying to trample the player.
+- Exact speeds and timings are not published.
+- Expert/Master: scaling of stats and KB resist only.
 
-## Спавн
+## Spawn
 
-- Только Hardmode, поверхностный Hallow, на Hallowed grass/Pearlstone/
-  Pearlsand/Pink Ice. Веса не публикуются.
+- Hardmode only, surface Hallow, on Hallowed grass/Pearlstone/
+  Pearlsand/Pink Ice. Weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_86`: лист **126×1312**, **16 кадров 126×82** (1 колонка).
+- `NPC_86`: sheet **126×1312**, **16 frames 126×82** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::unicorn`: 46×42 (вторичные данные), 400 HP, урон 65, defense 30,
+- `Npc::unicorn`: 46×42 (secondary data), 400 HP, damage 65, defense 30,
   KB resist 0.70.
-- AI: переиспользован `Ai::Skeleton`; разгон-таран Unicorn AI не смоделирован.
-- Спрайт: `NPC_86` (126×82, 16 кадров).
-- Спавн: Hallow-биом не моделируется; Hardmode-флаг.
+- AI: reused `Ai::Skeleton`; the Unicorn AI acceleration-ram is not modeled.
+- Sprite: `NPC_86` (126×82, 16 frames).
+- Spawn: the Hallow biome is not modeled; Hardmode flag.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точные параметры AI и веса спавна не публикуются.
-- Дропы не добавлены.
+- Exact AI parameters and spawn weights are not published.
+- Drops are not added.

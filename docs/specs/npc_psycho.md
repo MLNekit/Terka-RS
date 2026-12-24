@@ -1,65 +1,65 @@
 # Psycho
 
-Статус: research (публичная вики + установка 1.4.6.2 + модуль данных 1.4.6.1).
-Реализация: `NpcType::Psycho` (внутренний id 231), общий `Ai::AntlionCharger`
-(наземный fighter без открывания дверей).
+Status: research (public wiki + 1.4.6.2 installation + 1.4.6.1 data module).
+Implementation: `NpcType::Psycho` (internal id 231), shared `Ai::AntlionCharger`
+(ground fighter without door opening).
 
-## Характеристики (Terraria NPC 466, Classic)
+## Stats (Terraria NPC 466, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Solar Eclipse, Hardmode | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 550 | высокая |
-| Контактный урон | 70 | высокая |
-| Урон ножа | 122 (+75% к контактному) | высокая |
-| Defense | 40 | высокая |
-| KB resist | 50% | высокая |
-| Иммунитеты | Confused | высокая |
-| Хитбокс | 18×40 | высокая |
-| Дебафф | не накладывает | средняя |
-| Монеты | 15S | высокая |
+| Type | Enemy, Solar Eclipse, Hardmode | high |
+| AI | Fighter AI | high |
+| Max Life | 550 | high |
+| Contact damage | 70 | high |
+| Knife damage | 122 (+75% over contact) | high |
+| Defense | 40 | high |
+| KB resist | 50% | high |
+| Immunities | Confused | high |
+| Hitbox | 18×40 | high |
+| Debuff | applies none | medium |
+| Coins | 15S | high |
 
-Дропы: Psycho Knife 2.5%, баннер.
+Drops: Psycho Knife 2.5%, banner.
 
 ## AI
 
-- Fighter AI: ходьба/прыжки, гравитация и коллизия, обход препятствий.
-- Верхняя скорость ходьбы 19 mph.
-- **Не открывает двери** и не взаимодействует с ними.
-- **Стелс**: появляется почти невидимым; раскрывается при получении урона или
-  если игрок ближе 10.625 тайла.
-- Нож — melee-хитбокс части NPC, не отдельный снаряд; урон 122.
-  В `Module:Projectileinfo/data` нет снаряда Psycho.
-- Тайминги анимации/прыжка не публикуются.
+- Fighter AI: walking/jumping, gravity and collision, obstacle avoidance.
+- Max walk speed 19 mph.
+- **Does not open doors** and does not interact with them.
+- **Stealth**: appears almost invisible; revealed when taking damage or
+  if the player is closer than 10.625 tiles.
+- The knife is a melee hitbox part of the NPC, not a separate projectile; damage 122.
+  There is no Psycho projectile in `Module:Projectileinfo/data`.
+- Animation/jump timings are not published.
 
-## Спавн
+## Spawn
 
-- Solar Eclipse, поверхность, Hardmode, post-Plantera.
-- Одновременно существует только один Psycho.
-- Вес спавна не публикуется.
+- Solar Eclipse, surface, Hardmode, post-Plantera.
+- Only one Psycho exists at a time.
+- Spawn weight is not published.
 
-## Текстура
+## Texture
 
-- `NPC_466`: лист **64×828**, **18 кадров 64×46** (1 колонка).
-- Полезная ширина 0–43 (правые 20 px не используются).
-- Семантика по конвенции Fighter: 0 покой, 1 воздух, далее ходьба (гипотеза).
+- `NPC_466`: sheet **64×828**, **18 frames of 64×46** (1 column).
+- Usable width 0–43 (the right 20 px are unused).
+- Semantics by Fighter convention: 0 idle, 1 air, then walking (hypothesis).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::psycho`: 18×40, 550 HP, урон 70, defense 40, KB resist 0.50.
-- AI: общий `Ai::AntlionCharger { jump_timer }` через `update_ground_fighter`
-  со спекой `CHARGER_FIGHTER` (скорость 120 px/s; оригинальные константы не
-  публикуются).
-- Стелс и отдельный хитбокс ножа не реализованы (урон контакта 70 без +75%).
-- Спавн: добавлен в `SOLAR_ECLIPSE`, `requires_hardmode(Psycho)` = true;
-  лимит «один экземпляр» не смоделирован.
-- Спрайт: `NPC_466`, кадр 64×46, 18 кадров.
+- `Npc::psycho`: 18×40, 550 HP, damage 70, defense 40, KB resist 0.50.
+- AI: shared `Ai::AntlionCharger { jump_timer }` via `update_ground_fighter`
+  with the `CHARGER_FIGHTER` spec (speed 120 px/s; the original constants are
+  not published).
+- Stealth and the separate knife hitbox are not implemented (contact damage 70 without +75%).
+- Spawn: added to `SOLAR_ECLIPSE`, `requires_hardmode(Psycho)` = true;
+  the "single instance" limit is not modeled.
+- Sprite: `NPC_466`, frame 64×46, 18 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Стелс и механика раскрытия не реализованы.
-- Хитбокс ножа не публикуется; бонус +75% не реализован.
-- Точные веса спавна и тайминги не публикуются.
-- Механика повторного входа в стелс не документирована.
-- Семантика 18 кадров не подтверждена.
+- Stealth and the reveal mechanic are not implemented.
+- The knife hitbox is not published; the +75% bonus is not implemented.
+- Exact spawn weights and timings are not published.
+- The mechanic for re-entering stealth is not documented.
+- The semantics of the 18 frames is unconfirmed.

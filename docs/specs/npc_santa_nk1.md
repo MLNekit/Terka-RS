@@ -1,74 +1,74 @@
 # Santa-NK1
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SantaNK1` (внутренний id 294), `Ai::SantaNK1`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SantaNK1` (internal id 294), `Ai::SantaNK1`.
 
-## Характеристики (Terraria NPC 346, Classic)
+## Stats (Terraria NPC 346, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Boss (мини-босс), Frost Moon, Hardmode, post-Plantera | высокая |
-| AI | Santa-NK1 AI (стиль 61) | высокая |
-| Max Life | 18000 | высокая |
-| Контактный урон | 120 | высокая |
-| Defense | 56 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | 112×140 (вторичные данные) | средняя |
-| Дебафф | не указан | средняя |
-| Монеты | 1G | высокая |
+| Type | Boss (mini-boss), Frost Moon, Hardmode, post-Plantera | high |
+| AI | Santa-NK1 AI (style 61) | high |
+| Max Life | 18000 | high |
+| Contact damage | 120 | high |
+| Defense | 56 | high |
+| KB resist | 100% | high |
+| Hitbox | 112×140 (secondary data) | medium |
+| Debuff | not specified | medium |
+| Coins | 1G | high |
 
-Дропы: Elf Melter или Chain Gun (один из двух), трофей, Toy Tank и Relic
-(Master), монеты. Иммунитеты: Poisoned, Frostburn, Confused, Frostbite,
-Bleeding, Hemorrhage. 100 очков Frost Moon.
+Drops: Elf Melter or Chain Gun (one of the two), trophy, Toy Tank and Relic
+(Master), coins. Immunities: Poisoned, Frostburn, Confused, Frostbite,
+Bleeding, Hemorrhage. 100 Frost Moon points.
 
-## Снаряды (Terraria Projectile 180/350/351/352)
+## Projectiles (Terraria Projectile 180/350/351/352)
 
-| ID | имя | урон |
+| ID | name | damage |
 |---|---|---|
 | 180 | Deadeye Bullet | 72 |
 | 350 | Missile | 84 |
 | 351 | Present | 100 |
 | 352 | Spike | 160 |
 
-Дебаффы снарядов не указаны; скорости не публикуются.
+Projectile debuffs are not specified; speeds are not published.
 
 ## AI
 
-- Четыре независимые атаки: chain gun (пули), сброс шипа, залпы ракет,
-  подарки на парашютах.
-- Темп растёт на порогах 75/50/25% HP; ниже 50% срывается маска
-  (вторая фаза).
-- Expert/Master: только статы, дропы и очки волны.
-- Появляется с волны 7; лимит одновременно живых растёт по волнам (1–5).
+- Four independent attacks: chain gun (bullets), spike drop, rocket volleys,
+  presents on parachutes.
+- The rate increases at 75/50/25% HP thresholds; below 50% the mask tears off
+  (second phase).
+- Expert/Master: stats, drops and wave points only.
+- Appears from wave 7; the limit of simultaneously alive ones grows by waves (1–5).
 
-## Текстуры
+## Textures
 
-- `NPC_346`: лист **126×1440** — измерено; нарезка кадров не опубликована
-  (в проекте принята гипотеза 8 кадров по 126×180).
+- `NPC_346`: sheet **126×1440** — measured; frame slicing is not published
+  (the project assumes a hypothesis of 8 frames of 126×180).
 - `Projectile_180`: 2×20; `Projectile_350`: 16×32; `Projectile_351`:
-  46×116 (2 кадра 46×58); `Projectile_352`: 30×30.
+  46×116 (2 frames 46×58); `Projectile_352`: 30×30.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::santa_nk1`: 112×140 (вторичные данные), 18000 HP, урон 120,
+- `Npc::santa_nk1`: 112×140 (secondary data), 18000 HP, damage 120,
   defense 56, KB resist 1.0.
-- `Ai::SantaNK1 { attack_timer }`: парит к игроку со скоростью 80 px/s;
-  интервал атаки `0.13 + 0.14·HP/max` с (быстрее при низком HP).
-- Сервер: на каждую атаку взвешенный бросок одного из четырёх оружий
-  (12/20 пуля, 4/20 ракета, 3/20 подарок, 1/20 шип) с уроном 72/84/100/160
-  и скоростью 360 px/s.
-- Новые `ProjectileType`: Missile (58), Present (59), Spike (60);
-  `DeadeyeBullet` (40) уже использует текстуру `Projectile_180`.
-- Спавн: добавлен в `FROST_MOON_ENEMIES` (8 записей); Hardmode-флаг
-  в записи реестра.
-- Спрайты: `NPC_346` (гипотеза 8 кадров), `Projectile_350/351/352`.
+- `Ai::SantaNK1 { attack_timer }`: hovers toward the player at 80 px/s;
+  attack interval `0.13 + 0.14·HP/max` s (faster at low HP).
+- Server: for each attack a weighted roll of one of the four weapons
+  (12/20 bullet, 4/20 rocket, 3/20 present, 1/20 spike) with damage 72/84/100/160
+  and speed 360 px/s.
+- New `ProjectileType`: Missile (58), Present (59), Spike (60);
+  `DeadeyeBullet` (40) already uses the `Projectile_180` texture.
+- Spawn: added to `FROST_MOON_ENEMIES` (8 entries); Hardmode flag
+  in the registry entry.
+- Sprites: `NPC_346` (8-frame hypothesis), `Projectile_350/351/352`.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс вторичен.
-- Четыре независимых таймера упрощены до одного общего со взвешенным
-  выбором оружия.
-- Скорости снарядов не публикуются (360 px/s — проектное значение).
-- Парашют подарка и оседание шипа на землю не реализованы.
-- Нарезка кадров `NPC_346` не подтверждена.
-- Волновые лимиты не реализованы.
+- The hitbox is secondary.
+- Four independent timers are simplified into one shared one with a weighted
+  weapon choice.
+- Projectile speeds are not published (360 px/s is a project value).
+- The present's parachute and the spike settling on the ground are not implemented.
+- The `NPC_346` frame slicing is unconfirmed.
+- Wave limits are not implemented.

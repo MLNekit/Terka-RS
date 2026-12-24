@@ -1,58 +1,59 @@
 # Hellbat
 
-Статус: research (публичная вики + установка 1.4.6.2 + справочник 1.4.6.2).
-Реализация: `NpcType::Hellbat` (внутренний id 217), общий `Ai::Bat`.
+Status: research (public wiki + 1.4.6.2 installation + 1.4.6.2 reference).
+Implementation: `NpcType::Hellbat` (internal id 217), shared `Ai::Bat`.
 
-## Характеристики (Terraria NPC 60, Classic)
+## Stats (Terraria NPC 60, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Flying Enemy, The Underworld | высокая |
-| AI | Bat AI (тип 14) | высокая |
-| Max Life | 46 | высокая |
-| Контактный урон | 35 | высокая |
-| Defense | 8 | высокая |
-| KB resist | 20% | высокая |
-| Хитбокс | 22×18 | высокая (справочник) |
-| Масштаб отрисовки | 1.1 | высокая |
-| Иммунитеты | On Fire!, Hellfire; иммунен к лаве | высокая |
-| Дебафф | нет | высокая |
-| Монеты | 1S 20C | высокая |
-| npcSlots | 0.5 | высокая |
+| Type | Flying Enemy, The Underworld | high |
+| AI | Bat AI (type 14) | high |
+| Max Life | 46 | high |
+| Contact damage | 35 | high |
+| Defense | 8 | high |
+| KB resist | 20% | high |
+| Hitbox | 22×18 | high (reference) |
+| Draw scale | 1.1 | high |
+| Immunities | On Fire!, Hellfire; immune to lava | high |
+| Debuff | none | high |
+| Coins | 1S 20C | high |
+| npcSlots | 0.5 | high |
 
-Дропы: Magma Stone 0.67%, Bat Bat 0.33%, баннер.
+Drops: Magma Stone 0.67%, Bat Bat 0.33%, banner.
 
 ## AI
 
-- Bat AI: спазматический полёт к ближайшему игроку без гравитации,
-  коллизия с тайлами, отскок от стен (`vx = oldVx × −0.5`, минимум 2 px/тик)
-  и от пола/потолка (`vy × −0.5`, минимум 1).
-- «Хаотичная» фаза после ~200 тиков, сброс при видимости или по таймеру.
-- В жидкости постоянный подъём вверх с демпфированием.
-- Снарядов нет; визуальный огненный шлейф (Torch dust).
+- Bat AI: erratic flight toward the nearest player without gravity,
+  tile collision, bounce off walls (`vx = oldVx × −0.5`, minimum 2 px/tick)
+  and off the floor/ceiling (`vy × −0.5`, minimum 1).
+- "Chaotic" phase after ~200 ticks, reset on line of sight or by timer.
+- In liquid, constant upward rise with damping.
+- No projectiles; visual fire trail (Torch dust).
 
-## Спавн
+## Spawn
 
-- The Underworld (ниже `maxTilesY − 190`), любое время, Hardmode не требуется.
-- Запасной враг ветки: ~45% попыток до Hardmode, ~9% после мех-босса
-  (появляется Lava Bat).
+- The Underworld (below `maxTilesY − 190`), any time, Hardmode not required.
+- Branch fallback enemy: ~45% of attempts before Hardmode, ~9% after a
+  mechanical boss (Lava Bat appears).
 
-## Текстура
+## Texture
 
-- `NPC_60`: лист **44×160**, **5 кадров 44×32** (1 колонка).
-- Используются кадры 0–3 (6 тиков на кадр); кадр 4 не используется.
-- Силуэт/альфа совпадает с Cave Bat, отличается палитра.
+- `NPC_60`: sheet **44×160**, **5 frames of 44×32** (1 column).
+- Frames 0–3 are used (6 ticks per frame); frame 4 is unused.
+- Silhouette/alpha matches Cave Bat, only the palette differs.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::hellbat`: 22×18, 46 HP, урон 35, defense 8, KB resist 0.20.
-- AI: общий `Ai::Bat { timer }`.
-- Спавн: подземный ростер (Underworld не смоделирован).
-- Спрайт: `NPC_60`, кадр 44×32, цикл 0–3.
+- `Npc::hellbat`: 22×18, 46 HP, damage 35, defense 8, KB resist 0.20.
+- AI: shared `Ai::Bat { timer }`.
+- Spawn: underground roster (Underworld is not modeled).
+- Sprite: `NPC_60`, frame 44×32, cycle 0–3.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точные скорости Bat AI для bats выведены из справочника и не измерены в игре.
-- Точный offset хитбокса относительно кадра не измерялся.
-- Смысл дополнительных значений монет на вики не выяснен.
-- Шанс баннера и семантика кадров не подтверждены.
+- Exact Bat AI speeds for bats are derived from the reference and not measured
+  in game.
+- The exact hitbox offset relative to the frame was not measured.
+- The meaning of the additional coin values on the wiki is unclear.
+- Banner chance and frame semantics are unconfirmed.

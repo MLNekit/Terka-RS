@@ -1,77 +1,96 @@
-# Юридическая политика
+# Legal Policy
 
-## Что мы делаем
+## What We Do
 
-Переписываем Terraria на Rust. Это самостоятельная реализация: код проекта написан с нуля
-на Rust. Оригинальная игра не модифицируется и не распространяется.
+We are rewriting Terraria in Rust. This is an independent implementation: the project's code is
+written from scratch in Rust. The original game is not modified or distributed.
 
-## Ассеты игры
+## Game Assets
 
-- Ассеты Terraria (спрайты, звуки, музыка, шрифты, данные) **не входят** в репозиторий и не
-  публикуются ни в каком виде. `.gitignore` исключает извлечённые файлы.
-- Игра читает ассеты из легально установленной копии во время выполнения.
-- Terraria и её ассеты принадлежат Re-Logic и распространяются по EULA игры. Пользователь
-  должен владеть лицензией на игру.
+- Terraria assets (sprites, sounds, music, fonts, data) **are not part of** the repository and are not
+  published in any form. `.gitignore` excludes extracted files.
+- The game reads assets from a legally installed copy at runtime.
+- Terraria and its assets belong to Re-Logic and are distributed under the game's EULA. The user
+  must own a license for the game.
 
-## Проверка лицензии
+## License Verification
 
-Текущая реализация (`terraria-assets::TerrariaInstall`) проверяет структурные признаки
-легальной установки:
+The implementation (`terraria-assets::TerrariaInstall`) checks structural signs of a legal
+installation:
 
-1. `steam_appid.txt` содержит `105600` (или рядом лежит `appmanifest_105600.acf`);
-2. существует исполняемый файл игры;
-3. существует папка `Content` с ассетами.
+1. `steam_appid.txt` contains `105600`, or `appmanifest_105600.acf` is present in the Steam
+   library (`steamapps/` or next to `common/`);
+2. the game executable (`Terraria.exe`) exists;
+3. the `Content` folder with assets exists.
 
-Это **не** криптографическое доказательство владения: файлы можно подделать. Для
-распространяемой сборки предусматривается проверка через Steamworks SDK
-(`BIsSubscribedApp`/`SteamUser`) в момент запуска; структурная проверка остаётся
-дополнительным барьером. До реализации Steamworks-проверки сборка считается
-dev-инструментом.
+The mini launcher (`terraria-launcher`) adds further checks: the Steam manifest's `appid`
+field must be `105600` when the manifest is present, and `Content/Images/NPC_1.xnb` plus
+`Content/Sounds` must exist.
 
-## Чистая комната (clean room)
+This is **not** cryptographic proof of ownership: files can be forged. No proprietary
+Steamworks SDK is bundled or linked in the repository, and no cryptographic ownership check is
+performed. The structural check is an interoperability gate and a reminder that the user must
+own the game. A future optional Steamworks integration (`BIsSubscribedApp`/`SteamUser`) is
+documented as a possible enhancement, not a current feature. Do not use the launcher or asset
+extraction with a copy you do not legally own.
 
-- Оригинальный C#-код Terraria не копируется в проект.
-- tModLoader и декомпилированные сборки допустимы только как поведенческий справочник:
-  наблюдаемые форматы файлов, значения констант, сценарии. Перенос кода (в том числе
-  автоперевод C# → Rust одного в одного) запрещён.
-- Форматы и протоколы восстанавливаются из данных (файлы сохранений, пакеты, ассеты) и
-  открытых описаний.
-- Каждая нетривиальная догадка о поведении подтверждается экспериментом/данными и
-  фиксируется в `docs/reference/`.
-- Рабочий процесс разделения ролей описан в `docs/CLEANROOM.md`: RE-агент пишет
-  поведенческую спецификацию в `docs/specs/`, реализатор работает только по ней.
+## Extracted Assets
 
-## Зависимости
+- The launcher decodes original assets into a local `extracted/` folder (or a folder chosen by
+  the user). This folder is ignored by git and is for local use only.
+- Extracted PNG/WAV/FX files, XACT banks, `.wld`/`.plr` saves and any other game data must
+  never be committed, attached to issues or included in GitHub releases.
+- The release workflow packages only project executables, licenses and documentation.
 
-- Разрешены MIT, Apache-2.0, BSD, ISC, Zlib, MPL-2.0 (динамическая линковка не требуется).
-- GPL/LGPL/AGPL допустимы только как dev-инструменты, не входящие в поставляемые бинарники.
-- Проприетарные SDK: Steamworks (по его лицензии), только как опциональная интеграция.
-- Каждая новая зависимость обосновывается в PR/ADR.
+## Clean Room
 
-## Зависимости клиента
+- Original Terraria C# code is not copied into the project.
+- tModLoader and decompiled assemblies are acceptable only as a behavioral reference:
+  observed file formats, constant values, scenarios. Porting code (including
+  automatic C# → Rust one-to-one translation) is prohibited.
+- Formats and protocols are reconstructed from data (save files, packets, assets) and
+  open descriptions.
+- Every non-trivial guess about behavior is confirmed by experiment/data and
+  recorded in `docs/reference/`.
+- The role-separation workflow is described in `docs/CLEANROOM.md`: the RE agent writes a
+  behavioral specification in `docs/specs/`, and the implementer works only from it.
+
+## Dependencies
+
+- MIT, Apache-2.0, BSD, ISC, Zlib, MPL-2.0 are allowed (dynamic linking is not required).
+- GPL/LGPL/AGPL are permissible only as dev tools not included in the shipped binaries.
+- Proprietary SDKs: Steamworks (under its license), as optional integration only.
+- Every new dependency is justified in a PR/ADR.
+
+## Client and Launcher Dependencies
 
 - `wgpu` 31: MIT OR Apache-2.0.
 - `winit` 0.30: Apache-2.0.
 - `pollster` 1: MIT OR Apache-2.0.
 - `bytemuck` 1: Zlib OR Apache-2.0 OR MIT.
 - `cpal` 0.18: Apache-2.0.
+- `eframe` / `egui` 0.37: MIT OR Apache-2.0.
+- `rfd` 0.18: MIT.
+- `png`, `thiserror`, `clap`, `serde_json`: MIT OR Apache-2.0.
 
-Все входят в разрешённый список permissive-лицензий. Транзитивные зависимости
-фиксируются в `Cargo.lock` и проверяются перед релизом.
+All are within the allowed list of permissive licenses. Transitive dependencies are pinned in
+`Cargo.lock` and checked before release. The launcher's default egui fonts are covered by the
+OFL-1.1, Ubuntu Font License 1.0, Hack license and a MIT emoji font license; their texts are
+bundled in `licenses/fonts/` and summarized in `THIRD_PARTY_NOTICES.md`.
 
-## Сохранения пользователей
+## User Saves
 
-- Сохранения принадлежат пользователю. Миграция выполняется над копиями;
-  оригиналы не перезаписываются без явного подтверждения и резервной копии.
-- Мы не публикуем чужие сохранения и не включаем их в репозиторий.
+- Saves belong to the user. Migration is performed on copies;
+  originals are not overwritten without explicit confirmation and a backup.
+- We do not publish other people's saves and do not include them in the repository.
 
-## tModLoader и моды
+## tModLoader and Mods
 
-- Моды устанавливает сам пользователь; проект их не распространяет.
-- Контент модов подчиняется лицензиям их авторов.
-- Совместимость реализуется как загрузчик/мост, а не как перепаковка чужого кода.
+- Mods are installed by the user; the project does not distribute them.
+- Mod content is subject to the licenses of its authors.
+- Compatibility is implemented as a loader/bridge, not as repackaging of third-party code.
 
-## Торговая марка
+## Trademark
 
-Проект называется «Terraria-RS» только как описательное указание на совместимость.
-В README и релизах указывается: неофициальный проект, не связанный с Re-Logic.
+The project is named "Terraria-RS" only as a descriptive indication of compatibility.
+The README and releases state: an unofficial project not affiliated with Re-Logic.

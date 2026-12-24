@@ -387,20 +387,19 @@ impl Player {
             return;
         }
         // Petrified or frozen players cannot move or act, but still fall.
-        let input = if self.buffs.is_active(BuffKind::Stoned)
-            || self.buffs.is_active(BuffKind::Frozen)
-        {
-            Input::default()
-        } else if self.buffs.is_active(BuffKind::Confused) {
-            // Confused reverses the horizontal controls.
-            Input {
-                left: input.right,
-                right: input.left,
-                ..input
-            }
-        } else {
-            input
-        };
+        let input =
+            if self.buffs.is_active(BuffKind::Stoned) || self.buffs.is_active(BuffKind::Frozen) {
+                Input::default()
+            } else if self.buffs.is_active(BuffKind::Confused) {
+                // Confused reverses the horizontal controls.
+                Input {
+                    left: input.right,
+                    right: input.left,
+                    ..input
+                }
+            } else {
+                input
+            };
         self.invulnerability = (self.invulnerability - dt).max(0.0);
         let mut life_change = self.buffs.tick(dt);
         // Bleeding disables natural regeneration.

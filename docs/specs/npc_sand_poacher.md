@@ -1,64 +1,64 @@
 # Sand Poacher
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SandPoacher` (внутренний id 173), `Ai::Climber`,
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SandPoacher` (internal id 173), `Ai::Climber`,
 `BuffKind::AcidVenom` (id 15).
 
-## Идентификация
+## Identification
 
-| вариант | Terraria NPC id | AI | текстура |
+| variant | Terraria NPC id | AI | texture |
 |---|---|---|---|
-| на земле | 530 | Fighter AI | `NPC_530`, 64×46, 5 кадров |
-| на стене | 531 | Spider AI (id 40) | `NPC_531`, 58×80, 4 кадра |
+| on the ground | 530 | Fighter AI | `NPC_530`, 64×46, 5 frames |
+| on a wall | 531 | Spider AI (id 40) | `NPC_531`, 58×80, 4 frames |
 
-Один вид с двумя внутренними id (как Wall Creeper/Blood Crawler); статы
-общие.
+One species with two internal ids (like Wall Creeper/Blood Crawler); stats
+are shared.
 
-## Характеристики (Classic)
+## Characteristics (Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Max Life | 320 | высокая |
-| Контактный урон | 66 | высокая |
-| Defense | 24 | высокая |
-| KB resist | 50% | высокая |
-| Иммунитеты | Bleeding, Hemorrhage, Poisoned | высокая |
-| Дебафф | Acid Venom, 100%, 4 с | высокая |
-| Хитбокс | не публичен (в реализации 60×40 по земному спрайту) | не подтверждено |
-| Монеты | 6S | средняя |
+| Max Life | 320 | high |
+| Contact damage | 66 | high |
+| Defense | 24 | high |
+| KB resist | 50% | high |
+| Immunities | Bleeding, Hemorrhage, Poisoned | high |
+| Debuff | Acid Venom, 100%, 4 s | high |
+| Hitbox | not public (60×40 in the implementation, based on the ground sprite) | unconfirmed |
+| Coins | 6S | medium |
 
-Дропы: Fried Egg 3.33%, баннер.
+Drops: Fried Egg 3.33%, banner.
 
 ## AI
 
-- На земле: Fighter AI — идёт к игроку, прыгает через ямы, проходит
-  платформы.
-- На стене: Spider AI (40) — лазает по фоновым стенам, включая потолок;
-  при видимости игрока скорость резко растёт.
-- Двери не открывает (не входит в список Fighter AI, открывающих двери).
-- Снарядов нет; только контакт + Acid Venom.
+- On the ground: Fighter AI — walks toward the player, jumps over pits, passes
+  through platforms.
+- On a wall: Spider AI (40) — climbs background walls, including the ceiling;
+  speed increases sharply when the player is in sight.
+- Does not open doors (not in the list of Fighter AI that open doors).
+- No projectiles; contact + Acid Venom only.
 
-## Спавн
+## Spawn
 
-- Underground Desert, только Hardmode.
-- Только чистый или Hallowed Underground Desert; в Corrupt/Crimson не
-  спавнится. Sandstorm не требуется.
-- Веса и лимиты не документированы.
+- Underground Desert, Hardmode only.
+- Pure or Hallowed Underground Desert only; does not spawn in Corrupt/Crimson.
+  Sandstorm is not required.
+- Weights and limits are not documented.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::sand_poacher`: 60×40, 320 HP, урон 66, defense 24, KB resist 0.50.
-- `Ai::Climber { jump_timer }` (общий с пауками): лазание по стенам,
-  ходьба без стен.
-- Клиент: земная текстура `NPC_530` (64×46, 5 кадров) и стенная
-  `NPC_531` (58×80, 4 кадра) через `wall_sprite`.
-- Контакт накладывает `BuffKind::AcidVenom` (id 15): урон −4 HP/с
-  (приближение, точная скорость оригинала не подтверждена).
-- Спавн: добавлен в подземный ростер.
+- `Npc::sand_poacher`: 60×40, 320 HP, damage 66, defense 24, KB resist 0.50.
+- `Ai::Climber { jump_timer }` (shared with spiders): climbing on walls,
+  walking without walls.
+- Client: ground texture `NPC_530` (64×46, 5 frames) and wall texture
+  `NPC_531` (58×80, 4 frames) via `wall_sprite`.
+- Contact applies `BuffKind::AcidVenom` (id 15): damage −4 HP/s
+  (an approximation; the exact original rate is unconfirmed).
+- Spawn: added to the underground roster.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс, веса спавна, лимиты и скорости на стене не подтверждены.
-- Отдельной модели «на земле id 530 / на стене id 531» нет: один тип с
-  двумя текстурами, как у пауков.
-- Точный DPS Acid Venom не подтверждён.
+- Hitbox, spawn weights, limits, and wall speeds are unconfirmed.
+- There is no separate model for "on the ground id 530 / on the wall id 531": one type with
+  two textures, like spiders.
+- The exact Acid Venom DPS is unconfirmed.

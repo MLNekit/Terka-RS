@@ -1,44 +1,46 @@
 # Jungle Slime
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::JungleSlime` (внутренний id 425), общий `Ai::Slime`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::JungleSlime` (internal id 425), shared `Ai::Slime`.
 
-## Характеристики (Terraria NPC «-10», Classic)
+## Stats (Terraria NPC "-10", Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Slime, Jungle, днём, pre-Hardmode | высокая |
-| AI | Slime AI | высокая |
-| Max Life | 60 | высокая |
-| Контактный урон | 18 | высокая |
-| Defense | 6 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | не публикуется (в проекте 24×18) | низкая |
+| Type | Slime, Jungle, daytime, pre-Hardmode | high |
+| AI | Slime AI | high |
+| Max Life | 60 | high |
+| Contact damage | 18 | high |
+| Defense | 6 | high |
+| KB resist | 0% | high |
+| Hitbox | not published (24×18 in the project) | low |
 
-Дропы: Gel 1–2 (100%), Slime Staff 0.01%, монеты, баннер,
-бонусные дропы из бонусного пула. Отрицательный оригинальный ID (-10) —
-это вариант базового слизня: спрайт хранится серым и тонируется в рантайме.
+Drops: Gel 1–2 (100%), Slime Staff 0.01%, coins, banner,
+bonus drops from the bonus pool. The negative original ID (-10) means
+it is a variant of the base slime: the sprite is stored as grayscale and
+tinted at runtime.
 
 ## AI
 
-- Обычный Slime AI: прыжки, плавание, платформы.
-- Днём на поверхности не преследует, пока не получит урон.
-- Expert/Master: масштабирование статов и KB resist.
+- Regular Slime AI: jumping, swimming, platforms.
+- During the day on the surface it does not chase until it takes damage.
+- Expert/Master: stat scaling and KB resist.
 
-## Спавн
+## Spawn
 
-- Только в джунглях днём, pre-Hardmode. Веса не публикуются.
+- Only in the jungle during the day, pre-Hardmode. Weights are not published.
 
-## Текстура
+## Texture
 
-- Общий лист `NPC_1` (32×52, 2 кадра 32×26); отдельной текстуры у варианта нет.
+- Shared sheet `NPC_1` (32×52, 2 frames of 32×26); the variant has no separate
+  texture.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::jungle_slime`: 24×18 (провизорно), 60 HP, урон 18, defense 6,
+- `Npc::jungle_slime`: 24×18 (provisional), 60 HP, damage 18, defense 6,
   `Ai::Slime`.
-- Спрайт: `NPC_1` (как у обычного Slime); тонирование варианта не реализовано.
+- Sprite: `NPC_1` (same as the regular Slime); variant tinting is not implemented.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Цветовой тинт и бонусный пул дропа не реализованы.
+- The color tint and the bonus drop pool are not implemented.

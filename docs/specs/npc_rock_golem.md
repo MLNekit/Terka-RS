@@ -1,51 +1,51 @@
 # Rock Golem
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::RockGolem` (внутренний id 402), общий `Ai::SkeletonArcher`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::RockGolem` (internal id 402), shared `Ai::SkeletonArcher`.
 
-## Характеристики (Terraria NPC 631, Classic)
+## Characteristics (Terraria NPC 631, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Cavern, Hardmode | высокая |
-| AI | Fighter AI + бросок камня | высокая |
-| Max Life | 1000 | высокая |
-| Контактный урон | 85 | высокая |
-| Урон камня | 40 | высокая |
-| Defense | 35 | высокая |
-| KB resist | 90% | высокая |
-| Хитбокс | не публикуется (в проекте 40×50) | низкая |
+| Type | Enemy, Cavern, Hardmode | high |
+| AI | Fighter AI + rock throw | high |
+| Max Life | 1000 | high |
+| Contact damage | 85 | high |
+| Rock damage | 40 | high |
+| Defense | 35 | high |
+| KB resist | 90% | high |
+| Hitbox | not published (40×50 in the project) | low |
 
-Монеты 2G50S. Дропы: Stone Block 10–20 (100%), Rock Golem Head 33.33%,
-баннер. Иммунитеты: Poisoned, Hemorrhage, On Fire!, Hellfire, Bleeding,
+Coins 2G50S. Drops: Stone Block 10–20 (100%), Rock Golem Head 33.33%,
+banner. Immunities: Poisoned, Hemorrhage, On Fire!, Hellfire, Bleeding,
 Confused.
 
 ## AI
 
-- Ходит по земле; при игроке в зоне видимости вне дистанции контакта
-  бросает камни. Не «станлочится» непрерывным уроном.
-- Тайминги броска не публикуются.
-- Expert/Master: только масштабирование статов.
+- Walks on the ground; when the player is within sight but outside contact
+  range, throws rocks. It is not "stun-locked" by continuous damage.
+- Throw timings are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Cavern, Hardmode, на Stone Blocks с пространством 3×4; не в Ice biome.
-  Веса не публикуются.
+- Cavern, Hardmode, on Stone Blocks with 3×4 of space; not in the Ice biome.
+  Weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_631`: лист **60×1554**, **21 кадр 60×74** (1 колонка).
-- `Projectile_909`: **22×132** (6 кадров 22×22).
+- `NPC_631`: sheet **60×1554**, **21 frames of 60×74** (1 column).
+- `Projectile_909`: **22×132** (6 frames of 22×22).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::rock_golem`: 40×50 (провизорно), 1000 HP, урон 85, defense 35,
+- `Npc::rock_golem`: 40×50 (provisional), 1000 HP, damage 85, defense 35,
   KB resist 0.90.
 - AI: `Ai::SkeletonArcher`.
-- Сервер: `ProjectileType::Rock` (77), урон 40, 300 px/s.
-- Спрайт: `NPC_631` (60×74, 21 кадр).
+- Server: `ProjectileType::Rock` (77), damage 40, 300 px/s.
+- Sprite: `NPC_631` (60×74, 21 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и тайминги броска не публикуются; Boulder при смерти
-  (For the Worthy) не реализован.
+- Hitbox and throw timings are not published; the Boulder on death
+  (For the Worthy) is not implemented.

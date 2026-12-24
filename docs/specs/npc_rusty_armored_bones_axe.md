@@ -1,61 +1,61 @@
 # Axe Rusty Armored Bones
 
-Статус: research (публичная вики + установка 1.4.6.2; семейство описано в отчёте
-по Armored Bones).
-Реализация: `NpcType::RustyArmoredBonesAxe` (внутренний id 245), `Ai::ArmoredBones`.
+Status: research (public wiki + 1.4.6.2 installation; the family is described in the report
+on Armored Bones).
+Implementation: `NpcType::RustyArmoredBonesAxe` (internal id 245), `Ai::ArmoredBones`.
 
-## Характеристики (Terraria NPC 269, Classic)
+## Stats (Terraria NPC 269, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Undead), Dungeon, Hardmode, post-Plantera | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 550 | высокая |
-| Контактный урон | 70 | высокая |
-| Defense | 34 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | Bleeding 33%, 20 с или Slow 22%, 5 с — только один | высокая |
-| Монеты | 10S | высокая |
+| Type | Enemy (Undead), Dungeon, Hardmode, post-Plantera | high |
+| AI | Fighter AI | high |
+| Max Life | 550 | high |
+| Contact damage | 70 | high |
+| Defense | 34 | high |
+| KB resist | 70% | high |
+| Hitbox | not published (18×40 in the implementation) | unconfirmed |
+| Debuff | Bleeding 33%, 20 s or Slow 22%, 5 s — only one | high |
+| Coins | 10S | high |
 
-Дропы семейства (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
-0.33%, Keybrand 0.5%, Morning Star 0.5%), Rusty дополнительно Adhesive
-Bandage 1%; баннер за 50 убийств.
+Family drops (Bone Feather 0.33%, Wisp in a Bottle 0.25%, Magnet Sphere
+0.33%, Keybrand 0.5%, Morning Star 0.5%), the Rusty one additionally Adhesive
+Bandage 1%; banner for 50 kills.
 
 ## AI
 
-- Fighter AI: преследует игрока, прыгает, ходит по платформам, открывает
-  двери и Tall Gates.
-- Топор в руках — вариант спрайта, отдельной атаки нет.
-- Expert/Master: только статы, KB resist 73/76%, длительности дебаффов.
-- Снарядов нет.
+- Fighter AI: chases the player, jumps, walks on platforms, opens
+  doors and Tall Gates.
+- The axe in hand is a sprite variant, there is no separate attack.
+- Expert/Master: stats only, KB resist 73/76%, debuff durations.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Hardmode Dungeon, только после Plantera; Rusty чаще у slab walls.
-- Spawn weight и лимиты не публикуются.
+- Hardmode Dungeon, only after Plantera; Rusty is more common at slab walls.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_269`: лист **46×842**, **15 кадров 46×56** (1 колонка) — измерено
-  декодированием `NPC_269.xnb`.
-- 2×2-дублирование пикселей (логический кадр 23×28).
-- Семантика кадров не подтверждена.
+- `NPC_269`: sheet **46×842**, **15 frames 46×56** (1 column) — measured by
+  decoding `NPC_269.xnb`.
+- 2×2 pixel duplication (logical frame 23×28).
+- Frame semantics are unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::rusty_armored_bones_axe`: 18×40 (провизорно), 550 HP, урон 70,
+- `Npc::rusty_armored_bones_axe`: 18×40 (provisional), 550 HP, damage 70,
   defense 34, KB resist 0.70.
-- `Ai::ArmoredBones { jump_timer }`: `update_fighter` со спекой
-  `CHARGER_FIGHTER`.
-- Контактный дебафф: Bleeding с шансом 1/3 (20 с), иначе Slow с шансом 2/9
-  (5 с) — одновременно только один.
-- Спавн: добавлен в `UNDERGROUND`,
+- `Ai::ArmoredBones { jump_timer }`: `update_fighter` with the
+  `CHARGER_FIGHTER` spec.
+- Contact debuff: Bleeding with chance 1/3 (20 s), otherwise Slow with chance 2/9
+  (5 s) — only one at a time.
+- Spawn: added to `UNDERGROUND`,
   `requires_hardmode(RustyArmoredBonesAxe)` = true.
-- Спрайт: `NPC_269` (46×56, 15 кадров).
+- Sprite: `NPC_269` (46×56, 15 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость ходьбы, spawn weight и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Walk speed, spawn weight and limits are not published.
+- Animation frame semantics are unconfirmed.

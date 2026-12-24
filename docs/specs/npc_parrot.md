@@ -1,55 +1,55 @@
 # Parrot
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Parrot` (внутренний id 300), общий `Ai::Flying`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Parrot` (internal id 300), shared `Ai::Flying`.
 
-## Характеристики (Terraria NPC 252, Classic)
+## Characteristics (Terraria NPC 252, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Flying), Pirate Invasion, Hardmode | высокая |
-| AI | Flying AI (стиль 5) | высокая |
-| Max Life | 100 | высокая |
-| Контактный урон | 80 | высокая |
-| Defense | 12 | высокая |
-| KB resist | 30% | высокая |
-| Хитбокс | 32×32 (вторичные данные вики-модуля) | средняя |
-| Дебафф | не указан | средняя |
-| Монеты | 5S | высокая |
+| Type | Enemy (Flying), Pirate Invasion, Hardmode | high |
+| AI | Flying AI (style 5) | high |
+| Max Life | 100 | high |
+| Contact damage | 80 | high |
+| Defense | 12 | high |
+| KB resist | 30% | high |
+| Hitbox | 32×32 (secondary data from the wiki module) | medium |
+| Debuff | not specified | medium |
+| Coins | 5S | high |
 
-Дропы: только баннер. Иммунитет к Confused.
+Drops: banner only. Immune to Confused.
 
 ## AI
 
-- Flying AI: летит к игроку и наносит контактный урон; когда не
-  преследует, может время от времени садиться на блоки (как Raven
-  и Vulture).
-- Без гравитации, но с коллизией.
-- Фаз нет; скорости и тайминги не публикуются.
-- Expert/Master: только масштабирование статов.
-- Снарядов нет.
+- Flying AI: flies toward the player and deals contact damage; when not
+  chasing, it may occasionally perch on blocks (like Raven
+  and Vulture).
+- No gravity, but has collision.
+- No phases; speeds and timings are not published.
+- Expert/Master: stat scaling only.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Pirate Invasion; доля в выборе врага ≈9–10% в зависимости от группы.
-- Отдельный лимит не публикуется.
+- Pirate Invasion; share in enemy selection ≈9–10% depending on the group.
+- No separate limit is published.
 
-## Текстура
+## Texture
 
-- `NPC_252`: лист **44×220**, **5 кадров 44×44** (1 колонка) — измерено.
+- `NPC_252`: sheet **44×220**, **5 frames of 44×44** (1 column) — measured.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::parrot`: 32×32 (вторичные данные), 100 HP, урон 80, defense 12,
+- `Npc::parrot`: 32×32 (secondary data), 100 HP, damage 80, defense 12,
   KB resist 0.30.
-- AI: общий `Ai::Flying` (прямой полёт к цели с коллизией); «сидение
-  на блоках» не реализовано.
-- Спавн: добавлен в `PIRATE_ENEMIES` (4 записи); Hardmode-флаг в реестре.
-- Спрайт: `NPC_252` (44×44, 5 кадров).
+- AI: shared `Ai::Flying` (direct flight toward the target with collision); "perching
+  on blocks" is not implemented.
+- Spawn: added to `PIRATE_ENEMIES` (4 entries); Hardmode flag in the registry.
+- Sprite: `NPC_252` (44×44, 5 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс вторичен.
-- Механика «сидения» на блоках не реализована.
-- Скорости и тайминги не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is secondary.
+- The "perching" mechanic on blocks is not implemented.
+- Speeds and timings are not published.
+- Animation frame semantics are unconfirmed.

@@ -1,56 +1,56 @@
 # Flocko
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Flocko` (внутренний id 295), общий `Ai::Flying`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Flocko` (internal id 295), shared `Ai::Flying`.
 
-## Характеристики (Terraria NPC 352, Classic)
+## Characteristics (Terraria NPC 352, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Flying), Frost Moon, Hardmode, post-Plantera | высокая |
-| AI | Flocko AI (стиль 63) | высокая |
-| Max Life | 450 | высокая |
-| Контактный урон | 75 | высокая |
-| Defense | 8 | высокая |
-| KB resist | 60% | высокая |
-| Хитбокс | не публикуется (в реализации 24×24) | не подтверждено |
-| Дебафф | Chilled упоминается только сообществом | низкая |
-| Монеты | 5S | средняя |
+| Type | Enemy (Flying), Frost Moon, Hardmode, post-Plantera | high |
+| AI | Flocko AI (style 63) | high |
+| Max Life | 450 | high |
+| Contact damage | 75 | high |
+| Defense | 8 | high |
+| KB resist | 60% | high |
+| Hitbox | not published (24×24 in the implementation) | unconfirmed |
+| Debuff | Chilled is mentioned by the community only | low |
+| Coins | 5S | medium |
 
-Дропы: только баннер. Иммунитеты: Poisoned, Frostburn, Confused, Frostbite,
-Bleeding, Hemorrhage. 5 очков Frost Moon.
+Drops: banner only. Immunities: Poisoned, Frostburn, Confused, Frostbite,
+Bleeding, Hemorrhage. 5 Frost Moon points.
 
 ## AI
 
-- Flocko AI: летит к игроку на высокой скорости, вращаясь; контактная
-  атака.
-- Фазы и точные параметры не публикуются; на рассвете убегает.
-- Expert/Master: только масштабирование статов и очков (×2/×2.5).
-- Снарядов нет.
+- Flocko AI: flies at the player at high speed while spinning; contact
+  attack.
+- Phases and exact parameters are not published; it flees at dawn.
+- Expert/Master: stat scaling and point scaling only (×2/×2.5).
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Frost Moon начиная с волны 11 (обычно вместе с Ice Queen), также волны
-  13 и 16.
-- Веса спавна и лимиты не публикуются.
+- Frost Moon from wave 11 onward (usually together with Ice Queen), also waves
+  13 and 16.
+- Spawn weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_352`: лист **58×348**, **6 кадров 58×58** (1 колонка) — измерено.
+- `NPC_352`: sheet **58×348**, **6 frames 58×58** (1 column) — measured.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::flocko`: 24×24 (провизорно), 450 HP, урон 75, defense 8, KB resist 0.60.
-- AI: общий `Ai::Flying` (прямой полёт к цели с коллизией); вращение —
-  визуальная деталь и отдельно не реализовано.
-- Спавн: добавлен в `FROST_MOON_ENEMIES` (9 записей); Hardmode-флаг
-  в записи реестра.
-- Спрайт: `NPC_352` (58×58, 6 кадров).
+- `Npc::flocko`: 24×24 (provisional), 450 HP, damage 75, defense 8, KB resist 0.60.
+- AI: shared `Ai::Flying` (direct flight to the target with collision); spinning is
+  a visual detail and is not implemented separately.
+- Spawn: added to `FROST_MOON_ENEMIES` (9 entries); the Hardmode flag is
+  in the registry entry.
+- Sprite: `NPC_352` (58×58, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Тайминги и скорости Flocko AI не публикуются.
-- Дебафф Chilled не подтверждён и не реализован.
-- Веса спавна и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Flocko AI timings and speeds are not published.
+- The Chilled debuff is not confirmed and not implemented.
+- Spawn weights and limits are not published.
+- The semantics of the animation frames are not confirmed.

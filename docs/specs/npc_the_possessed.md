@@ -1,67 +1,67 @@
 # The Possessed
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Possessed` (внутренний id 236), `Ai::Climber`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Possessed` (internal id 236), `Ai::Climber`.
 
-## Характеристики (Terraria NPC 469, Classic)
+## Characteristics (Terraria NPC 469, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Solar Eclipse, Hardmode | высокая |
-| AI | Fighter AI + лазание по стенам («spider-type») | высокая |
-| Max Life | 600 | высокая |
-| Контактный урон | 68 | высокая |
-| Defense | 28 | высокая |
-| KB resist | 55% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | не накладывает (сама иммунна к Confused) | высокая |
-| Монеты | 13S | высокая |
+| Type | Enemy, Solar Eclipse, Hardmode | high |
+| AI | Fighter AI + wall climbing ("spider-type") | high |
+| Max Life | 600 | high |
+| Contact damage | 68 | high |
+| Defense | 28 | high |
+| KB resist | 55% | high |
+| Hitbox | not published (18×40 in the implementation) | unconfirmed |
+| Debuff | applies none (itself immune to Confused) | high |
+| Coins | 13S | high |
 
-Дропы: Steak 1%, картина `This Is Getting Out Of Hand` 1.67%, баннер
-(25 убийств). Впервые появилась в 1.3.0.1.
+Drops: Steak 1%, painting `This Is Getting Out Of Hand` 1.67%, banner
+(25 kills). First appeared in 1.3.0.1.
 
 ## AI
 
-- На земле — обычный Fighter AI: идёт к игроку, прыгает через препятствия,
-  открывает двери.
-- Может залезать на фоновые стены и двигаться по ним, как паук; на стене
-  невосприимчива к knockback и быстрее (≈23 mph плюс 1 mph за каждые 3.75
-  тайла дистанции — вторичные данные).
-- Скорость на земле ≈17 mph (вторичные данные).
-- Собственных атак нет: только контактный урон. Снарядов нет.
-- Expert/Master: только масштабирование статов и KB resist 60/64%.
+- On the ground — regular Fighter AI: walks toward the player, jumps over obstacles,
+  opens doors.
+- Can climb onto background walls and move along them like a spider; on a wall
+  it is immune to knockback and faster (≈23 mph plus 1 mph for every 3.75
+  tiles of distance — secondary data).
+- Ground speed ≈17 mph (secondary data).
+- No attacks of its own: contact damage only. No projectiles.
+- Expert/Master: stat scaling only and KB resist 60/64%.
 
-## Спавн
+## Spawn
 
-- Solar Eclipse, поверхность, Hardmode (после хотя бы одного mechanical
+- Solar Eclipse, surface, Hardmode (after at least one mechanical
   boss).
-- Относится к группе, появляющейся ещё до убийства всех трёх мех-боссов.
-- Spawn weight и лимиты не публикуются.
+- Belongs to the group that appears even before all three mech bosses are killed.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_469`: лист **52×720**, **12 кадров 52×60** (1 колонка) — измерено
-  декодированием `NPC_469.xnb`.
-- 2×2-дублирование пикселей (эффективный кадр 26×30).
-- Кадры 2–5 (руки подняты) предположительно лазание по стене (на вики
-  4-кадровая гифка «wall»), остальные — ходьба (7 кадров). Семантика
-  не подтверждена.
+- `NPC_469`: sheet **52×720**, **12 frames of 52×60** (1 column) — measured
+  by decoding `NPC_469.xnb`.
+- 2×2 pixel duplication (effective frame 26×30).
+- Frames 2–5 (arms raised) are presumably wall climbing (the wiki has
+  a 4-frame "wall" gif), the rest are walking (7 frames). Semantics
+  are unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::possessed`: 18×40 (провизорно), 600 HP, урон 68, defense 28,
+- `Npc::possessed`: 18×40 (provisional), 600 HP, damage 68, defense 28,
   KB resist 0.55.
-- `Ai::Climber`: на земле — fighter (`POSSESSED_FIGHTER`, 200 px/s),
-  на фоновой стене — лазание к цели со скоростью `CLIMB_SPEED`, как у пауков.
-- Спавн: добавлена в `SOLAR_ECLIPSE`, `requires_hardmode(Possessed)` = true;
-  гейт по mechanical bosses не смоделирован.
-- Спрайт: `NPC_469` (52×60, 12 кадров).
+- `Ai::Climber`: on the ground — fighter (`POSSESSED_FIGHTER`, 200 px/s),
+  on a background wall — climbing toward the target at `CLIMB_SPEED`, like spiders.
+- Spawn: added to `SOLAR_ECLIPSE`, `requires_hardmode(Possessed)` = true;
+  the gate on mechanical bosses is not modeled.
+- Sprite: `NPC_469` (52×60, 12 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорости взяты из вторичных данных; внутренние константы движения
-  не опубликованы.
-- Иммунитет к knockback на стене отдельно не реализован.
-- Семантика кадров анимации не подтверждена.
-- Spawn weight и лимиты не публикуются.
+- Hitbox is not published.
+- Speeds are taken from secondary data; internal movement constants
+  are not published.
+- Knockback immunity on walls is not implemented separately.
+- Animation frame semantics are unconfirmed.
+- Spawn weight and limits are not published.

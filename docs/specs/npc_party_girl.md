@@ -1,44 +1,44 @@
 # Party Girl
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::PartyGirl` (внутренний id 347), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::PartyGirl` (internal id 347), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 208, Classic)
+## Stats (Terraria NPC 208, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, торговка праздничным | высокая |
-| AI | Passive AI (Confetti Grenade) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 30 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, party goods vendor | high |
+| AI | Passive AI (Confetti Grenade) | high |
+| Max Life | 250 | high |
+| Damage | 30 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-При смерти 25% шанс выдать 30–60 Happy Grenades.
+On death, a 25% chance to drop 30–60 Happy Grenades.
 
-## Магазин
+## Shop
 
 Confetti Gun 1S, Confetti 2S, Smoke Bomb 20C, Bubble Wand 5G, Beach Ball
 20C, Lava/Plasma Lamp 2G, Fireworks Box 5G, Party Wagon 10G, Pogo Stick 25G,
-Party Center 20G, Party Hat 1G, и условные праздничные предметы, Celebration
-80G (после Golem). В проекте этих предметов нет, магазин пуст.
+Party Center 20G, Party Hat 1G, and conditional holiday items, Celebration
+80G (after Golem). These items do not exist in the project, so the shop is empty.
 
-## Вселение
+## Move-in
 
-- Валидный дом и 20 других town NPC в мире, плюс 1/40 шанс «подходящего
-  момента» каждые 2 минуты. В проекте условий нет: вселяется как обычный
-  горожанин.
+- A valid house and 20 other town NPCs in the world, plus a 1/40 chance of a «suitable
+  moment» every 2 minutes. In the project there are no conditions: she moves in like a regular
+  townsfolk.
 
-## Текстура
+## Texture
 
-- `NPC_208`: лист **40×1288**, **23 кадра 40×56** (1 колонка).
+- `NPC_208`: sheet **40×1288**, **23 frames 40×56** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::party_girl`: 24×40 (провизорно), 250 HP, урон 30, defense 15,
+- `Npc::party_girl`: 24×40 (provisionally), 250 HP, damage 30, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Спрайт: `NPC_208` (40×56, 23 кадра).
+- Sprite: `NPC_208` (40×56, 23 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Праздники, магазин и особый шанс появления не реализованы.
+- Parties, the shop and the special spawn chance are not implemented.

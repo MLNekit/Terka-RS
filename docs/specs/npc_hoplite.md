@@ -1,83 +1,83 @@
-# Hoplite и Javelin
+# Hoplite and Javelin
 
-Статус: research (публичная вики + установка 1.4.6.2 + поведенческий справочник).
-Реализация: `NpcType::Hoplite` (внутренний id 141), `Ai::Hoplite`,
-`ProjectileType::Javelin` (внутренний id 30).
+Status: research (public wiki + 1.4.6.2 install + behavior reference).
+Implementation: `NpcType::Hoplite` (internal id 141), `Ai::Hoplite`,
+`ProjectileType::Javelin` (internal id 30).
 
-## Характеристики (Terraria NPC 481 «GreekSkeleton», Classic)
+## Stats (Terraria NPC 481 "GreekSkeleton", Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| AI | Fighter AI (aiStyle 3) + дальний Javelin | высокая |
-| Max Life | 70 | высокая |
-| Контактный урон | 22 | высокая |
-| Defense | 10 | высокая |
-| KB resist | 60% | высокая |
-| Иммунитеты | Bleeding, Hemorrhage, Poisoned | средняя |
-| Хитбокс | 18×40 | высокая (справочник) |
-| Монеты | 3S | высокая |
+| AI | Fighter AI (aiStyle 3) + ranged Javelin | high |
+| Max Life | 70 | high |
+| Contact damage | 22 | high |
+| Defense | 10 | high |
+| KB resist | 60% | high |
+| Immunities | Bleeding, Hemorrhage, Poisoned | medium |
+| Hitbox | 18×40 | high (reference) |
+| Coins | 3S | high |
 
-Дропы: Javelin 40–80 (50%), Gladiator-части (по 4.76%), Gladius 5%,
+Drops: Javelin 40–80 (50%), Gladiator pieces (4.76% each), Gladius 5%,
 Hook 4%, Pizza 2%, Stress Ball 1%.
 
 ## AI
 
-- Наземный fighter: ходит к игроку, прыгает через препятствия.
-- Скорость 1 px/тик (60 px/s), ускорение 0.07 px/тик².
-- Дальность атаки **400 px** при прямой видимости.
-- На земле и с целью: останавливается, разворачивается, запускает
-  100-тиковую анимацию броска; Javelin вылетает на **50-м тике** (0.83 с).
-- Удар сбрасывает анимацию (`ai[1] = 30`, `ai[2] = 0`) — стан-лок.
-- Отдельной механики щита, меняющей defense, нет: щит только в кадрах
-  анимации 15–18.
+- Ground fighter: walks toward the player, jumps over obstacles.
+- Speed 1 px/tick (60 px/s), acceleration 0.07 px/tick².
+- Attack range **400 px** with direct line of sight.
+- On the ground and with a target: stops, turns around, starts a
+  100-tick throw animation; the Javelin is released on the **50th tick** (0.83 s).
+- A hit cancels the animation (`ai[1] = 30`, `ai[2] = 0`) — a stun-lock.
+- There is no separate shield mechanic that changes defense: the shield only appears in
+  animation frames 15–18.
 
 ## Javelin (hostile, Projectile 508)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_508` → 16×68 (логически 8×34) | измерено |
-| Кадры | 1 | высокая |
-| Коллизия | 4×4 | высокая |
-| Скорость | 8 px/тик ≈ 480 px/s | высокая |
-| Урон | 18 передаётся при спавне; вики: 36 Classic | конфликт |
-| Поворот | угол скорости + 90° | высокая |
-| Пронзание | penetrate −1 (не исчезает при попадании) | высокая |
-| Гравитация | ветка `ai[0] > 60`; накопление `ai[0]` для 508 не найдено | открытый вопрос |
+| Texture | `Projectile_508` → 16×68 (logically 8×34) | measured |
+| Frames | 1 | high |
+| Collision | 4×4 | high |
+| Speed | 8 px/tick ≈ 480 px/s | high |
+| Damage | 18 passed at spawn; wiki: 36 Classic | conflict |
+| Rotation | velocity angle + 90° | high |
+| Piercing | penetrate −1 (does not disappear on hit) | high |
+| Gravity | branch `ai[0] > 60`; accumulation of `ai[0]` for 508 not found | open question |
 
-Прицеливание Hoplite: в центр игрока, точка вылета на 14 px выше центра NPC,
-вертикальная поправка `|dx|·rand(-10..11)·0.0035`, разброс ±16 px по X и Y.
+Hoplite aiming: at the player's center, launch point 14 px above the NPC center,
+vertical correction `|dx|·rand(-10..11)·0.0035`, spread ±16 px on X and Y.
 
-## Спавн
+## Spawn
 
-- Marble Cave (нужен Marble Block рядом), Underground/Cavern.
-- Hardmode не требуется, события нет; шанс попадания в Marble-пул 75%.
-- В Hardmode Marble-пул отдаётся Medusa (5/6, если её ещё нет), иначе
-  Hoplite. NPC-слот 1. Hoplite Statue тоже спавнит.
+- Marble Cave (requires a Marble Block nearby), Underground/Cavern.
+- Hardmode is not required, no event; chance to enter the Marble pool 75%.
+- In Hardmode the Marble pool goes to Medusa (5/6 if she is not yet present), otherwise
+  Hoplite. NPC slot 1. Hoplite Statue also spawns.
 
-## Текстура NPC
+## NPC texture
 
-- `NPC_481`: лист 40×1254 (2×2-дублирование пикселей, логически 20×627),
-  **19 кадров 40×66**. Семантика: 0 — воздух, 1 — покой, 2–14 — ходьба,
-  15–18 — бросок (15 при `ai[1] ≥ 40`, 16 при 34–39, 17 при 28–33,
-  18 при 22–27).
+- `NPC_481`: sheet 40×1254 (2×2 pixel duplication, logically 20×627),
+  **19 frames 40×66**. Semantics: 0 — air, 1 — idle, 2–14 — walking,
+  15–18 — throwing (15 at `ai[1] ≥ 40`, 16 at 34–39, 17 at 28–33,
+  18 at 22–27).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::hoplite`: 18×40, 70 HP, урон 22, defense 10, KB resist 0.60.
-- `Ai::Hoplite { jump_timer, attack_timer, thrown, aiming }`: общий fighter
-  с ходьбой/прыжками, остановка и 100-тиковая анимация при цели в радиусе
-  400 px и в зоне видимости; бросок ровно один раз на 50-м тике
-  (`take_ranged_attack`), удар отменяет бросок и ставит 0.5 с стана.
-- `ProjectileType::Javelin`: hazard 4×4, урон 18, 480 px/s, разброс ±16 px
-  по цели, без гравитации; попадание расходует снаряд (упрощение).
-- Спавн: Hoplite добавлен в подземный ростер (Marble Cave не смоделирован).
-- Спрайты: `NPC_481` (19 кадров; анимация idle 1, воздух 0, ходьба с 2-го),
-  `Projectile_508` (16×68, поворот +90°).
+- `Npc::hoplite`: 18×40, 70 HP, damage 22, defense 10, KB resist 0.60.
+- `Ai::Hoplite { jump_timer, attack_timer, thrown, aiming }`: shared fighter
+  with walking/jumping, stops and a 100-tick animation when a target is within
+  400 px and in line of sight; throws exactly once on the 50th tick
+  (`take_ranged_attack`), a hit cancels the throw and applies a 0.5 s stun.
+- `ProjectileType::Javelin`: hazard 4×4, damage 18, 480 px/s, spread ±16 px
+  around the target, no gravity; a hit consumes the projectile (simplification).
+- Spawn: Hoplite added to the underground roster (Marble Cave is not modeled).
+- Sprites: `NPC_481` (19 frames; idle animation 1, air 0, walk from 2),
+  `Projectile_508` (16×68, rotation +90°).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Урон Javelin: 18 (код) против 36 (вики) — принято 18, нужна проверка в игре.
-- Гравитация Javelin не реализована (поведение не подтверждено).
-- Пронзание не реализовано: hazard исчезает при попадании.
-- Marble Cave, статуи и гейтинг по прогрессу не смоделированы.
-- Кадры атаки 15–18 не воспроизводятся отдельно (общая анимация ходьбы).
+- Javelin damage: 18 (code) vs 36 (wiki) — 18 was accepted, needs in-game verification.
+- Javelin gravity is not implemented (behavior unconfirmed).
+- Piercing is not implemented: the hazard disappears on hit.
+- Marble Cave, statues, and progression gating are not modeled.
+- Attack frames 15–18 are not played separately (generic walking animation).

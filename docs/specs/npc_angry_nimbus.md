@@ -1,66 +1,66 @@
 # Angry Nimbus
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::AngryNimbus` (внутренний id 253), `Ai::AngryNimbus`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::AngryNimbus` (internal id 253), `Ai::AngryNimbus`.
 
-## Характеристики (Terraria NPC 250, Classic)
+## Stats (Terraria NPC 250, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Flying), Rain, Surface, Hardmode | высокая |
-| AI | Angry Nimbus AI (стиль 49) | высокая |
-| Max Life | 300 | высокая |
-| Контактный урон | 50 | высокая |
-| Урон дождя | 40 | высокая |
-| Defense | 24 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | не публикуется (в реализации 40×24) | не подтверждено |
-| Дебафф | не указан | не подтверждено |
-| Монеты | 3S | средняя |
+| Type | Enemy (Flying), Rain, Surface, Hardmode | high |
+| AI | Angry Nimbus AI (style 49) | high |
+| Max Life | 300 | high |
+| Contact damage | 50 | high |
+| Rain damage | 40 | high |
+| Defense | 24 | high |
+| KB resist | 70% | high |
+| Hitbox | not published (implementation uses 40×24) | unconfirmed |
+| Debuff | none listed | unconfirmed |
+| Coins | 3S | medium |
 
-Дроп: Nimbus Rod 6.67%, баннер за 50 убийств. Иммунитеты: Bleeding,
+Drops: Nimbus Rod 6.67%, banner at 50 kills. Immunities: Bleeding,
 Confused, Poisoned, Hemorrhage.
 
-## Снаряд
+## Projectile
 
-- Rain (hostile), Terraria Projectile **264** (`RainNimbus`), урон 40/80/120.
-- Дебафф, скорость, гравитация и время жизни не документированы.
+- Rain (hostile), Terraria Projectile **264** (`RainNimbus`), damage 40/80/120.
+- Debuff, speed, gravity and lifetime are undocumented.
 
 ## AI
 
-- Держится прямо над игроком (обычно ≈10 тайлов) и стреляет дождём вниз;
-  преследует игрока по карте.
-- Одновременно в мире не более двух особей.
-- Тайминги, ускорение и скорость движения не публикуются.
-- Expert/Master: только статы и KB resist 73/76%.
+- Hovers directly above the player (usually ≈10 tiles) and fires rain downward;
+  pursues the player across the map.
+- At most two individuals in the world at the same time.
+- Timings, acceleration and movement speed are not published.
+- Expert/Master: only stats and KB resist 73/76%.
 
-## Спавн
+## Spawn
 
-- Hardmode, во время дождя, поверхность, любой биом кроме Snow (там метель);
-  возможен и в дождливую Blood Moon.
-- Spawn weight/шанс не публикуются; лимит 2.
+- Hardmode, during rain, surface, any biome except Snow (snowstorm there);
+  also possible during a rainy Blood Moon.
+- Spawn weight/chance are not published; limit 2.
 
-## Текстура
+## Texture
 
-- `NPC_250`: лист **48×168**, **4 кадра 48×42** (1 колонка), без
-  2×2-дублирования — измерено декодированием.
-- `Projectile_264`: **2×40**, без дублирования, вертикальный градиент.
-- Семантика 4 кадров не подтверждена.
+- `NPC_250`: sheet **48×168**, **4 frames 48×42** (1 column), without
+  2×2 duplication — measured by decoding.
+- `Projectile_264`: **2×40**, no duplication, vertical gradient.
+- Semantics of the 4 frames are unconfirmed.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::angry_nimbus`: 40×24 (провизорно), 300 HP, урон 50, defense 24,
+- `Npc::angry_nimbus`: 40×24 (provisional), 300 HP, damage 50, defense 24,
   KB resist 0.70.
-- `Ai::AngryNimbus { attack_timer, above }`: летит к точке на 160 px выше
-  цели со скоростью 160 px/s; при `|dx| < 40` и таймере (0.5 с) атакует.
-- Снаряд: hazard `ProjectileType::RainNimbus` (2×12), урон 40, 360 px/s вниз.
-- Спавн: добавляется в пул при дожде на поверхности (кроме Snow) в Hardmode.
-- Спрайты: `NPC_250` (48×42, 4 кадра), `Projectile_264` (2×40).
+- `Ai::AngryNimbus { attack_timer, above }`: flies to a point 160 px above
+  the target at 160 px/s; attacks when `|dx| < 40` and the timer (0.5 s) elapses.
+- Projectile: hazard `ProjectileType::RainNimbus` (2×12), damage 40, 360 px/s downward.
+- Spawn: added to the pool during rain on the surface (except Snow) in Hardmode.
+- Sprites: `NPC_250` (48×42, 4 frames), `Projectile_264` (2×40).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Точные AI-параметры и параметры снаряда не публикуются.
-- Лимит в 2 особи не реализован.
-- Семантика кадров анимации не подтверждена.
-- Дроп Nimbus Rod не реализован.
+- Hitbox is not published.
+- Exact AI parameters and projectile parameters are not published.
+- The limit of 2 individuals is not implemented.
+- Frame animation semantics are unconfirmed.
+- Nimbus Rod drop is not implemented.

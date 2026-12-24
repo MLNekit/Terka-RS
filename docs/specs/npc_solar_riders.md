@@ -1,54 +1,54 @@
 # Solar Riders (Sroller, Drakomire, Drakomire Rider)
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Sroller` (id 420), `Drakomire` (421),
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Sroller` (id 420), `Drakomire` (421),
 `DrakomireRider` (422).
 
-## Характеристики (Terraria NPC 417, 415, 416, Classic)
+## Characteristics (Terraria NPC 417, 415, 416, Classic)
 
-| параметр | Sroller (417) | Drakomire (415) | Rider (416) |
+| parameter | Sroller (417) | Drakomire (415) | Rider (416) |
 |---|---|---|---|
 | Max Life | 700 | 800 | 800 |
-| Контактный урон | 80 (144 в вращении) | 55 | 80 |
-| Defense | 34 (68 в вращении) | 32 | 28 |
+| Contact damage | 80 (144 while spinning) | 55 | 80 |
+| Defense | 34 (68 while spinning) | 32 | 28 |
 | KB resist | 100% | 80% | 80% |
 
 ## Sroller
 
-- AI Tortoise: идёт к игроку, сворачивается в шипастый шар и катится, при
-  ударе о блок взрывается AoE-контактным уроном; повышенная защита
-  и урон в вращении.
-- Монет нет; баннер. Иммунитет к Shimmering.
-- Текстура `NPC_417`: **56×72**, 15 кадров (проанализировано по пикселям).
+- Tortoise AI: walks toward the player, curls into a spiky ball and rolls;
+  upon hitting a block it explodes with AoE contact damage; increased defense
+  and damage while spinning.
+- No coins; banner. Immune to Shimmering.
+- Texture `NPC_417`: **56×72**, 15 frames (analyzed pixel by pixel).
 
 ## Drakomire
 
-- Четвероногий Fighter: таранит и останавливается для залпа из трёх
-  Solar Flare (урон 100; NPC 516, 1 HP, сбивается одним попаданием).
-  Перезарядка 3–7.5 с (2 с после удара), не стреляет при > 6 сферах.
-- Текстура `NPC_415`: **102×560**, 10 кадров 102×56 (по полосам).
+- Quadruped Fighter: rams and stops to fire a volley of three
+  Solar Flare (damage 100; NPC 516, 1 HP, destroyed by a single hit).
+  Cooldown 3–7.5 s (2 s after a hit), does not shoot when there are > 6 spheres.
+- Texture `NPC_415`: **102×560**, 10 frames of 102×56 (by strips).
 
 ## Drakomire Rider
 
-- Пара «Drakanian + Drakomire»: наездник и скакун убиваются отдельно;
-  если убить Drakomire первым, Drakanian получает полное здоровье.
-- Текстура `NPC_416`: **138×800**, 10 кадров 138×80 (по прозрачным строкам).
+- A "Drakanian + Drakomire" pair: the rider and the mount are killed separately;
+  if the Drakomire is killed first, the Drakanian receives full health.
+- Texture `NPC_416`: **138×800**, 10 frames of 138×80 (by transparent rows).
 
-## Спавн
+## Spawn
 
-- Зона Solar Pillar: Sroller 9/56 (без лимита), Drakomire 9/56 (max 2),
+- Solar Pillar zone: Sroller 9/56 (no limit), Drakomire 9/56 (max 2),
   Rider 9/56 (max 1).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::sroller`: 40×40 (провизорно), 700 HP, урон 80, defense 34, KB 1.0,
+- `Npc::sroller`: 40×40 (provisional), 700 HP, damage 80, defense 34, KB 1.0,
   Tortoise AI.
-- `Npc::drakomire`: 60×40 (провизорно), 800 HP, урон 55, defense 32,
-  KB 0.80, лучниковый AI (Solar Flare как отдельный hazard не заведён).
-- `Npc::drakomire_rider`: 60×40 (провизорно), 800 HP, урон 80, defense 28,
-  KB 0.80, fighter AI; связка наездника и лечения не реализована.
+- `Npc::drakomire`: 60×40 (provisional), 800 HP, damage 55, defense 32,
+  KB 0.80, archer AI (Solar Flare is not registered as a separate hazard).
+- `Npc::drakomire_rider`: 60×40 (provisional), 800 HP, damage 80, defense 28,
+  KB 0.80, fighter AI; the rider link and healing are not implemented.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбоксы не публикуются; вращение Sroller, Solar Flare и механика пары
-  задокументированы, но не смоделированы.
+- Hitboxes are not published; the Sroller spin, Solar Flare, and the pair
+  mechanic are documented but not modeled.

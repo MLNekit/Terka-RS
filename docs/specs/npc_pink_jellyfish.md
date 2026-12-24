@@ -1,66 +1,66 @@
 # Pink Jellyfish
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::PinkJellyfish` (внутренний id 210), общий
-`Ai::Jellyfish` через `Npc::jellyfish`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::PinkJellyfish` (internal id 210), shared
+`Ai::Jellyfish` via `Npc::jellyfish`.
 
-## Характеристики (Terraria NPC 64, Classic)
+## Stats (Terraria NPC 64, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Семейство | Jellyfish (Blue 63, Pink 64, Green 103, Blood Jelly 242, Fungo Fish 256) | высокая |
-| Max Life | 70 | высокая |
-| Контактный урон | 30 | высокая |
-| Defense | 6 | высокая |
-| KB resist | 0% | высокая |
-| Иммунитеты | Confused | высокая |
-| Хитбокс | **26×26** | высокая |
-| Дебафф | нет (Green накладывает Silenced) | высокая |
+| Family | Jellyfish (Blue 63, Pink 64, Green 103, Blood Jelly 242, Fungo Fish 256) | high |
+| Max Life | 70 | high |
+| Contact damage | 30 | high |
+| Defense | 6 | high |
+| KB resist | 0% | high |
+| Immunities | Confused | high |
+| Hitbox | **26×26** | high |
+| Debuff | none (Green applies Silenced) | high |
 
-Дропы: Glowstick 1–4 (100%), Jellyfish Necklace 1%, Pink Jellyfish Kite 2%
-(при ветре), баннер. Монеты: база 1S.
+Drops: Glowstick 1–4 (100%), Jellyfish Necklace 1%, Pink Jellyfish Kite 2%
+(with wind), banner. Coins: base 1S.
 
 ## AI
 
-- Jellyfish AI: в воде жгутик разворачивается к видимому игроку, скорость
-  гасится ×0.98 за тик; при скорости <0.2 px/тик выполняется рывок к центру
-  игрока со скоростью 7 px/тик.
-- Без цели: лёгкий дрейф, вертикальное покачивание, избегание поверхности
-  и дна воды.
-- Вне воды: собственная гравитация, трение, преследование невозможно.
-- Сталкивается с блоками, сквозь блоки не проходит.
-- Электризация только в Expert+: заряд 420 тиков → 120 тиков
-  неуязвимости с контрударом ×1.3 контактного урона.
-- Кадры: обычные 0–3 по 6 тиков, электризованные 4–6 по 4 тика.
-- Свет в центре (розовый, ярче при электризации).
+- Jellyfish AI: in water the tentacle turns toward a visible player, speed
+  decays ×0.98 per tick; at speed <0.2 px/tick it dashes toward the player's
+  center at 7 px/tick.
+- Without a target: slight drift, vertical bobbing, avoiding the water
+  surface and bottom.
+- Out of water: its own gravity, friction, pursuit is impossible.
+- Collides with blocks, does not pass through blocks.
+- Electrification only in Expert+: charge 420 ticks → 120 ticks of
+  invulnerability with a counter-hit ×1.3 contact damage.
+- Frames: normal 0–3 at 6 ticks each, electrified 4–6 at 4 ticks each.
+- Center light (pink, brighter when electrified).
 
-## Спавн
+## Spawn
 
-- Ocean, в воде, над песчаным тайлом; слой выше rockLayer.
-- Hardmode не требуется.
-- Вес: fallback-ветка океанского водного спавна (≈55% внутри ветки).
-- `npcSlots` 1, отдельного лимита нет.
+- Ocean, in water, above a sand tile; layer above rockLayer.
+- Hardmode not required.
+- Weight: fallback branch of ocean water spawn (≈55% within the branch).
+- `npcSlots` 1, no separate limit.
 
-## Текстура
+## Texture
 
-- `NPC_64`: лист **56×322**, **7 кадров 56×46** (1 колонка).
-- Полезная область обычных кадров 26×26 (совпадает с хитбоксом).
-- Замечено вертикальное дублирование строк пикселей в самом XNB (как у
-  NPC_63/103); как игра это компенсирует при отрисовке, не выяснено.
-- Семантика: 0–3 обычное плавание, 4–6 электризация.
+- `NPC_64`: sheet **56×322**, **7 frames 56×46** (1 column).
+- Useful area of normal frames is 26×26 (matches the hitbox).
+- Vertical pixel-row duplication noticed in the XNB itself (same as
+  NPC_63/103); how the game compensates for it during rendering is unclear.
+- Semantics: 0–3 normal swimming, 4–6 electrification.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::pink_jellyfish`: 26×26, 70 HP, урон 30, defense 6, KB resist 0
-  (общий `Npc::jellyfish`).
-- AI: общий `Ai::Jellyfish { drift, vertical }`.
-- Электризация (Expert+) не реализована: проект моделирует Classic.
-- Контактный дебафф не добавлен (у Pink его нет).
-- Спавн: подземный ростер (Ocean и вода не смоделированы).
+- `Npc::pink_jellyfish`: 26×26, 70 HP, damage 30, defense 6, KB resist 0
+  (shared `Npc::jellyfish`).
+- AI: shared `Ai::Jellyfish { drift, vertical }`.
+- Electrification (Expert+) is not implemented: the project models Classic.
+- Contact debuff not added (Pink has none).
+- Spawn: underground roster (Ocean and water are not modeled).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Электризация, свет и кадры электризации не реализованы.
-- Веса спавна и противоречивая строка монет на вики не подтверждены.
-- Вертикальное дублирование строк текстуры и способ его компенсации
-  не выяснены.
+- Electrification, light and electrification frames are not implemented.
+- Spawn weights and the contradictory coin row on the wiki are unconfirmed.
+- Vertical texture row duplication and the way to compensate for it
+  are unclear.

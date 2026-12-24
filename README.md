@@ -1,101 +1,201 @@
 # Terraria-RS
 
-Неофициальная переписка Terraria на Rust: движок, клиент, выделенный сервер и инструменты
-обработки ассетов.
+An unofficial, clean-room reimplementation of Terraria in Rust: game engine, client,
+dedicated server, save-format support, asset pipeline and Windows mini launcher.
 
-> **Проект не связан с Re-Logic.** Terraria, её ассеты и торговая марка принадлежат Re-Logic.
-> Репозиторий не распространяет ассеты игры: код читает их из легально установленной копии
-> после проверки лицензии. Подробности: [docs/LEGAL.md](docs/LEGAL.md).
+> **Not affiliated with Re-Logic.** Terraria, its assets and its trademarks belong to Re-Logic.
+> This repository does not contain or distribute any game assets or original game code. The
+> engine reads assets from a legally installed copy of the game at runtime after a structural
+> license check. See [docs/LEGAL.md](docs/LEGAL.md).
 
-## Статус
+## Project status
 
-Ранняя стадия. Готов фундамент (M0) и XNB-часть конвейера ассетов (M1):
+Terraria-RS is an early-stage work in progress. It is a real, buildable and testable engine, but
+it is **not** a finished drop-in replacement for the original game yet.
 
-| Компонент | Состояние |
-|---|---|
-| Workspace, линты, документация | готово |
-| `terraria-assets`: проверка установки/лицензии | готово |
-| `terraria-assets`: XNB-контейнер + LZX | готово |
-| `terraria-assets`: Texture2D (RGBA, DXT1/3/5, …) | готово |
-| `terraria-assets`: DynamicSpriteFont, SoundEffect, Effect | готово |
-| `terraria-tools`: CLI проверки/сканирования/распаковки | готово |
-| Каталог ассетов, извлечение PNG/WAV | готово |
-| XACT-банки (музыка и звуковые банки) | в работе |
-| `terraria-saves`: `.wld` v329 (header, секции, тайлы) | в работе |
-| `terraria-core`: общие типы тайлов | готово |
-| `terraria-world`: chunk-хранилище, освещение, генерация | в работе |
-| `terraria-net`: framing, handshake, TCP | в работе |
-| `terraria-server`: авторитетный tick мира/сущностей | в работе |
-| `terraria-entities`: физика, NPC, снаряды, урон, инвентарь, подбор | в работе |
-| `terraria-audio`: XNB-звуки, миксер, cpal | в работе |
-| `terraria-client`: окно, камера, рендер мира, HUD | в работе |
-| Остальные крейты (сеть, аудио, UI) | запланированы |
+Implemented so far:
 
-Актуальный чекпоинт и план: [docs/LEDGER.md](docs/LEDGER.md), [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Asset pipeline** (`terraria-assets`, `terraria-tools`): installation and ownership-evidence
+  checks, XNB container/LZX decompression, `Texture2D`, `DynamicSpriteFont`, `SoundEffect` and
+  `Effect` decoding, XACT banks, PNG/WAV extraction and installation verification.
+- **Saves** (`terraria-saves`): `.wld` world files (v329), `.map` explored-map files, and `.plr`
+  player files (parse and write, AES-128-CBC encrypted).
+- **World** (`terraria-world`): chunked tile storage, lighting, liquids, deterministic world
+  generation, weather and time.
+- **Entities** (`terraria-entities`): player physics, NPC registry with several hundred enemy and
+  town-NPC definitions, combat, bosses, critters, projectiles, inventory, crafting, fishing, town
+  NPC shops and AI families.
+- **Networking and server** (`terraria-net`, `terraria-server`): framing, handshake, TCP transport,
+  authoritative world/entity simulation and synchronization for players, NPCs, projectiles, items,
+  tiles, shops and fishing.
+- **Client** (`terraria-client`): winit + wgpu window, world rendering, sky, camera, mini-map,
+  HUD, inventory, NPC/projectile sprites and audio playback.
+- **Audio** (`terraria-audio`): XNB sound decoding, XACT music/sound banks and `cpal` output.
+- **Mini launcher** (`terraria-launcher`): finds the original Terraria installation, verifies
+  ownership evidence, extracts assets locally, builds the client and launches it from one small
+  Windows window. See [docs/LAUNCHER.md](docs/LAUNCHER.md).
 
-## Требования
+Known gaps and limitations are tracked in [docs/LEDGER.md](docs/LEDGER.md) and
+[docs/ROADMAP.md](docs/ROADMAP.md). Full parity with the original game has not been proven yet.
 
-- Rust 1.100+ (stable, edition 2024). На этой машине тулчейн лежит в
-  `C:\Users\Nikita\.cargo\bin` и не добавлен в PATH по умолчанию.
-- Terraria из Steam (app id `105600`) для запуска игры и real-data тестов.
+## Quick start (mini launcher)
 
-## Быстрый старт
+The launcher is the easiest way to prepare and start the game on Windows.
+
+1. Install the original **Terraria** from Steam (app id `105600`).
+2. Get the launcher executable:
+   - download `terraria-launcher.exe` from the GitHub Releases page, or
+   - build it from source (see below): `target/release/terraria-launcher.exe`.
+3. Start `terraria-launcher.exe`. The launcher automatically looks for Terraria in your Steam
+   libraries, or use **Browse...** to select the folder containing `Terraria.exe`.
+4. Click **Verify license**. The launcher checks the Steam app id, the Steam manifest (when
+   present), `Terraria.exe` and the `Content` folder.
+5. Click **Prepare (extract + build)**. This decodes the original assets into the local
+   `extracted/` folder (ignored by git) and runs
+   `cargo build --release -p terraria-client`. A Rust toolchain (stable 1.95 or newer) and the
+   source checkout are required for the build step. Use the **Source** field to point at your
+   clone of this repository if it is not found automatically.
+6. Choose a saved world from your Terraria `Worlds` folder or enter a numeric seed to generate a
+   new world, then click **Launch game**.
+
+The launcher remembers paths and the last world in `%APPDATA%\Terraria-RS\launcher.json`.
+Client stdout/stderr are written to `%TEMP%\terraria-rs-client.log`.
+
+The launcher's license check is **structural evidence**, not cryptographic proof of ownership.
+There is no Steamworks integration in the repository. Details and limitations are in
+[docs/LEGAL.md](docs/LEGAL.md).
+
+## Building from source
+
+Requirements:
+
+- Rust **1.95+** (stable, edition 2024; verified with Rust 1.100).
+- Windows 10/11 is the primary platform. Build tools for `wgpu`/`winit` come from Cargo.
+- The original Terraria installation is only needed to run the game or real-data tests; unit
+  tests use synthetic data.
 
 ```powershell
-$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
-$env:CARGO_HOME = "E:\Documents\MyAPP\rust_terraria\.cache\cargo"   # кэш внутри проекта
+# Build the whole workspace
+cargo build --workspace
 
+# Run the full test suite and lints
 cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all --check
 
-# Проверка установки и ассетов на реальных данных
+# Build the launcher and the client in release mode
+cargo build --release -p terraria-launcher -p terraria-client
+```
+
+If `cargo` is not on your `PATH`, add the Rust toolchain bin directory first (for example
+`$env:USERPROFILE\.cargo\bin`) or use the full path to `cargo.exe`.
+
+### Running the client without the launcher
+
+```powershell
 $env:TERRARIA_DIR = "D:\SteamLibrary\steamapps\common\Terraria"
-cargo test -p terraria-assets -- --nocapture
-cargo run -p terraria-tools -- assets verify --install $env:TERRARIA_DIR
-cargo run -p terraria-tools -- assets check --install $env:TERRARIA_DIR --all
 
-# Сравнить скриншоты (нулевой код при совпадении)
-cargo run -p terraria-tools -- parity image expected.png actual.png --diff diff.png
-
-# Открыть сохранённый мир в клиенте (окно 1280×720, WASD/стрелки, колесо — зум)
-# Установка берётся из --install или TERRARIA_DIR
+# Load a saved world
 cargo run -p terraria-client -- --world "E:\path\to\world.wld" --install $env:TERRARIA_DIR
 
-# Один offscreen-кадр в PNG для parity-сравнения
-cargo run -p terraria-client -- --world "E:\path\to\world.wld" --install $env:TERRARIA_DIR --screenshot shot.png
-
-# Сгенерировать новый мир по seed вместо загрузки сохранения
+# Generate a world from a seed instead
 cargo run -p terraria-client -- --generate 123 --install $env:TERRARIA_DIR
+
+# Render one offscreen frame to PNG (smoke test / parity capture)
+cargo run -p terraria-client -- --world "E:\path\to\world.wld" --install $env:TERRARIA_DIR --screenshot shot.png
 ```
 
-## Структура репозитория
+The client accepts `--host`, `--connect host:port`, `--save-edits <file>`, `--map-in`,
+`--map-out`, `--frames`, `--ticks`, `--zoom`, `--time`, `--rain`, `--spawn-npc`,
+`--spawn-projectile` and other testing switches. Run `cargo run -p terraria-client -- --help`
+for the full list.
+
+### Tools and verification
+
+```powershell
+# Verify the installation and report license evidence
+cargo run -p terraria-tools -- assets verify --install $env:TERRARIA_DIR
+
+# Deep-parse every XNB file in the installation
+cargo run -p terraria-tools -- assets check --install $env:TERRARIA_DIR --all
+
+# Extract one texture or sound
+cargo run -p terraria-tools -- assets texture --out NPC_1.png "$env:TERRARIA_DIR\Content\Images\NPC_1.xnb"
+cargo run -p terraria-tools -- assets sound --out sound.wav "$env:TERRARIA_DIR\Content\Sounds\Player_Hurt.xnb"
+
+# Compare two screenshots pixel by pixel
+cargo run -p terraria-tools -- parity image expected.png actual.png --diff diff.png
+```
+
+Headerless launcher commands are also available for automation (for example
+`terraria-launcher --check --install <dir> --report report.txt`,
+`terraria-launcher --extract <dir>`, `terraria-launcher --build --source <repo>`, or
+`terraria-launcher --launch-seed 123`). See [docs/LAUNCHER.md](docs/LAUNCHER.md).
+
+## Repository layout
 
 ```
-docs/                         цель, архитектура, план, юридические правила, ADR
-crates/terraria-core/         общие типы: Tile, LiquidKind
-crates/terraria-assets/       конвейер ассетов: лицензия → XNB → Texture2D/…
-crates/terraria-saves/        сохранения: .wld v329 (header, секции, тайлы)
-crates/terraria-world/        игровая модель мира: chunked tile storage
-crates/terraria-entities/     игрок: AABB-физика, коллизии
-crates/terraria-audio/        звук: XNB decode, миксер, cpal
-crates/terraria-net/          протокол: framing, пакеты, handshake
-crates/terraria-server/       авторитетная серверная симуляция мира
-crates/terraria-client/       клиент: winit + wgpu, камера, рендер тайлов
-tools/terraria-tools/         CLI: verify, scan, check, decompress, texture, sound…
+crates/
+  terraria-core/       shared types: tiles, liquids, RNG, time
+  terraria-assets/     license-gated installation access, XNB decoding, asset catalog/cache
+  terraria-saves/      .wld, .map and .plr save formats
+  terraria-world/      chunked world model, lighting, liquids, world generation
+  terraria-entities/   player, NPCs, AI, combat, projectiles, inventory, fishing, town NPCs
+  terraria-audio/      XNB sound decoding, XACT banks, audio mixer and cpal output
+  terraria-net/        network framing, packets, handshake, sync messages
+  terraria-server/     authoritative server simulation and spawn logic
+  terraria-client/     winit + wgpu client, renderer, HUD, controls, audio
+tools/
+  terraria-tools/      CLI for asset verification, decoding, extraction and parity checks
+  terraria-launcher/   Windows mini launcher (eframe/egui)
+  terraria-parity/     parity helper crate
+docs/
+  adr/                 architecture decision records
+  specs/               clean-room behavioural specifications
+  reference/           observed format and data references
+  LEDGER.md            chronological checkpoint log
+  ROADMAP.md           milestones M0-M9
+.github/               CI, release workflow and issue templates
+scripts/               repository hygiene checks
+licenses/              third-party license texts for bundled launcher fonts
 ```
 
-## Документация
+## Documentation
 
-| Документ | Содержание |
+| Document | Contents |
 |---|---|
-| [docs/GOAL.md](docs/GOAL.md) | цель и критерии приёмки с проверками |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | слои, крейты, инварианты |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | этапы M0–M9 и критерии выхода |
-| [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | сохранения, мультиплеер, tModLoader |
-| [docs/LEGAL.md](docs/LEGAL.md) | ассеты, лицензии, чистая комната |
-| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | сборка, тесты, правила кода, субагенты |
-| [docs/LEDGER.md](docs/LEDGER.md) | журнал чекпоинтов |
+| [docs/LAUNCHER.md](docs/LAUNCHER.md) | Mini launcher guide, CLI flags and troubleshooting |
+| [docs/GOAL.md](docs/GOAL.md) | Project goal and acceptance criteria |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, crates and invariants |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones M0-M9 and exit criteria |
+| [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Save formats, multiplayer and tModLoader plans |
+| [docs/LEGAL.md](docs/LEGAL.md) | Asset policy, license checks, clean-room rules |
+| [docs/CLEANROOM.md](docs/CLEANROOM.md) | Clean-room research and implementation workflow |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Build, tests, code rules and contribution workflow |
+| [docs/RELEASE.md](docs/RELEASE.md) | Release checklist, artifact contents and audit steps |
+| [docs/LEDGER.md](docs/LEDGER.md) | Checkpoint log: done, verified, next |
+| [docs/specs/](docs/specs/README.md) | Clean-room specs used by the implementation |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Third-party licenses and font attributions |
 
-## Лицензия
+## Legal and clean-room notes
 
-Код этого проекта — MIT (см. [LICENSE](LICENSE)). Ассеты Terraria не входят в репозиторий и
-не покрываются этой лицензией.
+- No Terraria assets, saves or original C# source code are committed. `.gitignore` excludes
+  extracted assets, and CI runs [scripts/check_repo_hygiene.ps1](scripts/check_repo_hygiene.ps1)
+  to reject tracked game assets or binaries.
+- Research subagents describe the original game from public documentation and read-only asset
+  inspection. Implementation follows the written specifications in `docs/specs/`; code is never
+  copied from the original game or from decompiled assemblies.
+- You must own a legal copy of Terraria to run the game or extract assets. Do not distribute
+  extracted files.
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) before opening a pull request. Please follow the
+clean-room rules and keep all documentation in English.
+
+## License
+
+Project code is licensed under the MIT License; see [LICENSE](LICENSE). Terraria assets are not
+included in this repository and are not covered by this license. Third-party dependencies and
+bundled default launcher fonts are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

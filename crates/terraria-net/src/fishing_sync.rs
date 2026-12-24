@@ -171,10 +171,7 @@ mod tests {
     #[test]
     fn a_cast_needs_a_rod() {
         let sync = FishingSync::cast(0, 131, (0.0, 0.0));
-        assert!(matches!(
-            sync.to_frame(),
-            Err(FishingSyncError::NoRod)
-        ));
+        assert!(matches!(sync.to_frame(), Err(FishingSyncError::NoRod)));
     }
 
     #[test]

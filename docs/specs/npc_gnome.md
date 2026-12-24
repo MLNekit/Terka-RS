@@ -1,40 +1,40 @@
 # Gnome
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Gnome` (внутренний id 404), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Gnome` (internal id 404), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 624, Classic)
+## Stats (Terraria NPC 624, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, поверхность/Living Trees | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 25 | высокая |
-| Контактный урон | 10 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | не публикуется (в проекте 16×24) | низкая |
-| Дебафф | нет | средняя |
+| Type | Enemy, surface/Living Trees | high |
+| AI | Fighter AI | high |
+| Max Life | 25 | high |
+| Contact damage | 10 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
+| Hitbox | not published (16×24 in the project) | low |
+| Debuff | none | medium |
 
-Дропов и монет нет. Баннер. Иммунитет к Confused. Снарядов нет.
+No drops or coins. Banner. Immunity to Confused. No projectiles.
 
 ## AI
 
-- Маленький прыгающий fighter; днём на поверхности вне стены
-  превращается в предмет-мебель **Garden Gnome** (+0.2 Luck в зоне).
-- Веса спавна зависят от dirt/grass/Living Wood стен и luck.
-- Expert/Master: только масштабирование статов.
+- Small jumping fighter; during the day on the surface outside a wall
+  it turns into the furniture item **Garden Gnome** (+0.2 Luck in the area).
+- Spawn weights depend on dirt/grass/Living Wood walls and luck.
+- Expert/Master: only stat scaling.
 
-## Текстура
+## Texture
 
-- `NPC_624`: лист **32×462**, **14 кадров 32×33** (1 колонка).
+- `NPC_624`: sheet **32×462**, **14 frames 32×33** (1 column).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::gnome`: 16×24 (провизорно), 25 HP, урон 10, defense 0,
-  KB resist 0 (по умолчанию), `Ai::Skeleton`.
-- Спрайт: `NPC_624` (32×33, 14 кадров).
+- `Npc::gnome`: 16×24 (provisionally), 25 HP, damage 10, defense 0,
+  KB resist 0 (by default), `Ai::Skeleton`.
+- Sprite: `NPC_624` (32×33, 14 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Окаменение на солнце, Garden Gnome и условия спавна не реализованы.
+- Petrification in sunlight, Garden Gnome and spawn conditions are not implemented.

@@ -1,49 +1,49 @@
 # Merchant
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Merchant` (внутренний id 338), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Merchant` (internal id 338), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 17, Classic)
+## Stats (Terraria NPC 17, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC, торговец | высокая |
-| AI | Passive AI (метает Throwing Knife) | высокая |
-| Max Life | 250 | высокая |
-| Урон | 12 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
+| Type | Town NPC, merchant | high |
+| AI | Passive AI (throws Throwing Knife) | high |
+| Max Life | 250 | high |
+| Damage | 12 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
 
-## Магазин
+## Shop
 
-Полный ассортимент вики огромен (Mining Helmet, Piggy Bank, Iron Anvil, Bug
-Net, Copper Pickaxe/Axe, Torch, зелья, стрелы, Shuriken, Rope, Sickle и
-условные товары). В проекте смоделированы только существующие предметы:
+The full wiki assortment is huge (Mining Helmet, Piggy Bank, Iron Anvil, Bug
+Net, Copper Pickaxe/Axe, Torch, potions, arrows, Shuriken, Rope, Sickle and
+conditional goods). In the project only existing items are modeled:
 
-| Товар | Цена |
+| Item | Price |
 |---|---|
 | Torch (2) | 50C |
 | Lesser Healing Potion (16) | 3S |
 | Copper Pickaxe (13) | 5S |
 
-## Вселение
+## Move-in
 
-- Нужен валидный дом и суммарно > 50 серебра у игроков (условие
-  не моделируется: дом решает).
+- Requires a valid house and a total of > 50 silver among the players (the condition
+  is not modeled: the house decides).
 
-## Текстура
+## Texture
 
-- `NPC_17`: лист **40×1400**, **25 кадров 40×56** (1 колонка; вывод по 1400/56).
+- `NPC_17`: sheet **40×1400**, **25 frames 40×56** (1 column; inferred from 1400/56).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::merchant`: 24×40 (провизорно), 250 HP, урон 12, defense 15,
+- `Npc::merchant`: 24×40 (provisionally), 250 HP, damage 12, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Магазин: `MERCHANT_SHOP` (3 строки) через `shop_entries`.
-- Вселение: `update_town_npcs`.
-- Спрайт: `NPC_17` (40×56, 25 кадров).
+- Shop: `MERCHANT_SHOP` (3 rows) via `shop_entries`.
+- Move-in: `update_town_npcs`.
+- Sprite: `NPC_17` (40×56, 25 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Большинство товаров не имеют item-записей; условие заселения по монетам
-  и Throwing Knife не реализованы.
+- Most goods do not have item entries; the coin-based move-in condition
+  and Throwing Knife are not implemented.

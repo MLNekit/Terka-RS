@@ -1,44 +1,44 @@
 # Angler
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Angler` (внутренний id 319), общий `Ai::TownNpc`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Angler` (internal id 319), shared `Ai::TownNpc`.
 
-## Характеристики (Terraria NPC 369, Classic)
+## Characteristics (Terraria NPC 369, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Town NPC (при спасении bound), не продаёт товары | высокая |
-| AI | Passive AI | высокая |
-| Окружение | Ocean при спасении, затем любой валидный дом | высокая |
-| Max Life | 250 | высокая |
-| Defense | 15 | высокая |
-| KB resist | 50% | высокая |
-| Урон | 10 (Frost Daggerfish; контактный отдельно не публикуется) | средняя |
-| Дропы | нет | высокая |
+| Type | Town NPC (when rescued while bound), does not sell goods | high |
+| AI | Passive AI | high |
+| Environment | Ocean when rescued, then any valid house | high |
+| Max Life | 250 | high |
+| Defense | 15 | high |
+| KB resist | 50% | high |
+| Damage | 10 (Frost Daggerfish; contact damage is not published separately) | medium |
+| Drops | none | high |
 
-Sleeping Angler — отдельный NPC 376 (`No AI`), будится взаимодействием;
-после пробуждения заселяется в свободный дом. Спасённый Angler после смерти
-может заселиться снова. Предпочитает Ocean, не любит Desert.
+Sleeping Angler is a separate NPC 376 (`No AI`), woken by interaction;
+after waking he moves into a free house. A rescued Angler can move in again
+after death. Prefers Ocean, dislikes Desert.
 
-## Текстура
+## Texture
 
-- `NPC_369`: лист **40×1334**. Арифметически 23 кадра по 40×58, но разбиение
-  не публикуется (вывод из размеров).
+- `NPC_369`: sheet **40×1334**. Arithmetically 23 frames of 40×58, but the split
+  is not published (inferred from the dimensions).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::angler`: 24×40 (провизорно), 250 HP, урон 10, defense 15,
+- `Npc::angler`: 24×40 (provisional), 250 HP, damage 10, defense 15,
   KB resist 0.50, `Ai::TownNpc`.
-- Вселение: `update_town_npcs` теперь проверяет `[Truffle, Angler]`; занятый
-  дом сразу добавляется в `occupied`, чтобы два NPC не заняли один дом.
-- Спрайт: `NPC_369` (40×58, 23 кадра).
-- Квесты: таблица 41 квестовой рыбы, дневной выбор и `QuestState` в
-  `terraria-entities::fishing`; механика наград описана в
+- Move-in: `update_town_npcs` now checks `[Truffle, Angler]`; an occupied
+  house is immediately added to `occupied` so that two NPCs do not take one house.
+- Sprite: `NPC_369` (40×58, 23 frames).
+- Quests: table of 41 quest fish, daily selection and `QuestState` in
+  `terraria-entities::fishing`; the reward mechanics are described in
   docs/specs/fishing.md.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Sleeping Angler, спасение из Ocean и метание Frost Daggerfish
-  не реализованы.
-- Квестовый диалог, выдача и награды ещё не подключены к NPC.
-- Хитбокс и точная сетка кадров не публикуются.
+- Sleeping Angler, rescue from Ocean and throwing Frost Daggerfish
+  are not implemented.
+- Quest dialogue, giving and rewards are not connected to the NPC yet.
+- Hitbox and exact frame grid are not published.

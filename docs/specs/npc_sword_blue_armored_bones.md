@@ -1,60 +1,60 @@
 # Sword Blue Armored Bones
 
-Статус: research (публичная вики + установка 1.4.6.2; семейство описано в отчёте
-по Armored Bones).
-Реализация: `NpcType::SwordBlueArmoredBones` (внутренний id 242), `Ai::ArmoredBones`.
+Status: research (public wiki + 1.4.6.2 install; the family is described in the
+Armored Bones report).
+Implementation: `NpcType::SwordBlueArmoredBones` (internal id 242), `Ai::ArmoredBones`.
 
-## Характеристики (Terraria NPC 276, Classic)
+## Stats (Terraria NPC 276, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Undead), Dungeon, Hardmode, post-Plantera | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 500 | высокая |
-| Контактный урон | 85 — самый высокий среди Blue | высокая |
-| Defense | 54 | высокая |
-| KB resist | 80% | высокая |
-| Хитбокс | не публикуется (в реализации 18×40) | не подтверждено |
-| Дебафф | Broken Armor, шанс 50%, 10 с | высокая |
-| Монеты | 10S | высокая |
+| Type | Enemy (Undead), Dungeon, Hardmode, post-Plantera | high |
+| AI | Fighter AI | high |
+| Max Life | 500 | high |
+| Contact damage | 85 — the highest among Blue | high |
+| Defense | 54 | high |
+| KB resist | 80% | high |
+| Hitbox | not published (18×40 in implementation) | unconfirmed |
+| Debuff | Broken Armor, 50% chance, 10 s | high |
+| Coins | 10S | high |
 
-Дропы те же, что у Blue Armored Bones (Bone Feather 0.33%, Wisp in a Bottle
+Drops are the same as Blue Armored Bones (Bone Feather 0.33%, Wisp in a Bottle
 0.25%, Magnet Sphere 0.33%, Keybrand 0.5%, Morning Star 0.5%, Armor Polish
-1%), плюс баннер за 50 убийств.
+1%), plus a banner for 50 kills.
 
 ## AI
 
-- Fighter AI: преследует игрока, прыгает, ходит по платформам, открывает
-  двери и Tall Gates.
-- Меч в руках — вариант спрайта, отдельной атаки нет.
-- Expert/Master: только статы, KB resist 82/84%, длительность дебаффа.
-- Снарядов нет.
+- Fighter AI: pursues the player, jumps, walks on platforms, opens
+  doors and Tall Gates.
+- The sword in hand is a sprite variant, there is no separate attack.
+- Expert/Master: stats only, KB resist 82/84%, debuff duration.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Hardmode Dungeon, только после Plantera; Blue чаще у brick walls.
-- Spawn weight и лимиты не публикуются.
+- Hardmode Dungeon, only after Plantera; Blue are more common at brick walls.
+- Spawn weight and caps are not published.
 
-## Текстура
+## Texture
 
-- `NPC_276`: лист **50×840**, **15 кадров 50×56** (1 колонка) — измерено
-  декодированием `NPC_276.xnb`.
-- 2×2-дублирование пикселей (логический кадр 25×28).
-- Семантика кадров не подтверждена.
+- `NPC_276`: sheet **50×840**, **15 frames of 50×56** (1 column) — measured
+  by decoding `NPC_276.xnb`.
+- 2×2 pixel duplication (logical frame 25×28).
+- Frame semantics are unconfirmed.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::sword_blue_armored_bones`: 18×40 (провизорно), 500 HP, урон 85,
+- `Npc::sword_blue_armored_bones`: 18×40 (provisional), 500 HP, damage 85,
   defense 54, KB resist 0.80.
-- `Ai::ArmoredBones { jump_timer }`: `update_fighter` со спекой
-  `CHARGER_FIGHTER`.
-- Контактный дебафф Broken Armor общий с остальными Blue-вариантами.
-- Спавн: добавлен в `UNDERGROUND`,
+- `Ai::ArmoredBones { jump_timer }`: `update_fighter` with the
+  `CHARGER_FIGHTER` spec.
+- Contact debuff Broken Armor is shared with the other Blue variants.
+- Spawn: added to `UNDERGROUND`,
   `requires_hardmode(SwordBlueArmoredBones)` = true.
-- Спрайт: `NPC_276` (50×56, 15 кадров).
+- Sprite: `NPC_276` (50×56, 15 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость ходьбы, spawn weight и лимиты не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Walk speed, spawn weight and caps are not published.
+- Animation frame semantics are unconfirmed.

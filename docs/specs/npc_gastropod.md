@@ -1,70 +1,70 @@
 # Gastropod
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Gastropod` (внутренний id 277), `Ai::Gastropod`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Gastropod` (internal id 277), `Ai::Gastropod`.
 
-## Характеристики (Terraria NPC 122, Classic)
+## Characteristics (Terraria NPC 122, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Slime, Flying), The Hallow, ночь, Hardmode | высокая |
-| AI | Hovering AI (стиль 22) | высокая |
-| Max Life | 220 | высокая |
-| Контактный урон | 60 | высокая |
-| Урон Pink Laser | 50 | высокая |
-| Defense | 22 | высокая |
-| KB resist | 20% | высокая |
-| Хитбокс | 20×20 (вторичные данные) | средняя |
-| Дебафф | не указан | средняя |
-| Монеты | 6S | высокая |
+| Type | Enemy (Slime, Flying), The Hallow, night, Hardmode | high |
+| AI | Hovering AI (style 22) | high |
+| Max Life | 220 | high |
+| Contact damage | 60 | high |
+| Pink Laser damage | 50 | high |
+| Defense | 22 | high |
+| KB resist | 20% | high |
+| Hitbox | 20×20 (secondary data) | medium |
+| Debuff | not specified | medium |
+| Coins | 6S | high |
 
-Дропы: Gel (100%), Chocolate Chip Cookie 1.33%, баннер за 50 убийств.
-Иммунитеты: Bleeding, Confused, Poisoned, Hemorrhage.
+Drops: Gel (100%), Chocolate Chip Cookie 1.33%, banner for 50 kills.
+Immunities: Bleeding, Confused, Poisoned, Hemorrhage.
 
-## Снаряд
+## Projectile
 
-- Pink Laser (Terraria Projectile 84): урон 50/100/150, очень быстрый,
-  дебафф не указан.
-- Прицел фиксируется в начале анимации выстрела; попадание во время
-  замаха отменяет выстрел.
+- Pink Laser (Terraria Projectile 84): damage 50/100/150, very fast,
+  debuff not specified.
+- The aim is locked at the start of the firing animation; a hit during
+  the wind-up cancels the shot.
 
 ## AI
 
-- Hovering AI: висит в воздухе и преследует игрока.
-- Перед выстрелом короткая анимация раскрытия раковины.
-- Заходит в воду и продолжает стрелять под водой.
-- С Royal Gel становится пассивным (как слизень).
-- Expert/Master: только масштабирование статов.
-- Точные тайминги и скорость не публикуются.
+- Hovering AI: hovers in the air and chases the player.
+- A short shell-opening animation precedes the shot.
+- Enters water and continues firing underwater.
+- With Royal Gel it becomes passive (like a slime).
+- Expert/Master: stat scaling only.
+- Exact timings and speed are not published.
 
-## Спавн
+## Spawn
 
-- The Hallow, поверхность, ночь, только Hardmode. Спавнится часто,
-  несколькими особями одновременно.
-- Веса спавна и лимиты не публикуются.
+- The Hallow, surface, night, Hardmode only. Spawns frequently,
+  several at once.
+- Spawn weights and limits are not published.
 
-## Текстуры
+## Textures
 
-- `NPC_122`: лист **48×462**, **11 кадров 48×42** (1 колонка) — измерено.
-- `Projectile_84`: **2×42**, один луч с градиентом — измерено.
+- `NPC_122`: sheet **48×462**, **11 frames of 48×42** (1 column) — measured.
+- `Projectile_84`: **2×42**, a single gradient beam — measured.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::gastropod`: 20×20, 220 HP, урон 60, defense 22, KB resist 0.20.
-- `Ai::Gastropod { attack_timer, aiming }`: парит к игроку без гравитации
-  (90 px/s); при цели ≤600 px и прямой видимости стреляет раз в 2 с.
-  Попадание по NPC сбрасывает таймер на 2 с.
-- Снаряд: hazard `ProjectileType::PinkLaser` (текстура `Projectile_84`),
-  урон 50, 360 px/s.
-- Спавн: добавлен в `FOREST_NIGHT` (The Hallow не смоделирован),
-  Hardmode-флаг в записи реестра; allow-list ночного теста расширен (277).
-- Спрайт: `NPC_122` (48×42, 11 кадров).
+- `Npc::gastropod`: 20×20, 220 HP, damage 60, defense 22, KB resist 0.20.
+- `Ai::Gastropod { attack_timer, aiming }`: hovers toward the player without gravity
+  (90 px/s); with a target within ≤600 px and line of sight, fires once every 2 s.
+  A hit on the NPC resets the timer to 2 s.
+- Projectile: hazard `ProjectileType::PinkLaser` (texture `Projectile_84`),
+  damage 50, 360 px/s.
+- Spawn: added to `FOREST_NIGHT` (The Hallow is not modeled),
+  Hardmode flag in the registry entry; the night test allow-list is extended (277).
+- Sprite: `NPC_122` (48×42, 11 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс вторичен.
-- Скорость лазера и тайминги не публикуются.
-- Отмена выстрела ударом реализована как сброс таймера, а не отмена
-  текущей анимации.
-- Поведение в воде не смоделировано.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is secondary.
+- Laser speed and timings are not published.
+- Cancelling the shot on hit is implemented as a timer reset rather than cancelling
+  the current animation.
+- Behavior in water is not modeled.
+- Animation frame semantics are unconfirmed.

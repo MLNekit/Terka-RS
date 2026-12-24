@@ -1,57 +1,56 @@
 # Mushi Ladybug
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::MushiLadybug` (внутренний id 259), `Ai::MushiLadybug`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::MushiLadybug` (internal id 259), `Ai::MushiLadybug`.
 
-## Характеристики (Terraria NPC 258, Classic)
+## Stats (Terraria NPC 258, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy (Flying), Glowing Mushroom biome | высокая |
-| AI | Fighter AI + короткий полёт | высокая |
-| Max Life | 220 | высокая |
-| Контактный урон | 60 | высокая |
-| Defense | 16 | высокая |
-| KB resist | 70% | высокая |
-| Хитбокс | не публикуется (в реализации 30×24) | не подтверждено |
-| Дебафф | нет | средняя |
-| Монеты | 15S | высокая |
+| Type | Enemy (Flying), Glowing Mushroom biome | high |
+| AI | Fighter AI + short flight | high |
+| Max Life | 220 | high |
+| Contact damage | 60 | high |
+| Defense | 16 | high |
+| KB resist | 70% | high |
+| Hitbox | not published (implementation 30×24) | unconfirmed |
+| Debuff | none | medium |
+| Coins | 15S | high |
 
-Дропы: только баннер за 50 убийств.
+Drops: banner only, after 50 kills.
 
 ## AI
 
-- Fighter AI: ходит к игроку по земле, перепрыгивает препятствия; может
-  коротко пролетать (у спрайта есть кадры полёта с крыльями).
-- Фазы, тайминги и скорость не публикуются.
-- Expert/Master: только масштабирование статов и KB resist 73/76%.
-- Снарядов нет.
+- Fighter AI: walks toward the player on the ground, jumps over obstacles; can
+  fly briefly (the sprite has flight frames with wings).
+- Phases, timings and speed are not published.
+- Expert/Master: stat scaling only and KB resist 73/76%.
+- No projectiles.
 
-## Спавн
+## Spawn
 
-- Glowing Mushroom biome: на поверхности в любое время, под землёй
-  в Hardmode.
-- Spawn weight и лимиты не публикуются.
+- Glowing Mushroom biome: on the surface at any time, underground in Hardmode.
+- Spawn weight and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_258`: лист **46×228**, **6 кадров 46×38** (1 колонка) — измерено
-  декодированием.
-- Предположительно 3 кадра ходьбы + 3 кадра полёта (не подтверждено).
+- `NPC_258`: sheet **46×228**, **6 frames 46×38** (1 column) — measured by
+  decoding.
+- Presumably 3 walking frames + 3 flight frames (unconfirmed).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::mushi_ladybug`: 30×24 (провизорно), 220 HP, урон 60, defense 16,
+- `Npc::mushi_ladybug`: 30×24 (provisional), 220 HP, damage 60, defense 16,
   KB resist 0.70.
-- `Ai::MushiLadybug { jump_timer }`: `update_fighter` со спекой
-  `MUSHI_FIGHTER` (150 px/s).
-- Спавн: добавлена в `UNDERGROUND` + `requires_hardmode` (подземный вариант
-  в оригинале Hardmode; поверхностный pre-Hardmode не смоделирован).
-- Спрайт: `NPC_258` (46×38, 6 кадров).
+- `Ai::MushiLadybug { jump_timer }`: `update_fighter` with the `MUSHI_FIGHTER`
+  spec (150 px/s).
+- Spawn: added to `UNDERGROUND` + `requires_hardmode` (the underground variant
+  is Hardmode in the original; the surface pre-Hardmode one is not modeled).
+- Sprite: `NPC_258` (46×38, 6 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Скорость, прыжок и тайминги полёта не публикуются.
-- Spawn weight и лимиты не публикуются.
-- Семантика кадров (ходьба/полёт) не подтверждена.
+- Hitbox is not published.
+- Speed, jump and flight timings are not published.
+- Spawn weight and limits are not published.
+- Frame semantics (walking/flight) not confirmed.

@@ -1,80 +1,80 @@
-# Sand Elemental и Ancient Storm
+# Sand Elemental and Ancient Storm
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::SandElemental` (внутренний id 174),
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::SandElemental` (internal id 174),
 `Ai::SandElemental { attack_timer }`, `ProjectileType::AncientStorm`
-(внутренний id 36).
+(internal id 36).
 
-## Характеристики (Terraria NPC 541, Classic)
+## Stats (Terraria NPC 541, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Hardmode | высокая |
-| AI | Sand Elemental AI (aiStyle 102, уникальный) | высокая |
-| Max Life | 5000 | высокая |
-| Контактный урон | 40 | высокая |
-| Урон смерча | 60 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 95% (>50% HP), 100% при ≤50% | высокая |
-| Хитбокс | 30×76 | высокая (модуль данных) |
-| Иммунитеты | Bleeding, Confused, Poisoned, Hemorrhage | высокая |
-| Дропы | Forbidden Fragment 100% | высокая |
-| Монеты | 1G 50S | высокая |
+| Type | Enemy, Hardmode | high |
+| AI | Sand Elemental AI (aiStyle 102, unique) | high |
+| Max Life | 5000 | high |
+| Contact damage | 40 | high |
+| Tornado damage | 60 | high |
+| Defense | 30 | high |
+| KB resist | 95% (>50% HP), 100% at ≤50% | high |
+| Hitbox | 30×76 | high (data module) |
+| Immunities | Bleeding, Confused, Poisoned, Hemorrhage | high |
+| Drops | Forbidden Fragment 100% | high |
+| Coins | 1G 50S | high |
 
 ## AI
 
-- Летает к игроку по нелинейной траектории; сквозь блоки не проходит.
-- Скорость растёт по мере потери HP.
-- Периодически призывает **3 Ancient Storm** в случайных точках вокруг игрока.
-- Явных фаз нет (единственное изменение при ≤50% HP — KB resist 100%).
-- Тайминги призыва и кулдаун не опубликованы; с 1.4.5.7 есть ограничение
-  дальности атаки.
+- Flies toward the player along a non-linear path; does not pass through blocks.
+- Speed increases as HP drops.
+- Periodically summons **3 Ancient Storm** at random points around the player.
+- No explicit phases (the only change at ≤50% HP is KB resist 100%).
+- Summon timings and cooldown are not published; since 1.4.5.7 there is an
+  attack range limit.
 
 ## Ancient Storm (Projectile 657 hostile)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_657` → 60×60 (визуал 30×30, растянут 2×) | измерено |
-| Хитбокс | 10×10 | высокая |
-| Урон | 60 | высокая |
-| AI | 127 | высокая |
-| Время жизни | 5 с (стоит на месте) | высокая |
-| penetrate | −1 | высокая |
-| Дебафф | не задокументирован | неизвестно |
+| Texture | `Projectile_657` → 60×60 (visual 30×30, stretched 2×) | measured |
+| Hitbox | 10×10 | high |
+| Damage | 60 | high |
+| AI | 127 | high |
+| Lifetime | 5 s (stays in place) | high |
+| penetrate | −1 | high |
+| Debuff | not documented | unknown |
 
-Есть также `Projectile_658` Ancient Storm Mark (72×72, хитбокс 14×14) —
-предположительно телеграф места появления; в реализации не используется.
+There is also `Projectile_658` Ancient Storm Mark (72×72, hitbox 14×14) —
+presumably a telegraph of the spawn point; not used in the implementation.
 
-## Спавн
+## Spawn
 
-- Hardmode, Desert во время Sandstorm.
-- Шанс ~1/20; нужен валидный sand block и ≥40 sand tiles рядом.
-- Одновременно только один Sand Elemental.
+- Hardmode, Desert during a Sandstorm.
+- Chance ~1/20; requires a valid sand block and ≥40 sand tiles nearby.
+- Only one Sand Elemental at a time.
 
-## Текстура NPC
+## NPC texture
 
-- `NPC_541`: лист **78×1586**, **13 кадров 78×122** (1 колонка).
-- Полезная область ~76×110; семантика кадров не определена.
+- `NPC_541`: sheet **78×1586**, **13 frames of 78×122** (1 column).
+- Usable area ~76×110; frame semantics are undefined.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::sand_elemental`: 30×76, 5000 HP, урон 40, defense 30, KB resist 0.95.
-- `Ai::SandElemental { attack_timer }`: полёт к цели со сглаживанием,
-  скорость `100 + 150·(1 − HP/max)`, коллизия с тайлами и отскок.
-- `ProjectileType::AncientStorm`: hazard 10×10, урон 60, неподвижный,
-  время жизни 5 с, спрайт `Projectile_657` (60×60).
-- Атака (`take_ranged_attack`) раз в 4 с: сервер создаёт 3 смерча вокруг
-  позиции игрока со случайным разбросом ±80/±60 px.
-- Спавн: добавлен в `DESERT_DAY` и `DESERT_NIGHT` (Hardmode и Sandstorm
-  не смоделированы).
-- Спрайт NPC: `NPC_541`, кадр 78×122, 13 кадров.
+- `Npc::sand_elemental`: 30×76, 5000 HP, damage 40, defense 30, KB resist 0.95.
+- `Ai::SandElemental { attack_timer }`: flight toward the target with smoothing,
+  speed `100 + 150·(1 − HP/max)`, tile collision and bouncing.
+- `ProjectileType::AncientStorm`: hazard 10×10, damage 60, stationary,
+  lifetime 5 s, sprite `Projectile_657` (60×60).
+- Attack (`take_ranged_attack`) every 4 s: the server creates 3 tornadoes around
+  the player's position with a random spread of ±80/±60 px.
+- Spawn: added to `DESERT_DAY` and `DESERT_NIGHT` (Hardmode and Sandstorm
+  are not modeled).
+- NPC sprite: `NPC_541`, frame 78×122, 13 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Точные тайминги призыва, дальность атаки и выбор точек смерчей не
-  подтверждены.
-- Периодичность урона смерча и i-frames не моделируются: hazard
-  наносит урон один раз.
-- Ancient Storm Mark (658) не воспроизводится.
-- Sandstorm, Hardmode и лимит «один Sand Elemental» не смоделированы.
-- Семантика 13 кадров NPC не подтверждена.
+- Exact summon timings, attack range and tornado point selection are
+  unconfirmed.
+- Tornado damage periodicity and i-frames are not modeled: the hazard
+  deals damage once.
+- Ancient Storm Mark (658) is not reproduced.
+- Sandstorm, Hardmode and the "one Sand Elemental" limit are not modeled.
+- The semantics of the 13 NPC frames is unconfirmed.

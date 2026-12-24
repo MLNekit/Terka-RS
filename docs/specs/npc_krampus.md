@@ -1,56 +1,56 @@
 # Krampus
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Krampus` (внутренний id 291), `Ai::Krampus`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Krampus` (internal id 291), `Ai::Krampus`.
 
-## Характеристики (Terraria NPC 351, Classic)
+## Stats (Terraria NPC 351, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Frost Moon, Hardmode, post-Plantera | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 2500 | высокая |
-| Контактный урон | 100 | высокая |
-| Defense | 40 | высокая |
-| KB resist | 90% | высокая |
-| Хитбокс | 18×90 (вторичные данные вики-модуля) | средняя |
-| Дебафф | нет | высокая |
-| Монеты | 30S | высокая |
+| Type | Enemy, Frost Moon, Hardmode, post-Plantera | high |
+| AI | Fighter AI | high |
+| Max Life | 2500 | high |
+| Contact damage | 100 | high |
+| Defense | 40 | high |
+| KB resist | 90% | high |
+| Hitbox | 18×90 (secondary wiki module data) | medium |
+| Debuff | none | high |
+| Coins | 30S | high |
 
-Дропы: только баннер (монеты). Иммунитет к Frostburn и Frostbite.
-10 очков Frost Moon за убийство.
+Drops: banner only (plus coins). Immune to Frostburn and Frostbite.
+10 Frost Moon points per kill.
 
 ## AI
 
-- Fighter AI: ходит по земле, прыгает через препятствия, преследует
-  игрока; есть гравитация и коллизии, не летает несмотря на «крылья»
-  в спрайте.
-- Отдельных фаз и спецатак нет. Скорости и тайминги не публикуются.
-- Expert/Master: только масштабирование статов (KB resist 91/92%).
+- Fighter AI: walks along the ground, jumps over obstacles, chases
+  the player; has gravity and collisions, does not fly despite the "wings"
+  in the sprite.
+- No separate phases or special attacks. Speeds and timings are not published.
+- Expert/Master: stat scaling only (KB resist 91/92%).
 
-## Спавн
+## Spawn
 
-- Frost Moon начиная с волны 8 (волны 8, 10, 14, 17, 18).
-- Веса спавна и лимиты не публикуются.
+- Frost Moon starting from wave 8 (waves 8, 10, 14, 17, 18).
+- Spawn weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_351`: лист **82×1340**, **10 кадров 82×134** (1 колонка) — измерено
-  инструментально.
+- `NPC_351`: sheet **82×1340**, **10 frames 82×134** (1 column) — measured
+  instrumentally.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::krampus`: 18×90 (вторичные данные), 2500 HP, урон 100, defense 40,
+- `Npc::krampus`: 18×90 (secondary data), 2500 HP, damage 100, defense 40,
   KB resist 0.90.
-- `Ai::Krampus { jump_timer }`: `update_fighter` со `KRAMPUS_FIGHTER`
+- `Ai::Krampus { jump_timer }`: `update_fighter` with `KRAMPUS_FIGHTER`
   (120 px/s).
-- Спавн: добавлен в `FROST_MOON_ENEMIES` (5 записей); Hardmode-флаг
-  в записи реестра.
-- Спрайт: `NPC_351` (82×134, 10 кадров).
+- Spawn: added to `FROST_MOON_ENEMIES` (5 entries); Hardmode flag
+  in the registry entry.
+- Sprite: `NPC_351` (82×134, 10 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс вторичен.
-- Волновая привязка не смоделирована.
-- Скорости и тайминги не публикуются.
-- Семантика кадров анимации не подтверждена.
+- The hitbox is secondary.
+- Wave binding is not modeled.
+- Speeds and timings are not published.
+- Animation frame semantics are unconfirmed.

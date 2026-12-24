@@ -1,54 +1,54 @@
 # Yeti
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Yeti` (внутренний id 288), `Ai::Yeti`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::Yeti` (internal id 288), `Ai::Yeti`.
 
-## Характеристики (Terraria NPC 343, Classic)
+## Stats (Terraria NPC 343, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Frost Moon, Hardmode, post-Plantera | высокая |
-| AI | Fighter AI | высокая |
-| Max Life | 3500 | высокая |
-| Контактный урон | 140 | высокая |
-| Defense | 50 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не публикуется (в реализации 38×48) | не подтверждено |
-| Дебафф | не публикуется | не подтверждено |
-| Монеты | 30S | высокая |
+| Type | Enemy, Frost Moon, Hardmode, post-Plantera | high |
+| AI | Fighter AI | high |
+| Max Life | 3500 | high |
+| Contact damage | 140 | high |
+| Defense | 50 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (38×48 in implementation) | unconfirmed |
+| Debuff | not published | unconfirmed |
+| Coins | 30S | high |
 
-Дропы: только баннер (50 убийств); 18 очков Frost Moon за убийство.
-Иммунитет к Frostburn и Frostbite.
+Drops: banner only (50 kills); 18 Frost Moon points per kill.
+Immune to Frostburn and Frostbite.
 
 ## AI
 
-- Fighter AI: ходит по земле, прыгает через препятствия, преследует игрока.
-- Не атакует игрока, если тот выше его головы на три блока (совет вики;
-  не смоделировано).
-- Тайминги и скорости не публикуются.
-- Expert/Master: только масштабирование статов.
+- Fighter AI: walks on the ground, jumps over obstacles, pursues the player.
+- Does not attack the player if they are three blocks above its head (wiki
+  tip; not modeled).
+- Timings and speeds are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Frost Moon начиная с волны 12 (волны 12, 14–19).
-- Веса спавна и лимиты не публикуются.
+- Frost Moon starting from wave 12 (waves 12, 14–19).
+- Spawn weights and caps are not published.
 
-## Текстура
+## Texture
 
-- `NPC_343`: лист **82×900**, **10 кадров 82×90** (1 колонка) — измерено
-  декодированием.
+- `NPC_343`: sheet **82×900**, **10 frames of 82×90** (1 column) — measured
+  by decoding.
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::yeti`: 38×48 (провизорно), 3500 HP, урон 140, defense 50,
+- `Npc::yeti`: 38×48 (provisional), 3500 HP, damage 140, defense 50,
   KB resist 1.0.
-- `Ai::Yeti { jump_timer }`: `update_fighter` со `YETI_FIGHTER` (120 px/s).
-- Спавн: добавлен в `FROST_MOON_ENEMIES`; Hardmode-флаг в записи реестра.
-- Спрайт: `NPC_343` (82×90, 10 кадров).
+- `Ai::Yeti { jump_timer }`: `update_fighter` with `YETI_FIGHTER` (120 px/s).
+- Spawn: added to `FROST_MOON_ENEMIES`; Hardmode flag in the registry entry.
+- Sprite: `NPC_343` (82×90, 10 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс не публикуется.
-- Волновая привязка не смоделирована (общая таблица события).
-- Тайминги и скорости не публикуются.
-- Семантика кадров анимации не подтверждена.
+- Hitbox is not published.
+- Wave binding is not modeled (shared event table).
+- Timings and speeds are not published.
+- Animation frame semantics are unconfirmed.

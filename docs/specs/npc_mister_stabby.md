@@ -1,52 +1,52 @@
 # Mister Stabby
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::MisterStabby` (внутренний id 306), общий `Ai::Skeleton`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::MisterStabby` (internal id 306), shared `Ai::Skeleton`.
 
-## Характеристики (Terraria NPC 144, Classic)
+## Characteristics (Terraria NPC 144, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Frost Legion, Hardmode | высокая |
-| AI | Snowman AI (38): прыгает и бежит к игроку, как Fighter | высокая |
-| Max Life | 240 | высокая |
-| Контактный урон | 65 | высокая |
-| Defense | 26 | высокая |
-| KB resist | 40% | высокая |
-| Хитбокс | не публикуется (в проекте 26×40 провизорно) | низкая |
-| Дебафф | не опубликован | средняя |
-| Монеты | 4S | средняя |
+| Type | Enemy, Frost Legion, Hardmode | high |
+| AI | Snowman AI (38): jumps and runs toward the player like Fighter | high |
+| Max Life | 240 | high |
+| Contact damage | 65 | high |
+| Defense | 26 | high |
+| KB resist | 40% | high |
+| Hitbox | not published (26×40 provisional in the project) | low |
+| Debuff | not published | medium |
+| Coins | 4S | medium |
 
-Дропы: Snow Block 5–10 (100%), баннер. Иммунитеты: Poisoned, Frostburn,
-Bleeding, Frostbite, Hemorrhage. Снарядов нет.
+Drops: Snow Block 5–10 (100%), banner. Immunities: Poisoned, Frostburn,
+Bleeding, Frostbite, Hemorrhage. No projectiles.
 
 ## AI
 
-- Останавливается на месте и выполняет длинную анимацию удара ножом,
-  затем делает рывок и отскакивает от рельефа (рывок не моделируется).
-- Не спрыгивает сквозь платформы.
-- Тайминги, скорости и параметры прыжка не публикуются.
-- Expert/Master: только масштабирование статов.
+- Stops in place and performs a long knife-stabbing animation,
+  then dashes and bounces off terrain (the dash is not modeled).
+- Does not drop down through platforms.
+- Timings, speeds, and jump parameters are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- Только Frost Legion: доля 4/7 среди врагов события. Событие в проекте
-  ещё не реализовано, поэтому естественного спавна нет.
+- Frost Legion only: share 4/7 among the event's enemies. The event is
+  not yet implemented in the project, so there is no natural spawn.
 
-## Текстура
+## Texture
 
-- `NPC_144`: лист **70×290**, арифметически **5 кадров 70×58**
-  (1 колонка; трактовка кадров — вывод).
+- `NPC_144`: sheet **70×290**, arithmetically **5 frames of 70×58**
+  (1 column; frame interpretation is an inference).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::mister_stabby`: 26×40 (провизорно), 240 HP, урон 65, defense 26,
+- `Npc::mister_stabby`: 26×40 (provisional), 240 HP, damage 65, defense 26,
   KB resist 0.40.
-- AI: переиспользован `Ai::Skeleton` (наземный fighter с прыжками).
-- Спрайт: `NPC_144` (70×58, 5 кадров).
+- AI: reused `Ai::Skeleton` (ground fighter with jumps).
+- Sprite: `NPC_144` (70×58, 5 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и все числовые параметры AI не публикуются.
-- Рывок/отскок и stabbing-анимация не моделируются.
-- Frost Legion не реализован; Block-дропы не моделированы.
+- Hitbox and all numeric AI parameters are not published.
+- Dash/bounce and the stabbing animation are not modeled.
+- Frost Legion is not implemented; Block drops are not modeled.

@@ -1,79 +1,79 @@
-# Rune Wizard и Rune Blast
+# Rune Wizard and Rune Blast
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::RuneWizard` (внутренний id 206), `Ai::RuneWizard`,
-`ProjectileType::RuneBlast` (внутренний id 43).
+Status: research (public wiki + install 1.4.6.2).
+Implementation: `NpcType::RuneWizard` (internal id 206), `Ai::RuneWizard`,
+`ProjectileType::RuneBlast` (internal id 43).
 
-## Характеристики (Terraria NPC 172, Classic)
+## Stats (Terraria NPC 172, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Undead Enemy, Cavern | высокая |
-| AI | Caster AI (aiStyle 8) | высокая |
-| Max Life | 600 | высокая |
-| Контактный урон | 200 | высокая |
-| Урон Rune Blast | 80 | высокая |
-| Defense | 30 | высокая |
-| KB resist | 70% | высокая |
-| Иммунитеты | Bleeding, Confused, Poisoned, Hemorrhage | высокая |
-| Хитбокс | не публикуется (в реализации 34×56 по видимому контенту) | не подтверждено |
+| Type | Undead Enemy, Cavern | high |
+| AI | Caster AI (aiStyle 8) | high |
+| Max Life | 600 | high |
+| Contact damage | 200 | high |
+| Rune Blast damage | 80 | high |
+| Defense | 30 | high |
+| KB resist | 70% | high |
+| Immunities | Bleeding, Confused, Poisoned, Hemorrhage | high |
+| Hitbox | not published (34×56 in the implementation, from visible content) | unconfirmed |
 
-Дропы: Rune Hat 100%, Rune Robe 100%, баннер (за 10 убийств), монеты 50S.
-Бестиарий нестандартно требует 10 убийств вместо 50.
+Drops: Rune Hat 100%, Rune Robe 100%, banner (after 10 kills), coins 50S.
+The Bestiary unusually requires 10 kills instead of 50.
 
 ## AI
 
-- Только телепорт (как другие кастеры), плюс отбрасывание.
-- Первый телепорт через **2.5 с**, далее каждые **10.83 с**.
-- **6 Rune Blast** после телепорта, замах **1.25 с** на каждый.
-- Удар: кулдаун телепорта **3.33 с**, стрельба прекращается.
-- Точка телепорта: квадрат 41×41, >5 тайлов, площадка 3×4 над неактивированной
-  опорой без лавы. В отличие от Dungeon-кастеров стена Подземелья не
-  требуется (в реализации проверка стены отключена).
-- Если места нет, цикл атаки сбрасывается без телепорта.
+- Teleport only (like other casters), plus knockback.
+- The first teleport after **2.5 s**, then every **10.83 s**.
+- **6 Rune Blasts** after a teleport, a **1.25 s** wind-up for each.
+- On being hit: teleport cooldown **3.33 s**, shooting stops.
+- Teleport destination: a 41×41 square, >5 tiles, a 3×4 platform above an inactive
+  support with no lava. Unlike Dungeon casters, a Dungeon wall is not
+  required (the implementation has the wall check disabled).
+- If there is no room, the attack cycle resets without teleporting.
 
 ## Rune Blast (hostile, Projectile 129)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Текстура | `Projectile_129` → 16×16 | измерено |
-| Кадры | 1 кадр 16×16 | средне-высокая |
-| Хитбокс | 14×14 | высокая |
-| AI | 28, hostile, penetrate −1, alpha 255 | высокая |
-| Блоки | проходит сквозь (`tileCollide = false`) | высокая |
-| Уничтожаемость | нельзя уничтожить ничем | высокая |
-| Дебафф | не указан | неизвестно |
-| Скорость/гравитация/время жизни | не публикуются (в реализации 300 px/s, 4 с) | неизвестно |
+| Texture | `Projectile_129` → 16×16 | measured |
+| Frames | 1 frame 16×16 | medium-high |
+| Hitbox | 14×14 | high |
+| AI | 28, hostile, penetrate −1, alpha 255 | high |
+| Blocks | passes through (`tileCollide = false`) | high |
+| Destroyability | cannot be destroyed by anything | high |
+| Debuff | not specified | unknown |
+| Speed/gravity/lifetime | not published (300 px/s, 4 s in the implementation) | unknown |
 
-Внешний вид: крестообразное свечение; измеренная текстура голубая, хотя
-вики называет снаряд «bright green» (расхождение не решено).
+Appearance: a cross-shaped glow; the measured texture is blue, although
+the wiki calls the projectile "bright green" (the discrepancy is unresolved).
 
-## Спавн
+## Spawn
 
-- Hardmode, нижняя половина Cavern (`spawnTileY > (rockLayer + maxTilesY)/2`).
-- Редкий: номинально 1/400 (внешний бросок 1/2 × 1/200); фактический ниже.
-- Отдельные веса/капы не публикуются; детектируется Lifeform Analyzer.
+- Hardmode, lower half of the Cavern (`spawnTileY > (rockLayer + maxTilesY)/2`).
+- Rare: nominally 1/400 (outer roll 1/2 × 1/200); the actual one is lower.
+- Separate weights/caps are not published; detected by the Lifeform Analyzer.
 
-## Текстура NPC
+## NPC Texture
 
-- `NPC_172`: лист **40×210**, **3 кадра 40×70** (1 колонка).
-- Полезная область 34×56; кадры 1 и 2 попиксельно идентичны, кадр 0 чуть
-  отличается.
-- Семантика кадров не задокументирована.
+- `NPC_172`: sheet **40×210**, **3 frames of 40×70** (1 column).
+- Content area 34×56; frames 1 and 2 are pixel-identical, frame 0 is slightly
+  different.
+- Frame semantics are not documented.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::rune_wizard`: 34×56, 600 HP, урон 200, defense 30, KB resist 0.70.
-- `Ai::RuneWizard { attack_timer, shots, teleport_timer }`: первый телепорт
-  через 2.5 с, далее 10.83 с; 6 снарядов с замахом 1.25 с; удар прерывает.
-- `ProjectileType::RuneBlast`: hazard 14×14, урон 80, 300 px/s, сквозь блоки,
-  без дебаффа.
-- Спавн: подземный ростер (Cavern-глубина и редкость не смоделированы).
-- Спрайты: `NPC_172` (3 кадра), `Projectile_129` (16×16).
+- `Npc::rune_wizard`: 34×56, 600 HP, damage 200, defense 30, KB resist 0.70.
+- `Ai::RuneWizard { attack_timer, shots, teleport_timer }`: the first teleport
+  after 2.5 s, then 10.83 s; 6 projectiles with a 1.25 s wind-up; a hit interrupts.
+- `ProjectileType::RuneBlast`: hazard 14×14, damage 80, 300 px/s, through blocks,
+  no debuff.
+- Spawn: underground roster (Cavern depth and rarity are not modeled).
+- Sprites: `NPC_172` (3 frames), `Projectile_129` (16×16).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс NPC не публикуется.
-- Скорость, гравитация, время жизни и дебафф Rune Blast не подтверждены.
-- Семантика 3 кадров NPC не подтверждена.
-- Расхождение «голубая текстура против bright green» не решено.
+- The NPC hitbox is not published.
+- The speed, gravity, lifetime and debuff of Rune Blast are not confirmed.
+- The semantics of the NPC's 3 frames are not confirmed.
+- The discrepancy "blue texture vs bright green" is unresolved.

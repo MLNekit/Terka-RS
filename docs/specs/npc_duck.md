@@ -1,40 +1,40 @@
 # Duck
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Duck` (внутренний id 436), общий `Ai::Critter`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Duck` (internal id 436), shared `Ai::Critter`.
 
-## Характеристики (Terraria NPC 362–365, Classic)
+## Stats (Terraria NPC 362–365, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Critter, поверхность, водоёмы | высокая |
-| AI | Passive AI (наземный) / Duck AI (летающий) | высокая |
-| Max Life | 5 | высокая |
-| Урон | 0 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 0% | высокая |
-| Хитбокс | 22×26 (наземный), 28×22 (летающий) | высокая |
+| Type | Critter, surface, water bodies | high |
+| AI | Passive AI (ground) / Duck AI (flying) | high |
+| Max Life | 5 | high |
+| Damage | 0 | high |
+| Defense | 0 | high |
+| KB resist | 0% | high |
+| Hitbox | 22×26 (ground), 28×22 (flying) | high |
 
-Варианты: Mallard Duck (362/363), White Duck (364/365). Ловится Bug Net;
-Duck Cage; приманкой не служит; продаётся за 7S 50C.
+Variants: Mallard Duck (362/363), White Duck (364/365). Caught with a Bug Net;
+Duck Cage; not usable as bait; sells for 7S 50C.
 
-## Спавн
+## Spawn
 
-- Средние три трети надземного мира или рядом с домом NPC при наличии воды;
-  появляется только в водоёмах. Лимит не публикуется.
+- The middle three thirds of the above-ground world or near an NPC's house when water
+  is present; appears only in water bodies. The limit is not published.
 
-## Текстура
+## Texture
 
-- `NPC_362`–`NPC_365`: листы **52×600**, **15 кадров 52×40**
-  (наземные и летающие варианты делят лист попарно).
+- `NPC_362`–`NPC_365`: sheets **52×600**, **15 frames 52×40**
+  (ground and flying variants share a sheet in pairs).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::duck`: 22×26 (вторичные данные), 5 HP, урон 0, defense 0,
+- `Npc::duck`: 22×26 (secondary data), 5 HP, damage 0, defense 0,
   `Ai::Critter`.
-- Спрайт: `NPC_362` (52×40, 15 кадров).
+- Sprite: `NPC_362` (52×40, 15 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Переключение наземной/летающей формы и остальные варианты окраса
-  не реализованы.
+- Switching between the ground/flying form and the other color variants
+  are not implemented.

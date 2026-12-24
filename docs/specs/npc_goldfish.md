@@ -1,60 +1,60 @@
 # Goldfish
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Goldfish` / `CorruptGoldfish` / `ViciousGoldfish`
-(внутренние id 203–205), общий `Ai::Swimmer`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::Goldfish` / `CorruptGoldfish` / `ViciousGoldfish`
+(internal ids 203–205), shared `Ai::Swimmer`.
 
-## Варианты
+## Variants
 
-| вариант | Terraria NPC id | HP | урон | def | KB | роль |
+| variant | Terraria NPC id | HP | damage | def | KB | role |
 |---|---|---|---|---|---|---|
-| Goldfish | 55 | 5 | 0 | 0 | 50% | криттер, ловится Bug Net |
-| Goldfish Walker | 230 | 5 | 0 | 0 | 0% | ходит в дождь (Passive AI) |
-| Corrupt Goldfish | 57 | 100 | 30 | 6 | 0% | враг Corruption |
-| Vicious Goldfish | 465 | 110 | 31 | 7 | 0% | враг Crimson |
-| Gold Goldfish | 592 | 5 | 0 | 0 | 50% | редкий криттер (1/400) |
-| Gold Goldfish Walker | 593 | 5 | 0 | 0 | 0% | ходячая форма |
+| Goldfish | 55 | 5 | 0 | 0 | 50% | critter, caught with Bug Net |
+| Goldfish Walker | 230 | 5 | 0 | 0 | 0% | walks in rain (Passive AI) |
+| Corrupt Goldfish | 57 | 100 | 30 | 6 | 0% | Corruption enemy |
+| Vicious Goldfish | 465 | 110 | 31 | 7 | 0% | Crimson enemy |
+| Gold Goldfish | 592 | 5 | 0 | 0 | 50% | rare critter (1/400) |
+| Gold Goldfish Walker | 593 | 5 | 0 | 0 | 0% | walking form |
 
-Hallow-варианта нет. Реализованы три основных: 55, 57, 465; walker- и
-gold-варианты не покрыты.
+There is no Hallow variant. Three main ones are implemented: 55, 57, 465; walker- and
+gold-variants are not covered.
 
 ## AI
 
-- Swimming AI (16): плавают в воде туда-обратно, разворачиваются у блоков.
-- Corrupt/Vicious преследуют игрока в воде; обычная и золотая Goldfish не
-  преследуют.
-- Вне воды бьются на месте (flop), не теряя HP; в дождь превращаются в
-  Walker и ходят.
-- Тайминги и скорости не опубликованы.
-- Снарядов нет; дебаффов нет.
+- Swimming AI (16): swim back and forth in water, turn around at blocks.
+- Corrupt/Vicious chase the player in water; regular and gold Goldfish do not
+  chase.
+- Out of water they flop in place without losing HP; in rain they turn into
+  Walkers and walk.
+- Timings and speeds are not published.
+- No projectiles; no debuffs.
 
-## Спавн
+## Spawn
 
-- Goldfish: вода в любом биоме (в дождь заменяется Walker).
-- Corrupt/Vicious: вода в Corruption/Crimson, конверсия на Blood Moon,
-  порошок, статуя.
-- Gold Goldfish: 1/400 при спавне.
-- Веса и лимиты не опубликованы.
+- Goldfish: water in any biome (replaced by Walker in rain).
+- Corrupt/Vicious: water in Corruption/Crimson, conversion on Blood Moon,
+  powder, statue.
+- Gold Goldfish: 1/400 on spawn.
+- Weights and limits are not published.
 
-## Текстуры
+## Textures
 
-- `NPC_55/57/465/592`: листы **38×168**, **6 кадров 38×28** (1 колонка).
-- `NPC_230/593`: листы **25×180**, **6 кадров 25×30**.
-- Кадры 0–3 — плавание, 4–5 — «flop» на земле (гипотеза по внешнему виду).
+- `NPC_55/57/465/592`: sheets **38×168**, **6 frames 38×28** (1 column).
+- `NPC_230/593`: sheets **25×180**, **6 frames 25×30**.
+- Frames 0–3 — swimming, 4–5 — "flop" on the ground (hypothesis from appearance).
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::goldfish`: 26×22, 5 HP, урон 0, KB resist 0.50.
-- `Npc::corrupt_goldfish`: 26×22, 100 HP, урон 30, defense 6.
-- `Npc::vicious_goldfish`: 26×22, 110 HP, урон 31, defense 7.
-- Хитбоксы предохранительные (оригинальные не публикуются).
-- AI: общий `Ai::Swimmer { timer }`.
-- Спавн: все три в подземном ростере (вода и биомы не смоделированы).
-- Спрайты: `NPC_55/57/465`, кадр 38×28, 6 кадров.
+- `Npc::goldfish`: 26×22, 5 HP, damage 0, KB resist 0.50.
+- `Npc::corrupt_goldfish`: 26×22, 100 HP, damage 30, defense 6.
+- `Npc::vicious_goldfish`: 26×22, 110 HP, damage 31, defense 7.
+- Hitboxes are safety values (the original ones are not published).
+- AI: shared `Ai::Swimmer { timer }`.
+- Spawn: all three in the underground roster (water and biomes are not modeled).
+- Sprites: `NPC_55/57/465`, frame 38×28, 6 frames.
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Walker- и Gold-варианты (230/592/593) не реализованы.
-- Flop/дождевая конверсия и поведение вне воды приближены общим Swimmer.
-- Хитбоксы не опубликованы.
-- Тайминги анимации и семантика кадров 4–5 не подтверждены.
+- Walker- and Gold-variants (230/592/593) are not implemented.
+- Flop/rain conversion and out-of-water behavior are approximated by the shared Swimmer.
+- Hitboxes are not published.
+- Animation timings and semantics of frames 4–5 are unconfirmed.

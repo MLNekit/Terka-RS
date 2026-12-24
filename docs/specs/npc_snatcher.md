@@ -1,46 +1,46 @@
 # Snatcher
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::Snatcher` (внутренний id 423), общий `Ai::Plant`.
+Status: research (public wiki + 1.4.6.2 install).
+Implementation: `NpcType::Snatcher` (internal id 423), shared `Ai::Plant`.
 
-## Характеристики (Terraria NPC 56, Classic)
+## Stats (Terraria NPC 56, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, поверхностные джунгли | высокая |
-| AI | Plant AI (стебель с пастью) | высокая |
-| Max Life | 60 | высокая |
-| Контактный урон | 25 | высокая |
-| Defense | 10 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | не публикуется (в проекте 30×30) | низкая |
+| Type | Enemy, surface Jungle | high |
+| AI | Plant AI (stalk with a mouth) | high |
+| Max Life | 60 | high |
+| Contact damage | 25 | high |
+| Defense | 10 | high |
+| KB resist | 100% | high |
+| Hitbox | not published (30×30 in the project) | low |
 
-Дропы: Coffee 3.33%, баннер. Иммунитет к Confused.
-Vines и Ancient Cobalt armor не выпадают (в отличие от Man Eater).
+Drops: Coffee 3.33%, banner. Immune to Confused.
+Does not drop Vines or Ancient Cobalt armor (unlike Man Eater).
 
 ## AI
 
-- Заякоренное растение: стебель может тянуться на 9.4 тайла (5 с) или
-  12.2 тайла (2.5 с) в случайном цикле, проходит сквозь блоки.
-  Урон наносит только «голова».
-- Точные тайминги не публикуются.
-- Expert/Master: только масштабирование статов.
+- Anchored plant: its stalk can extend 9.4 tiles (5 s) or
+  12.2 tiles (2.5 s) in a random cycle; passes through blocks.
+  Only the "head" deals damage.
+- Exact timings are not published.
+- Expert/Master: stat scaling only.
 
-## Спавн
+## Spawn
 
-- На Jungle grass выше центра Underground-слоя; биом игрока не обязателен.
-  Веса не публикуются.
+- On Jungle grass above the middle of the Underground layer; the player's biome is not required.
+  Weights are not published.
 
-## Текстура
+## Texture
 
-- `NPC_56`: лист **52×108**, **3 кадра 52×36** (1 колонка; вывод по изображению).
+- `NPC_56`: sheet **52×108**, **3 frames of 52×36** (1 column; inferred from the image).
 
-## Реализация в проекте
+## Project implementation
 
-- `Npc::snatcher`: 30×30 (провизорно), 60 HP, урон 25, defense 10,
-  KB resist 1.0, без коллизии, `Ai::Plant` с якорем.
-- Спрайт: `NPC_56` (52×36, 3 кадра).
+- `Npc::snatcher`: 30×30 (provisional), 60 HP, damage 25, defense 10,
+  KB resist 1.0, no collision, `Ai::Plant` with an anchor.
+- Sprite: `NPC_56` (52×36, 3 frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Хитбокс и веса спавна не публикуются; Coffee не добавлен.
+- Hitbox and spawn weights are not published; Coffee is not added.

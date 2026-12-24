@@ -1,68 +1,68 @@
 # Angry Dandelion
 
-Статус: research (публичная вики + установка 1.4.6.2).
-Реализация: `NpcType::AngryDandelion` (внутренний id 284), `Ai::AngryDandelion`.
+Status: research (public wiki + 1.4.6.2 installation).
+Implementation: `NpcType::AngryDandelion` (internal id 284), `Ai::AngryDandelion`.
 
-## Характеристики (Terraria NPC 628, Classic)
+## Characteristics (Terraria NPC 628, Classic)
 
-| свойство | значение | уверенность |
+| property | value | confidence |
 |---|---|---|
-| Тип | Enemy, Windy Day | высокая |
-| AI | Angry Dandelion AI (стиль 119), стационарный | высокая |
-| Max Life | 50 | высокая |
-| Контактный урон | 15 | высокая |
-| Урон Dandelion Seed | 14 | высокая |
-| Defense | 0 | высокая |
-| KB resist | 100% | высокая |
-| Хитбокс | 22×40 (вторичные данные) | средняя |
-| Дебафф | нет (иммунитет к Confused) | высокая |
-| Монеты | 50C | средняя |
+| Type | Enemy, Windy Day | high |
+| AI | Angry Dandelion AI (style 119), stationary | high |
+| Max Life | 50 | high |
+| Contact damage | 15 | high |
+| Dandelion Seed damage | 14 | high |
+| Defense | 0 | high |
+| KB resist | 100% | high |
+| Hitbox | 22×40 (secondary data) | medium |
+| Debuff | none (immune to Confused) | high |
+| Coins | 50C | medium |
 
-Дропы: Daybloom 1–2 (50%), баннер.
+Drops: Daybloom 1–2 (50%), banner.
 
-## Снаряд
+## Projectile
 
-- Dandelion Seed (Terraria Projectile 836): урон 14/28/42, хитбокс 4×4,
-  без дебаффа.
-- Скорость и траектория не публикуются.
+- Dandelion Seed (Terraria Projectile 836): damage 14/28/42, hitbox 4×4,
+  no debuff.
+- Speed and trajectory are not published.
 
 ## AI
 
-- Стационарный: раз в 40 тиков (0.67 с) выпускает 1–3 семени в игрока.
-- Стреляет только по направлению ветра; целится в игроков внутри
-  прямоугольника 62.5×12.5 тайла.
-- Expert/Master: только масштабирование статов.
-- Тайминги анимации не публикуются.
+- Stationary: once every 40 ticks (0.67 s) it fires 1–3 seeds at the player.
+- Fires only in the wind direction; targets players inside a
+  rectangle of 62.5×12.5 tiles.
+- Expert/Master: stat scaling only.
+- Animation timings are not published.
 
-## Спавн
+## Spawn
 
-- Windy Day (ветер ≥20 mph, 7:30–16:30), днём, на траве без фоновой стены
-  над блоком, с наветренной стороны от игрока.
-- Веса и лимиты не публикуются.
+- Windy Day (wind ≥20 mph, 7:30–16:30), during the day, on grass with no
+  background wall above the block, on the windward side of the player.
+- Weights and limits are not published.
 
-## Текстура
+## Texture
 
-- `NPC_628`: лист **70×782**, **17 кадров 70×46** (1 колонка) — измерено;
-  кадры 13–15 соответствуют состоянию атаки.
+- `NPC_628`: sheet **70×782**, **17 frames 70×46** (1 column) — measured;
+  frames 13–15 correspond to the attack state.
 
-## Реализация в проекте
+## Implementation in the project
 
-- `Npc::angry_dandelion`: 22×40 (вторичные данные), 50 HP, 15 урона,
-  defense 0, KB resist 1.0; неподвижен.
-- `Ai::AngryDandelion { attack_timer, aiming }`: aiming при цели в пределах
-  31.25×6.25 тайла по осям (то есть прямоугольник 62.5×12.5) и прямой
-  видимости; выстрел раз в 0.67 с.
-- Сервер: `ProjectileType::DandelionSeed` (внутренний id 57, 4×4, урон 14,
-  240 px/s) выпускается только если ветер не против цели.
-- Спавн: добавлен в `FOREST_DAY` (Windy Day не смоделирован), allow-list
-  дневного теста расширен.
-- Спрайты: `NPC_628` (70×46, 17 кадров), `Projectile_836` (14×20, первый
-  из 4 горизонтальных кадров).
+- `Npc::angry_dandelion`: 22×40 (secondary data), 50 HP, 15 damage,
+  defense 0, KB resist 1.0; immobile.
+- `Ai::AngryDandelion { attack_timer, aiming }`: aiming when the target is within
+  31.25×6.25 tiles on each axis (i.e. a 62.5×12.5 rectangle) and there is a clear
+  line of sight; one shot every 0.67 s.
+- Server: `ProjectileType::DandelionSeed` (internal id 57, 4×4, damage 14,
+  240 px/s) is fired only if the wind is not against the target.
+- Spawn: added to `FOREST_DAY` (Windy Day is not modelled), the day-test
+  allow-list was extended.
+- Sprites: `NPC_628` (70×46, 17 frames), `Projectile_836` (14×20, the first
+  of 4 horizontal frames).
 
-## Ограничения и открытые вопросы
+## Limitations and open questions
 
-- Скорость и траектория семени не публикуются.
-- Число семян в залпе (1–3) не моделируется: выпускается одно.
-- Точные границы окна 62.5×12.5 трактуются как полные размеры.
-- Windy Day не смоделирован; проверка ветра приблизительная.
-- Семантика кадров анимации не подтверждена.
+- Seed speed and trajectory are not published.
+- The number of seeds per volley (1–3) is not modelled: one is fired.
+- The exact bounds of the 62.5×12.5 window are treated as full dimensions.
+- Windy Day is not modelled; the wind check is approximate.
+- The semantics of the animation frames are not confirmed.
